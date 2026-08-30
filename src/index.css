@@ -27,6 +27,37 @@
   }
 }
 
+/* Explicit Light/Dark selection (Settings > Theme) overrides the OS-driven
+   media query above regardless of source order -- an attribute selector on
+   :root is inherently more specific than a bare :root, so these win whether
+   the system is actually in light or dark mode. "System" leaves data-theme
+   unset, falling back to the media query. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #fff5e9;
+  --text-primary: #2b2420;
+  --text-secondary: #6b5a4a;
+  --accent: #f4a361;
+  --accent-muted: #fbe4cd;
+  --tick-major: rgba(58, 47, 38, 0.75);
+  --tick-minor: rgba(58, 47, 38, 0.35);
+  --border: #f6ddc4;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #1b1713;
+  --surface: #241f19;
+  --text-primary: #ece3d3;
+  --text-secondary: #8f8474;
+  --accent: #c8934c;
+  --accent-muted: #4a3a22;
+  --tick-major: rgba(236, 227, 211, 0.75);
+  --tick-minor: rgba(236, 227, 211, 0.35);
+  --border: #3a332a;
+}
+
 * {
   box-sizing: border-box;
 }

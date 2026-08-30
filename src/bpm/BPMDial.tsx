@@ -16,8 +16,6 @@ const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
 const TICK_OUTER_RADIUS = 122;
 
-const TAP_TEMPO_ALPHA = 0.2;
-
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -51,6 +49,7 @@ function angleToBpmClamped(rawAngleDeg: number): number {
 interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
+  tapTempoAlpha: number;
 }
 
 interface DragState {
@@ -58,7 +57,7 @@ interface DragState {
   moved: boolean;
 }
 
-export function BPMDial({ bpm, onChange }: BPMDialProps) {
+export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -115,7 +114,7 @@ export function BPMDial({ bpm, onChange }: BPMDialProps) {
 
   const step = useCallback((direction: 1 | -1) => onChange(clampBpm(bpm + direction)), [bpm, onChange]);
 
-  const tap = useTapTempo(TAP_TEMPO_ALPHA, onChange);
+  const tap = useTapTempo(tapTempoAlpha, onChange);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {

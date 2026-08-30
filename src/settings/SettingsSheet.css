@@ -1,0 +1,130 @@
+@keyframes settingsPageIn {
+  from {
+    opacity: 0;
+    transform: translateX(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  animation: settingsPageIn 0.18s ease;
+}
+
+.settings-page__header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings-page__back {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.settings-page__back-icon {
+  width: 18px;
+  height: 18px;
+}
+
+.settings-page__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.settings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  overflow: hidden;
+}
+
+.settings-list li + li {
+  border-top: 1px solid var(--border);
+}
+
+.settings-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border: none;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 16px 18px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.settings-row__trailing {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-row__value {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.settings-row__chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.settings-row__check {
+  width: 20px;
+  height: 20px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.settings-slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 16px 18px;
+}
+
+.settings-slider-row__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.settings-slider-row__value {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.settings-slider {
+  width: 100%;
+  accent-color: var(--accent);
+}

@@ -6,10 +6,14 @@ import { BPMDial } from '../bpm/BPMDial';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { DEFAULT_CLICK_CONFIG, formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
+import { SettingsSheet } from '../settings/SettingsSheet';
+import { applyTheme, type Theme } from '../settings/theme';
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
 import './MainScreen.css';
+
+const DEFAULT_TAP_TEMPO_ALPHA = 0.2;
 
 export function MainScreen() {
   const [bpm, setBpm] = useState(120);
@@ -17,6 +21,9 @@ export function MainScreen() {
   const [clickConfig, setClickConfig] = useState(DEFAULT_CLICK_CONFIG);
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>('popRock');
   const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
+  const [theme, setTheme] = useState<Theme>('system');
+  const [tapTempoAlpha, setTapTempoAlpha] = useState(DEFAULT_TAP_TEMPO_ALPHA);
+  const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const {
     isPlaying,
     play,
@@ -46,6 +53,10 @@ export function MainScreen() {
     setGroove(drumGrooveKey);
   }, [drumGrooveKey, setGroove]);
 
+  useEffect(() => {
+    applyTheme(theme);
+  }, [theme]);
+
   async function handlePlayStop() {
     if (isPlaying) {
       stop();
@@ -67,18 +78,14 @@ export function MainScreen() {
         onPlayStop={handlePlayStop}
         soundModeLabel={soundModeLabel}
         onOpenSoundConfig={() => setSoundSheetOpen(true)}
-        isHidden={isSoundSheetOpen}
+        isHidden={isSoundSheetOpen || isSettingsSheetOpen}
       />
 
       <div className="main-screen__dial">
-        <BPMDial bpm={bpm} onChange={setBpm} />
+        <BPMDial bpm={bpm} onChange={setBpm} tapTempoAlpha={tapTempoAlpha} />
       </div>
 
-      <FooterRow
-        onOpenSettings={() => {
-          if (import.meta.env.DEV) console.log('[MainScreen] Settings Sheet not built yet');
-        }}
-      />
+      <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
 
       <Sheet
         isOpen={isSoundSheetOpen}
@@ -94,6 +101,21 @@ export function MainScreen() {
           onClickConfigChange={setClickConfig}
           drumGrooveKey={drumGrooveKey}
           onDrumGrooveChange={setDrumGrooveKey}
+        />
+      </Sheet>
+
+      <Sheet
+        isOpen={isSettingsSheetOpen}
+        onClose={() => setSettingsSheetOpen(false)}
+        bpm={bpm}
+        isPlaying={isPlaying}
+        onPlayStop={handlePlayStop}
+      >
+        <SettingsSheet
+          theme={theme}
+          onThemeChange={setTheme}
+          tapTempoAlpha={tapTempoAlpha}
+          onTapTempoAlphaChange={setTapTempoAlpha}
         />
       </Sheet>
     </div>
