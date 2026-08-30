@@ -1,0 +1,114 @@
+.csg {
+  display: grid;
+  grid-template-columns: 40px repeat(4, 1fr);
+  gap: 6px;
+  touch-action: none;
+  user-select: none;
+}
+
+.csg__corner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-right: 4px;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.csg__col-header,
+.csg__row-header {
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 6px 0;
+  border-radius: 8px;
+}
+
+.csg__col-header--active,
+.csg__row-header--active {
+  color: var(--accent);
+  background: var(--accent-muted);
+}
+
+.csg__row-header {
+  font-variant-numeric: tabular-nums;
+}
+
+.csg__cell {
+  aspect-ratio: 1 / 0.72;
+  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.csg__cell--off {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--surface),
+    var(--surface) 6px,
+    color-mix(in srgb, var(--surface) 60%, var(--bg)) 6px,
+    color-mix(in srgb, var(--surface) 60%, var(--bg)) 12px
+  );
+}
+
+.csg__cell--fill {
+  background: var(--accent-muted);
+}
+
+.csg__cell--off.csg__cell--fill {
+  background: repeating-linear-gradient(
+    135deg,
+    var(--accent-muted),
+    var(--accent-muted) 6px,
+    color-mix(in srgb, var(--accent-muted) 70%, var(--accent)) 6px,
+    color-mix(in srgb, var(--accent-muted) 70%, var(--accent)) 12px
+  );
+}
+
+.csg__cell--selected {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+
+.csg__dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.csg__dot {
+  border-radius: 50%;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+
+.csg__dots--2 .csg__dot {
+  width: 14px;
+  height: 14px;
+}
+
+.csg__dots--3 .csg__dot {
+  width: 11px;
+  height: 11px;
+}
+
+.csg__dots--4 .csg__dot {
+  width: 7px;
+  height: 7px;
+}
+
+.csg__cell--selected .csg__dot,
+.csg__cell--fill .csg__dot {
+  background: color-mix(in srgb, var(--accent) 80%, black);
+}

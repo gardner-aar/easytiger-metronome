@@ -4,14 +4,33 @@ export interface ClickSoundPreset {
   duration: number;
 }
 
-// Placeholder presets — real sound design for Mellow/Normal/Bright happens
-// when the Click Config Sheet is built. "normal" is the only one wired to UI
-// for now; the others exist so the scheduler's preset param isn't a lone case.
-export const CLICK_PRESETS: Record<'mellow' | 'normal' | 'bright', ClickSoundPreset> = {
+export type ClickSoundType = 'mellow' | 'normal' | 'bright';
+
+export const CLICK_PRESETS: Record<ClickSoundType, ClickSoundPreset> = {
   mellow: { frequency: 300, gain: 0.5, duration: 0.09 },
   normal: { frequency: 800, gain: 0.5, duration: 0.06 },
   bright: { frequency: 1800, gain: 0.45, duration: 0.045 },
 };
+
+// Derived variants so every sound type gets consistent accent/subdivision
+// treatment without a separate hardcoded preset table per type. Accent =
+// beat 1 of a counted measure (louder, slightly higher); subdivision =
+// the non-beat-start ticks within a subdivided beat (softer, higher, shorter).
+export function accentVariant(preset: ClickSoundPreset): ClickSoundPreset {
+  return {
+    frequency: preset.frequency * 1.15,
+    gain: Math.min(1, preset.gain * 1.3),
+    duration: preset.duration,
+  };
+}
+
+export function subdivisionVariant(preset: ClickSoundPreset): ClickSoundPreset {
+  return {
+    frequency: preset.frequency * 1.4,
+    gain: preset.gain * 0.55,
+    duration: preset.duration * 0.8,
+  };
+}
 
 // Schedules a short percussive click at an absolute AudioContext time. Safe
 // to call ahead of real time — the gain envelope and oscillator start/stop

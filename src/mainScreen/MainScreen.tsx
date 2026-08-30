@@ -2,17 +2,28 @@ import { useEffect, useState } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { BPMDial } from '../bpm/BPMDial';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
+import { ClickConfigSheet } from '../clickConfig/ClickConfigSheet';
+import { DEFAULT_CLICK_CONFIG, formatClickSummary } from '../clickConfig/types';
+import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
 import './MainScreen.css';
 
 export function MainScreen() {
   const [bpm, setBpm] = useState(120);
-  const { isPlaying, play, stop, setBpm: setEngineBpm, getScheduler } = useMetronomeEngine(bpm);
+  const [clickConfig, setClickConfig] = useState(DEFAULT_CLICK_CONFIG);
+  const [isClickSheetOpen, setClickSheetOpen] = useState(false);
+  const { isPlaying, play, stop, setBpm: setEngineBpm, setPattern, setSoundType, getScheduler } =
+    useMetronomeEngine(bpm);
 
   useEffect(() => {
     setEngineBpm(bpm);
   }, [bpm, setEngineBpm]);
+
+  useEffect(() => {
+    setPattern({ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing });
+    setSoundType(clickConfig.soundType);
+  }, [clickConfig, setPattern, setSoundType]);
 
   async function handlePlayStop() {
     if (isPlaying) {
@@ -31,10 +42,8 @@ export function MainScreen() {
       <PlayButtonRow
         isPlaying={isPlaying}
         onPlayStop={handlePlayStop}
-        soundModeLabel="Click"
-        onOpenSoundConfig={() => {
-          if (import.meta.env.DEV) console.log('[MainScreen] Click Config Sheet not built yet');
-        }}
+        soundModeLabel={formatClickSummary(clickConfig)}
+        onOpenSoundConfig={() => setClickSheetOpen(true)}
       />
 
       <div className="main-screen__dial">
@@ -46,6 +55,16 @@ export function MainScreen() {
           if (import.meta.env.DEV) console.log('[MainScreen] Settings Sheet not built yet');
         }}
       />
+
+      <Sheet
+        isOpen={isClickSheetOpen}
+        onClose={() => setClickSheetOpen(false)}
+        bpm={bpm}
+        isPlaying={isPlaying}
+        onPlayStop={handlePlayStop}
+      >
+        <ClickConfigSheet config={clickConfig} onChange={setClickConfig} />
+      </Sheet>
     </div>
   );
 }
