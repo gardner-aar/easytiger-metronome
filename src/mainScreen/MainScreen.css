@@ -1,7 +1,16 @@
 .main-screen {
   display: flex;
   flex-direction: column;
-  height: 100dvh;
+  /* svh, not dvh: this app is always display:standalone (manifest), so
+     there's never a Safari toolbar to dynamically accordion in/out --
+     "dynamic" viewport height doesn't apply. dvh here hit a real iOS
+     WebKit bug instead: on first paint of a standalone PWA it sometimes
+     reports a too-short height, leaving a visible gap at the bottom
+     (with the closed Sheet's box-shadow bleeding through it) until any
+     touch/scroll forces a reflow and it self-corrects. svh is computed
+     once and doesn't have that dynamic-recalculation path to get stuck
+     in, so it sidesteps the bug rather than racing it. */
+  height: 100svh;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
