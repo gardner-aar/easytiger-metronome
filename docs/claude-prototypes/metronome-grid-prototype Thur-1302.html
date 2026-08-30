@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Beat Grid Prototype</title>
+<style>
+  :root{
+    --bg: #1b1713;
+    --panel: #241f19;
+    --line: #3a332a;
+    --line-soft: #2c2620;
+    --cream: #ece3d3;
+    --muted: #8f8474;
+    --brass: #c8934c;
+    --brass-dim: #4a3a22;
+    --brass-row: #362b1a;
+    --brass-glow: rgba(200,147,76,0.35);
+    --font-display: 'Courier New', ui-monospace, monospace;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --left-col: 58px;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0; background:var(--bg); color:var(--cream);
+    font-family: var(--font-ui);
+    height:100%;
+    overscroll-behavior: none;
+  }
+
+  .app{
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 20px 16px 40px;
+    display:flex;
+    flex-direction:column;
+    gap: 18px;
+    min-height:100vh;
+  }
+
+  .app-title{
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align:center;
+    margin: 0;
+  }
+
+  .controls-row{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .layout-switcher{
+    display:flex;
+    justify-content:center;
+    gap: 10px;
+  }
+  .layout-btn{
+    width: 44px; height: 44px;
+    border-radius: 10px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    display:flex; align-items:center; justify-content:center;
+    cursor:pointer;
+    padding:0;
+  }
+  .layout-btn.active{
+    border-color: var(--brass);
+    box-shadow: 0 0 0 1px var(--brass) inset;
+  }
+  .layout-btn svg{ width: 22px; height: 22px; display:block; }
+  .layout-btn rect.grid-outline{ stroke: var(--line); stroke-width:1; fill:none; }
+  .layout-btn circle{ fill: var(--muted); }
+  .layout-btn.active circle{ fill: var(--brass); }
+
+  .height-control, .bpm-control{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 6px;
+  }
+  .control-label{
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .segmented{
+    display:flex;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  .segmented button{
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-ui);
+    font-size: 12px;
+    padding: 7px 11px;
+    cursor: pointer;
+    border-right: 1px solid var(--line);
+  }
+  .segmented button:last-child{ border-right: none; }
+  .segmented button.active{
+    background: var(--brass-dim);
+    color: var(--brass);
+  }
+
+  .stepper{
+    display:flex;
+    align-items:center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 4px 8px;
+  }
+  .stepper button{
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--cream);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .stepper button:active{ background: var(--brass-dim); }
+  #bpmValue{
+    font-family: var(--font-display);
+    font-size: 15px;
+    min-width: 36px;
+    text-align:center;
+    color: var(--brass);
+  }
+
+  .readout{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 14px;
+    flex-wrap: wrap;
+  }
+  .readout-value{
+    font-family: var(--font-display);
+    font-size: 40px;
+    letter-spacing: 0.02em;
+    color: var(--brass);
+    min-width: 168px;
+    text-align:center;
+    transition: transform 0.15s ease;
+  }
+  .readout-value.pop{ transform: scale(1.08); }
+
+  .swing-toggle, .animate-toggle, .sound-toggle{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 6px;
+  }
+  .swing-label{
+    font-size: 10px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .swing-pill{
+    width: 52px; height: 30px;
+    border-radius: 15px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .swing-pill .knob{
+    position:absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .swing-pill.on{ border-color: var(--brass); }
+  .swing-pill.on .knob{ transform: translateX(22px); background: var(--brass); }
+  .swing-pill.muted{ opacity: 0.4; }
+
+  /* ---------- header row (Count: label + values) ---------- */
+  .header-row{
+    display:grid;
+    grid-template-columns: var(--left-col) 1fr;
+    gap: 8px;
+    align-items:center;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px;
+  }
+  .count-label{
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: right;
+    white-space: nowrap;
+  }
+  .col-headers{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  /* ---------- grid ---------- */
+  .grid-wrap{
+    display:grid;
+    grid-template-columns: var(--left-col) 1fr;
+    gap: 8px;
+  }
+  .row-headers{
+    display:grid;
+    gap: 8px;
+  }
+  .axis-label{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size: 13px;
+    color: var(--muted);
+    font-family: var(--font-display);
+    cursor: pointer;
+    border-radius: 8px;
+    transition: color 0.12s ease, background 0.12s ease;
+  }
+  .axis-label:hover{ color: var(--cream); }
+  .axis-label.active{ color: var(--brass); background: var(--brass-dim); }
+
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    touch-action: none;
+    user-select: none;
+  }
+  .cell{
+    background: var(--panel);
+    border: 1px solid var(--line-soft);
+    border-radius: 10px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .cell.off-cell{
+    background: repeating-linear-gradient(135deg, var(--panel), var(--panel) 6px, #201b16 6px, #201b16 12px);
+  }
+  .cell.row-fill{
+    background: var(--brass-row);
+    border-color: var(--line);
+  }
+  .cell.off-cell.row-fill{
+    background: repeating-linear-gradient(135deg, var(--brass-row), var(--brass-row) 6px, #2c2415 6px, #2c2415 12px);
+  }
+  .cell.selected{
+    background: var(--brass-dim);
+    border-color: var(--brass);
+    box-shadow: 0 0 14px var(--brass-glow);
+    z-index: 1;
+  }
+  .cell.beat-active{
+    border-color: var(--brass);
+    box-shadow: 0 0 0 2px var(--brass) inset, 0 0 12px var(--brass-glow);
+  }
+  .cell-dot{
+    border-radius: 50%;
+    background: var(--line);
+    flex: none;
+    transition: background 0.06s linear, box-shadow 0.06s linear;
+  }
+  .cell.row-fill .cell-dot{
+    background: #a6906a;
+  }
+  .cell.selected .cell-dot{
+    background: var(--brass);
+  }
+  .cell .cell-dot.dot-active{
+    background: var(--cream);
+    box-shadow: 0 0 6px rgba(236,227,211,0.85);
+  }
+
+  .hint{
+    text-align:center;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <p class="app-title">Beat Count × Subdivision — grid prototype</p>
+
+  <div class="controls-row">
+    <div class="layout-switcher" id="layoutSwitcher"></div>
+    <div class="height-control">
+      <span class="control-label">Row height</span>
+      <div class="segmented" id="heightControl"></div>
+    </div>
+  </div>
+
+  <div class="controls-row">
+    <div class="bpm-control">
+      <span class="control-label">BPM</span>
+      <div class="stepper">
+        <button id="bpmDown">&minus;</button>
+        <span id="bpmValue">100</span>
+        <button id="bpmUp">+</button>
+      </div>
+    </div>
+    <div class="animate-toggle">
+      <span class="swing-label">Animate</span>
+      <div class="swing-pill" id="animatePill"><div class="knob"></div></div>
+    </div>
+    <div class="sound-toggle">
+      <span class="swing-label">Sound</span>
+      <div class="swing-pill" id="soundPill"><div class="knob"></div></div>
+    </div>
+    <div class="animate-toggle">
+      <span class="swing-label">Additive Count</span>
+      <div class="swing-pill on" id="additivePill"><div class="knob"></div></div>
+    </div>
+  </div>
+
+  <div class="readout">
+    <div class="readout-value" id="readoutValue">-@-</div>
+    <div class="swing-toggle">
+      <span class="swing-label" id="swingLabel">Swing</span>
+      <div class="swing-pill" id="swingPill"><div class="knob"></div></div>
+    </div>
+  </div>
+
+  <div>
+    <div class="header-row">
+      <div class="count-label">Count:</div>
+      <div class="col-headers" id="colHeaders"></div>
+    </div>
+    <div class="grid-wrap" style="margin-top:8px;">
+      <div class="row-headers" id="rowHeaders"></div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </div>
+
+  <p class="hint">Drag anywhere in the grid to select, or tap an axis value to jump along that row or column. Animate (for testing) plays the beat cycle at the chosen BPM, with an optional mellow click. With Count off, Subdivision still animates and clicks on its own.</p>
+
+</div>
+
+<script>
+  // Beat Count is always the X axis (columns). Subdivision is always the Y axis (rows).
+  const LAYOUTS = {
+    A: { name:'Off top-left',     rows:['Off','2','3','4'], cols:['Off','2','3','4'] },
+    B: { name:'Off top-right',    rows:['Off','2','3','4'], cols:['4','3','2','Off'] },
+    C: { name:'Off bottom-left',  rows:['4','3','2','Off'], cols:['Off','2','3','4'] },
+    D: { name:'Off bottom-right', rows:['4','3','2','Off'], cols:['4','3','2','Off'] },
+  };
+
+  const HEIGHT_OPTIONS = [
+    { key:'full', label:'Full', ratio: 1 },
+    { key:'3/4',  label:'3/4',  ratio: 0.75 },
+    { key:'2/3',  label:'2/3',  ratio: 0.6667 },
+    { key:'1/2',  label:'1/2',  ratio: 0.5 },
+  ];
+
+  const GAP = 8; // px, matches CSS gap on .grid
+  const DOT_FILL_RATIO = 0.55; // fraction of row height a 2-dot cell's dots occupy (diameter)
+  const BPM_MIN = 40, BPM_MAX = 240, BPM_STEP = 5;
+
+  let currentLayout = 'A';
+  let currentHeightKey = '1/2';
+  let selected = { count: 'Off', sub: 'Off' };
+  let swingOn = false;
+  let bpm = 100;
+  let animateOn = false;
+  let soundOn = false;
+  let additiveOn = true; // true = current behavior (beats accumulate); false = only the active beat cell is lit
+  let animTimer = null;
+  let audioCtx = null;
+
+  const layoutSwitcher = document.getElementById('layoutSwitcher');
+  const heightControl = document.getElementById('heightControl');
+  const colHeaders = document.getElementById('colHeaders');
+  const rowHeaders = document.getElementById('rowHeaders');
+  const gridEl = document.getElementById('grid');
+  const rowHeadersEl = document.getElementById('rowHeaders');
+  const readoutEl = document.getElementById('readoutValue');
+  const swingPill = document.getElementById('swingPill');
+  const swingLabelEl = document.getElementById('swingLabel');
+  const animatePill = document.getElementById('animatePill');
+  const soundPill = document.getElementById('soundPill');
+  const additivePill = document.getElementById('additivePill');
+  const bpmValueEl = document.getElementById('bpmValue');
+  const bpmDownBtn = document.getElementById('bpmDown');
+  const bpmUpBtn = document.getElementById('bpmUp');
+
+  function displayVal(v){
+    return v === 'Off' ? '-' : v;
+  }
+
+  function cornerDotPosition(key){
+    return { A: {x:0,y:0}, B: {x:1,y:0}, C: {x:0,y:1}, D: {x:1,y:1} }[key];
+  }
+
+  function subLabelText(v){
+    const appendS = swingOn && (v === '2' || v === '4');
+    return '@' + displayVal(v) + (appendS ? 's' : '');
+  }
+
+  function buildLayoutSwitcher(){
+    layoutSwitcher.innerHTML = '';
+    Object.keys(LAYOUTS).forEach(key => {
+      const btn = document.createElement('button');
+      btn.className = 'layout-btn' + (key === currentLayout ? ' active' : '');
+      btn.title = LAYOUTS[key].name;
+      const pos = cornerDotPosition(key);
+      const cx = pos.x === 0 ? 6 : 16;
+      const cy = pos.y === 0 ? 6 : 16;
+      btn.innerHTML = `
+        <svg viewBox="0 0 22 22">
+          <rect class="grid-outline" x="1" y="1" width="20" height="20" rx="3"/>
+          <line x1="11" y1="1" x2="11" y2="21" stroke="var(--line)" stroke-width="1"/>
+          <line x1="1" y1="11" x2="21" y2="11" stroke="var(--line)" stroke-width="1"/>
+          <circle cx="${cx}" cy="${cy}" r="2.6"/>
+        </svg>`;
+      btn.addEventListener('click', () => {
+        currentLayout = key;
+        renderAll();
+      });
+      layoutSwitcher.appendChild(btn);
+    });
+  }
+
+  function buildHeightControl(){
+    heightControl.innerHTML = '';
+    HEIGHT_OPTIONS.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.textContent = opt.label;
+      btn.className = opt.key === currentHeightKey ? 'active' : '';
+      btn.addEventListener('click', () => {
+        currentHeightKey = opt.key;
+        buildHeightControl();
+        layoutGrid();
+      });
+      heightControl.appendChild(btn);
+    });
+  }
+
+  function buildHeaders(){
+    const layout = LAYOUTS[currentLayout];
+
+    colHeaders.innerHTML = '';
+    layout.cols.forEach(v => {
+      const d = document.createElement('div');
+      d.className = 'axis-label' + (v === selected.count ? ' active' : '');
+      d.textContent = displayVal(v);
+      d.dataset.axis = 'count';
+      d.dataset.value = v;
+      colHeaders.appendChild(d);
+    });
+
+    rowHeaders.innerHTML = '';
+    layout.rows.forEach(v => {
+      const d = document.createElement('div');
+      d.className = 'axis-label' + (v === selected.sub ? ' active' : '');
+      d.textContent = subLabelText(v);
+      d.dataset.axis = 'sub';
+      d.dataset.value = v;
+      rowHeaders.appendChild(d);
+    });
+
+    document.querySelectorAll('.axis-label').forEach(el => {
+      el.addEventListener('click', () => {
+        if (el.dataset.axis === 'count') selectDimension('count', el.dataset.value);
+        else selectDimension('sub', el.dataset.value);
+      });
+    });
+  }
+
+  function dotCount(subVal){
+    return subVal === 'Off' ? 0 : parseInt(subVal, 10);
+  }
+
+  function buildGrid(){
+    const layout = LAYOUTS[currentLayout];
+    gridEl.innerHTML = '';
+    layout.rows.forEach(subVal => {
+      layout.cols.forEach(countVal => {
+        const cell = document.createElement('div');
+        cell.className = 'cell' + (countVal === 'Off' || subVal === 'Off' ? ' off-cell' : '');
+        cell.dataset.count = countVal;
+        cell.dataset.sub = subVal;
+        gridEl.appendChild(cell);
+      });
+    });
+    layoutGrid();
+  }
+
+  // Sets explicit row track heights (based on measured column width and the
+  // chosen height ratio), (re)builds each cell's dot/bar content, and scales
+  // dot sizes inversely with dot count.
+  function layoutGrid(){
+    const totalWidth = gridEl.clientWidth;
+    if (!totalWidth) { requestAnimationFrame(layoutGrid); return; }
+    const colWidth = (totalWidth - GAP * 3) / 4;
+    const ratio = HEIGHT_OPTIONS.find(o => o.key === currentHeightKey).ratio;
+    const rowHeight = colWidth * ratio;
+
+    gridEl.style.gridTemplateRows = `repeat(4, ${rowHeight}px)`;
+    rowHeadersEl.style.gridTemplateRows = `repeat(4, ${rowHeight}px)`;
+
+    const dot2Size = rowHeight * DOT_FILL_RATIO;
+
+    document.querySelectorAll('.cell').forEach(cell => {
+      cell.innerHTML = '';
+      const n = dotCount(cell.dataset.sub);
+      if (n === 0) { cell.style.gap = '0px'; return; }
+
+      const size = (2 * dot2Size) / n; // n=2 -> dot2Size, n=4 -> dot2Size/2
+      const useSwingShape = swingOn && (cell.dataset.sub === '2' || cell.dataset.sub === '4');
+
+      if (useSwingShape){
+        // Long-short "dash-dot" pairs, 2:1 width ratio, one pair per swung beat.
+        const barHeight = size * 0.72;
+        const shortWidth = size * 0.7;
+        const longWidth = shortWidth * 2;
+        cell.style.gap = `${size * 0.18}px`;
+        for (let i = 0; i < n; i += 2){
+          const long = document.createElement('div');
+          long.className = 'cell-dot';
+          long.style.width = `${longWidth}px`;
+          long.style.height = `${barHeight}px`;
+          long.style.borderRadius = `${barHeight / 2}px`;
+          cell.appendChild(long);
+
+          const short = document.createElement('div');
+          short.className = 'cell-dot';
+          short.style.width = `${shortWidth}px`;
+          short.style.height = `${barHeight}px`;
+          short.style.borderRadius = `${barHeight / 2}px`;
+          cell.appendChild(short);
+        }
+      } else {
+        cell.style.gap = `${size * 0.35}px`;
+        for (let i = 0; i < n; i++){
+          const dot = document.createElement('div');
+          dot.className = 'cell-dot';
+          dot.style.width = `${size}px`;
+          dot.style.height = `${size}px`;
+          cell.appendChild(dot);
+        }
+      }
+    });
+
+    updateSelectedCell();
+    syncAnimation();
+  }
+
+  // Highlight only cells in the selected Subdivision row, spanning from the
+  // Off column through to the selected Count column (a left-to-right "measure" read).
+  function updateSelectedCell(){
+    const layout = LAYOUTS[currentLayout];
+    const offIdx = layout.cols.indexOf('Off');
+    const selIdx = layout.cols.indexOf(selected.count);
+    const lo = Math.min(offIdx, selIdx);
+    const hi = Math.max(offIdx, selIdx);
+
+    document.querySelectorAll('.cell').forEach(c => {
+      const isTargetRow = c.dataset.sub === selected.sub;
+      const colIdx = layout.cols.indexOf(c.dataset.count);
+      const inFillRange = isTargetRow && colIdx >= lo && colIdx <= hi;
+      const isSelectedCell = c.dataset.count === selected.count && c.dataset.sub === selected.sub;
+      c.classList.toggle('row-fill', inFillRange && !isSelectedCell);
+      c.classList.toggle('selected', isSelectedCell);
+    });
+  }
+
+  function swingAllowed(){
+    return selected.sub === '2' || selected.sub === '4';
+  }
+
+  function updateSwingUI(){
+    const allowed = swingAllowed();
+    swingPill.classList.toggle('muted', !allowed);
+    swingPill.classList.toggle('on', swingOn);
+    swingLabelEl.textContent = allowed ? 'Swing' : `Swing (ignored @${displayVal(selected.sub)})`;
+  }
+
+  function updateReadout(pop){
+    const suffix = (swingOn && swingAllowed() && selected.sub !== 'Off') ? 's' : '';
+    readoutEl.textContent = `${displayVal(selected.count)}@${displayVal(selected.sub)}${suffix}`;
+    if (pop){
+      readoutEl.classList.remove('pop');
+      void readoutEl.offsetWidth;
+      readoutEl.classList.add('pop');
+    }
+  }
+
+  function refreshAxisActiveState(){
+    document.querySelectorAll('#colHeaders .axis-label').forEach(el => {
+      el.classList.toggle('active', el.dataset.value === selected.count);
+    });
+    document.querySelectorAll('#rowHeaders .axis-label').forEach(el => {
+      el.classList.toggle('active', el.dataset.value === selected.sub);
+    });
+  }
+
+  function applySelection(count, sub, pop){
+    if (count === selected.count && sub === selected.sub) return;
+    selected = { count, sub };
+    updateSelectedCell();
+    updateSwingUI();
+    updateReadout(pop);
+    refreshAxisActiveState();
+    layoutGrid(); // also resyncs animation
+  }
+
+  function selectFromCell(cell, pop){
+    if (!cell) return;
+    applySelection(cell.dataset.count, cell.dataset.sub, pop);
+  }
+
+  function selectDimension(axis, value){
+    if (axis === 'count') applySelection(value, selected.sub, true);
+    else applySelection(selected.count, value, true);
+  }
+
+  function cellFromPoint(x, y){
+    const el = document.elementFromPoint(x, y);
+    if (!el) return null;
+    return el.closest('.cell');
+  }
+
+  let dragging = false;
+  gridEl.addEventListener('pointerdown', e => {
+    dragging = true;
+    gridEl.setPointerCapture(e.pointerId);
+    selectFromCell(cellFromPoint(e.clientX, e.clientY), true);
+  });
+  gridEl.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    selectFromCell(cellFromPoint(e.clientX, e.clientY), true);
+  });
+  gridEl.addEventListener('pointerup', () => { dragging = false; });
+  gridEl.addEventListener('pointercancel', () => { dragging = false; });
+
+  swingPill.addEventListener('click', () => {
+    swingOn = !swingOn;
+    updateSwingUI();
+    updateReadout(true);
+    buildHeaders(); // refresh "s" suffix on @2/@4 row labels
+    layoutGrid();   // rebuilds dot shapes + resyncs animation
+  });
+
+  window.addEventListener('resize', layoutGrid);
+
+  // ---------------- BPM stepper ----------------
+  function updateBpmUI(){
+    bpmValueEl.textContent = bpm;
+  }
+  bpmDownBtn.addEventListener('click', () => {
+    bpm = Math.max(BPM_MIN, bpm - BPM_STEP);
+    updateBpmUI();
+    syncAnimation();
+  });
+  bpmUpBtn.addEventListener('click', () => {
+    bpm = Math.min(BPM_MAX, bpm + BPM_STEP);
+    updateBpmUI();
+    syncAnimation();
+  });
+
+  // ---------------- Sound (mellow click) ----------------
+  function ensureAudio(){
+    if (!audioCtx){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playClick(freq, peakGain, duration){
+    if (!soundOn || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(peakGain, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  }
+
+  function beatClickSound(){ playClick(300, 0.16, 0.1); }   // mellow, lower — the counted beat
+  function subClickSound(){ playClick(620, 0.08, 0.055); }  // softer, higher — each subdivision
+
+  soundPill.addEventListener('click', () => {
+    soundOn = !soundOn;
+    if (soundOn) ensureAudio(); // unlock audio inside this user gesture
+    soundPill.classList.toggle('on', soundOn);
+  });
+
+  // ---------------- Animation (testing) ----------------
+  animatePill.addEventListener('click', () => {
+    animateOn = !animateOn;
+    animatePill.classList.toggle('on', animateOn);
+    syncAnimation();
+  });
+
+  additivePill.addEventListener('click', () => {
+    additiveOn = !additiveOn;
+    additivePill.classList.toggle('on', additiveOn);
+    syncAnimation(); // restart cleanly so leftover accumulated highlights don't linger
+  });
+
+  function beatDurationMs(){ return 60000 / bpm; }
+
+  // When Count is off, Subdivision still animates/clicks on its own (single
+  // repeating slot using the Off column's cell for that row). When Count and
+  // Subdivision are both off, there's nothing to animate.
+  function computeBeatSequence(){
+    if (selected.count === 'Off'){
+      return selected.sub === 'Off' ? [] : ['Off'];
+    }
+    const layout = LAYOUTS[currentLayout];
+    const offIdx = layout.cols.indexOf('Off');
+    const selIdx = layout.cols.indexOf(selected.count);
+    const seq = [];
+    if (offIdx <= selIdx) { for (let i = offIdx; i <= selIdx; i++) seq.push(layout.cols[i]); }
+    else { for (let i = offIdx; i >= selIdx; i--) seq.push(layout.cols[i]); }
+    return seq;
+  }
+
+  function clearAllBeatMarks(){
+    document.querySelectorAll('.cell.beat-active').forEach(c => c.classList.remove('beat-active'));
+    document.querySelectorAll('.cell-dot.dot-active').forEach(d => d.classList.remove('dot-active'));
+  }
+
+  function stopAnimation(){
+    if (animTimer){ clearTimeout(animTimer); animTimer = null; }
+    clearAllBeatMarks();
+  }
+
+  function playDotsForCell(cell, cb){
+    if (!cell){ animTimer = setTimeout(cb, beatDurationMs()); return; }
+    const dots = Array.from(cell.querySelectorAll('.cell-dot'));
+    const n = dots.length;
+    if (n === 0){ animTimer = setTimeout(cb, beatDurationMs()); return; }
+
+    const useSwing = swingOn && (selected.sub === '2' || selected.sub === '4');
+    let slices;
+    if (useSwing){
+      const pairs = n / 2;
+      const pairDur = beatDurationMs() / pairs;
+      slices = [];
+      for (let p = 0; p < pairs; p++){ slices.push(pairDur * 2 / 3, pairDur * 1 / 3); }
+    } else {
+      slices = new Array(n).fill(beatDurationMs() / n);
+    }
+
+    let j = 0;
+    function step(){
+      dots.forEach(d => d.classList.remove('dot-active'));
+      if (j >= n){ cb(); return; }
+      dots[j].classList.add('dot-active');
+      subClickSound();
+      const dur = slices[j];
+      j++;
+      animTimer = setTimeout(step, dur);
+    }
+    step();
+  }
+
+  function playCycle(i){
+    if (!animateOn) return;
+    const seq = computeBeatSequence();
+    if (seq.length === 0) return;
+
+    if (i >= seq.length){
+      clearAllBeatMarks();
+      animTimer = setTimeout(() => playCycle(0), 0);
+      return;
+    }
+
+    const isCounting = selected.count !== 'Off';
+    const countVal = seq[i];
+    const cell = gridEl.querySelector(
+      `.cell[data-count="${CSS.escape(countVal)}"][data-sub="${CSS.escape(selected.sub)}"]`
+    );
+    if (cell && isCounting){
+      if (!additiveOn){
+        document.querySelectorAll('.cell.beat-active').forEach(c => c.classList.remove('beat-active'));
+      }
+      cell.classList.add('beat-active');
+    }
+    if (isCounting) beatClickSound();
+
+    playDotsForCell(cell, () => {
+      animTimer = setTimeout(() => playCycle(i + 1), 0);
+    });
+  }
+
+  function syncAnimation(){
+    stopAnimation();
+    if (animateOn) playCycle(0);
+  }
+
+  function renderAll(){
+    buildLayoutSwitcher();
+    buildHeightControl();
+    buildHeaders();
+    buildGrid(); // calls layoutGrid() -> syncAnimation()
+    updateSwingUI();
+    updateReadout(false);
+    updateBpmUI();
+  }
+
+  renderAll();
+</script>
+</body>
+</html>
