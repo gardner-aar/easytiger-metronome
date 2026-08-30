@@ -26,11 +26,6 @@
   flex-shrink: 0;
 }
 
-.click-config__swing-pill:disabled {
-  opacity: 0.4;
-  cursor: default;
-}
-
 .click-config__swing-knob {
   position: absolute;
   top: 3px;

@@ -121,6 +121,10 @@ function FragmentRow({ rowVal, count, subdivision, swing, fillLo, fillHi, onSele
         const isSelected = colVal === count && rowVal === subdivision;
         const isRowFill = isActiveRow && !isSelected && colIndex >= fillLo && colIndex <= fillHi;
         const dotCount = rowVal ?? 0;
+        // Swing only actually changes timing for @2/@4 (scheduler.ts), so
+        // only those rows show the long-short 2:1 ratio; @3 stays even dots
+        // regardless of the swing toggle.
+        const showSwingRatio = swing && (rowVal === 2 || rowVal === 4);
 
         return (
           <div
@@ -133,7 +137,12 @@ function FragmentRow({ rowVal, count, subdivision, swing, fillLo, fillHi, onSele
             {dotCount > 0 && (
               <div className={`csg__dots csg__dots--${dotCount}`}>
                 {Array.from({ length: dotCount }).map((_, i) => (
-                  <span key={i} className="csg__dot" />
+                  <span
+                    key={i}
+                    className={
+                      showSwingRatio ? `csg__dot csg__dot--${i % 2 === 0 ? 'long' : 'short'}` : 'csg__dot'
+                    }
+                  />
                 ))}
               </div>
             )}

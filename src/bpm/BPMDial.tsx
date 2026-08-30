@@ -50,7 +50,6 @@ interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
   tapTempoAlpha: number;
-  onOpenKeypad: () => void;
 }
 
 interface DragState {
@@ -58,9 +57,7 @@ interface DragState {
   moved: boolean;
 }
 
-const KEYPAD_HIT_RADIUS = 65;
-
-export function BPMDial({ bpm, onChange, tapTempoAlpha, onOpenKeypad }: BPMDialProps) {
+export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -117,6 +114,17 @@ export function BPMDial({ bpm, onChange, tapTempoAlpha, onOpenKeypad }: BPMDialP
 
   const step = useCallback((direction: 1 | -1) => onChange(clampBpm(bpm + direction)), [bpm, onChange]);
 
+  // Fires on pointerdown (not click, which only resolves on pointerup) so
+  // rapid repeated taps register immediately instead of each one waiting
+  // for a full press-release cycle -- same pattern as BPMKeypadSheet.
+  const onStepPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>, direction: 1 | -1) => {
+      e.preventDefault();
+      step(direction);
+    },
+    [step],
+  );
+
   const tap = useTapTempo(tapTempoAlpha, onChange);
 
   useEffect(() => {
@@ -138,84 +146,94 @@ export function BPMDial({ bpm, onChange, tapTempoAlpha, onOpenKeypad }: BPMDialP
 
   return (
     <div className="bpm-dial">
-      <svg
-        ref={svgRef}
-        viewBox={`0 0 ${SIZE} ${SIZE}`}
-        className="bpm-dial__svg"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-      >
-        <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, START_ANGLE, END_ANGLE)} />
-        <path
-          className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
-          d={arcPath(CENTER, CENTER, TRACK_RADIUS, START_ANGLE, currentAngle)}
-        />
+      <div className="bpm-dial__ring">
+        <svg
+          ref={svgRef}
+          viewBox={`0 0 ${SIZE} ${SIZE}`}
+          className="bpm-dial__svg"
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+        >
+          <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, START_ANGLE, END_ANGLE)} />
+          <path
+            className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
+            d={arcPath(CENTER, CENTER, TRACK_RADIUS, START_ANGLE, currentAngle)}
+          />
 
-        {MM_TICKS.map((tick) => {
-          const angle = bpmToAngle(tick);
-          const isMajor = MAJOR_TICKS.has(tick);
-          const innerRadius = TICK_OUTER_RADIUS - (isMajor ? 16 : 9);
-          const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
-          const p1 = polar(CENTER, CENTER, innerRadius, angle);
-          return (
-            <line
-              key={tick}
-              x1={p0.x}
-              y1={p0.y}
-              x2={p1.x}
-              y2={p1.y}
-              className={isMajor ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
-            />
-          );
-        })}
+          {MM_TICKS.map((tick) => {
+            const angle = bpmToAngle(tick);
+            const isMajor = MAJOR_TICKS.has(tick);
+            const innerRadius = TICK_OUTER_RADIUS - (isMajor ? 16 : 9);
+            const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
+            const p1 = polar(CENTER, CENTER, innerRadius, angle);
+            return (
+              <line
+                key={tick}
+                x1={p0.x}
+                y1={p0.y}
+                x2={p1.x}
+                y2={p1.y}
+                className={isMajor ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
+              />
+            );
+          })}
 
-        {[...MAJOR_TICKS].map((tick) => {
-          const angle = bpmToAngle(tick);
-          const p = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 32, angle);
-          return (
-            <text key={tick} x={p.x} y={p.y} textAnchor="middle" dominantBaseline="middle" className="bpm-dial__tick-label">
-              {tick}
-            </text>
-          );
-        })}
+          {[...MAJOR_TICKS].map((tick) => {
+            const angle = bpmToAngle(tick);
+            const p = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 32, angle);
+            return (
+              <text
+                key={tick}
+                x={p.x}
+                y={p.y}
+                textAnchor="middle"
+                dominantBaseline="middle"
+                className="bpm-dial__tick-label"
+              >
+                {tick}
+              </text>
+            );
+          })}
 
-        <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
+          <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
+        </svg>
 
-        <text x={CENTER} y={CENTER - 6} textAnchor="middle" className="bpm-dial__value">
-          {bpm}
-        </text>
-        <text x={CENTER} y={CENTER + 20} textAnchor="middle" className="bpm-dial__unit">
-          BPM
-        </text>
-
-        {/* Sits on top of the ring's own drag/tap handling, which otherwise
-            treats any tap here as a near-degenerate ring-angle (center of
-            the dial), producing an unpredictable BPM. stopPropagation on
-            pointerdown keeps the ring from ever seeing this as a drag start. */}
-        <circle
-          cx={CENTER}
-          cy={CENTER}
-          r={KEYPAD_HIT_RADIUS}
-          className="bpm-dial__keypad-hit"
-          onPointerDown={(e) => e.stopPropagation()}
-          onClick={onOpenKeypad}
-        />
-      </svg>
-
-      <div className="bpm-dial__steppers">
-        <button type="button" className="bpm-dial__step-btn" onClick={() => step(-1)} aria-label="Decrease tempo">
-          &minus;
-        </button>
-        <button type="button" className="bpm-dial__step-btn" onClick={() => step(1)} aria-label="Increase tempo">
-          +
+        {/* Sits on top of the ring's own drag/tap handling as a real DOM
+            element layered above the svg, so it never triggers the ring's
+            own pointer handlers the way the old in-svg hit-circle needed
+            stopPropagation to avoid. */}
+        <button
+          type="button"
+          className="bpm-dial__tap-btn"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            tap();
+          }}
+        >
+          Tap
         </button>
       </div>
 
-      <button type="button" className="bpm-dial__tap-btn" onClick={tap}>
-        Tap
-      </button>
+      <div className="bpm-dial__steppers">
+        <button
+          type="button"
+          className="bpm-dial__step-btn"
+          onPointerDown={(e) => onStepPointerDown(e, -1)}
+          aria-label="Decrease tempo"
+        >
+          &minus;
+        </button>
+        <button
+          type="button"
+          className="bpm-dial__step-btn"
+          onPointerDown={(e) => onStepPointerDown(e, 1)}
+          aria-label="Increase tempo"
+        >
+          +
+        </button>
+      </div>
     </div>
   );
 }

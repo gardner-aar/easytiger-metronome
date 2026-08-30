@@ -11,6 +11,9 @@ const PIVOT = { x: 100, y: 184 };
 const BOB_Y = 20;
 const BOB_RADIUS = 13;
 const REST_ANGLE = 0;
+// Fixed spot to the pivot's right, clear of the bob's swing arc (which stays
+// up near BOB_Y across the full amplitude), for the count-position readout.
+const COUNT_LABEL = { x: 172, y: 100 };
 
 function easeInOutSine(p: number): number {
   return -(Math.cos(Math.PI * p) - 1) / 2;
@@ -26,15 +29,24 @@ interface PendulumAnimationProps {
 // straight to the SVG group's transform attribute, bypassing render entirely.
 export function PendulumAnimation({ isPlaying, getScheduler }: PendulumAnimationProps) {
   const rodRef = useRef<SVGGElement | null>(null);
+  const countLabelRef = useRef<SVGTextElement | null>(null);
 
   useEffect(() => {
     let rafId: number;
 
     function frame() {
       const rod = rodRef.current;
+      const countLabel = countLabelRef.current;
+      const prevBeat = isPlaying ? currentBeat(getScheduler) : null;
+
       if (rod) {
-        rod.setAttribute('transform', `rotate(${computeAngle(isPlaying, getScheduler)} ${PIVOT.x} ${PIVOT.y})`);
+        rod.setAttribute('transform', `rotate(${computeAngle(isPlaying, getScheduler, prevBeat)} ${PIVOT.x} ${PIVOT.y})`);
       }
+      if (countLabel) {
+        const text = prevBeat?.countPosition != null ? String(prevBeat.countPosition) : '';
+        if (countLabel.textContent !== text) countLabel.textContent = text;
+      }
+
       rafId = requestAnimationFrame(frame);
     }
 
@@ -51,23 +63,43 @@ export function PendulumAnimation({ isPlaying, getScheduler }: PendulumAnimation
           <circle cx={PIVOT.x} cy={BOB_Y} r={BOB_RADIUS} className="pendulum__bob" />
         </g>
         <circle cx={PIVOT.x} cy={PIVOT.y} r={5} className="pendulum__pivot" />
+        <text
+          ref={countLabelRef}
+          x={COUNT_LABEL.x}
+          y={COUNT_LABEL.y}
+          textAnchor="middle"
+          dominantBaseline="middle"
+          className="pendulum__count"
+        />
       </svg>
     </div>
   );
 }
 
-function computeAngle(isPlaying: boolean, getScheduler: () => MetronomeScheduler): number {
-  if (!isPlaying) return REST_ANGLE;
-
+// The beat most recently on-or-before "now" -- i.e. whichever beat's click
+// most recently fired. Shared by the angle and count-label calculations so
+// they always agree on which beat is "current" this frame.
+function currentBeat(getScheduler: () => MetronomeScheduler): ScheduledBeat | null {
   const now = getAudioContext().currentTime;
   let prev: ScheduledBeat | null = null;
-  let next: ScheduledBeat | null = null;
   for (const beat of getScheduler().getRecentBeats()) {
     if (beat.time <= now) prev = beat;
-    else if (next === null) next = beat;
   }
+  return prev;
+}
 
-  if (!prev) return REST_ANGLE;
+function computeAngle(
+  isPlaying: boolean,
+  getScheduler: () => MetronomeScheduler,
+  prev: ScheduledBeat | null,
+): number {
+  if (!isPlaying || !prev) return REST_ANGLE;
+
+  const now = getAudioContext().currentTime;
+  let next: ScheduledBeat | null = null;
+  for (const beat of getScheduler().getRecentBeats()) {
+    if (beat.time > prev.time && (next === null || beat.time < next.time)) next = beat;
+  }
 
   const fromExtreme = prev.beatNumber % 2 === 0 ? -AMPLITUDE_DEG : AMPLITUDE_DEG;
   if (!next) return fromExtreme;

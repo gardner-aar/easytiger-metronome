@@ -16,15 +16,11 @@ interface ClickConfigSheetProps {
 }
 
 export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
-  const swingAllowed = config.subdivision === 2 || config.subdivision === 4;
-
   function selectCountSubdivision(count: CountValue, subdivision: SubdivisionValue) {
-    const nextSwingAllowed = subdivision === 2 || subdivision === 4;
-    onChange({ ...config, count, subdivision, swing: config.swing && nextSwingAllowed });
+    onChange({ ...config, count, subdivision });
   }
 
   function toggleSwing() {
-    if (!swingAllowed) return;
     onChange({ ...config, swing: !config.swing });
   }
 
@@ -35,12 +31,11 @@ export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
   return (
     <div className="click-config">
       <div className="click-config__swing-row">
-        <span className="click-config__swing-label">Swing{!swingAllowed && ' (only for @2 / @4)'}</span>
+        <span className="click-config__swing-label">Swing</span>
         <button
           type="button"
           className={config.swing ? 'click-config__swing-pill click-config__swing-pill--on' : 'click-config__swing-pill'}
           onClick={toggleSwing}
-          disabled={!swingAllowed}
           aria-pressed={config.swing}
           aria-label="Toggle swing"
         >

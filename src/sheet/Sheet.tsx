@@ -4,6 +4,7 @@ import { PlayIcon, StopIcon } from '../components/icons';
 import './Sheet.css';
 
 const DRAG_DISMISS_THRESHOLD_PX = 90;
+const TAP_MOVEMENT_THRESHOLD_PX = 6;
 
 interface SheetProps {
   isOpen: boolean;
@@ -47,9 +48,13 @@ export function Sheet({ isOpen, onClose, children, showControls = true, bpm, isP
   const onHandlePointerUp = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (dragStartY.current === null || !panelRef.current) return;
-      const dy = Math.max(0, e.clientY - dragStartY.current);
+      const rawDy = e.clientY - dragStartY.current;
+      const dy = Math.max(0, rawDy);
       dragStartY.current = null;
-      if (dy > DRAG_DISMISS_THRESHOLD_PX) {
+      // A tap on the handle/header (negligible movement either way) closes
+      // the sheet directly, same as tapping the backdrop -- only an actual
+      // downward drag past the threshold counts as a swipe-to-dismiss.
+      if (Math.abs(rawDy) < TAP_MOVEMENT_THRESHOLD_PX || dy > DRAG_DISMISS_THRESHOLD_PX) {
         onClose();
       } else {
         panelRef.current.style.transform = '';

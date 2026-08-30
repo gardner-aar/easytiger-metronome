@@ -108,6 +108,27 @@
   height: 7px;
 }
 
+/* 2:1 long-short ratio, illustrating swing's long-short slice pairing
+   (scheduler.ts sliceDurationSeconds) -- widened instead of resized so the
+   dots keep a consistent height alongside their non-swung neighbors. */
+.csg__dots--2 .csg__dot--long {
+  width: 22px;
+  border-radius: 7px;
+}
+
+.csg__dots--2 .csg__dot--short {
+  width: 11px;
+}
+
+.csg__dots--4 .csg__dot--long {
+  width: 11px;
+  border-radius: 3.5px;
+}
+
+.csg__dots--4 .csg__dot--short {
+  width: 5.5px;
+}
+
 .csg__cell--selected .csg__dot,
 .csg__cell--fill .csg__dot {
   background: color-mix(in srgb, var(--accent) 80%, black);

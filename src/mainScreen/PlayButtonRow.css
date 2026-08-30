@@ -14,32 +14,31 @@
   pointer-events: none;
 }
 
-.play-row__mode-pill {
-  flex: 1;
+.play-row__bpm-display {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
-  max-width: 220px;
-  padding: 12px 18px;
-  border-radius: 999px;
-  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-  background: var(--accent-muted);
+  border: none;
+  background: none;
   color: var(--text-primary);
-  font-size: 15px;
-  font-weight: 700;
   cursor: pointer;
+  padding: 4px 6px;
 }
 
-.play-row__mode-pill:active {
+.play-row__bpm-display:active {
   transform: scale(0.98);
 }
 
-.play-row__chevron {
-  width: 18px;
-  height: 18px;
-  color: var(--accent);
-  flex-shrink: 0;
+.play-row__bpm-value {
+  font-size: 48px;
+  font-family: ui-serif, Georgia, serif;
+  line-height: 1;
+}
+
+.play-row__bpm-unit {
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--text-secondary);
 }
 
 .play-row__play-btn {

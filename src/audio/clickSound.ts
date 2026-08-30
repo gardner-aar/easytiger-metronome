@@ -13,9 +13,9 @@ export const CLICK_PRESETS: Record<ClickSoundType, ClickSoundPreset> = {
 };
 
 // Derived variants so every sound type gets consistent accent/subdivision
-// treatment without a separate hardcoded preset table per type. Accent =
-// beat 1 of a counted measure (louder, slightly higher); subdivision =
-// the non-beat-start ticks within a subdivided beat (softer, higher, shorter).
+// treatment without a separate hardcoded preset table per type. Pitch scale
+// (highest to lowest): accent (downbeat, count position 1) > base (other
+// main beat clicks) > subdivision (offbeat ticks within a subdivided beat).
 export function accentVariant(preset: ClickSoundPreset): ClickSoundPreset {
   return {
     frequency: preset.frequency * 1.15,
@@ -26,7 +26,7 @@ export function accentVariant(preset: ClickSoundPreset): ClickSoundPreset {
 
 export function subdivisionVariant(preset: ClickSoundPreset): ClickSoundPreset {
   return {
-    frequency: preset.frequency * 1.4,
+    frequency: preset.frequency * 0.7,
     gain: preset.gain * 0.55,
     duration: preset.duration * 0.8,
   };

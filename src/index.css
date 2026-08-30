@@ -68,6 +68,19 @@ body {
   overscroll-behavior: none;
   background: var(--bg);
   color: var(--text-primary);
+  /* No text inputs anywhere in this app -- every control is a custom
+     button/dial/grid -- so it's safe to kill long-press text selection and
+     Safari's callout menu (copy/lookup/etc) globally rather than piecemeal
+     per component. */
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button {
+  /* Removes the ~300ms tap delay some mobile browsers add while waiting to
+     see if a tap is the start of a double-tap-to-zoom gesture. */
+  touch-action: manipulation;
 }
 
 #root {

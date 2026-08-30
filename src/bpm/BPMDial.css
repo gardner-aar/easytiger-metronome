@@ -1,9 +1,15 @@
 .bpm-dial {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: min(250px, 68vw);
+  max-width: min(320px, 84vw);
+}
+
+.bpm-dial__ring {
+  position: relative;
+  width: 100%;
 }
 
 .bpm-dial__svg {
@@ -54,37 +60,20 @@
   stroke-width: 3;
 }
 
-.bpm-dial__value {
-  font-size: 54px;
-  fill: var(--text-primary);
-  font-family: ui-serif, Georgia, serif;
-}
-
-.bpm-dial__unit {
-  font-size: 12px;
-  letter-spacing: 0.14em;
-  fill: var(--text-secondary);
-}
-
-.bpm-dial__keypad-hit {
-  fill: transparent;
-  cursor: pointer;
-}
-
 .bpm-dial__steppers {
   display: flex;
-  gap: 18px;
-  margin-top: 8px;
+  gap: 22px;
+  margin-top: -6px;
 }
 
 .bpm-dial__step-btn {
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 22px;
+  font-size: 26px;
   line-height: 1;
   cursor: pointer;
 }
@@ -93,18 +82,24 @@
   transform: scale(0.94);
 }
 
+/* Centered over the dial's svg (which sits above this in the DOM), in the
+   same spot the BPM digits used to occupy. */
 .bpm-dial__tap-btn {
-  margin-top: 14px;
-  padding: 10px 28px;
-  border-radius: 999px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 14px;
-  font-weight: 600;
+  font-size: 15px;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .bpm-dial__tap-btn:active {
-  transform: scale(0.96);
+  transform: translate(-50%, -50%) scale(0.96);
 }

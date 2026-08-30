@@ -31,3 +31,11 @@
 .pendulum__pivot {
   fill: var(--text-primary);
 }
+
+.pendulum__count {
+  font-size: 34px;
+  font-weight: 700;
+  font-family: ui-serif, Georgia, serif;
+  fill: var(--accent);
+  font-variant-numeric: tabular-nums;
+}

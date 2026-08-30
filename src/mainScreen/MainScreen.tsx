@@ -102,23 +102,22 @@ export function MainScreen() {
       </div>
 
       <PlayButtonRow
+        bpm={bpm}
+        onOpenKeypad={() => setKeypadOpen(true)}
         isPlaying={isPlaying}
         onPlayStop={handlePlayStop}
-        soundModeLabel={soundModeLabel}
-        onOpenSoundConfig={() => setSoundSheetOpen(true)}
         isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
       />
 
       <div className="main-screen__dial">
-        <BPMDial
-          bpm={bpm}
-          onChange={setBpm}
-          tapTempoAlpha={tapTempoAlpha}
-          onOpenKeypad={() => setKeypadOpen(true)}
-        />
+        <BPMDial bpm={bpm} onChange={setBpm} tapTempoAlpha={tapTempoAlpha} />
       </div>
 
-      <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
+      <FooterRow
+        soundModeLabel={soundModeLabel}
+        onOpenSoundConfig={() => setSoundSheetOpen(true)}
+        onOpenSettings={() => setSettingsSheetOpen(true)}
+      />
 
       <Sheet
         isOpen={isSoundSheetOpen}

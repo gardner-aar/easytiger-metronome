@@ -10,8 +10,11 @@
 }
 
 .main-screen__animation {
-  flex: 1;
-  min-height: 22vh;
+  /* Fixed share of the screen (not flex:1, which just soaked up whatever
+     was left over) so the animation reliably lands in the 40-50% band
+     regardless of how much room the rows above/below it need. */
+  flex: 0 0 45%;
+  min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -19,8 +22,13 @@
 }
 
 .main-screen__dial {
+  flex: 1;
+  min-height: 0;
   display: flex;
-  justify-content: center;
-  flex-shrink: 0;
-  padding: 4px 16px 0;
+  flex-direction: column;
+  align-items: center;
+  /* Pushes the (now bigger) dial down toward the footer rather than
+     centering it in the leftover space above. */
+  justify-content: flex-end;
+  padding: 0 16px 4px;
 }
