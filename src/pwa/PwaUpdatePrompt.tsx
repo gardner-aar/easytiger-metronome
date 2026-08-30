@@ -1,10 +1,14 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import './PwaUpdatePrompt.css';
 
 const OFFLINE_TOAST_DURATION_MS = 4000;
 const RELOAD_POLL_INTERVAL_MS = 100;
 const RELOAD_MAX_WAIT_MS = 5000;
+// Floor between visibility-triggered update checks. A teacher flipping
+// between this app and, say, a tuner app all lesson shouldn't fire a
+// registration.update() network request on every single tab-back.
+const MIN_CHECK_INTERVAL_MS = 60_000;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -24,11 +28,17 @@ function sleep(ms: number): Promise<void> {
 // reload directly. A fresh navigation always resolves to whichever worker is
 // active at that point, so this doesn't depend on clientsClaim at all.
 export function PwaUpdatePrompt() {
+  const registrationRef = useRef<ServiceWorkerRegistration | undefined>(undefined);
+  const lastCheckRef = useRef(0);
+
   const {
     needRefresh: [needRefresh, setNeedRefresh],
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW({
+    onRegisteredSW(_swScriptUrl, registration) {
+      registrationRef.current = registration;
+    },
     onRegisterError(error) {
       if (import.meta.env.DEV) console.error('[PWA] service worker registration failed', error);
     },
@@ -39,6 +49,30 @@ export function PwaUpdatePrompt() {
     const timer = setTimeout(() => setOfflineReady(false), OFFLINE_TOAST_DURATION_MS);
     return () => clearTimeout(timer);
   }, [offlineReady, setOfflineReady]);
+
+  // A cold relaunch always re-registers and checks for a new SW, but a
+  // teacher who just backgrounds the installed app (home button / app
+  // switcher, not force-quit) and reopens it never re-runs that check --
+  // the install can sit stale indefinitely. registration.update() here
+  // only ever *downloads and installs* a new worker into the waiting
+  // state (surfacing the existing Reload banner via onNeedRefresh); it
+  // can't itself activate/reload the page, so this stays consistent with
+  // the "never swap the app out from under you" rule above.
+  useEffect(() => {
+    function onVisibilityChange() {
+      if (document.visibilityState !== 'visible') return;
+      const registration = registrationRef.current;
+      if (!registration) return;
+      const now = Date.now();
+      if (now - lastCheckRef.current < MIN_CHECK_INTERVAL_MS) return;
+      lastCheckRef.current = now;
+      registration.update().catch((error: unknown) => {
+        if (import.meta.env.DEV) console.error('[PWA] update check failed', error);
+      });
+    }
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
 
   async function handleReload() {
     await updateServiceWorker(true);
