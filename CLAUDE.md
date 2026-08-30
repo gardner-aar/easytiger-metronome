@@ -52,6 +52,7 @@ Not yet implemented, but the app is a strong candidate for full offline support:
 
 - Vercel, connected to a **private** GitHub repo (ruled out GitHub Pages for this reason — its free tier requires a public repo).
 - Every push to main auto-deploys; deployed URL is unlisted but not access-controlled — don't post it publicly when sharing with test users (a handful of friends for early feedback).
+- **`git push` to this repo's remote is pre-authorized** — Claude may push without asking for confirmation first. This does not cover force-pushes, rebasing published commits, or any other destructive/history-rewriting operation, which still require asking first.
 
 ## Open decisions / TBD
 
