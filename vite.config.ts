@@ -1,7 +1,51 @@
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
+import { VitePWA } from 'vite-plugin-pwa'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [
+    react(),
+    VitePWA({
+      // 'prompt' per CLAUDE.md: show an update-available prompt rather than
+      // silently swapping the app out from under the user mid-session.
+      registerType: 'prompt',
+      // We register manually via useRegisterSW (src/pwa/PwaUpdatePrompt.tsx)
+      // so we can drive our own update-prompt UI instead of the plugin's.
+      injectRegister: false,
+      includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      // Deliberately NOT setting workbox.clientsClaim here. It seemed like
+      // the fix for getting the "controlling" handoff to fire (see
+      // PwaUpdatePrompt.tsx), but testing showed it let a new build claim
+      // and reload the page with zero user action -- silently swapping the
+      // app out from under whoever has it open, which is exactly what
+      // registerType: 'prompt' exists to prevent per CLAUDE.md. The Reload
+      // button drives the update explicitly instead; see that component.
+      manifest: {
+        name: 'Metronome for Teachers',
+        short_name: 'M4Teachers',
+        description: 'A metronome for music teachers and their students.',
+        theme_color: '#f4a361',
+        background_color: '#fff5e9',
+        display: 'standalone',
+        start_url: '/',
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      devOptions: {
+        enabled: true,
+        type: 'module',
+      },
+    }),
+  ],
+  define: {
+    // A cached service-worker build can quietly persist an old version --
+    // this lets a bug report be tied to the exact deployed commit rather
+    // than assuming everyone's on the latest. VERCEL_GIT_COMMIT_SHA is only
+    // set during Vercel's build step; local dev/builds fall back to 'local'.
+    __BUILD_SHA__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)),
+  },
 })

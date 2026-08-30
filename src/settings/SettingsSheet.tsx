@@ -114,6 +114,7 @@ export function SettingsSheet({
           </button>
         </li>
       </ul>
+      <p className="settings-version">Build {__BUILD_SHA__}</p>
     </div>
   );
 }

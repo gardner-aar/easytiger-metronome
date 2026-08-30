@@ -145,3 +145,10 @@
   width: 100%;
   accent-color: var(--accent);
 }
+
+.settings-version {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin: -4px 0 0;
+}
