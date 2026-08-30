@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAudioContext } from './audio/audioEngine';
 import { useMetronomeEngine } from './audio/useMetronomeEngine';
+import { BPMDial } from './bpm/BPMDial';
 import './App.css';
 
-const MIN_BPM = 40;
-const MAX_BPM = 240;
 const FLASH_WINDOW_SEC = 0.1;
 
 function App() {
@@ -42,10 +41,6 @@ function App() {
     return () => cancelAnimationFrame(rafId);
   }, [getScheduler]);
 
-  function handleBpmChange(next: number) {
-    setBpmValue(Math.min(MAX_BPM, Math.max(MIN_BPM, next)));
-  }
-
   async function handlePlayStop() {
     if (isPlaying) {
       stop();
@@ -56,19 +51,11 @@ function App() {
 
   return (
     <div className="engine-test">
-      <p className="engine-test__label">Audio scheduler test harness — not final UI</p>
+      <p className="engine-test__label">BPM Dial + audio scheduler — Main Screen shell not built yet</p>
 
       <div ref={flashRef} className="engine-test__flash" />
 
-      <div className="engine-test__bpm">
-        <button type="button" onClick={() => handleBpmChange(bpm - 1)} aria-label="Decrease BPM">
-          −
-        </button>
-        <span className="engine-test__bpm-value">{bpm}</span>
-        <button type="button" onClick={() => handleBpmChange(bpm + 1)} aria-label="Increase BPM">
-          +
-        </button>
-      </div>
+      <BPMDial bpm={bpm} onChange={setBpmValue} />
 
       <button type="button" className="engine-test__play" onClick={handlePlayStop}>
         {isPlaying ? 'Stop' : 'Play'}
