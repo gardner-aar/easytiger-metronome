@@ -50,6 +50,7 @@ interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
   tapTempoAlpha: number;
+  onOpenKeypad: () => void;
 }
 
 interface DragState {
@@ -57,7 +58,9 @@ interface DragState {
   moved: boolean;
 }
 
-export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
+const KEYPAD_HIT_RADIUS = 65;
+
+export function BPMDial({ bpm, onChange, tapTempoAlpha, onOpenKeypad }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -186,6 +189,19 @@ export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
         <text x={CENTER} y={CENTER + 20} textAnchor="middle" className="bpm-dial__unit">
           BPM
         </text>
+
+        {/* Sits on top of the ring's own drag/tap handling, which otherwise
+            treats any tap here as a near-degenerate ring-angle (center of
+            the dial), producing an unpredictable BPM. stopPropagation on
+            pointerdown keeps the ring from ever seeing this as a drag start. */}
+        <circle
+          cx={CENTER}
+          cy={CENTER}
+          r={KEYPAD_HIT_RADIUS}
+          className="bpm-dial__keypad-hit"
+          onPointerDown={(e) => e.stopPropagation()}
+          onClick={onOpenKeypad}
+        />
       </svg>
 
       <div className="bpm-dial__steppers">

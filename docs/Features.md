@@ -96,6 +96,46 @@ Below that are 2 buttons: - (minus) and + (plus). These decrement and increment 
 Below that in the gap between the dial end points is a "Tap" button for a standard metronome Tap Tempo feature. (spec below)
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
+## BPM Keypad Sheet
+See `docs/wireframe - bom keypad sheet.png`
+Numeric BPM entry keypad as a bottom sheet. Match behavior especially for pointer-event details — they are there to fix real bugs.
+
+BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
+
+**Key grid** 
+Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ✓`. 
+
+If user Pressed Check/Enter on BPM value outside app range (40-240 inclusive) then display Toast that says "Invalid BPM. Use 40-240."
+
+Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
+
+**Digit keys and Clear fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
+
+**The check (commit) key is different: it fires on `pointerup`, and its `pointerdown` handler only calls `e.preventDefault()`.**
+Rationale: committing closes the sheet. If commit fired on pointerdown, the sheet would unmount under the still-down finger and the subsequent up/click would "punch through" to whatever control is now under that point (the transport buttons). Commit on pointerup + preventDefault on pointerdown means the sheet closes only after the finger lifts, and no phantom press reaches the layer below. Do not "simplify" this to onClick.
+
+**Digit entry — rolling 3-digit buffer:**
+At 3 digits a new digit shifts the oldest out (typing `1 2 0 5` leaves `205`). No leading-zero special-casing; validation happens at commit.
+
+**Clear** button empties/resets the BPM entry text box.
+
+**Check/Enter button (`onKeypadSet`):**
+- Empty buffer → treat as cancel: close the sheet, clear digits.
+- `parseInt(digits, 10)` in `[40, 240]` → accept.
+- Otherwise → **do not close**; show the toast (see above) and leave the digits so the user can correct them.
+
+Always open with an empty buffer — never prefill the current BPM.
+
+Cancelling BPM Keypad never changes App BPM.
+
+## Acceptance checks
+- Typing `1 2 0` then ✓ sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
+- Typing `3 0` then ✓ keeps the sheet open, shows the red range toast for ~1.5s, digits preserved.
+- Typing four digits leaves the last three.
+- Reopening the sheet always shows `___`.
+- Rapid ✓ / reopen cycles produce no stray toast and no BPM drift.
+
+
 ## Tap Tempo Algorithm
 Exponential moving average (EMA) algorithm. Default alpha .20 and expose in App Settings > Advanced (see below)
 See docs/Implementation.md for details

@@ -66,6 +66,11 @@
   fill: var(--text-secondary);
 }
 
+.bpm-dial__keypad-hit {
+  fill: transparent;
+  cursor: pointer;
+}
+
 .bpm-dial__steppers {
   display: flex;
   gap: 18px;

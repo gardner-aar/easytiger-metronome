@@ -3,6 +3,7 @@ import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial } from '../bpm/BPMDial';
+import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
@@ -30,6 +31,7 @@ export function MainScreen() {
 
   const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [isKeypadOpen, setKeypadOpen] = useState(false);
 
   const {
     isPlaying,
@@ -104,11 +106,16 @@ export function MainScreen() {
         onPlayStop={handlePlayStop}
         soundModeLabel={soundModeLabel}
         onOpenSoundConfig={() => setSoundSheetOpen(true)}
-        isHidden={isSoundSheetOpen || isSettingsSheetOpen}
+        isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
       />
 
       <div className="main-screen__dial">
-        <BPMDial bpm={bpm} onChange={setBpm} tapTempoAlpha={tapTempoAlpha} />
+        <BPMDial
+          bpm={bpm}
+          onChange={setBpm}
+          tapTempoAlpha={tapTempoAlpha}
+          onOpenKeypad={() => setKeypadOpen(true)}
+        />
       </div>
 
       <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
@@ -146,6 +153,8 @@ export function MainScreen() {
           onTapTempoAlphaChange={setTapTempoAlpha}
         />
       </Sheet>
+
+      <BPMKeypadSheet isOpen={isKeypadOpen} onClose={() => setKeypadOpen(false)} onCommit={setBpm} />
     </div>
   );
 }
