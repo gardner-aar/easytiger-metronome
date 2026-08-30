@@ -1,0 +1,113 @@
+import { MAX_BPM, MIN_BPM } from '../bpm/constants';
+import type { ClickConfig } from '../clickConfig/types';
+import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
+import type { ClickSoundType } from '../audio/clickSound';
+import type { DrumGrooveKey } from '../audio/drumGrooves';
+import type { SoundMode, CountValue } from '../audio/scheduler';
+import type { Theme } from '../settings/theme';
+
+// Only one exists today, but the Animation Area is spec'd to support more
+// later (swipe between them) -- keeping this as its own type now means the
+// persistence shape doesn't need to change when that lands, just this union.
+export type AnimationKey = 'pendulum';
+
+export interface PersistedAppState {
+  bpm: number;
+  animationKey: AnimationKey;
+  volume: number;
+  soundMode: SoundMode;
+  clickConfig: ClickConfig;
+  drumGrooveKey: DrumGrooveKey;
+  theme: Theme;
+  tapTempoAlpha: number;
+}
+
+const STORAGE_KEY = 'm4teachers.appState.v1';
+
+export const DEFAULT_APP_STATE: PersistedAppState = {
+  bpm: 120,
+  animationKey: 'pendulum',
+  volume: 1,
+  soundMode: 'click',
+  clickConfig: DEFAULT_CLICK_CONFIG,
+  drumGrooveKey: 'popRock',
+  theme: 'system',
+  tapTempoAlpha: 0.2,
+};
+
+const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
+  'popRock',
+  'slowBlues',
+  'shuffle',
+  'jazzSwing',
+  'march',
+  'waltz',
+];
+const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
+const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
+const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
+const VALID_SOUND_TYPES: readonly ClickSoundType[] = ['mellow', 'normal', 'bright'];
+
+function isValidBpm(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= MIN_BPM && v <= MAX_BPM;
+}
+
+function isValidVolume(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+}
+
+function isValidAlpha(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0.1 && v <= 0.9;
+}
+
+function isValidClickConfig(v: unknown): v is ClickConfig {
+  if (typeof v !== 'object' || v === null) return false;
+  const c = v as Record<string, unknown>;
+  return (
+    VALID_COUNT_SUB.includes(c.count as CountValue) &&
+    VALID_COUNT_SUB.includes(c.subdivision as CountValue) &&
+    typeof c.swing === 'boolean' &&
+    VALID_SOUND_TYPES.includes(c.soundType as ClickSoundType)
+  );
+}
+
+// Reads and validates the persisted blob, falling back field-by-field to
+// defaults for anything missing, malformed, or out of range. localStorage is
+// an external boundary (stale schema from an older app version, a manual
+// devtools edit, a corrupted write) and isn't trusted blindly even though
+// TypeScript types make it look safe at the call site.
+export function loadPersistedState(): PersistedAppState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return DEFAULT_APP_STATE;
+    const parsed: unknown = JSON.parse(raw);
+    if (typeof parsed !== 'object' || parsed === null) return DEFAULT_APP_STATE;
+    const p = parsed as Record<string, unknown>;
+
+    return {
+      bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
+      animationKey: p.animationKey === 'pendulum' ? 'pendulum' : DEFAULT_APP_STATE.animationKey,
+      volume: isValidVolume(p.volume) ? p.volume : DEFAULT_APP_STATE.volume,
+      soundMode: VALID_SOUND_MODES.includes(p.soundMode as SoundMode)
+        ? (p.soundMode as SoundMode)
+        : DEFAULT_APP_STATE.soundMode,
+      clickConfig: isValidClickConfig(p.clickConfig) ? p.clickConfig : DEFAULT_APP_STATE.clickConfig,
+      drumGrooveKey: VALID_DRUM_GROOVES.includes(p.drumGrooveKey as DrumGrooveKey)
+        ? (p.drumGrooveKey as DrumGrooveKey)
+        : DEFAULT_APP_STATE.drumGrooveKey,
+      theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
+      tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
+    };
+  } catch {
+    return DEFAULT_APP_STATE;
+  }
+}
+
+export function savePersistedState(state: PersistedAppState): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch {
+    // Quota exceeded / private-browsing restrictions -- persistence is a
+    // nice-to-have, not worth crashing the app over.
+  }
+}

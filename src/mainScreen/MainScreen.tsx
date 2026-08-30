@@ -1,44 +1,56 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial } from '../bpm/BPMDial';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
-import { DEFAULT_CLICK_CONFIG, formatClickSummary } from '../clickConfig/types';
+import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyTheme, type Theme } from '../settings/theme';
+import { loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
 import './MainScreen.css';
 
-const DEFAULT_TAP_TEMPO_ALPHA = 0.2;
+const SAVE_DEBOUNCE_MS = 400;
 
 export function MainScreen() {
-  const [bpm, setBpm] = useState(120);
-  const [soundMode, setSoundMode] = useState<SoundMode>('click');
-  const [clickConfig, setClickConfig] = useState(DEFAULT_CLICK_CONFIG);
-  const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>('popRock');
+  const [persisted] = useState(loadPersistedState);
+
+  const [bpm, setBpm] = useState(persisted.bpm);
+  const [animationKey] = useState<AnimationKey>(persisted.animationKey);
+  const [volume, setVolume] = useState(persisted.volume);
+  const [soundMode, setSoundMode] = useState<SoundMode>(persisted.soundMode);
+  const [clickConfig, setClickConfig] = useState(persisted.clickConfig);
+  const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
+  const [theme, setTheme] = useState<Theme>(persisted.theme);
+  const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
+
   const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
-  const [theme, setTheme] = useState<Theme>('system');
-  const [tapTempoAlpha, setTapTempoAlpha] = useState(DEFAULT_TAP_TEMPO_ALPHA);
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
+
   const {
     isPlaying,
     play,
     stop,
     setBpm: setEngineBpm,
+    setVolume: setEngineVolume,
     setPattern,
     setSoundType,
     setSoundMode: setEngineSoundMode,
     setGroove,
     getScheduler,
-  } = useMetronomeEngine(bpm);
+  } = useMetronomeEngine(bpm, volume);
 
   useEffect(() => {
     setEngineBpm(bpm);
   }, [bpm, setEngineBpm]);
+
+  useEffect(() => {
+    setEngineVolume(volume);
+  }, [volume, setEngineVolume]);
 
   useEffect(() => {
     setEngineSoundMode(soundMode);
@@ -56,6 +68,20 @@ export function MainScreen() {
   useEffect(() => {
     applyTheme(theme);
   }, [theme]);
+
+  // Debounced so rapid changes (dragging the BPM dial, dragging a slider)
+  // don't hit localStorage's synchronous write on every frame.
+  const isFirstSave = useRef(true);
+  useEffect(() => {
+    if (isFirstSave.current) {
+      isFirstSave.current = false;
+      return;
+    }
+    const timer = setTimeout(() => {
+      savePersistedState({ bpm, animationKey, volume, soundMode, clickConfig, drumGrooveKey, theme, tapTempoAlpha });
+    }, SAVE_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [bpm, animationKey, volume, soundMode, clickConfig, drumGrooveKey, theme, tapTempoAlpha]);
 
   async function handlePlayStop() {
     if (isPlaying) {
@@ -112,6 +138,8 @@ export function MainScreen() {
         onPlayStop={handlePlayStop}
       >
         <SettingsSheet
+          volume={volume}
+          onVolumeChange={setVolume}
           theme={theme}
           onThemeChange={setTheme}
           tapTempoAlpha={tapTempoAlpha}

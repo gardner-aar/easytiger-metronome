@@ -81,6 +81,23 @@
   gap: 6px;
 }
 
+.settings-row--volume {
+  justify-content: flex-start;
+  gap: 14px;
+  cursor: default;
+}
+
+.settings-row__speaker-icon {
+  width: 20px;
+  height: 20px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.settings-row--volume .settings-slider {
+  flex: 1;
+}
+
 .settings-row__value {
   font-weight: 400;
   color: var(--text-secondary);

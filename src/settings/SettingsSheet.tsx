@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
+import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import type { Theme } from './theme';
 import './SettingsSheet.css';
 
@@ -17,6 +17,8 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
 type SettingsPage = 'root' | 'theme' | 'advanced';
 
 interface SettingsSheetProps {
+  volume: number;
+  onVolumeChange: (volume: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   tapTempoAlpha: number;
@@ -27,7 +29,14 @@ function themeLabel(theme: Theme): string {
   return THEME_OPTIONS.find((o) => o.key === theme)?.label ?? 'System';
 }
 
-export function SettingsSheet({ theme, onThemeChange, tapTempoAlpha, onTapTempoAlphaChange }: SettingsSheetProps) {
+export function SettingsSheet({
+  volume,
+  onVolumeChange,
+  theme,
+  onThemeChange,
+  tapTempoAlpha,
+  onTapTempoAlphaChange,
+}: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
 
   if (page === 'theme') {
@@ -72,6 +81,23 @@ export function SettingsSheet({ theme, onThemeChange, tapTempoAlpha, onTapTempoA
   return (
     <div className="settings-page">
       <ul className="settings-list">
+        <li className="settings-row settings-row--volume">
+          {volume === 0 ? (
+            <SpeakerMutedIcon className="settings-row__speaker-icon" />
+          ) : (
+            <SpeakerIcon className="settings-row__speaker-icon" />
+          )}
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={volume}
+            onChange={(e) => onVolumeChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="App volume"
+          />
+        </li>
         <li>
           <button type="button" className="settings-row" onClick={() => setPage('theme')}>
             <span>Theme</span>

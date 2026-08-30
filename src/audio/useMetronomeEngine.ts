@@ -7,13 +7,13 @@ import { MetronomeScheduler, type ClickPattern, type SoundMode } from './schedul
 // Owns the scheduler as a ref, not React state — per CLAUDE.md, audio timing
 // must never depend on the render cycle. `isPlaying` is the one piece of
 // React state here, and it only drives UI (button icon), never click timing.
-export function useMetronomeEngine(initialBpm: number) {
+export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
   const schedulerRef = useRef<MetronomeScheduler | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
 
   const getScheduler = useCallback((): MetronomeScheduler => {
     if (!schedulerRef.current) {
-      schedulerRef.current = new MetronomeScheduler(getAudioContext(), initialBpm);
+      schedulerRef.current = new MetronomeScheduler(getAudioContext(), initialBpm, initialVolume);
     }
     return schedulerRef.current;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -33,6 +33,13 @@ export function useMetronomeEngine(initialBpm: number) {
   const setBpm = useCallback(
     (bpm: number) => {
       getScheduler().setBpm(bpm);
+    },
+    [getScheduler],
+  );
+
+  const setVolume = useCallback(
+    (volume: number) => {
+      getScheduler().setVolume(volume);
     },
     [getScheduler],
   );
@@ -71,5 +78,5 @@ export function useMetronomeEngine(initialBpm: number) {
     };
   }, []);
 
-  return { isPlaying, play, stop, setBpm, setPattern, setSoundType, setSoundMode, setGroove, getScheduler };
+  return { isPlaying, play, stop, setBpm, setVolume, setPattern, setSoundType, setSoundMode, setGroove, getScheduler };
 }
