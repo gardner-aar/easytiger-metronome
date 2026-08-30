@@ -1,122 +1,80 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useEffect, useRef, useState } from 'react';
+import { getAudioContext } from './audio/audioEngine';
+import { useMetronomeEngine } from './audio/useMetronomeEngine';
+import './App.css';
+
+const MIN_BPM = 40;
+const MAX_BPM = 240;
+const FLASH_WINDOW_SEC = 0.1;
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [bpm, setBpmValue] = useState(120);
+  const { isPlaying, play, stop, setBpm, getScheduler } = useMetronomeEngine(bpm);
+  const flashRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    setBpm(bpm);
+  }, [bpm, setBpm]);
+
+  // Beat flash reads the audio clock directly each frame rather than reacting
+  // to React state, per CLAUDE.md's animation-sync rule — this is a stand-in
+  // for the real Pendulum animation, proving the same sync pattern it'll use.
+  useEffect(() => {
+    let rafId: number;
+
+    function frame() {
+      const flashEl = flashRef.current;
+      if (flashEl) {
+        const now = getAudioContext().currentTime;
+        const beats = getScheduler().getRecentBeats();
+        let sinceLastBeat = Infinity;
+        for (const beat of beats) {
+          if (beat.time <= now) {
+            sinceLastBeat = now - beat.time;
+          }
+        }
+        flashEl.style.opacity = sinceLastBeat < FLASH_WINDOW_SEC ? '1' : '0.15';
+      }
+      rafId = requestAnimationFrame(frame);
+    }
+
+    rafId = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(rafId);
+  }, [getScheduler]);
+
+  function handleBpmChange(next: number) {
+    setBpmValue(Math.min(MAX_BPM, Math.max(MIN_BPM, next)));
+  }
+
+  async function handlePlayStop() {
+    if (isPlaying) {
+      stop();
+    } else {
+      await play();
+    }
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
+    <div className="engine-test">
+      <p className="engine-test__label">Audio scheduler test harness — not final UI</p>
+
+      <div ref={flashRef} className="engine-test__flash" />
+
+      <div className="engine-test__bpm">
+        <button type="button" onClick={() => handleBpmChange(bpm - 1)} aria-label="Decrease BPM">
+          −
         </button>
-      </section>
+        <span className="engine-test__bpm-value">{bpm}</span>
+        <button type="button" onClick={() => handleBpmChange(bpm + 1)} aria-label="Increase BPM">
+          +
+        </button>
+      </div>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <button type="button" className="engine-test__play" onClick={handlePlayStop}>
+        {isPlaying ? 'Stop' : 'Play'}
+      </button>
+    </div>
+  );
 }
 
-export default App
+export default App;

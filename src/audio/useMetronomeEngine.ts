@@ -1,0 +1,45 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { getAudioContext, resumeAudioContext } from './audioEngine';
+import { MetronomeScheduler } from './scheduler';
+
+// Owns the scheduler as a ref, not React state — per CLAUDE.md, audio timing
+// must never depend on the render cycle. `isPlaying` is the one piece of
+// React state here, and it only drives UI (button icon), never click timing.
+export function useMetronomeEngine(initialBpm: number) {
+  const schedulerRef = useRef<MetronomeScheduler | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+
+  const getScheduler = useCallback((): MetronomeScheduler => {
+    if (!schedulerRef.current) {
+      schedulerRef.current = new MetronomeScheduler(getAudioContext(), initialBpm);
+    }
+    return schedulerRef.current;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const play = useCallback(async () => {
+    await resumeAudioContext();
+    getScheduler().start();
+    setIsPlaying(true);
+  }, [getScheduler]);
+
+  const stop = useCallback(() => {
+    getScheduler().stop();
+    setIsPlaying(false);
+  }, [getScheduler]);
+
+  const setBpm = useCallback(
+    (bpm: number) => {
+      getScheduler().setBpm(bpm);
+    },
+    [getScheduler],
+  );
+
+  useEffect(() => {
+    return () => {
+      schedulerRef.current?.stop();
+    };
+  }, []);
+
+  return { isPlaying, play, stop, setBpm, getScheduler };
+}
