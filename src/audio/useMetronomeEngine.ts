@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClickSoundType } from './clickSound';
+import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
-import { MetronomeScheduler, type ClickPattern } from './scheduler';
+import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
 
 // Owns the scheduler as a ref, not React state — per CLAUDE.md, audio timing
 // must never depend on the render cycle. `isPlaying` is the one piece of
@@ -50,11 +51,25 @@ export function useMetronomeEngine(initialBpm: number) {
     [getScheduler],
   );
 
+  const setSoundMode = useCallback(
+    (soundMode: SoundMode) => {
+      getScheduler().setSoundMode(soundMode);
+    },
+    [getScheduler],
+  );
+
+  const setGroove = useCallback(
+    (grooveKey: DrumGrooveKey) => {
+      getScheduler().setGroove(grooveKey);
+    },
+    [getScheduler],
+  );
+
   useEffect(() => {
     return () => {
       schedulerRef.current?.stop();
     };
   }, []);
 
-  return { isPlaying, play, stop, setBpm, setPattern, setSoundType, getScheduler };
+  return { isPlaying, play, stop, setBpm, setPattern, setSoundType, setSoundMode, setGroove, getScheduler };
 }

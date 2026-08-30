@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import type { ClickSoundType } from '../audio/clickSound';
 import type { CountValue, SubdivisionValue } from '../audio/scheduler';
 import { CountSubdivisionGrid } from './CountSubdivisionGrid';
@@ -16,12 +15,7 @@ interface ClickConfigSheetProps {
   onChange: (config: ClickConfig) => void;
 }
 
-// "Click" is the only functional tab today — Drums Config Sheet is a
-// separate upcoming task, so selecting it here just shows a placeholder
-// and doesn't touch the app's actual sound mode.
 export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
-  const [modeTab, setModeTab] = useState<'click' | 'drums'>('click');
-
   const swingAllowed = config.subdivision === 2 || config.subdivision === 4;
 
   function selectCountSubdivision(count: CountValue, subdivision: SubdivisionValue) {
@@ -40,71 +34,46 @@ export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
 
   return (
     <div className="click-config">
-      <div className="click-config__mode-selector">
+      <div className="click-config__swing-row">
+        <span className="click-config__swing-label">Swing{!swingAllowed && ' (only for @2 / @4)'}</span>
         <button
           type="button"
-          className={modeTab === 'click' ? 'click-config__mode-btn click-config__mode-btn--active' : 'click-config__mode-btn'}
-          onClick={() => setModeTab('click')}
+          className={config.swing ? 'click-config__swing-pill click-config__swing-pill--on' : 'click-config__swing-pill'}
+          onClick={toggleSwing}
+          disabled={!swingAllowed}
+          aria-pressed={config.swing}
+          aria-label="Toggle swing"
         >
-          Click
-        </button>
-        <button
-          type="button"
-          className={modeTab === 'drums' ? 'click-config__mode-btn click-config__mode-btn--active' : 'click-config__mode-btn'}
-          onClick={() => setModeTab('drums')}
-        >
-          Drums
+          <span className="click-config__swing-knob" />
         </button>
       </div>
 
-      {modeTab === 'drums' ? (
-        <p className="click-config__drums-placeholder">Drums mode is coming soon.</p>
-      ) : (
-        <>
-          <div className="click-config__swing-row">
-            <span className="click-config__swing-label">
-              Swing{!swingAllowed && ' (only for @2 / @4)'}
-            </span>
+      <CountSubdivisionGrid
+        count={config.count}
+        subdivision={config.subdivision}
+        swing={config.swing}
+        onSelect={selectCountSubdivision}
+      />
+
+      <div className="click-config__sounds">
+        <span className="click-config__sounds-label">Click Sound</span>
+        <div className="click-config__sounds-row">
+          {SOUND_TYPES.map(({ key, label }) => (
             <button
+              key={key}
               type="button"
-              className={config.swing ? 'click-config__swing-pill click-config__swing-pill--on' : 'click-config__swing-pill'}
-              onClick={toggleSwing}
-              disabled={!swingAllowed}
-              aria-pressed={config.swing}
-              aria-label="Toggle swing"
+              className={
+                config.soundType === key
+                  ? 'click-config__sound-pill click-config__sound-pill--active'
+                  : 'click-config__sound-pill'
+              }
+              onClick={() => selectSound(key)}
             >
-              <span className="click-config__swing-knob" />
+              {label}
             </button>
-          </div>
-
-          <CountSubdivisionGrid
-            count={config.count}
-            subdivision={config.subdivision}
-            swing={config.swing}
-            onSelect={selectCountSubdivision}
-          />
-
-          <div className="click-config__sounds">
-            <span className="click-config__sounds-label">Click Sound</span>
-            <div className="click-config__sounds-row">
-              {SOUND_TYPES.map(({ key, label }) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={
-                    config.soundType === key
-                      ? 'click-config__sound-pill click-config__sound-pill--active'
-                      : 'click-config__sound-pill'
-                  }
-                  onClick={() => selectSound(key)}
-                >
-                  {label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

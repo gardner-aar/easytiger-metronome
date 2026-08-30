@@ -5,6 +5,13 @@
   gap: 16px;
   padding: 6px 20px;
   flex-shrink: 0;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.play-row--hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 .play-row__mode-pill {

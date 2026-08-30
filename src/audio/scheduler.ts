@@ -5,6 +5,8 @@ import {
   subdivisionVariant,
   type ClickSoundType,
 } from './clickSound';
+import { DRUM_GROOVES, type DrumGroove, type DrumGrooveKey } from './drumGrooves';
+import { scheduleDrumHit } from './drumSounds';
 
 // How often the scheduling loop wakes up on the main thread to top up the
 // queue. This can jitter under React/GC load with no effect on audio
@@ -15,6 +17,8 @@ const LOOKAHEAD_MS = 25;
 // comfortably exceed LOOKAHEAD_MS (and any realistic main-thread jank) so a
 // slow tick never lets a click's start time slip into the past.
 const SCHEDULE_AHEAD_SEC = 0.1;
+
+export type SoundMode = 'click' | 'drums';
 
 export type CountValue = 2 | 3 | 4 | null;
 export type SubdivisionValue = 2 | 3 | 4 | null;
@@ -47,12 +51,19 @@ export interface ScheduledBeat {
 // only records slice-0 events, since that's what the Pendulum's one-swing
 // -per-beat animation and count display care about — the finer subdivision
 // clicks are audio-only.
+//
+// In 'drums' mode, count/subdivision/swing come from the selected Groove
+// (each groove has these baked in per docs/Features.md) rather than the
+// independently-configured Click pattern, and each slice's sound is
+// whatever instruments the groove's `hits()` function says fire there.
 export class MetronomeScheduler {
   private readonly audioContext: AudioContext;
   private bpm: number;
   private volume: number;
+  private soundMode: SoundMode = 'click';
   private pattern: ClickPattern = DEFAULT_CLICK_PATTERN;
   private soundType: ClickSoundType = 'normal';
+  private groove: DrumGroove = DRUM_GROOVES.popRock;
   private nextNoteTime = 0;
   private beatNumber = 0;
   private subIndex = 0;
@@ -79,12 +90,20 @@ export class MetronomeScheduler {
     this.volume = volume;
   }
 
+  setSoundMode(soundMode: SoundMode): void {
+    this.soundMode = soundMode;
+  }
+
   setPattern(pattern: ClickPattern): void {
     this.pattern = pattern;
   }
 
   setSoundType(soundType: ClickSoundType): void {
     this.soundType = soundType;
+  }
+
+  setGroove(grooveKey: DrumGrooveKey): void {
+    this.groove = DRUM_GROOVES[grooveKey];
   }
 
   getRecentBeats(): readonly ScheduledBeat[] {
@@ -122,15 +141,25 @@ export class MetronomeScheduler {
   };
 
   private scheduleNextSlice(): void {
-    const subCount = this.pattern.subdivision ?? 1;
+    const isDrums = this.soundMode === 'drums';
+    const count = isDrums ? this.groove.count : this.pattern.count;
+    const subdivision = isDrums ? this.groove.subdivision : this.pattern.subdivision;
+    const swing = isDrums ? this.groove.swing : this.pattern.swing;
+
+    const subCount = subdivision ?? 1;
     const isBeatStart = this.subIndex === 0;
-    const countPosition = this.pattern.count !== null ? this.beatNumber % this.pattern.count : null;
-    const isAccent = isBeatStart && countPosition === 0;
+    const countPosition = count !== null ? this.beatNumber % count : null;
 
-    const basePreset = CLICK_PRESETS[this.soundType];
-    const preset = isAccent ? accentVariant(basePreset) : isBeatStart ? basePreset : subdivisionVariant(basePreset);
-
-    scheduleClick(this.audioContext, this.nextNoteTime, preset, this.volume);
+    if (isDrums) {
+      for (const hit of this.groove.hits(countPosition ?? 0, this.subIndex)) {
+        scheduleDrumHit(this.audioContext, this.nextNoteTime, hit.instrument, this.volume, hit.velocity);
+      }
+    } else {
+      const isAccent = isBeatStart && countPosition === 0;
+      const basePreset = CLICK_PRESETS[this.soundType];
+      const preset = isAccent ? accentVariant(basePreset) : isBeatStart ? basePreset : subdivisionVariant(basePreset);
+      scheduleClick(this.audioContext, this.nextNoteTime, preset, this.volume);
+    }
 
     if (isBeatStart) {
       this.recentBeats.push({
@@ -150,7 +179,7 @@ export class MetronomeScheduler {
     }
 
     const secondsPerBeat = 60 / this.bpm;
-    this.nextNoteTime += this.sliceDurationSeconds(secondsPerBeat, subCount, this.subIndex);
+    this.nextNoteTime += this.sliceDurationSeconds(secondsPerBeat, subCount, this.subIndex, swing);
 
     this.subIndex += 1;
     if (this.subIndex >= subCount) {
@@ -159,10 +188,10 @@ export class MetronomeScheduler {
     }
   }
 
-  private sliceDurationSeconds(secondsPerBeat: number, subCount: number, subIndex: number): number {
+  private sliceDurationSeconds(secondsPerBeat: number, subCount: number, subIndex: number, swing: boolean): number {
     if (subCount === 1) return secondsPerBeat;
 
-    const useSwing = this.pattern.swing && (subCount === 2 || subCount === 4);
+    const useSwing = swing && (subCount === 2 || subCount === 4);
     if (!useSwing) return secondsPerBeat / subCount;
 
     // Long-short pairs (2:1 ratio), one pair per swung beat-pair-of-slices.

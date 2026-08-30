@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
+import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
+import type { SoundMode } from '../audio/scheduler';
 import { BPMDial } from '../bpm/BPMDial';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
-import { ClickConfigSheet } from '../clickConfig/ClickConfigSheet';
 import { DEFAULT_CLICK_CONFIG, formatClickSummary } from '../clickConfig/types';
+import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
@@ -11,19 +13,38 @@ import './MainScreen.css';
 
 export function MainScreen() {
   const [bpm, setBpm] = useState(120);
+  const [soundMode, setSoundMode] = useState<SoundMode>('click');
   const [clickConfig, setClickConfig] = useState(DEFAULT_CLICK_CONFIG);
-  const [isClickSheetOpen, setClickSheetOpen] = useState(false);
-  const { isPlaying, play, stop, setBpm: setEngineBpm, setPattern, setSoundType, getScheduler } =
-    useMetronomeEngine(bpm);
+  const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>('popRock');
+  const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
+  const {
+    isPlaying,
+    play,
+    stop,
+    setBpm: setEngineBpm,
+    setPattern,
+    setSoundType,
+    setSoundMode: setEngineSoundMode,
+    setGroove,
+    getScheduler,
+  } = useMetronomeEngine(bpm);
 
   useEffect(() => {
     setEngineBpm(bpm);
   }, [bpm, setEngineBpm]);
 
   useEffect(() => {
+    setEngineSoundMode(soundMode);
+  }, [soundMode, setEngineSoundMode]);
+
+  useEffect(() => {
     setPattern({ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing });
     setSoundType(clickConfig.soundType);
   }, [clickConfig, setPattern, setSoundType]);
+
+  useEffect(() => {
+    setGroove(drumGrooveKey);
+  }, [drumGrooveKey, setGroove]);
 
   async function handlePlayStop() {
     if (isPlaying) {
@@ -32,6 +53,8 @@ export function MainScreen() {
       await play();
     }
   }
+
+  const soundModeLabel = soundMode === 'click' ? formatClickSummary(clickConfig) : `Drums - ${DRUM_GROOVES[drumGrooveKey].label}`;
 
   return (
     <div className="main-screen">
@@ -42,8 +65,9 @@ export function MainScreen() {
       <PlayButtonRow
         isPlaying={isPlaying}
         onPlayStop={handlePlayStop}
-        soundModeLabel={formatClickSummary(clickConfig)}
-        onOpenSoundConfig={() => setClickSheetOpen(true)}
+        soundModeLabel={soundModeLabel}
+        onOpenSoundConfig={() => setSoundSheetOpen(true)}
+        isHidden={isSoundSheetOpen}
       />
 
       <div className="main-screen__dial">
@@ -57,13 +81,20 @@ export function MainScreen() {
       />
 
       <Sheet
-        isOpen={isClickSheetOpen}
-        onClose={() => setClickSheetOpen(false)}
+        isOpen={isSoundSheetOpen}
+        onClose={() => setSoundSheetOpen(false)}
         bpm={bpm}
         isPlaying={isPlaying}
         onPlayStop={handlePlayStop}
       >
-        <ClickConfigSheet config={clickConfig} onChange={setClickConfig} />
+        <SoundConfigSheet
+          soundMode={soundMode}
+          onSoundModeChange={setSoundMode}
+          clickConfig={clickConfig}
+          onClickConfigChange={setClickConfig}
+          drumGrooveKey={drumGrooveKey}
+          onDrumGrooveChange={setDrumGrooveKey}
+        />
       </Sheet>
     </div>
   );

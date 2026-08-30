@@ -30,14 +30,47 @@ Cells show number of subdivisions as circles. Circle size is proportional: @4 is
 At bottom are row of selectable pills of pre-defined Click sound types, they can scroll left and right. To start just 3: Mellow, Normal, Bright.
 
 ### Drums Config Sheet
-At the top is a mode selector: Click or Drums
+At the top is a mode selector: Click or Drums (Drums is selected on this sheet)
 Selectable list of pre-defined Drum Grooves:
-- Pop/Rock
+- Pop/Rock: 
 - Slow Blues
 - Shuffle
 - Jazz Swing
 - March
 - Waltz
+
+For now all of these use the same electronic drum kit sounds (kick, snare, hi-hats, ride cymbal). Here are the drum grooves/patterns:
+#### Pop/Rock
+Internally Count=4, Subdivision=2, Swing=off. 
+Drum pattern is 1 measure/bar repeated:
+HiHat = play on every subdivision (2 per beat)
+Snare = count 2 and 4 (backbeat)
+Kick = count 1 and 3
+
+#### Slow Blues
+Same as Pop/Rock except that subdivision=3 (HiHat matches)
+
+#### Shuffle
+Same as Pop/Rock but Swing is on so HiHat plays long-short-long-short pattern over and over. (2:1 ratio)
+
+#### Jazz Swing
+Count=4, Subdivision=2, Swing=on
+Ride Cymbal plays: Spang-Spang-a-lang jazz swing pattern which in note terms is: 1 2& 3 4& repeated
+Snare is count 2 and 4, 75% volume compared to Pop/Rock snare
+Kick is just count 1, 60% volume
+
+#### March
+Count=2, Subdivision=2, Swing=off
+HiHat = play every subdivision
+Snare = every offbeat, the "and" of 1, 2
+Kick = every beat: 1,2
+
+#### Waltz
+Count=3, Subdivision=off, Swing=off
+HiHat = every count (1,2,3)
+Snare = count 2 and 3
+Kick = every count (1,2,3)
+
 
 ## Animation Area
 Can swipe left and right to change animation.

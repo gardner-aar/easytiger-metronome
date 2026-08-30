@@ -1,0 +1,82 @@
+import type { DrumSoundType } from './drumSounds';
+
+export interface DrumHit {
+  instrument: DrumSoundType;
+  velocity: number;
+}
+
+export type DrumGrooveKey = 'popRock' | 'slowBlues' | 'shuffle' | 'jazzSwing' | 'march' | 'waltz';
+
+export interface DrumGroove {
+  key: DrumGrooveKey;
+  label: string;
+  count: 2 | 3 | 4;
+  subdivision: 2 | 3 | 4 | null;
+  swing: boolean;
+  // beatIndexInMeasure and subIndex are both 0-indexed.
+  hits: (beatIndexInMeasure: number, subIndex: number) => DrumHit[];
+}
+
+// Pop/Rock, Slow Blues, and Shuffle differ only in subdivision/swing per
+// docs/Features.md ("Same as Pop/Rock except...") -- the actual hit pattern
+// (hi-hat every subdivision, kick on 1 & 3, snare backbeat on 2 & 4) is
+// identical, so they share this one function.
+function backbeatHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] {
+  const hits: DrumHit[] = [{ instrument: 'hihat', velocity: 1 }];
+  if (subIndex === 0) {
+    const countPosition = beatIndexInMeasure + 1;
+    if (countPosition === 1 || countPosition === 3) hits.push({ instrument: 'kick', velocity: 1 });
+    if (countPosition === 2 || countPosition === 4) hits.push({ instrument: 'snare', velocity: 1 });
+  }
+  return hits;
+}
+
+// "Spang-spang-a-lang": ride hits on 1, the "&" of 2, 3, and the "&" of 4.
+function jazzSwingHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] {
+  const hits: DrumHit[] = [];
+  const isRideBeat =
+    (beatIndexInMeasure % 2 === 0 && subIndex === 0) || (beatIndexInMeasure % 2 === 1 && subIndex === 1);
+  if (isRideBeat) hits.push({ instrument: 'ride', velocity: 1 });
+
+  if (subIndex === 0) {
+    const countPosition = beatIndexInMeasure + 1;
+    if (countPosition === 2 || countPosition === 4) hits.push({ instrument: 'snare', velocity: 0.75 });
+    if (countPosition === 1) hits.push({ instrument: 'kick', velocity: 0.6 });
+  }
+  return hits;
+}
+
+function marchHits(_beatIndexInMeasure: number, subIndex: number): DrumHit[] {
+  const hits: DrumHit[] = [{ instrument: 'hihat', velocity: 1 }];
+  if (subIndex === 1) hits.push({ instrument: 'snare', velocity: 1 }); // the "and" of each beat
+  if (subIndex === 0) hits.push({ instrument: 'kick', velocity: 1 });
+  return hits;
+}
+
+function waltzHits(beatIndexInMeasure: number): DrumHit[] {
+  const hits: DrumHit[] = [
+    { instrument: 'hihat', velocity: 1 },
+    { instrument: 'kick', velocity: 1 },
+  ];
+  const countPosition = beatIndexInMeasure + 1;
+  if (countPosition === 2 || countPosition === 3) hits.push({ instrument: 'snare', velocity: 1 });
+  return hits;
+}
+
+export const DRUM_GROOVES: Record<DrumGrooveKey, DrumGroove> = {
+  popRock: { key: 'popRock', label: 'Pop/Rock', count: 4, subdivision: 2, swing: false, hits: backbeatHits },
+  slowBlues: { key: 'slowBlues', label: 'Slow Blues', count: 4, subdivision: 3, swing: false, hits: backbeatHits },
+  shuffle: { key: 'shuffle', label: 'Shuffle', count: 4, subdivision: 2, swing: true, hits: backbeatHits },
+  jazzSwing: { key: 'jazzSwing', label: 'Jazz Swing', count: 4, subdivision: 2, swing: true, hits: jazzSwingHits },
+  march: { key: 'march', label: 'March', count: 2, subdivision: 2, swing: false, hits: marchHits },
+  waltz: { key: 'waltz', label: 'Waltz', count: 3, subdivision: null, swing: false, hits: waltzHits },
+};
+
+export const DRUM_GROOVE_ORDER: readonly DrumGrooveKey[] = [
+  'popRock',
+  'slowBlues',
+  'shuffle',
+  'jazzSwing',
+  'march',
+  'waltz',
+];

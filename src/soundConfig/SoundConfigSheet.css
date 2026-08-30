@@ -1,0 +1,31 @@
+.sound-config {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sound-config__mode-selector {
+  display: flex;
+  background: var(--surface);
+  border-radius: 999px;
+  padding: 4px;
+  gap: 4px;
+}
+
+.sound-config__mode-btn {
+  flex: 1;
+  border: none;
+  background: none;
+  padding: 10px 0;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sound-config__mode-btn--active {
+  background: var(--bg);
+  color: var(--text-primary);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+}
