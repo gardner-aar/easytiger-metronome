@@ -1,0 +1,26 @@
+.main-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  overflow: hidden;
+  padding-top: env(safe-area-inset-top);
+}
+
+.main-screen__animation {
+  flex: 1;
+  min-height: 22vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 16px;
+}
+
+.main-screen__dial {
+  display: flex;
+  justify-content: center;
+  flex-shrink: 0;
+  padding: 4px 16px 0;
+}

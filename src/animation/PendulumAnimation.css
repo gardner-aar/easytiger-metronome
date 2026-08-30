@@ -1,0 +1,33 @@
+.pendulum {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pendulum__svg {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+.pendulum__base {
+  stroke: var(--text-secondary);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.pendulum__rod {
+  stroke: var(--text-primary);
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.pendulum__bob {
+  fill: var(--accent);
+}
+
+.pendulum__pivot {
+  fill: var(--text-primary);
+}
