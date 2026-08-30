@@ -1,16 +1,20 @@
 .main-screen {
   display: flex;
   flex-direction: column;
-  /* svh, not dvh: this app is always display:standalone (manifest), so
-     there's never a Safari toolbar to dynamically accordion in/out --
-     "dynamic" viewport height doesn't apply. dvh here hit a real iOS
-     WebKit bug instead: on first paint of a standalone PWA it sometimes
-     reports a too-short height, leaving a visible gap at the bottom
-     (with the closed Sheet's box-shadow bleeding through it) until any
-     touch/scroll forces a reflow and it self-corrects. svh is computed
-     once and doesn't have that dynamic-recalculation path to get stuck
-     in, so it sidesteps the bug rather than racing it. */
-  height: 100svh;
+  /* lvh, not dvh or svh: this app is always display:standalone (manifest),
+     so there's never a Safari toolbar to dynamically accordion in/out --
+     "dynamic" viewport height doesn't apply, and the correct fixed value
+     is the chrome-hidden one (lvh), not the chrome-visible one (svh).
+     dvh hit a real iOS WebKit bug: on first paint of a standalone PWA it
+     starts at the small (svh) reading and only self-corrects to the large
+     (lvh) reading once a touch/scroll forces a reflow -- leaving a gap at
+     the bottom (with the closed Sheet's box-shadow bleeding through it)
+     until that happens. svh "fixed" the flicker by locking onto the
+     small reading permanently instead of racing toward the large one,
+     which just traded an intermittent gap for a constant one. lvh is
+     the large reading from the start, with no recalculation to get
+     stuck partway through. */
+  height: 100lvh;
   width: 100%;
   max-width: 480px;
   margin: 0 auto;
