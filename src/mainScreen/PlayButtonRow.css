@@ -5,6 +5,12 @@
   gap: 16px;
   padding: 6px 20px;
   flex-shrink: 0;
+  /* The dial-cluster parent centers its children (so the dial itself sizes
+     to its own content), which was shrink-wrapping this row down to its
+     content width too -- collapsing space-between into "BPM and Play
+     bunched together in the middle" instead of pinned to opposite screen
+     edges. Stretch overrides that just for this row. */
+  align-self: stretch;
   opacity: 1;
   transition: opacity 0.2s ease;
   /* Dips into the dial's top corners (empty space outside its circular

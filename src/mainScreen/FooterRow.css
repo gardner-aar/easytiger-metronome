@@ -1,5 +1,7 @@
 .footer-row {
   display: flex;
+  align-items: center;
+  gap: 12px;
   flex-shrink: 0;
   padding: 8px 20px calc(14px + env(safe-area-inset-bottom));
 }
@@ -35,4 +37,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.footer-row__settings-btn {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.footer-row__icon {
+  width: 20px;
+  height: 20px;
 }

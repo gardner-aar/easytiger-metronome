@@ -71,8 +71,8 @@
   /* .bpm-dial__ring has its own `position: relative` (for the Tap button),
      which -- despite coming first in the DOM -- otherwise wins the paint
      order over this later-but-unpositioned sibling and silently eats
-     clicks in the overlap zone (a real bug caught in testing: tapping the
-     settings gear here landed on the ring's drag handling instead). */
+     clicks in the overlap zone (a real bug caught in testing: tapping a
+     button here landed on the ring's drag handling instead). */
   position: relative;
   z-index: 1;
 }
@@ -93,38 +93,20 @@
   transform: scale(0.94);
 }
 
-.bpm-dial__settings-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1px solid var(--border);
-  background: var(--bg);
-  color: var(--text-secondary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-}
-
-.bpm-dial__settings-icon {
-  width: 18px;
-  height: 18px;
-}
-
 /* Centered over the dial's svg (which sits above this in the DOM), in the
-   same spot the BPM digits used to occupy. */
+   same spot the BPM digits used to occupy. Same size as the +/- steppers. */
 .bpm-dial__tap-btn {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 92px;
-  height: 92px;
+  width: 52px;
+  height: 52px;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 12px;
   font-weight: 700;
   cursor: pointer;
 }

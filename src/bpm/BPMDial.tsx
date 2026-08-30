@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { GearIcon } from '../components/icons';
 import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, clampBpm, nearestMM } from './constants';
 import { useTapTempo } from './useTapTempo';
 import './BPMDial.css';
@@ -51,7 +50,6 @@ interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
   tapTempoAlpha: number;
-  onOpenSettings: () => void;
 }
 
 interface DragState {
@@ -59,7 +57,7 @@ interface DragState {
   moved: boolean;
 }
 
-export function BPMDial({ bpm, onChange, tapTempoAlpha, onOpenSettings }: BPMDialProps) {
+export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -234,14 +232,6 @@ export function BPMDial({ bpm, onChange, tapTempoAlpha, onOpenSettings }: BPMDia
           aria-label="Increase tempo"
         >
           +
-        </button>
-        <button
-          type="button"
-          className="bpm-dial__settings-btn"
-          onClick={onOpenSettings}
-          aria-label="App settings"
-        >
-          <GearIcon className="bpm-dial__settings-icon" />
         </button>
       </div>
     </div>

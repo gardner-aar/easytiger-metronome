@@ -110,15 +110,14 @@ export function MainScreen() {
           isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
         />
 
-        <BPMDial
-          bpm={bpm}
-          onChange={setBpm}
-          tapTempoAlpha={tapTempoAlpha}
-          onOpenSettings={() => setSettingsSheetOpen(true)}
-        />
+        <BPMDial bpm={bpm} onChange={setBpm} tapTempoAlpha={tapTempoAlpha} />
       </div>
 
-      <FooterRow soundModeLabel={soundModeLabel} onOpenSoundConfig={() => setSoundSheetOpen(true)} />
+      <FooterRow
+        soundModeLabel={soundModeLabel}
+        onOpenSoundConfig={() => setSoundSheetOpen(true)}
+        onOpenSettings={() => setSettingsSheetOpen(true)}
+      />
 
       <Sheet
         isOpen={isSoundSheetOpen}
