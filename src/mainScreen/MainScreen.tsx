@@ -101,23 +101,24 @@ export function MainScreen() {
         <PendulumAnimation isPlaying={isPlaying} getScheduler={getScheduler} />
       </div>
 
-      <PlayButtonRow
-        bpm={bpm}
-        onOpenKeypad={() => setKeypadOpen(true)}
-        isPlaying={isPlaying}
-        onPlayStop={handlePlayStop}
-        isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
-      />
+      <div className="main-screen__dial-cluster">
+        <PlayButtonRow
+          bpm={bpm}
+          onOpenKeypad={() => setKeypadOpen(true)}
+          isPlaying={isPlaying}
+          onPlayStop={handlePlayStop}
+          isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
+        />
 
-      <div className="main-screen__dial">
-        <BPMDial bpm={bpm} onChange={setBpm} tapTempoAlpha={tapTempoAlpha} />
+        <BPMDial
+          bpm={bpm}
+          onChange={setBpm}
+          tapTempoAlpha={tapTempoAlpha}
+          onOpenSettings={() => setSettingsSheetOpen(true)}
+        />
       </div>
 
-      <FooterRow
-        soundModeLabel={soundModeLabel}
-        onOpenSoundConfig={() => setSoundSheetOpen(true)}
-        onOpenSettings={() => setSettingsSheetOpen(true)}
-      />
+      <FooterRow soundModeLabel={soundModeLabel} onOpenSoundConfig={() => setSoundSheetOpen(true)} />
 
       <Sheet
         isOpen={isSoundSheetOpen}

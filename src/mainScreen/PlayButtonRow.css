@@ -7,6 +7,23 @@
   flex-shrink: 0;
   opacity: 1;
   transition: opacity 0.2s ease;
+  /* Dips into the dial's top corners (empty space outside its circular
+     track -- see docs/wireframe - main screen.png) instead of sitting in
+     its own separate row above it. Positioned + z-index (any value,
+     including a bare `relative`'s implicit stacking) lifts this above the
+     dial's static sibling regardless of DOM order. */
+  position: relative;
+  z-index: 1;
+  margin-bottom: -34px;
+  /* The row's own box (including its empty middle, between the two
+     buttons) must never block drags starting on the dial ring beneath
+     it -- only the buttons themselves should be clickable. */
+  pointer-events: none;
+}
+
+.play-row__bpm-display,
+.play-row__play-btn {
+  pointer-events: auto;
 }
 
 .play-row--hidden {

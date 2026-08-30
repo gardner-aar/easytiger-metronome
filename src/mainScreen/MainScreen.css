@@ -10,10 +10,11 @@
 }
 
 .main-screen__animation {
-  /* Fixed share of the screen (not flex:1, which just soaked up whatever
-     was left over) so the animation reliably lands in the 40-50% band
-     regardless of how much room the rows above/below it need. */
-  flex: 0 0 45%;
+  /* Absorbs all the leftover vertical space, so it shrinks automatically
+     to whatever room the fixed-size rows below it don't need -- important
+     on short screens (iPhone SE etc.) where the dial cluster + footer
+     already take up most of the height. */
+  flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
@@ -21,14 +22,10 @@
   padding: 10px 16px;
 }
 
-.main-screen__dial {
-  flex: 1;
-  min-height: 0;
+.main-screen__dial-cluster {
+  flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* Pushes the (now bigger) dial down toward the footer rather than
-     centering it in the leftover space above. */
-  justify-content: flex-end;
   padding: 0 16px 4px;
 }

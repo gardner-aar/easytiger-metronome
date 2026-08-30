@@ -62,8 +62,19 @@
 
 .bpm-dial__steppers {
   display: flex;
-  gap: 22px;
-  margin-top: -6px;
+  align-items: center;
+  gap: 18px;
+  /* Tucks the row up into the ring's own bottom cutout (the gap between
+     START_ANGLE/END_ANGLE in BPMDial.tsx) instead of sitting fully below
+     the ring with a visible gap. */
+  margin-top: -50px;
+  /* .bpm-dial__ring has its own `position: relative` (for the Tap button),
+     which -- despite coming first in the DOM -- otherwise wins the paint
+     order over this later-but-unpositioned sibling and silently eats
+     clicks in the overlap zone (a real bug caught in testing: tapping the
+     settings gear here landed on the ring's drag handling instead). */
+  position: relative;
+  z-index: 1;
 }
 
 .bpm-dial__step-btn {
@@ -80,6 +91,24 @@
 
 .bpm-dial__step-btn:active {
   transform: scale(0.94);
+}
+
+.bpm-dial__settings-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.bpm-dial__settings-icon {
+  width: 18px;
+  height: 18px;
 }
 
 /* Centered over the dial's svg (which sits above this in the DOM), in the
