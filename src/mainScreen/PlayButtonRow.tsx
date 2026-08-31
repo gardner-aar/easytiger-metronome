@@ -28,7 +28,7 @@ export function PlayButtonRow({ bpm, onOpenKeypad, onChange, isHidden = false }:
       <div className="play-row__steppers">
         <button
           type="button"
-          className="play-row__step-btn"
+          className="play-row__step-btn play-row__step-btn--minus"
           onPointerDown={(e) => onStepPointerDown(e, -1)}
           aria-label="Decrease tempo"
         >
@@ -36,7 +36,7 @@ export function PlayButtonRow({ bpm, onOpenKeypad, onChange, isHidden = false }:
         </button>
         <button
           type="button"
-          className="play-row__step-btn"
+          className="play-row__step-btn play-row__step-btn--plus"
           onPointerDown={(e) => onStepPointerDown(e, 1)}
           aria-label="Increase tempo"
         >

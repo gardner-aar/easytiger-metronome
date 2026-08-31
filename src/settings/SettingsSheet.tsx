@@ -42,8 +42,6 @@ interface SettingsSheetProps {
   onDialTickSpacingChange: (spacing: number) => void;
   mmLabelSpacing: number;
   onMmLabelSpacingChange: (spacing: number) => void;
-  dialSnapToMM: boolean;
-  onDialSnapToMMChange: (snap: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -62,8 +60,6 @@ export function SettingsSheet({
   onDialTickSpacingChange,
   mmLabelSpacing,
   onMmLabelSpacingChange,
-  dialSnapToMM,
-  onDialSnapToMMChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -173,21 +169,6 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="MM label spacing"
           />
-        </div>
-
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Dial Snap to MM</span>
-          <button
-            type="button"
-            className={
-              dialSnapToMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onDialSnapToMMChange(!dialSnapToMM)}
-            aria-pressed={dialSnapToMM}
-            aria-label="Toggle dial snap to MM"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
         </div>
 
         <div className="settings-restore">

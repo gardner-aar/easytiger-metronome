@@ -169,6 +169,7 @@ export function MainScreen() {
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           snapToMM={dialSnapToMM}
+          onSnapToMMChange={setDialSnapToMM}
         />
       </div>
 
@@ -215,8 +216,6 @@ export function MainScreen() {
           onDialTickSpacingChange={setDialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           onMmLabelSpacingChange={setMmLabelSpacing}
-          dialSnapToMM={dialSnapToMM}
-          onDialSnapToMMChange={setDialSnapToMM}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

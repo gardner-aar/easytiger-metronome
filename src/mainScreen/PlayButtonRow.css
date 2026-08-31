@@ -87,3 +87,16 @@
 .play-row__step-btn:active {
   transform: scale(0.94);
 }
+
+/* Dropped straight down by the same distance as the button-center gap
+   between it and Minus (52px width + 10px gap = 62px), so the line between
+   their centers sits at 45 degrees from the screen edge -- a natural
+   diagonal thumb sweep for one-handed right-hand use, tucked further into
+   the dial's top-right corner alongside it (see .play-row's own comment). */
+.play-row__step-btn--plus {
+  transform: translateY(62px);
+}
+
+.play-row__step-btn--plus:active {
+  transform: translateY(62px) scale(0.94);
+}

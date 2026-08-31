@@ -48,6 +48,7 @@ interface BPMDialProps {
   dialTickSpacing: number;
   mmLabelSpacing: number;
   snapToMM: boolean;
+  onSnapToMMChange: (snap: boolean) => void;
 }
 
 export function BPMDial({
@@ -59,6 +60,7 @@ export function BPMDial({
   dialTickSpacing,
   mmLabelSpacing,
   snapToMM,
+  onSnapToMMChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -213,7 +215,12 @@ export function BPMDial({
         </button>
       </div>
 
-      <div className="bpm-dial__tap-row">
+      <div className="bpm-dial__bottom-row">
+        {/* Outside the ring's own circular footprint (the dial's bounding
+            box has empty corners the circle never reaches -- see
+            .bpm-dial__bottom-row's comment), at the bottom-left corner for
+            an easy one-handed reach that doesn't compete with the dial
+            drag gesture. */}
         <button
           type="button"
           className="bpm-dial__tap-btn"
@@ -223,6 +230,20 @@ export function BPMDial({
           }}
         >
           Tap
+        </button>
+
+        {/* Sits in the ring's bottom cutout, where Tap used to be -- a
+            toggle push button (not the Settings sliding-pill switch style),
+            since this needs to be reachable without leaving the dial. */}
+        <button
+          type="button"
+          className={snapToMM ? 'bpm-dial__snap-btn bpm-dial__snap-btn--on' : 'bpm-dial__snap-btn'}
+          onClick={() => onSnapToMMChange(!snapToMM)}
+          aria-pressed={snapToMM}
+          aria-label="Toggle dial snap to MM"
+        >
+          <span>Snap</span>
+          <span>MM</span>
         </button>
       </div>
     </div>

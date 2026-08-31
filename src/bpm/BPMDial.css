@@ -50,10 +50,16 @@
   stroke-width: 3;
 }
 
-.bpm-dial__tap-row {
+.bpm-dial__bottom-row {
   display: flex;
   align-items: center;
   justify-content: center;
+  /* .bpm-dial has align-items: center for its children, so without an
+     explicit width this row would shrink to fit Snap MM (its only
+     in-flow child, Tap having been pulled out via position: absolute)
+     instead of spanning the dial -- and Tap's `left: 0` would then land
+     at that shrunk box's edge instead of the dial's actual left edge. */
+  width: 100%;
   /* Tucks the row up into the ring's own bottom cutout (the gap between
      START_ANGLE/END_ANGLE in BPMDial.tsx) instead of sitting fully below
      the ring with a visible gap. */
@@ -67,7 +73,17 @@
   z-index: 1;
 }
 
+/* Pulled out of the row's own centered flex flow (Snap MM is the only
+   normal-flow child, so justify-content: center still centers just that
+   one, matching where Tap used to sit alone) and pinned to the dial's left
+   edge instead -- the ring never reaches that corner (its circular track
+   is well inside the square bounding box, see BPMDial.tsx geometry), so
+   this sits outside the dial's visual footprint entirely. */
 .bpm-dial__tap-btn {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
   width: 52px;
   height: 52px;
   border-radius: 50%;
@@ -80,7 +96,33 @@
 }
 
 .bpm-dial__tap-btn:active {
+  transform: translateY(-50%) scale(0.96);
+}
+
+.bpm-dial__snap-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.bpm-dial__snap-btn:active {
   transform: scale(0.96);
+}
+
+.bpm-dial__snap-btn--on {
+  background: var(--accent);
+  color: var(--bg);
 }
 
 /* Centered over the dial's svg (which sits above this in the DOM), in the
