@@ -63,21 +63,25 @@
 }
 
 html {
-  height: 100%;
+  /* Matches .main-screen's 100lvh (see its own comment): a static,
+     computed-once reading, not a dynamically-tracked one. `position: fixed`
+     or `dvh` here would track the live visual viewport instead, which hits
+     a known iOS WebKit bug -- it can report the small (chrome-visible)
+     reading on first paint and only self-correct after a touch/scroll,
+     leaving a gap (with the closed Sheet's box-shadow bleeding through it)
+     at the bottom until then. Using the same static unit everywhere in the
+     html -> body -> #root -> .main-screen chain means every level is
+     exactly equal-height and there's nothing left over to scroll: this is
+     what actually stops a BPM dial drag from nudging the page into a
+     bounce-and-settle scroll on iOS Safari, without that race. */
+  height: 100lvh;
+  overflow: hidden;
   overscroll-behavior: none;
 }
 
 body {
   margin: 0;
-  /* Pins the document to the viewport instead of sizing it with vh units,
-     so it has zero scrollable overflow no matter what: a fixed+inset box
-     can't be scrolled or rubber-band bounced, regardless of any mismatch
-     between a child's height (e.g. MainScreen's 100lvh, see its own
-     comment) and the browser chrome's current on-screen size. Without
-     this, a drag on the BPM dial with any vertical component could nudge
-     the whole page into a bounce-and-settle scroll on iOS Safari. */
-  position: fixed;
-  inset: 0;
+  height: 100%;
   overflow: hidden;
   overscroll-behavior: none;
   background: var(--bg);
