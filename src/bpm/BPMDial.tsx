@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
-import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, nearestMM } from './constants';
+import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, clampBpm, nearestMM } from './constants';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
