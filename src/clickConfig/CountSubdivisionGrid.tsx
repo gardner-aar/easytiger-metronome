@@ -164,19 +164,32 @@ function FragmentRow({
   getScheduler,
 }: FragmentRowProps) {
   const isActiveRow = rowVal === subdivision;
-  const selectedCellRef = useRef<HTMLDivElement | null>(null);
-  const dotRefs = useRef<(HTMLSpanElement | null)[]>([]);
+  // Per column (0..3, matching COUNT_VALUES) rather than a single fixed
+  // cell -- the live highlight moves across the row's fill+selected cells
+  // as the beat/count position advances, landing on a different column
+  // each beat (column index = countPosition - 1; see FragmentRow's effect
+  // below), not just sitting on the statically-selected cell.
+  const cellRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const dotRefs = useRef<(HTMLSpanElement | null)[][]>([[], [], [], []]);
 
   // Reads the audio clock directly every frame and writes classes straight
   // to the DOM, per CLAUDE.md's animation-sync rule -- never modeled as
   // React state, so a fast tempo/subdivision can't force re-renders here.
   useEffect(() => {
     const shouldAnimate = isActiveRow && animationEnabled;
-    const cell = selectedCellRef.current;
+
+    function clearAll() {
+      for (const cell of cellRefs.current) cell?.classList.remove('csg__cell--pulse');
+      for (const column of dotRefs.current) {
+        for (const dot of column) dot?.classList.remove('csg__dot--active');
+      }
+    }
 
     if (!shouldAnimate) {
-      cell?.classList.remove('csg__cell--pulse');
-      for (const dot of dotRefs.current) dot?.classList.remove('csg__dot--active');
+      // Also covers the transition away from this row/config -- without
+      // this, whatever cell/dot was mid-flash at the moment Count or
+      // Subdivision changed would stay stuck lit forever.
+      clearAll();
       return;
     }
 
@@ -188,23 +201,35 @@ function FragmentRow({
 
       const lastBeat = mostRecent(scheduler.getRecentBeats(), now);
       const nextBeat = lastBeat ? nextAfter(scheduler.getRecentBeats(), lastBeat.time) : null;
-      const borderActive = lastBeat !== null && isFlashActive(lastBeat.time, nextBeat?.time, now);
-      cell?.classList.toggle('csg__cell--pulse', borderActive);
+      const beatFlashing = lastBeat !== null && isFlashActive(lastBeat.time, nextBeat?.time, now);
+      // 1-indexed countPosition -> 0-indexed column; column 0 (the "-"
+      // dash column) doubles as "count position 1" when Count is off, so
+      // there's always a current column to land on even without Count set.
+      const currentColumn = lastBeat === null ? -1 : lastBeat.countPosition === null ? 0 : lastBeat.countPosition - 1;
+
+      cellRefs.current.forEach((cell, i) => {
+        cell?.classList.toggle('csg__cell--pulse', beatFlashing && i === currentColumn);
+      });
 
       const lastSlice = mostRecent(scheduler.getRecentSlices(), now);
       const nextSlice = lastSlice ? nextAfter(scheduler.getRecentSlices(), lastSlice.time) : null;
-      const activeDotIndex =
-        lastSlice !== null && isFlashActive(lastSlice.time, nextSlice?.time, now) ? lastSlice.subIndex : -1;
+      const dotFlashing = lastSlice !== null && isFlashActive(lastSlice.time, nextSlice?.time, now);
+      const activeDotIndex = dotFlashing ? lastSlice!.subIndex : -1;
 
-      dotRefs.current.forEach((dot, i) => {
-        dot?.classList.toggle('csg__dot--active', i === activeDotIndex);
+      dotRefs.current.forEach((column, colIndex) => {
+        column.forEach((dot, dotIndex) => {
+          dot?.classList.toggle('csg__dot--active', colIndex === currentColumn && dotIndex === activeDotIndex);
+        });
       });
 
       rafId = requestAnimationFrame(frame);
     }
 
     rafId = requestAnimationFrame(frame);
-    return () => cancelAnimationFrame(rafId);
+    return () => {
+      cancelAnimationFrame(rafId);
+      clearAll();
+    };
   }, [isActiveRow, animationEnabled, getScheduler]);
 
   return (
@@ -230,7 +255,7 @@ function FragmentRow({
         return (
           <div
             key={`cell-${colVal ?? 'off'}-${rowVal ?? 'off'}`}
-            ref={isSelected ? selectedCellRef : undefined}
+            ref={(el) => { cellRefs.current[colIndex] = el; }}
             data-count={colVal ?? 'off'}
             data-sub={rowVal ?? 'off'}
             className={cellClassName(isOff, isSelected, isRowFill)}
@@ -241,7 +266,7 @@ function FragmentRow({
                 {Array.from({ length: dotCount }).map((_, i) => (
                   <span
                     key={i}
-                    ref={isSelected ? (el) => { dotRefs.current[i] = el; } : undefined}
+                    ref={(el) => { dotRefs.current[colIndex][i] = el; }}
                     className={
                       showSwingRatio ? `csg__dot csg__dot--${i % 2 === 0 ? 'long' : 'short'}` : 'csg__dot'
                     }
