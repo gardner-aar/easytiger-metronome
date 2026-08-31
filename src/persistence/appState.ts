@@ -20,6 +20,9 @@ export interface PersistedAppState {
   drumGrooveKey: DrumGrooveKey;
   theme: Theme;
   tapTempoAlpha: number;
+  dialTickSpacing: number;
+  mmLabelSpacing: number;
+  dialSnapToMM: boolean;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -33,6 +36,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   drumGrooveKey: 'popRock',
   theme: 'system',
   tapTempoAlpha: 0.2,
+  dialTickSpacing: 0.75,
+  mmLabelSpacing: 0.75,
+  dialSnapToMM: false,
 };
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -58,6 +64,10 @@ function isValidVolume(v: unknown): v is number {
 
 function isValidAlpha(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0.1 && v <= 0.9;
+}
+
+function isValidSpacing(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -97,6 +107,9 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.drumGrooveKey,
       theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
+      dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
+      mmLabelSpacing: isValidSpacing(p.mmLabelSpacing) ? p.mmLabelSpacing : DEFAULT_APP_STATE.mmLabelSpacing,
+      dialSnapToMM: typeof p.dialSnapToMM === 'boolean' ? p.dialSnapToMM : DEFAULT_APP_STATE.dialSnapToMM,
     };
   } catch {
     return DEFAULT_APP_STATE;

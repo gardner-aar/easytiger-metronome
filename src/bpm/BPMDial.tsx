@@ -1,7 +1,15 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
-import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, clampBpm, nearestMM } from './constants';
+import { clampBpm } from './constants';
+import {
+  angleToBpm,
+  bpmToAngle,
+  buildTickAnchors,
+  chooseLabeledTicks,
+  gradientMixPercentForBpm,
+  nearestTickByAngle,
+} from './dialGeometry';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
@@ -16,6 +24,9 @@ const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
 const TICK_OUTER_RADIUS = 122;
 
+// Number of arc slices drawn to approximate the monochromatic gradient track.
+const GRADIENT_SEGMENTS = 120;
+
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -28,41 +39,50 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
   return `M ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y}`;
 }
 
-function bpmToAngle(bpm: number): number {
-  return START_ANGLE + ((bpm - MIN_BPM) / (MAX_BPM - MIN_BPM)) * SWEEP;
-}
-
-// Normalizes a raw 0-360 pointer angle into the dial's [START, END] space,
-// clamping anything that falls in the bottom gap to whichever end is nearer.
-function angleToBpmClamped(rawAngleDeg: number): number {
-  let a = rawAngleDeg;
-  while (a < START_ANGLE - 1e-6) a += 360;
-  if (a > END_ANGLE) {
-    const distToEnd = a - END_ANGLE;
-    const distToStartWrapped = START_ANGLE + 360 - a;
-    a = distToEnd < distToStartWrapped ? END_ANGLE : START_ANGLE;
-  }
-  const t = (a - START_ANGLE) / SWEEP;
-  return MIN_BPM + t * (MAX_BPM - MIN_BPM);
-}
-
 interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
   isPlaying: boolean;
   onPlayStop: () => void;
   onTap: () => void;
+  dialTickSpacing: number;
+  mmLabelSpacing: number;
+  snapToMM: boolean;
 }
 
-interface DragState {
-  lastAngle: number;
-  moved: boolean;
-}
-
-export function BPMDial({ bpm, onChange, isPlaying, onPlayStop, onTap }: BPMDialProps) {
+export function BPMDial({
+  bpm,
+  onChange,
+  isPlaying,
+  onPlayStop,
+  onTap,
+  dialTickSpacing,
+  mmLabelSpacing,
+  snapToMM,
+}: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-  const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
+
+  const anchors = useMemo(
+    () => buildTickAnchors(START_ANGLE, SWEEP, dialTickSpacing),
+    [dialTickSpacing],
+  );
+  const labeledTicks = useMemo(() => chooseLabeledTicks(mmLabelSpacing), [mmLabelSpacing]);
+
+  // Gradient segments are colored by the BPM the *current tick spacing*
+  // maps to that angle, so wherever the spacing slider compresses BPM range
+  // into less angle, the color changes faster there, and vice versa.
+  const gradientSegments = useMemo(() => {
+    const segs: { a0: number; a1: number; mixPct: number }[] = [];
+    const step = SWEEP / GRADIENT_SEGMENTS;
+    for (let i = 0; i < GRADIENT_SEGMENTS; i++) {
+      const a0 = START_ANGLE + i * step;
+      const a1 = START_ANGLE + (i + 1) * step;
+      const bpmAtMid = angleToBpm((a0 + a1) / 2, anchors, START_ANGLE, END_ANGLE);
+      segs.push({ a0, a1, mixPct: gradientMixPercentForBpm(bpmAtMid) });
+    }
+    return segs;
+  }, [anchors]);
 
   const pointerAngle = useCallback((e: ReactPointerEvent<SVGSVGElement>): number => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -74,47 +94,49 @@ export function BPMDial({ bpm, onChange, isPlaying, onPlayStop, onTap }: BPMDial
     return deg;
   }, []);
 
+  // Direct-angle mapping: every pointer event recomputes the value from
+  // where the finger is right now, rather than accumulating a delta from the
+  // last event -- so the thumb always sits exactly under the touch point.
+  const liveValueFromEvent = useCallback(
+    (e: ReactPointerEvent<SVGSVGElement>): number => {
+      const angle = pointerAngle(e);
+      if (snapToMM) return nearestTickByAngle(angle, anchors, START_ANGLE);
+      return clampBpm(angleToBpm(angle, anchors, START_ANGLE, END_ANGLE));
+    },
+    [pointerAngle, anchors, snapToMM],
+  );
+
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       e.currentTarget.setPointerCapture(e.pointerId);
-      dragRef.current = { lastAngle: pointerAngle(e), moved: false };
       setDragging(true);
+      onChange(liveValueFromEvent(e));
     },
-    [pointerAngle],
+    [liveValueFromEvent, onChange],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
-      if (!dragRef.current) return;
-      const deg = pointerAngle(e);
-      let diff = deg - dragRef.current.lastAngle;
-      if (diff > 180) diff -= 360;
-      if (diff < -180) diff += 360;
-      if (Math.abs(diff) > 0.5) dragRef.current.moved = true;
-      dragRef.current.lastAngle = deg;
-      if (dragRef.current.moved) {
-        const bpmDelta = (diff / SWEEP) * (MAX_BPM - MIN_BPM);
-        onChange(clampBpm(bpm + bpmDelta));
-      }
+      if (!dragging) return;
+      onChange(liveValueFromEvent(e));
     },
-    [pointerAngle, bpm, onChange],
+    [dragging, liveValueFromEvent, onChange],
   );
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
-      if (!dragRef.current) return;
-      if (!dragRef.current.moved) {
-        // A tap (no drag movement) jumps to the nearest MM tick; dragging
-        // the thumb is free to land on any integer BPM in range.
-        onChange(nearestMM(angleToBpmClamped(pointerAngle(e))));
-      }
-      dragRef.current = null;
+      if (!dragging) return;
+      onChange(liveValueFromEvent(e));
       setDragging(false);
     },
-    [pointerAngle, onChange],
+    [dragging, liveValueFromEvent, onChange],
   );
 
-  const currentAngle = bpmToAngle(bpm);
+  const onPointerCancel = useCallback(() => {
+    setDragging(false);
+  }, []);
+
+  const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
 
   return (
@@ -127,18 +149,20 @@ export function BPMDial({ bpm, onChange, isPlaying, onPlayStop, onTap }: BPMDial
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
-          onPointerCancel={onPointerUp}
+          onPointerCancel={onPointerCancel}
         >
-          <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, START_ANGLE, END_ANGLE)} />
-          <path
-            className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
-            d={arcPath(CENTER, CENTER, TRACK_RADIUS, START_ANGLE, currentAngle)}
-          />
+          {gradientSegments.map((seg, i) => (
+            <path
+              key={i}
+              className="bpm-dial__track-segment"
+              d={arcPath(CENTER, CENTER, TRACK_RADIUS, seg.a0, seg.a1)}
+              stroke={`color-mix(in srgb, var(--accent) ${seg.mixPct}%, var(--bg) ${100 - seg.mixPct}%)`}
+            />
+          ))}
 
-          {MM_TICKS.map((tick) => {
-            const angle = bpmToAngle(tick);
-            const isMajor = MAJOR_TICKS.has(tick);
-            const innerRadius = TICK_OUTER_RADIUS - (isMajor ? 16 : 9);
+          {anchors.map(({ bpm: tick, angle }) => {
+            const isLabeled = labeledTicks.has(tick);
+            const innerRadius = TICK_OUTER_RADIUS - (isLabeled ? 16 : 9);
             const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
             const p1 = polar(CENTER, CENTER, innerRadius, angle);
             return (
@@ -148,27 +172,28 @@ export function BPMDial({ bpm, onChange, isPlaying, onPlayStop, onTap }: BPMDial
                 y1={p0.y}
                 x2={p1.x}
                 y2={p1.y}
-                className={isMajor ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
+                className={isLabeled ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
               />
             );
           })}
 
-          {[...MAJOR_TICKS].map((tick) => {
-            const angle = bpmToAngle(tick);
-            const p = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 32, angle);
-            return (
-              <text
-                key={tick}
-                x={p.x}
-                y={p.y}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                className="bpm-dial__tick-label"
-              >
-                {tick}
-              </text>
-            );
-          })}
+          {anchors
+            .filter(({ bpm: tick }) => labeledTicks.has(tick))
+            .map(({ bpm: tick, angle }) => {
+              const p = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 32, angle);
+              return (
+                <text
+                  key={tick}
+                  x={p.x}
+                  y={p.y}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  className="bpm-dial__tick-label"
+                >
+                  {tick}
+                </text>
+              );
+            })}
 
           <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
         </svg>

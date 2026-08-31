@@ -29,6 +29,9 @@ export function MainScreen() {
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
   const [theme, setTheme] = useState<Theme>(persisted.theme);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
+  const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
+  const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
+  const [dialSnapToMM, setDialSnapToMM] = useState(persisted.dialSnapToMM);
 
   const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
@@ -81,10 +84,34 @@ export function MainScreen() {
       return;
     }
     const timer = setTimeout(() => {
-      savePersistedState({ bpm, animationKey, volume, soundMode, clickConfig, drumGrooveKey, theme, tapTempoAlpha });
+      savePersistedState({
+        bpm,
+        animationKey,
+        volume,
+        soundMode,
+        clickConfig,
+        drumGrooveKey,
+        theme,
+        tapTempoAlpha,
+        dialTickSpacing,
+        mmLabelSpacing,
+        dialSnapToMM,
+      });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [bpm, animationKey, volume, soundMode, clickConfig, drumGrooveKey, theme, tapTempoAlpha]);
+  }, [
+    bpm,
+    animationKey,
+    volume,
+    soundMode,
+    clickConfig,
+    drumGrooveKey,
+    theme,
+    tapTempoAlpha,
+    dialTickSpacing,
+    mmLabelSpacing,
+    dialSnapToMM,
+  ]);
 
   async function handlePlayStop() {
     if (isPlaying) {
@@ -126,7 +153,16 @@ export function MainScreen() {
           isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
         />
 
-        <BPMDial bpm={bpm} onChange={setBpm} isPlaying={isPlaying} onPlayStop={handlePlayStop} onTap={tap} />
+        <BPMDial
+          bpm={bpm}
+          onChange={setBpm}
+          isPlaying={isPlaying}
+          onPlayStop={handlePlayStop}
+          onTap={tap}
+          dialTickSpacing={dialTickSpacing}
+          mmLabelSpacing={mmLabelSpacing}
+          snapToMM={dialSnapToMM}
+        />
       </div>
 
       <FooterRow
@@ -168,6 +204,12 @@ export function MainScreen() {
           onThemeChange={setTheme}
           tapTempoAlpha={tapTempoAlpha}
           onTapTempoAlphaChange={setTapTempoAlpha}
+          dialTickSpacing={dialTickSpacing}
+          onDialTickSpacingChange={setDialTickSpacing}
+          mmLabelSpacing={mmLabelSpacing}
+          onMmLabelSpacingChange={setMmLabelSpacing}
+          dialSnapToMM={dialSnapToMM}
+          onDialSnapToMMChange={setDialSnapToMM}
         />
       </Sheet>
 

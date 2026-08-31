@@ -8,6 +8,10 @@ const TAP_TEMPO_ALPHA_MIN = 0.1;
 const TAP_TEMPO_ALPHA_MAX = 0.9;
 const TAP_TEMPO_ALPHA_STEP = 0.05;
 
+const SPACING_MIN = 0;
+const SPACING_MAX = 1;
+const SPACING_STEP = 0.01;
+
 const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
@@ -23,6 +27,12 @@ interface SettingsSheetProps {
   onThemeChange: (theme: Theme) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
+  dialTickSpacing: number;
+  onDialTickSpacingChange: (spacing: number) => void;
+  mmLabelSpacing: number;
+  onMmLabelSpacingChange: (spacing: number) => void;
+  dialSnapToMM: boolean;
+  onDialSnapToMMChange: (snap: boolean) => void;
 }
 
 function themeLabel(theme: Theme): string {
@@ -36,6 +46,12 @@ export function SettingsSheet({
   onThemeChange,
   tapTempoAlpha,
   onTapTempoAlphaChange,
+  dialTickSpacing,
+  onDialTickSpacingChange,
+  mmLabelSpacing,
+  onMmLabelSpacingChange,
+  dialSnapToMM,
+  onDialSnapToMMChange,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
 
@@ -73,6 +89,63 @@ export function SettingsSheet({
             onChange={(e) => onTapTempoAlphaChange(Number(e.target.value))}
             className="settings-slider"
           />
+        </div>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Dial Tick Spacing</span>
+            <span className="settings-slider-row__value">{dialTickSpacing.toFixed(2)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Even BPM</span>
+            <span>Even MM</span>
+          </div>
+          <input
+            type="range"
+            min={SPACING_MIN}
+            max={SPACING_MAX}
+            step={SPACING_STEP}
+            value={dialTickSpacing}
+            onChange={(e) => onDialTickSpacingChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Dial tick spacing"
+          />
+        </div>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>MM Label Spacing</span>
+            <span className="settings-slider-row__value">{mmLabelSpacing.toFixed(2)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Even BPM</span>
+            <span>Even MM</span>
+          </div>
+          <input
+            type="range"
+            min={SPACING_MIN}
+            max={SPACING_MAX}
+            step={SPACING_STEP}
+            value={mmLabelSpacing}
+            onChange={(e) => onMmLabelSpacingChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="MM label spacing"
+          />
+        </div>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Dial Snap to MM</span>
+          <button
+            type="button"
+            className={
+              dialSnapToMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialSnapToMMChange(!dialSnapToMM)}
+            aria-pressed={dialSnapToMM}
+            aria-label="Toggle dial snap to MM"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
         </div>
       </SettingsPageShell>
     );

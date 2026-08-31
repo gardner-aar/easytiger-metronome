@@ -20,22 +20,12 @@
   user-select: none;
 }
 
-.bpm-dial__track {
+/* Each slice's `stroke` is set inline (BPMDial.tsx) to a color-mix of
+   --accent into --bg, forming a monochromatic gradient around the ring. */
+.bpm-dial__track-segment {
   fill: none;
-  stroke: var(--accent-muted);
   stroke-width: 10;
-  stroke-linecap: round;
-}
-
-.bpm-dial__progress {
-  fill: none;
-  stroke: var(--accent);
-  stroke-width: 10;
-  stroke-linecap: round;
-}
-
-.bpm-dial__progress--active {
-  stroke: color-mix(in srgb, var(--accent) 80%, black);
+  stroke-linecap: butt;
 }
 
 .bpm-dial__tick {
