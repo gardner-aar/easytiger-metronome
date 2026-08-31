@@ -200,6 +200,35 @@
   background: var(--accent);
 }
 
+.settings-update {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.settings-update__btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+
+.settings-update__btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.settings-update__status {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 .settings-version {
   text-align: center;
   font-size: 11px;

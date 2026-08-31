@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
+import { checkForUpdate } from '../pwa/checkForUpdate';
 import type { Theme } from './theme';
 import './SettingsSheet.css';
 
@@ -11,6 +12,13 @@ const TAP_TEMPO_ALPHA_STEP = 0.05;
 const SPACING_MIN = 0;
 const SPACING_MAX = 1;
 const SPACING_STEP = 0.01;
+
+// How long the "Checked" confirmation stays up before the button reverts to
+// its resting label -- a teacher glancing away for a phone call shouldn't
+// come back to a stale "Checked just now" days later.
+const UPDATE_CHECK_STATUS_DURATION_MS = 3000;
+
+type UpdateCheckStatus = 'idle' | 'checking' | 'checked' | 'error';
 
 const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'light', label: 'Light' },
@@ -54,6 +62,23 @@ export function SettingsSheet({
   onDialSnapToMMChange,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
+  const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
+
+  useEffect(() => {
+    if (updateCheckStatus !== 'checked' && updateCheckStatus !== 'error') return;
+    const timer = setTimeout(() => setUpdateCheckStatus('idle'), UPDATE_CHECK_STATUS_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [updateCheckStatus]);
+
+  async function handleCheckForUpdate() {
+    setUpdateCheckStatus('checking');
+    try {
+      await checkForUpdate();
+      setUpdateCheckStatus('checked');
+    } catch {
+      setUpdateCheckStatus('error');
+    }
+  }
 
   if (page === 'theme') {
     return (
@@ -187,6 +212,22 @@ export function SettingsSheet({
           </button>
         </li>
       </ul>
+
+      <div className="settings-update">
+        <button
+          type="button"
+          className="settings-update__btn"
+          onClick={handleCheckForUpdate}
+          disabled={updateCheckStatus === 'checking'}
+        >
+          {updateCheckStatus === 'checking' ? 'Checking…' : 'Check for Updates'}
+        </button>
+        {updateCheckStatus === 'checked' && (
+          <span className="settings-update__status">Checked -- new version will appear above if found</span>
+        )}
+        {updateCheckStatus === 'error' && <span className="settings-update__status">Couldn't check -- try again</span>}
+      </div>
+
       <p className="settings-version">Build {__BUILD_SHA__}</p>
     </div>
   );
