@@ -78,6 +78,13 @@
   background: var(--accent-muted);
   border-color: var(--accent);
   box-shadow: 0 0 0 1px var(--accent);
+  transition: box-shadow 0.05s ease;
+}
+
+/* Toggled directly on the DOM node every animation frame (not via React
+   state) as the metronome ticks -- see CountSubdivisionGrid.tsx. */
+.csg__cell--pulse {
+  box-shadow: 0 0 0 2px var(--accent), 0 0 14px 2px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 .csg__dots {
@@ -91,6 +98,16 @@
   border-radius: 50%;
   background: var(--accent);
   flex-shrink: 0;
+  transition: transform 0.05s ease, box-shadow 0.05s ease;
+}
+
+/* Toggled directly on the DOM node every animation frame (not via React
+   state) as each subdivision click fires -- see CountSubdivisionGrid.tsx.
+   Scale is additive on top of the long/short swing width below, so it
+   stays a uniform "pop" regardless of dot shape. */
+.csg__dot--active {
+  transform: scale(1.35);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent);
 }
 
 .csg__dots--2 .csg__dot {

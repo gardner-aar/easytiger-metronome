@@ -39,6 +39,16 @@ export interface ScheduledBeat {
   countPosition: number | null;
 }
 
+// Every scheduled slice (beat AND subdivision sub-ticks), for the Click
+// Config Sheet's per-dot grid animation -- ScheduledBeat only records slice
+// 0 of each beat, which isn't enough to know which subdivision dot is
+// currently sounding.
+export interface ScheduledSlice {
+  time: number;
+  beatNumber: number;
+  subIndex: number;
+}
+
 // Lookahead scheduler per CLAUDE.md: runs on a setTimeout loop but schedules
 // actual sound events on the AudioContext clock, so audio timing is immune
 // to render cost, GC pauses, etc. This is the "acceptable fallback" tier —
@@ -71,6 +81,11 @@ export class MetronomeScheduler {
   private playing = false;
   private readonly recentBeats: ScheduledBeat[] = [];
   private readonly maxRecentBeats = 8;
+  private readonly recentSlices: ScheduledSlice[] = [];
+  // Covers a full beat's worth of sub-ticks at the finest Subdivision (4)
+  // plus headroom, so the grid animation always has both the currently
+  // sounding slice and its predecessor available.
+  private readonly maxRecentSlices = 16;
 
   constructor(audioContext: AudioContext, bpm: number, volume = 1) {
     this.audioContext = audioContext;
@@ -110,12 +125,17 @@ export class MetronomeScheduler {
     return this.recentBeats;
   }
 
+  getRecentSlices(): readonly ScheduledSlice[] {
+    return this.recentSlices;
+  }
+
   start(): void {
     if (this.playing) return;
     this.playing = true;
     this.beatNumber = 0;
     this.subIndex = 0;
     this.recentBeats.length = 0;
+    this.recentSlices.length = 0;
     // Small head start so the first click has a moment to actually get
     // scheduled before its start time arrives.
     this.nextNoteTime = this.audioContext.currentTime + 0.05;
@@ -170,6 +190,11 @@ export class MetronomeScheduler {
       if (this.recentBeats.length > this.maxRecentBeats) {
         this.recentBeats.shift();
       }
+    }
+
+    this.recentSlices.push({ time: this.nextNoteTime, beatNumber: this.beatNumber, subIndex: this.subIndex });
+    if (this.recentSlices.length > this.maxRecentSlices) {
+      this.recentSlices.shift();
     }
 
     if (import.meta.env?.DEV) {

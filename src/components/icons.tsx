@@ -87,6 +87,22 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
+export function SoundWaveIcon({ className }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      className={className}
+      aria-hidden="true"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+    >
+      <path d="M6 11v2M9 8.5v7M12 6v12M15 8.5v7M18 11v2" />
+    </svg>
+  );
+}
+
 export function GearIcon({ className }: IconProps) {
   return (
     <svg

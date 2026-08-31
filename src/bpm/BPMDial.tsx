@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { PlayIcon, StopIcon } from '../components/icons';
 import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, clampBpm, nearestMM } from './constants';
-import { useTapTempo } from './useTapTempo';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
@@ -49,7 +49,8 @@ function angleToBpmClamped(rawAngleDeg: number): number {
 interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
-  tapTempoAlpha: number;
+  isPlaying: boolean;
+  onPlayStop: () => void;
 }
 
 interface DragState {
@@ -57,7 +58,7 @@ interface DragState {
   moved: boolean;
 }
 
-export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
+export function BPMDial({ bpm, onChange, isPlaying, onPlayStop }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -125,22 +126,6 @@ export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
     [step],
   );
 
-  const tap = useTapTempo(tapTempoAlpha, onChange);
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      // Tapping along to a beat shouldn't require focusing anything; only
-      // fire from the "nothing focused" state so other controls' own
-      // space-to-activate behavior isn't hijacked.
-      if (e.code === 'Space' && document.activeElement === document.body) {
-        e.preventDefault();
-        tap();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [tap]);
-
   const currentAngle = bpmToAngle(bpm);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
 
@@ -206,13 +191,12 @@ export function BPMDial({ bpm, onChange, tapTempoAlpha }: BPMDialProps) {
             stopPropagation to avoid. */}
         <button
           type="button"
-          className="bpm-dial__tap-btn"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            tap();
-          }}
+          className="bpm-dial__play-btn"
+          onClick={onPlayStop}
+          aria-label={isPlaying ? 'Stop' : 'Play'}
+          aria-pressed={isPlaying}
         >
-          Tap
+          {isPlaying ? <StopIcon /> : <PlayIcon />}
         </button>
       </div>
 

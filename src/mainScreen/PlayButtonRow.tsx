@@ -1,15 +1,13 @@
-import { PlayIcon, StopIcon } from '../components/icons';
 import './PlayButtonRow.css';
 
 interface PlayButtonRowProps {
   bpm: number;
   onOpenKeypad: () => void;
-  isPlaying: boolean;
-  onPlayStop: () => void;
+  onTap: () => void;
   isHidden?: boolean;
 }
 
-export function PlayButtonRow({ bpm, onOpenKeypad, isPlaying, onPlayStop, isHidden = false }: PlayButtonRowProps) {
+export function PlayButtonRow({ bpm, onOpenKeypad, onTap, isHidden = false }: PlayButtonRowProps) {
   return (
     <div className={isHidden ? 'play-row play-row--hidden' : 'play-row'} aria-hidden={isHidden}>
       <button type="button" className="play-row__bpm-display" onClick={onOpenKeypad} aria-label="Enter BPM">
@@ -19,12 +17,13 @@ export function PlayButtonRow({ bpm, onOpenKeypad, isPlaying, onPlayStop, isHidd
 
       <button
         type="button"
-        className="play-row__play-btn"
-        onClick={onPlayStop}
-        aria-label={isPlaying ? 'Stop' : 'Play'}
-        aria-pressed={isPlaying}
+        className="play-row__tap-btn"
+        onPointerDown={(e) => {
+          e.preventDefault();
+          onTap();
+        }}
       >
-        {isPlaying ? <StopIcon /> : <PlayIcon />}
+        Tap
       </button>
     </div>
   );

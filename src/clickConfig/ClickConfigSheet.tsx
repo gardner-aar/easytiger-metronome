@@ -1,5 +1,5 @@
 import type { ClickSoundType } from '../audio/clickSound';
-import type { CountValue, SubdivisionValue } from '../audio/scheduler';
+import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { CountSubdivisionGrid } from './CountSubdivisionGrid';
 import type { ClickConfig } from './types';
 import './ClickConfigSheet.css';
@@ -13,9 +13,11 @@ const SOUND_TYPES: readonly { key: ClickSoundType; label: string }[] = [
 interface ClickConfigSheetProps {
   config: ClickConfig;
   onChange: (config: ClickConfig) => void;
+  isPlaying: boolean;
+  getScheduler: () => MetronomeScheduler;
 }
 
-export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
+export function ClickConfigSheet({ config, onChange, isPlaying, getScheduler }: ClickConfigSheetProps) {
   function selectCountSubdivision(count: CountValue, subdivision: SubdivisionValue) {
     onChange({ ...config, count, subdivision });
   }
@@ -48,6 +50,8 @@ export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
         subdivision={config.subdivision}
         swing={config.swing}
         onSelect={selectCountSubdivision}
+        isPlaying={isPlaying}
+        getScheduler={getScheduler}
       />
 
       <div className="click-config__sounds">

@@ -8,9 +8,12 @@
 
 .footer-row__mode-pill {
   flex: 1;
-  display: flex;
+  /* Icon and chevron columns are the same fixed width, so the middle
+     (text) column is truly centered in the pill rather than just centered
+     in the leftover space next to a wider trailing chevron. */
+  display: grid;
+  grid-template-columns: 18px 1fr 18px;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   padding: 12px 18px;
   border-radius: 999px;
@@ -26,6 +29,7 @@
   transform: scale(0.98);
 }
 
+.footer-row__wave,
 .footer-row__chevron {
   width: 18px;
   height: 18px;
@@ -37,6 +41,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  text-align: center;
 }
 
 .footer-row__settings-btn {

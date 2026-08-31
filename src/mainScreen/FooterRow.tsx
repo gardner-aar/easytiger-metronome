@@ -1,4 +1,4 @@
-import { ChevronRightIcon, GearIcon } from '../components/icons';
+import { ChevronRightIcon, GearIcon, SoundWaveIcon } from '../components/icons';
 import './FooterRow.css';
 
 interface FooterRowProps {
@@ -11,6 +11,7 @@ export function FooterRow({ soundModeLabel, onOpenSoundConfig, onOpenSettings }:
   return (
     <div className="footer-row">
       <button type="button" className="footer-row__mode-pill" onClick={onOpenSoundConfig}>
+        <SoundWaveIcon className="footer-row__wave" />
         <span className="footer-row__mode-label">{soundModeLabel}</span>
         <ChevronRightIcon className="footer-row__chevron" />
       </button>

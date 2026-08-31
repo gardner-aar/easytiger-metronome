@@ -4,6 +4,7 @@ import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial } from '../bpm/BPMDial';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
+import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
@@ -93,6 +94,22 @@ export function MainScreen() {
     }
   }
 
+  const tap = useTapTempo(tapTempoAlpha, setBpm);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      // Tapping along to a beat shouldn't require focusing anything; only
+      // fire from the "nothing focused" state so other controls' own
+      // space-to-activate behavior isn't hijacked.
+      if (e.code === 'Space' && document.activeElement === document.body) {
+        e.preventDefault();
+        tap();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tap]);
+
   const soundModeLabel = soundMode === 'click' ? formatClickSummary(clickConfig) : `Drums - ${DRUM_GROOVES[drumGrooveKey].label}`;
 
   return (
@@ -105,12 +122,11 @@ export function MainScreen() {
         <PlayButtonRow
           bpm={bpm}
           onOpenKeypad={() => setKeypadOpen(true)}
-          isPlaying={isPlaying}
-          onPlayStop={handlePlayStop}
+          onTap={tap}
           isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
         />
 
-        <BPMDial bpm={bpm} onChange={setBpm} tapTempoAlpha={tapTempoAlpha} />
+        <BPMDial bpm={bpm} onChange={setBpm} isPlaying={isPlaying} onPlayStop={handlePlayStop} />
       </div>
 
       <FooterRow
@@ -133,6 +149,8 @@ export function MainScreen() {
           onClickConfigChange={setClickConfig}
           drumGrooveKey={drumGrooveKey}
           onDrumGrooveChange={setDrumGrooveKey}
+          isPlaying={isPlaying}
+          getScheduler={getScheduler}
         />
       </Sheet>
 

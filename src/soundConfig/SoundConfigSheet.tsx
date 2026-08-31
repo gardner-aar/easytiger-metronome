@@ -1,4 +1,4 @@
-import type { SoundMode } from '../audio/scheduler';
+import type { MetronomeScheduler, SoundMode } from '../audio/scheduler';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { ClickConfigSheet } from '../clickConfig/ClickConfigSheet';
 import type { ClickConfig } from '../clickConfig/types';
@@ -12,6 +12,8 @@ interface SoundConfigSheetProps {
   onClickConfigChange: (config: ClickConfig) => void;
   drumGrooveKey: DrumGrooveKey;
   onDrumGrooveChange: (key: DrumGrooveKey) => void;
+  isPlaying: boolean;
+  getScheduler: () => MetronomeScheduler;
 }
 
 // Shared shell for both Config Sheets per docs/Features.md: the mode
@@ -25,6 +27,8 @@ export function SoundConfigSheet({
   onClickConfigChange,
   drumGrooveKey,
   onDrumGrooveChange,
+  isPlaying,
+  getScheduler,
 }: SoundConfigSheetProps) {
   return (
     <div className="sound-config">
@@ -50,7 +54,12 @@ export function SoundConfigSheet({
       </div>
 
       {soundMode === 'click' ? (
-        <ClickConfigSheet config={clickConfig} onChange={onClickConfigChange} />
+        <ClickConfigSheet
+          config={clickConfig}
+          onChange={onClickConfigChange}
+          isPlaying={isPlaying}
+          getScheduler={getScheduler}
+        />
       ) : (
         <DrumsConfigSheet grooveKey={drumGrooveKey} onChange={onDrumGrooveChange} />
       )}
