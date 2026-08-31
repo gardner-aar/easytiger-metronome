@@ -36,10 +36,20 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   drumGrooveKey: 'popRock',
   theme: 'system',
   tapTempoAlpha: 0.2,
-  dialTickSpacing: 0.75,
-  mmLabelSpacing: 0.75,
+  dialTickSpacing: 0.6,
+  mmLabelSpacing: 0.2,
   dialSnapToMM: false,
 };
+
+// Advanced settings only -- the subset Settings > Advanced > Restore
+// Defaults resets, as opposed to the whole persisted app state (bpm, volume,
+// theme, etc, which that button intentionally leaves untouched).
+export const ADVANCED_DEFAULTS = {
+  tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
+  dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
+  mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
+  dialSnapToMM: DEFAULT_APP_STATE.dialSnapToMM,
+} as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'popRock',

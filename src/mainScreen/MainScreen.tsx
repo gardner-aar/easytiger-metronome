@@ -10,7 +10,7 @@ import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyTheme, type Theme } from '../settings/theme';
-import { loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
+import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
@@ -121,6 +121,13 @@ export function MainScreen() {
     }
   }
 
+  function handleRestoreAdvancedDefaults() {
+    setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
+    setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
+    setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
+    setDialSnapToMM(ADVANCED_DEFAULTS.dialSnapToMM);
+  }
+
   const tap = useTapTempo(tapTempoAlpha, setBpm);
 
   useEffect(() => {
@@ -210,6 +217,7 @@ export function MainScreen() {
           onMmLabelSpacingChange={setMmLabelSpacing}
           dialSnapToMM={dialSnapToMM}
           onDialSnapToMMChange={setDialSnapToMM}
+          onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>
 

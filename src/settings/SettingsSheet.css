@@ -229,6 +229,31 @@
   color: var(--text-secondary);
 }
 
+.settings-restore {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.settings-restore__btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 18px;
+  cursor: pointer;
+}
+
+.settings-restore__status {
+  text-align: center;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
 .settings-version {
   text-align: center;
   font-size: 11px;

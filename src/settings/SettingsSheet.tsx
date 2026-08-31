@@ -18,6 +18,9 @@ const SPACING_STEP = 0.01;
 // come back to a stale "Checked just now" days later.
 const UPDATE_CHECK_STATUS_DURATION_MS = 3000;
 
+// Same idea as above, for the "Restored to defaults" confirmation.
+const RESTORE_STATUS_DURATION_MS = 2000;
+
 type UpdateCheckStatus = 'idle' | 'checking' | 'checked' | 'error';
 
 const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
@@ -41,6 +44,7 @@ interface SettingsSheetProps {
   onMmLabelSpacingChange: (spacing: number) => void;
   dialSnapToMM: boolean;
   onDialSnapToMMChange: (snap: boolean) => void;
+  onRestoreAdvancedDefaults: () => void;
 }
 
 function themeLabel(theme: Theme): string {
@@ -60,15 +64,23 @@ export function SettingsSheet({
   onMmLabelSpacingChange,
   dialSnapToMM,
   onDialSnapToMMChange,
+  onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
+  const [restoredJustNow, setRestoredJustNow] = useState(false);
 
   useEffect(() => {
     if (updateCheckStatus !== 'checked' && updateCheckStatus !== 'error') return;
     const timer = setTimeout(() => setUpdateCheckStatus('idle'), UPDATE_CHECK_STATUS_DURATION_MS);
     return () => clearTimeout(timer);
   }, [updateCheckStatus]);
+
+  useEffect(() => {
+    if (!restoredJustNow) return;
+    const timer = setTimeout(() => setRestoredJustNow(false), RESTORE_STATUS_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [restoredJustNow]);
 
   async function handleCheckForUpdate() {
     setUpdateCheckStatus('checking');
@@ -78,6 +90,11 @@ export function SettingsSheet({
     } catch {
       setUpdateCheckStatus('error');
     }
+  }
+
+  function handleRestoreDefaults() {
+    onRestoreAdvancedDefaults();
+    setRestoredJustNow(true);
   }
 
   if (page === 'theme') {
@@ -171,6 +188,13 @@ export function SettingsSheet({
           >
             <span className="settings-toggle-knob" />
           </button>
+        </div>
+
+        <div className="settings-restore">
+          <button type="button" className="settings-restore__btn" onClick={handleRestoreDefaults}>
+            Restore Defaults
+          </button>
+          {restoredJustNow && <span className="settings-restore__status">Restored to defaults</span>}
         </div>
       </SettingsPageShell>
     );
