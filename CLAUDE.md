@@ -35,6 +35,14 @@ Beat visualizations (BPM Dial pulse, Count/Subdivision grid highlight) must neve
 - This decouples animation frame rate from audio scheduling entirely. Visual lag of a frame or two is acceptable (per product priorities above); audio click lag is not.
 - Do not use React state updates as the mechanism for triggering per-beat visual changes at fast tempos/subdivisions — prefer reading audio-clock time directly in the animation loop and updating DOM/canvas or minimal React state only as needed for rendering.
 
+## Critical architecture: full-screen viewport sizing
+
+`html`, `body`, `#root`, and `.main-screen` must all size to the viewport using the **same static, computed-once unit** — currently `100lvh` (large viewport height, valid because the app is always `display: standalone` per the manifest, so there's never a real toolbar to accordion in/out).
+
+- Never use `100dvh`, or `position: fixed` / `inset: 0` for full-screen sizing anywhere in this chain. Both track the *live* visual viewport, which hits a known iOS WebKit bug: on first paint (or when pinned via fixed positioning) it can report the small/toolbar-visible reading and only self-correct after a touch or scroll — leaving a white gap at the bottom of the screen (with the closed Sheet's box-shadow bleeding through it) until then.
+- Never let levels of that chain use *different* static units (e.g. `body` on `svh` while a child is on `lvh`) — a mismatch there is what caused a separate bug, where a BPM dial drag with any vertical component nudged the whole page into a bounce-and-settle rubber-band scroll on iOS Safari, because the shorter element didn't fully contain the taller one and left real scrollable overflow.
+- This has already regressed twice (see `git log` for `9a7c073`, `1a0a587`, and the `index.css`/`MainScreen.css` history from 2026-08-31) — most recently when a fix for the rubber-band bug used `position: fixed` on `body` and reintroduced the gap bug. If you touch viewport sizing in either file, re-read the comment above the `html`/`body` rules in `index.css` and the top of `.main-screen` in `MainScreen.css` first, and keep every level of the chain in sync.
+
 ## PWA / offline
 
 Not yet implemented, but the app is a strong candidate for full offline support: no server dependency after initial load, so a cache-first service worker (via `vite-plugin-pwa`) can serve the entire app — JS, CSS, and click/drum sound assets — with zero network connectivity. Recommended when ready: cache-first strategy for static assets, with an update-available prompt for new deploys.
