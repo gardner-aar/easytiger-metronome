@@ -122,11 +122,11 @@ export function MainScreen() {
         <PlayButtonRow
           bpm={bpm}
           onOpenKeypad={() => setKeypadOpen(true)}
-          onTap={tap}
+          onChange={setBpm}
           isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
         />
 
-        <BPMDial bpm={bpm} onChange={setBpm} isPlaying={isPlaying} onPlayStop={handlePlayStop} />
+        <BPMDial bpm={bpm} onChange={setBpm} isPlaying={isPlaying} onPlayStop={handlePlayStop} onTap={tap} />
       </div>
 
       <FooterRow

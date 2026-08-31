@@ -28,7 +28,7 @@
 }
 
 .play-row__bpm-display,
-.play-row__tap-btn {
+.play-row__steppers {
   pointer-events: auto;
 }
 
@@ -64,7 +64,14 @@
   color: var(--text-secondary);
 }
 
-.play-row__tap-btn {
+.play-row__steppers {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+}
+
+.play-row__step-btn {
   width: 52px;
   height: 52px;
   flex-shrink: 0;
@@ -72,11 +79,11 @@
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 26px;
+  line-height: 1;
   cursor: pointer;
 }
 
-.play-row__tap-btn:active {
-  transform: scale(0.96);
+.play-row__step-btn:active {
+  transform: scale(0.94);
 }

@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
-import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, clampBpm, nearestMM } from './constants';
+import { MAJOR_TICKS, MAX_BPM, MIN_BPM, MM_TICKS, nearestMM } from './constants';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
@@ -51,6 +51,7 @@ interface BPMDialProps {
   onChange: (bpm: number) => void;
   isPlaying: boolean;
   onPlayStop: () => void;
+  onTap: () => void;
 }
 
 interface DragState {
@@ -58,7 +59,7 @@ interface DragState {
   moved: boolean;
 }
 
-export function BPMDial({ bpm, onChange, isPlaying, onPlayStop }: BPMDialProps) {
+export function BPMDial({ bpm, onChange, isPlaying, onPlayStop, onTap }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<DragState | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -111,19 +112,6 @@ export function BPMDial({ bpm, onChange, isPlaying, onPlayStop }: BPMDialProps) 
       setDragging(false);
     },
     [pointerAngle, onChange],
-  );
-
-  const step = useCallback((direction: 1 | -1) => onChange(clampBpm(bpm + direction)), [bpm, onChange]);
-
-  // Fires on pointerdown (not click, which only resolves on pointerup) so
-  // rapid repeated taps register immediately instead of each one waiting
-  // for a full press-release cycle -- same pattern as BPMKeypadSheet.
-  const onStepPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLButtonElement>, direction: 1 | -1) => {
-      e.preventDefault();
-      step(direction);
-    },
-    [step],
   );
 
   const currentAngle = bpmToAngle(bpm);
@@ -200,22 +188,16 @@ export function BPMDial({ bpm, onChange, isPlaying, onPlayStop }: BPMDialProps) 
         </button>
       </div>
 
-      <div className="bpm-dial__steppers">
+      <div className="bpm-dial__tap-row">
         <button
           type="button"
-          className="bpm-dial__step-btn"
-          onPointerDown={(e) => onStepPointerDown(e, -1)}
-          aria-label="Decrease tempo"
+          className="bpm-dial__tap-btn"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            onTap();
+          }}
         >
-          &minus;
-        </button>
-        <button
-          type="button"
-          className="bpm-dial__step-btn"
-          onPointerDown={(e) => onStepPointerDown(e, 1)}
-          aria-label="Increase tempo"
-        >
-          +
+          Tap
         </button>
       </div>
     </div>

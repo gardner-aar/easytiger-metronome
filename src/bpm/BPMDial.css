@@ -60,49 +60,48 @@
   stroke-width: 3;
 }
 
-.bpm-dial__steppers {
+.bpm-dial__tap-row {
   display: flex;
   align-items: center;
-  gap: 18px;
+  justify-content: center;
   /* Tucks the row up into the ring's own bottom cutout (the gap between
      START_ANGLE/END_ANGLE in BPMDial.tsx) instead of sitting fully below
      the ring with a visible gap. */
   margin-top: -50px;
-  /* .bpm-dial__ring has its own `position: relative` (for the Tap button),
-     which -- despite coming first in the DOM -- otherwise wins the paint
-     order over this later-but-unpositioned sibling and silently eats
-     clicks in the overlap zone (a real bug caught in testing: tapping a
-     button here landed on the ring's drag handling instead). */
+  /* .bpm-dial__ring has its own `position: relative` (for the Play/Stop
+     button), which -- despite coming first in the DOM -- otherwise wins
+     the paint order over this later-but-unpositioned sibling and silently
+     eats clicks in the overlap zone (a real bug caught in testing: tapping
+     a button here landed on the ring's drag handling instead). */
   position: relative;
   z-index: 1;
 }
 
-.bpm-dial__step-btn {
+.bpm-dial__tap-btn {
   width: 52px;
   height: 52px;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 26px;
-  line-height: 1;
+  font-size: 12px;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.bpm-dial__step-btn:active {
-  transform: scale(0.94);
+.bpm-dial__tap-btn:active {
+  transform: scale(0.96);
 }
 
 /* Centered over the dial's svg (which sits above this in the DOM), in the
-   same spot the BPM digits used to occupy. Same size/color/shadow as the
-   Play/Stop button previously had in the play-row (now occupied by Tap). */
+   same spot the BPM digits used to occupy. */
 .bpm-dial__play-btn {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 72px;
-  height: 72px;
+  width: 84px;
+  height: 84px;
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
@@ -112,22 +111,31 @@
   cursor: pointer;
   color: var(--bg);
   background: var(--accent);
+  /* A near-straight-down view instead of a side-lit keycap: no hard offset
+     "wall" shadow underneath -- just a soft ambient shadow that wraps the
+     whole circle (small offset, wide blur) so it reads as gently domed
+     from every angle, with a second, tighter shadow adding extra weight
+     directly below for grounding. The inset highlight/shade pair fake the
+     dome's own curvature -- lighter near the top where it'd catch light,
+     darker near the bottom edge. */
   box-shadow:
-    0 6px 0 color-mix(in srgb, var(--accent) 60%, black),
-    0 10px 18px rgba(0, 0, 0, 0.25),
-    inset 0 2px 2px rgba(255, 255, 255, 0.4);
+    0 3px 10px rgba(0, 0, 0, 0.3),
+    0 8px 20px rgba(0, 0, 0, 0.22),
+    inset 0 3px 4px rgba(255, 255, 255, 0.35),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.18);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 .bpm-dial__play-btn:active {
-  transform: translate(-50%, calc(-50% + 4px));
+  transform: translate(-50%, calc(-50% + 2px));
   box-shadow:
-    0 2px 0 color-mix(in srgb, var(--accent) 60%, black),
-    0 4px 10px rgba(0, 0, 0, 0.2),
-    inset 0 2px 2px rgba(255, 255, 255, 0.4);
+    0 1px 4px rgba(0, 0, 0, 0.3),
+    0 3px 8px rgba(0, 0, 0, 0.2),
+    inset 0 3px 4px rgba(255, 255, 255, 0.3),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.18);
 }
 
 .bpm-dial__play-btn svg {
-  width: 30px;
-  height: 30px;
+  width: 36px;
+  height: 36px;
 }
