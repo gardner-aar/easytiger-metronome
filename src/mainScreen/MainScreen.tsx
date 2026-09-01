@@ -34,6 +34,7 @@ export function MainScreen() {
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [deadZoneRadius, setDeadZoneRadius] = useState(persisted.deadZoneRadius);
+  const [dialSnapToMM, setDialSnapToMM] = useState(persisted.dialSnapToMM);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
@@ -102,6 +103,7 @@ export function MainScreen() {
         mmLabelSpacing,
         dialCutoutPercent,
         deadZoneRadius,
+        dialSnapToMM,
         dialDebugOverlay,
       });
     }, SAVE_DEBOUNCE_MS);
@@ -119,6 +121,7 @@ export function MainScreen() {
     mmLabelSpacing,
     dialCutoutPercent,
     deadZoneRadius,
+    dialSnapToMM,
     dialDebugOverlay,
   ]);
 
@@ -181,6 +184,7 @@ export function MainScreen() {
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
           deadZoneRadius={deadZoneRadius}
+          snapToMM={dialSnapToMM}
           debugOverlay={dialDebugOverlay}
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         />
@@ -223,6 +227,8 @@ export function MainScreen() {
           onVolumeChange={setVolume}
           theme={theme}
           onThemeChange={setTheme}
+          dialSnapToMM={dialSnapToMM}
+          onDialSnapToMMChange={setDialSnapToMM}
           tapTempoAlpha={tapTempoAlpha}
           onTapTempoAlphaChange={setTapTempoAlpha}
           dialTickSpacing={dialTickSpacing}

@@ -45,6 +45,8 @@ interface SettingsSheetProps {
   onVolumeChange: (volume: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
+  dialSnapToMM: boolean;
+  onDialSnapToMMChange: (enabled: boolean) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
@@ -69,6 +71,8 @@ export function SettingsSheet({
   onVolumeChange,
   theme,
   onThemeChange,
+  dialSnapToMM,
+  onDialSnapToMMChange,
   tapTempoAlpha,
   onTapTempoAlphaChange,
   dialTickSpacing,
@@ -278,6 +282,18 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="App volume"
           />
+        </li>
+        <li className="settings-row">
+          <span>Dial Snap to MM</span>
+          <button
+            type="button"
+            className={dialSnapToMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onDialSnapToMMChange(!dialSnapToMM)}
+            aria-pressed={dialSnapToMM}
+            aria-label="Toggle dial snap to MM"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
         </li>
         <li>
           <button type="button" className="settings-row" onClick={() => setPage('theme')}>

@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
-import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
+import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks, nearestTickByAngle } from './dialGeometry';
 import { useHoldToSkipMM } from './useHoldToSkipMM';
 import './BPMDial.css';
 
@@ -136,6 +136,7 @@ interface BPMDialProps {
   mmLabelSpacing: number;
   dialCutoutPercent: number;
   deadZoneRadius: number;
+  snapToMM: boolean;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -150,6 +151,7 @@ export function BPMDial({
   mmLabelSpacing,
   dialCutoutPercent,
   deadZoneRadius,
+  snapToMM,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
@@ -185,9 +187,15 @@ export function BPMDial({
   // Direct-angle mapping: every pointer event recomputes the value from
   // where the finger is right now, rather than accumulating a delta from the
   // last event -- so the thumb always sits exactly under the touch point.
+  // Settings > Dial Snap to MM swaps that free interpolation for the
+  // nearest MM tick by angle (touch proximity), not by raw BPM distance --
+  // those diverge once tick spacing is non-linear.
   const liveValueFromVector = useCallback(
-    (v: PointerVector): number => clampBpm(angleToBpm(v.angleDeg, anchors, startAngle, endAngle)),
-    [anchors, startAngle, endAngle],
+    (v: PointerVector): number =>
+      snapToMM
+        ? nearestTickByAngle(v.angleDeg, anchors, startAngle)
+        : clampBpm(angleToBpm(v.angleDeg, anchors, startAngle, endAngle)),
+    [anchors, startAngle, endAngle, snapToMM],
   );
 
   const reportDebug = useCallback(
