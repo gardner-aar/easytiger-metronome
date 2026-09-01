@@ -38,7 +38,9 @@ export function DialDebugPanel({ info }: DialDebugPanelProps) {
         <>
           <div className="dial-debug-panel__divider" />
           <div className="dial-debug-panel__row">final: {info.release.finalBpm}</div>
-          <div className="dial-debug-panel__row">settled: {info.release.settledBpm ?? '—'}</div>
+          <div className="dial-debug-panel__row">
+            settled: {info.release.settledBpm ?? '—'} ({info.release.settledSource})
+          </div>
           <div className="dial-debug-panel__row">
             diff px: {info.release.diffPx !== null ? fmt(info.release.diffPx) : '—'}
           </div>

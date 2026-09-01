@@ -30,15 +30,25 @@ const TICK_OUTER_RADIUS = 122;
 // center, where the same few px of wobble implies many more BPM than it
 // does near the ring (see Settings > Advanced > Debug Drag Overlay).
 //
-// Both constants were recalibrated from real on-device debug captures
+// RELEASE_DEADZONE_PX was calibrated from real on-device debug captures
 // (docs/test dial - jump 0{1..4}.png): four unwanted releases, all with
 // diff_px of 9.1-14.7 -- comfortably past the original 8px guess, so none
-// were caught. RELEASE_DEADZONE_PX now sits with margin above that
-// observed range; RELEASE_LOOKBACK_MS was extended too, on the theory that
-// 100ms wasn't always enough to land on a truly at-rest sample rather than
-// one still mid-settle. HISTORY_MAX_AGE_MS just bounds how much move
-// history is kept during a long drag.
-const RELEASE_LOOKBACK_MS = 150;
+// were caught. It now sits with margin above that observed range.
+//
+// RELEASE_LOOKBACK_MS was briefly raised to 150ms on the (wrong) theory
+// that 100ms wasn't giving a truly at-rest sample. A second round of
+// captures (docs/test dial 2 - jump 0{1..4}.png) showed the opposite
+// problem: several real releases had a history of only 1-4 samples, all
+// younger than 150ms, so *no* sample ever qualified as "settled" -- the
+// deadzone comparison never even ran, and the raw final position went
+// through uncorrected regardless of how far off it was. Reverted to
+// 100ms, and -- more importantly -- onPointerUp below no longer gives up
+// when nothing qualifies: it falls back to the oldest sample still in the
+// history buffer (down to the pointerdown sample itself for a very short
+// gesture), so a quick release always gets compared against *something*.
+// HISTORY_MAX_AGE_MS just bounds how much move history is kept during a
+// long drag.
+const RELEASE_LOOKBACK_MS = 100;
 const RELEASE_DEADZONE_PX = 16;
 const HISTORY_MAX_AGE_MS = 500;
 
@@ -75,6 +85,13 @@ export interface DialDebugInfo {
     diffPx: number | null;
     committedBpm: number;
     source: 'final' | 'settled' | 'dead-zone';
+    // Which comparison the settled value (if any) came from -- 'lookback'
+    // found a sample genuinely >= RELEASE_LOOKBACK_MS old; 'gesture-start'
+    // is the fallback for a gesture too short to have one, using the
+    // oldest sample still in the buffer instead; 'none' means there was no
+    // history to compare against at all (shouldn't happen in practice,
+    // since pointerdown always seeds at least one entry).
+    settledSource: 'lookback' | 'gesture-start' | 'none';
   };
 }
 
@@ -237,6 +254,7 @@ export function BPMDial({
           diffPx: null,
           committedBpm: committedValue,
           source: 'dead-zone',
+          settledSource: 'none',
         });
         setDragging(false);
         return;
@@ -246,11 +264,22 @@ export function BPMDial({
       const now = performance.now();
       const history = historyRef.current;
       let settled: HistoryEntry | null = null;
+      let settledSource: NonNullable<DialDebugInfo['release']>['settledSource'] = 'none';
       for (let i = history.length - 1; i >= 0; i--) {
         if (now - history[i].t >= RELEASE_LOOKBACK_MS) {
           settled = history[i];
+          settledSource = 'lookback';
           break;
         }
+      }
+      // No sample was genuinely old enough -- the whole gesture was
+      // shorter than the lookback window. Rather than skip the check
+      // entirely (leaving a quick release with zero protection), fall back
+      // to the oldest sample still buffered, down to the pointerdown
+      // sample itself for a very brief touch.
+      if (!settled && history.length > 0) {
+        settled = history[0];
+        settledSource = 'gesture-start';
       }
       const diffPx = settled ? Math.hypot(v.x - settled.x, v.y - settled.y) : null;
       const usedSettled = settled !== null && diffPx !== null && diffPx <= RELEASE_DEADZONE_PX;
@@ -262,6 +291,7 @@ export function BPMDial({
         diffPx,
         committedBpm: committedValue,
         source: usedSettled ? 'settled' : 'final',
+        settledSource,
       });
       setDragging(false);
     },
