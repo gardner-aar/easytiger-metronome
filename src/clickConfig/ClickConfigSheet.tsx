@@ -1,6 +1,6 @@
 import type { ClickSoundType } from '../audio/clickSound';
-import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
-import { CountSubdivisionGrid } from './CountSubdivisionGrid';
+import type { CountValue, SubdivisionValue } from '../audio/scheduler';
+import { SelectList } from '../components/SelectList';
 import type { ClickConfig } from './types';
 import './ClickConfigSheet.css';
 
@@ -10,16 +10,36 @@ const SOUND_TYPES: readonly { key: ClickSoundType; label: string }[] = [
   { key: 'bright', label: 'Bright' },
 ];
 
+const COUNT_VALUES: readonly CountValue[] = [null, 2, 3, 4];
+const SUBDIVISION_VALUES: readonly SubdivisionValue[] = [null, 2, 3, 4];
+
+function displayCount(value: CountValue): string {
+  return value === null ? '-' : String(value);
+}
+
+function displaySubdivision(value: SubdivisionValue, swing: boolean): string {
+  const swung = swing && (value === 2 || value === 4);
+  return `@${value === null ? '-' : value}${swung ? 's' : ''}`;
+}
+
 interface ClickConfigSheetProps {
   config: ClickConfig;
   onChange: (config: ClickConfig) => void;
-  isPlaying: boolean;
-  getScheduler: () => MetronomeScheduler;
 }
 
-export function ClickConfigSheet({ config, onChange, isPlaying, getScheduler }: ClickConfigSheetProps) {
-  function selectCountSubdivision(count: CountValue, subdivision: SubdivisionValue) {
-    onChange({ ...config, count, subdivision });
+export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
+  const countItems = COUNT_VALUES.map((value) => ({ value, label: displayCount(value) }));
+  const subdivisionItems = SUBDIVISION_VALUES.map((value) => ({
+    value,
+    label: displaySubdivision(value, config.swing),
+  }));
+
+  function selectCount(count: CountValue) {
+    onChange({ ...config, count });
+  }
+
+  function selectSubdivision(subdivision: SubdivisionValue) {
+    onChange({ ...config, subdivision });
   }
 
   function toggleSwing() {
@@ -32,6 +52,17 @@ export function ClickConfigSheet({ config, onChange, isPlaying, getScheduler }: 
 
   return (
     <div className="click-config">
+      <div className="click-config__lists">
+        <div className="click-config__list-col">
+          <span className="click-config__list-label">Count</span>
+          <SelectList items={countItems} selected={config.count} onSelect={selectCount} />
+        </div>
+        <div className="click-config__list-col">
+          <span className="click-config__list-label">Subdivision</span>
+          <SelectList items={subdivisionItems} selected={config.subdivision} onSelect={selectSubdivision} />
+        </div>
+      </div>
+
       <div className="click-config__swing-row">
         <span className="click-config__swing-label">Swing</span>
         <button
@@ -44,15 +75,6 @@ export function ClickConfigSheet({ config, onChange, isPlaying, getScheduler }: 
           <span className="click-config__swing-knob" />
         </button>
       </div>
-
-      <CountSubdivisionGrid
-        count={config.count}
-        subdivision={config.subdivision}
-        swing={config.swing}
-        onSelect={selectCountSubdivision}
-        isPlaying={isPlaying}
-        getScheduler={getScheduler}
-      />
 
       <div className="click-config__sounds">
         <span className="click-config__sounds-label">Click Sound</span>

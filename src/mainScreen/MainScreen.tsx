@@ -210,8 +210,6 @@ export function MainScreen() {
           onClickConfigChange={setClickConfig}
           drumGrooveKey={drumGrooveKey}
           onDrumGrooveChange={setDrumGrooveKey}
-          isPlaying={isPlaying}
-          getScheduler={getScheduler}
         />
       </Sheet>
 

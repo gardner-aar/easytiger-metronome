@@ -1,4 +1,4 @@
-.drums-config__list {
+.select-list {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -7,11 +7,11 @@
   overflow: hidden;
 }
 
-.drums-config__list li + li {
+.select-list li + li {
   border-top: 1px solid var(--border);
 }
 
-.drums-config__row {
+.select-list__row {
   width: 100%;
   display: flex;
   align-items: center;
@@ -26,11 +26,11 @@
   text-align: left;
 }
 
-.drums-config__row--selected {
+.select-list__row--selected {
   background: var(--accent-muted);
 }
 
-.drums-config__check {
+.select-list__check {
   width: 20px;
   height: 20px;
   color: var(--accent);

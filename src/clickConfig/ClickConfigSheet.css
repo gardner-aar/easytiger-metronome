@@ -4,10 +4,32 @@
   gap: 18px;
 }
 
+.click-config__lists {
+  display: flex;
+  gap: 14px;
+}
+
+.click-config__list-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.click-config__list-label {
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
 .click-config__swing-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
+  gap: 10px;
 }
 
 .click-config__swing-label {
