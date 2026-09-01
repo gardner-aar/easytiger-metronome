@@ -65,6 +65,14 @@
   pointer-events: none;
 }
 
+.bpm-dial__debug-dead-zone {
+  fill: rgba(0, 0, 0, 0.4);
+  stroke: #00e5ff;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
 .bpm-dial__bottom-row {
   display: flex;
   align-items: center;

@@ -24,15 +24,22 @@ const TICK_OUTER_RADIUS = 122;
 // the finger was RELEASE_LOOKBACK_MS earlier: if the user had already
 // paused there, the difference is small and we use that pre-wobble value;
 // if they were still actively dragging, the difference is large and the
-// literal final position is trusted as intentional. HISTORY_MAX_AGE_MS just
-// bounds how much move history is kept around during a long drag.
+// literal final position is trusted as intentional. Thresholded in raw
+// pointer distance (viewBox units, roughly screen px at the dial's typical
+// rendered size), not BPM -- a fixed BPM threshold is too loose near the
+// center, where the same few px of wobble implies many more BPM than it
+// does near the ring (see Settings > Advanced > Debug Drag Overlay).
+// HISTORY_MAX_AGE_MS just bounds how much move history is kept during a
+// long drag.
 const RELEASE_LOOKBACK_MS = 100;
-const RELEASE_DEADZONE_BPM = 2;
+const RELEASE_DEADZONE_PX = 8;
 const HISTORY_MAX_AGE_MS = 500;
 
 interface HistoryEntry {
   t: number;
   bpm: number;
+  x: number;
+  y: number;
 }
 
 interface PointerVector {
@@ -54,12 +61,13 @@ export interface DialDebugInfo {
   angleDeg: number;
   liveBpm: number;
   historyLength: number;
+  inDeadZone: boolean;
   release?: {
     finalBpm: number;
     settledBpm: number | null;
-    diff: number | null;
+    diffPx: number | null;
     committedBpm: number;
-    usedSettled: boolean;
+    source: 'final' | 'settled' | 'dead-zone';
   };
 }
 
@@ -84,6 +92,7 @@ interface BPMDialProps {
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
+  deadZoneRadius: number;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -97,12 +106,17 @@ export function BPMDial({
   dialTickSpacing,
   mmLabelSpacing,
   dialCutoutPercent,
+  deadZoneRadius,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
+  // The last value computed outside the dead zone -- what a drag freezes at
+  // while passing through the center, and what a release commits to if the
+  // finger lifts off while still inside it.
+  const lastValidRef = useRef<{ bpm: number; x: number; y: number } | null>(null);
 
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -134,7 +148,7 @@ export function BPMDial({
   );
 
   const reportDebug = useCallback(
-    (event: DialDebugInfo['event'], v: PointerVector, value: number, release?: DialDebugInfo['release']) => {
+    (event: DialDebugInfo['event'], v: PointerVector, value: number, inDeadZone: boolean, release?: DialDebugInfo['release']) => {
       if (!debugOverlay || !onDebugInfoChange) return;
       onDebugInfoChange({
         event,
@@ -145,6 +159,7 @@ export function BPMDial({
         angleDeg: v.angleDeg,
         liveBpm: value,
         historyLength: historyRef.current.length,
+        inDeadZone,
         release,
       });
     },
@@ -153,65 +168,106 @@ export function BPMDial({
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
+      const v = pointerVector(e);
+      // Too close to center -- likely a near-miss on the Play/Stop button
+      // (which sits there already) rather than an intentional dial touch.
+      // Don't start a drag at all; the user can lift and retry closer to
+      // the ring.
+      if (v.radius < deadZoneRadius) {
+        reportDebug('down', v, bpm, true);
+        return;
+      }
       e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
-      const v = pointerVector(e);
       const value = liveValueFromVector(v);
-      historyRef.current = [{ t: performance.now(), bpm: value }];
+      historyRef.current = [{ t: performance.now(), bpm: value, x: v.x, y: v.y }];
+      lastValidRef.current = { bpm: value, x: v.x, y: v.y };
       onChange(value);
-      reportDebug('down', v, value);
+      reportDebug('down', v, value, false);
     },
-    [pointerVector, liveValueFromVector, onChange, reportDebug],
+    [pointerVector, liveValueFromVector, onChange, reportDebug, deadZoneRadius, bpm],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
       const v = pointerVector(e);
+      // A drag already in progress is free to pass through the center --
+      // just stop updating while inside it, and resume the moment it comes
+      // back out, rather than ending the gesture or jumping to whatever
+      // the center's (highly angle-sensitive) position implies.
+      if (v.radius < deadZoneRadius) {
+        reportDebug('move', v, lastValidRef.current?.bpm ?? bpm, true);
+        return;
+      }
       const value = liveValueFromVector(v);
       const now = performance.now();
       const history = historyRef.current;
-      history.push({ t: now, bpm: value });
+      history.push({ t: now, bpm: value, x: v.x, y: v.y });
       while (history.length > 1 && now - history[0].t > HISTORY_MAX_AGE_MS) {
         history.shift();
       }
+      lastValidRef.current = { bpm: value, x: v.x, y: v.y };
       onChange(value);
-      reportDebug('move', v, value);
+      reportDebug('move', v, value, false);
     },
-    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
+    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug, deadZoneRadius, bpm],
   );
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
       const v = pointerVector(e);
+
+      if (v.radius < deadZoneRadius) {
+        // Lifted off while still inside the dead zone -- that position
+        // isn't trustworthy, so keep whatever was last valid instead.
+        const committedValue = lastValidRef.current?.bpm ?? bpm;
+        onChange(committedValue);
+        reportDebug('up', v, committedValue, true, {
+          finalBpm: committedValue,
+          settledBpm: null,
+          diffPx: null,
+          committedBpm: committedValue,
+          source: 'dead-zone',
+        });
+        setDragging(false);
+        return;
+      }
+
       const finalValue = liveValueFromVector(v);
       const now = performance.now();
       const history = historyRef.current;
-      let settledValue: number | null = null;
+      let settled: HistoryEntry | null = null;
       for (let i = history.length - 1; i >= 0; i--) {
         if (now - history[i].t >= RELEASE_LOOKBACK_MS) {
-          settledValue = history[i].bpm;
+          settled = history[i];
           break;
         }
       }
-      const diff = settledValue !== null ? Math.abs(finalValue - settledValue) : null;
-      const usedSettled = settledValue !== null && diff !== null && diff <= RELEASE_DEADZONE_BPM;
-      const committedValue = usedSettled ? (settledValue as number) : finalValue;
+      const diffPx = settled ? Math.hypot(v.x - settled.x, v.y - settled.y) : null;
+      const usedSettled = settled !== null && diffPx !== null && diffPx <= RELEASE_DEADZONE_PX;
+      const committedValue = usedSettled ? (settled as HistoryEntry).bpm : finalValue;
       onChange(committedValue);
-      reportDebug('up', v, committedValue, { finalBpm: finalValue, settledBpm: settledValue, diff, committedBpm: committedValue, usedSettled });
+      reportDebug('up', v, committedValue, false, {
+        finalBpm: finalValue,
+        settledBpm: settled?.bpm ?? null,
+        diffPx,
+        committedBpm: committedValue,
+        source: usedSettled ? 'settled' : 'final',
+      });
       setDragging(false);
     },
-    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
+    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug, deadZoneRadius, bpm],
   );
 
   const onPointerCancel = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       const v = pointerVector(e);
-      reportDebug('cancel', v, liveValueFromVector(v));
+      reportDebug('cancel', v, lastValidRef.current?.bpm ?? bpm, v.radius < deadZoneRadius);
       setDragging(false);
     },
-    [pointerVector, liveValueFromVector, reportDebug],
+    [pointerVector, reportDebug, deadZoneRadius, bpm],
   );
 
   const currentAngle = bpmToAngle(bpm, anchors);
@@ -279,6 +335,15 @@ export function BPMDial({
               currently counts as dial input. pointer-events: none so it
               never affects the actual drag, only shows it. */}
           {debugOverlay && <rect x={0} y={0} width={SIZE} height={SIZE} className="bpm-dial__debug-hit-area" />}
+
+          {/* Boundary of the center dead zone (Settings > Advanced > Center
+              Dead Zone) -- a touchdown inside this circle never starts a
+              drag; a drag already in progress freezes while passing
+              through it. Drawn on top of the hit-area shading so the
+              boundary itself is visible for tuning the radius. */}
+          {debugOverlay && (
+            <circle cx={CENTER} cy={CENTER} r={deadZoneRadius} className="bpm-dial__debug-dead-zone" />
+          )}
         </svg>
 
         {/* Sits on top of the ring's own drag/tap handling as a real DOM

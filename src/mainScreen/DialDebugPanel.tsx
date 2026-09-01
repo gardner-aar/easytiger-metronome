@@ -33,14 +33,17 @@ export function DialDebugPanel({ info }: DialDebugPanelProps) {
       <div className="dial-debug-panel__row">angle: {fmt(info.angleDeg)}°</div>
       <div className="dial-debug-panel__row">live bpm: {info.liveBpm}</div>
       <div className="dial-debug-panel__row">history: {info.historyLength}</div>
+      <div className="dial-debug-panel__row">in dead zone: {String(info.inDeadZone)}</div>
       {info.release && (
         <>
           <div className="dial-debug-panel__divider" />
           <div className="dial-debug-panel__row">final: {info.release.finalBpm}</div>
           <div className="dial-debug-panel__row">settled: {info.release.settledBpm ?? '—'}</div>
-          <div className="dial-debug-panel__row">diff: {info.release.diff ?? '—'}</div>
           <div className="dial-debug-panel__row">
-            committed: {info.release.committedBpm} ({info.release.usedSettled ? 'settled' : 'final'})
+            diff px: {info.release.diffPx !== null ? fmt(info.release.diffPx) : '—'}
+          </div>
+          <div className="dial-debug-panel__row">
+            committed: {info.release.committedBpm} ({info.release.source})
           </div>
         </>
       )}

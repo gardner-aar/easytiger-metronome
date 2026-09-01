@@ -23,6 +23,7 @@ export interface PersistedAppState {
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
+  deadZoneRadius: number;
   dialDebugOverlay: boolean;
 }
 
@@ -46,11 +47,19 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
+  // Viewbox units (SIZE=320 in BPMDial.tsx, roughly screen px at the dial's
+  // typical rendered size) -- a starting guess a little larger than the
+  // Play/Stop button's own ~42-unit radius, meant to be tuned on-device via
+  // Settings > Advanced > Debug Drag Overlay rather than trusted as-is.
+  deadZoneRadius: 55,
   dialDebugOverlay: false,
 };
 
 export const DIAL_CUTOUT_MIN = 0.04;
 export const DIAL_CUTOUT_MAX = 0.5;
+
+export const DEAD_ZONE_RADIUS_MIN = 0;
+export const DEAD_ZONE_RADIUS_MAX = 100;
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
@@ -60,6 +69,7 @@ export const ADVANCED_DEFAULTS = {
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
+  deadZoneRadius: DEFAULT_APP_STATE.deadZoneRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
 } as const;
 
@@ -94,6 +104,10 @@ function isValidSpacing(v: unknown): v is number {
 
 function isValidCutoutPercent(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_CUTOUT_MIN && v <= DIAL_CUTOUT_MAX;
+}
+
+function isValidDeadZoneRadius(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= DEAD_ZONE_RADIUS_MIN && v <= DEAD_ZONE_RADIUS_MAX;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -138,6 +152,7 @@ export function loadPersistedState(): PersistedAppState {
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
+      deadZoneRadius: isValidDeadZoneRadius(p.deadZoneRadius) ? p.deadZoneRadius : DEFAULT_APP_STATE.deadZoneRadius,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     };
   } catch {

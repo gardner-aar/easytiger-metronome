@@ -33,6 +33,7 @@ export function MainScreen() {
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
+  const [deadZoneRadius, setDeadZoneRadius] = useState(persisted.deadZoneRadius);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
@@ -100,6 +101,7 @@ export function MainScreen() {
         dialTickSpacing,
         mmLabelSpacing,
         dialCutoutPercent,
+        deadZoneRadius,
         dialDebugOverlay,
       });
     }, SAVE_DEBOUNCE_MS);
@@ -116,6 +118,7 @@ export function MainScreen() {
     dialTickSpacing,
     mmLabelSpacing,
     dialCutoutPercent,
+    deadZoneRadius,
     dialDebugOverlay,
   ]);
 
@@ -132,6 +135,7 @@ export function MainScreen() {
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
+    setDeadZoneRadius(ADVANCED_DEFAULTS.deadZoneRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
   }
 
@@ -177,6 +181,7 @@ export function MainScreen() {
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
+          deadZoneRadius={deadZoneRadius}
           debugOverlay={dialDebugOverlay}
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         />
@@ -227,6 +232,8 @@ export function MainScreen() {
           onMmLabelSpacingChange={setMmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
           onDialCutoutPercentChange={setDialCutoutPercent}
+          deadZoneRadius={deadZoneRadius}
+          onDeadZoneRadiusChange={setDeadZoneRadius}
           dialDebugOverlay={dialDebugOverlay}
           onDialDebugOverlayChange={setDialDebugOverlay}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}

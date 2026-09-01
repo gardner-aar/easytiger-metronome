@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { checkForUpdate } from '../pwa/checkForUpdate';
-import { DIAL_CUTOUT_MAX, DIAL_CUTOUT_MIN } from '../persistence/appState';
+import { DEAD_ZONE_RADIUS_MAX, DEAD_ZONE_RADIUS_MIN, DIAL_CUTOUT_MAX, DIAL_CUTOUT_MIN } from '../persistence/appState';
 import type { Theme } from './theme';
 import './SettingsSheet.css';
 
@@ -15,6 +15,8 @@ const SPACING_MAX = 1;
 const SPACING_STEP = 0.01;
 
 const CUTOUT_STEP = 0.01;
+
+const DEAD_ZONE_RADIUS_STEP = 1;
 
 function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -51,6 +53,8 @@ interface SettingsSheetProps {
   onMmLabelSpacingChange: (spacing: number) => void;
   dialCutoutPercent: number;
   onDialCutoutPercentChange: (percent: number) => void;
+  deadZoneRadius: number;
+  onDeadZoneRadiusChange: (radius: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
@@ -73,6 +77,8 @@ export function SettingsSheet({
   onMmLabelSpacingChange,
   dialCutoutPercent,
   onDialCutoutPercentChange,
+  deadZoneRadius,
+  onDeadZoneRadiusChange,
   dialDebugOverlay,
   onDialDebugOverlayChange,
   onRestoreAdvancedDefaults,
@@ -204,6 +210,27 @@ export function SettingsSheet({
             onChange={(e) => onMmLabelSpacingChange(Number(e.target.value))}
             className="settings-slider"
             aria-label="MM label spacing"
+          />
+        </div>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Center Dead Zone</span>
+            <span className="settings-slider-row__value">{deadZoneRadius}px</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Off</span>
+            <span>Larger</span>
+          </div>
+          <input
+            type="range"
+            min={DEAD_ZONE_RADIUS_MIN}
+            max={DEAD_ZONE_RADIUS_MAX}
+            step={DEAD_ZONE_RADIUS_STEP}
+            value={deadZoneRadius}
+            onChange={(e) => onDeadZoneRadiusChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Center dead zone radius"
           />
         </div>
 
