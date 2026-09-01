@@ -91,10 +91,3 @@ export function angleToBpm(
   }
   return anchors[anchors.length - 1].bpm;
 }
-
-// Monochromatic gradient: how much of --accent to mix into --bg at a given
-// BPM, pale/near-background at MIN_BPM ramping to full accent at MAX_BPM.
-export function gradientMixPercentForBpm(bpm: number): number {
-  const frac = Math.min(1, Math.max(0, (bpm - MIN_BPM) / (MAX_BPM - MIN_BPM)));
-  return 8 + frac * 92;
-}

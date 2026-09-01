@@ -2,13 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
-import {
-  angleToBpm,
-  bpmToAngle,
-  buildTickAnchors,
-  chooseLabeledTicks,
-  gradientMixPercentForBpm,
-} from './dialGeometry';
+import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
@@ -22,9 +16,6 @@ const SIZE = 320;
 const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
 const TICK_OUTER_RADIUS = 122;
-
-// Number of arc slices drawn to approximate the monochromatic gradient track.
-const GRADIENT_SEGMENTS = 120;
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
@@ -72,21 +63,6 @@ export function BPMDial({
     [startAngle, sweep, dialTickSpacing],
   );
   const labeledTicks = useMemo(() => chooseLabeledTicks(mmLabelSpacing), [mmLabelSpacing]);
-
-  // Gradient segments are colored by the BPM the *current tick spacing*
-  // maps to that angle, so wherever the spacing slider compresses BPM range
-  // into less angle, the color changes faster there, and vice versa.
-  const gradientSegments = useMemo(() => {
-    const segs: { a0: number; a1: number; mixPct: number }[] = [];
-    const step = sweep / GRADIENT_SEGMENTS;
-    for (let i = 0; i < GRADIENT_SEGMENTS; i++) {
-      const a0 = startAngle + i * step;
-      const a1 = startAngle + (i + 1) * step;
-      const bpmAtMid = angleToBpm((a0 + a1) / 2, anchors, startAngle, endAngle);
-      segs.push({ a0, a1, mixPct: gradientMixPercentForBpm(bpmAtMid) });
-    }
-    return segs;
-  }, [anchors, startAngle, sweep, endAngle]);
 
   const pointerAngle = useCallback((e: ReactPointerEvent<SVGSVGElement>): number => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -154,14 +130,11 @@ export function BPMDial({
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerCancel}
         >
-          {gradientSegments.map((seg, i) => (
-            <path
-              key={i}
-              className="bpm-dial__track-segment"
-              d={arcPath(CENTER, CENTER, TRACK_RADIUS, seg.a0, seg.a1)}
-              stroke={`color-mix(in srgb, var(--accent) ${seg.mixPct}%, var(--bg) ${100 - seg.mixPct}%)`}
-            />
-          ))}
+          <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, endAngle)} />
+          <path
+            className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
+            d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, currentAngle)}
+          />
 
           {anchors.map(({ bpm: tick, angle }) => {
             const isLabeled = labeledTicks.has(tick);
