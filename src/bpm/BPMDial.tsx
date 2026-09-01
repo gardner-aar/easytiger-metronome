@@ -17,6 +17,24 @@ const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
 const TICK_OUTER_RADIUS = 122;
 
+// A capacitive touchscreen's reported contact point can drift a little as a
+// finger peels off the glass during lift-off, producing a final pointerup
+// position a few BPM away from where the user actually meant to stop. On
+// release, instead of trusting that raw final value, we compare it to where
+// the finger was RELEASE_LOOKBACK_MS earlier: if the user had already
+// paused there, the difference is small and we use that pre-wobble value;
+// if they were still actively dragging, the difference is large and the
+// literal final position is trusted as intentional. HISTORY_MAX_AGE_MS just
+// bounds how much move history is kept around during a long drag.
+const RELEASE_LOOKBACK_MS = 100;
+const RELEASE_DEADZONE_BPM = 2;
+const HISTORY_MAX_AGE_MS = 500;
+
+interface HistoryEntry {
+  t: number;
+  bpm: number;
+}
+
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -52,6 +70,7 @@ export function BPMDial({
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
+  const historyRef = useRef<HistoryEntry[]>([]);
 
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -89,7 +108,9 @@ export function BPMDial({
     (e: ReactPointerEvent<SVGSVGElement>) => {
       e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
-      onChange(liveValueFromEvent(e));
+      const value = liveValueFromEvent(e);
+      historyRef.current = [{ t: performance.now(), bpm: value }];
+      onChange(value);
     },
     [liveValueFromEvent, onChange],
   );
@@ -97,7 +118,14 @@ export function BPMDial({
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
-      onChange(liveValueFromEvent(e));
+      const value = liveValueFromEvent(e);
+      const now = performance.now();
+      const history = historyRef.current;
+      history.push({ t: now, bpm: value });
+      while (history.length > 1 && now - history[0].t > HISTORY_MAX_AGE_MS) {
+        history.shift();
+      }
+      onChange(value);
     },
     [dragging, liveValueFromEvent, onChange],
   );
@@ -105,7 +133,21 @@ export function BPMDial({
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
-      onChange(liveValueFromEvent(e));
+      const finalValue = liveValueFromEvent(e);
+      const now = performance.now();
+      const history = historyRef.current;
+      let settledValue: number | null = null;
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (now - history[i].t >= RELEASE_LOOKBACK_MS) {
+          settledValue = history[i].bpm;
+          break;
+        }
+      }
+      const committedValue =
+        settledValue !== null && Math.abs(finalValue - settledValue) <= RELEASE_DEADZONE_BPM
+          ? settledValue
+          : finalValue;
+      onChange(committedValue);
       setDragging(false);
     },
     [dragging, liveValueFromEvent, onChange],
