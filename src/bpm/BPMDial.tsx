@@ -29,10 +29,17 @@ const TICK_OUTER_RADIUS = 122;
 // rendered size), not BPM -- a fixed BPM threshold is too loose near the
 // center, where the same few px of wobble implies many more BPM than it
 // does near the ring (see Settings > Advanced > Debug Drag Overlay).
-// HISTORY_MAX_AGE_MS just bounds how much move history is kept during a
-// long drag.
-const RELEASE_LOOKBACK_MS = 100;
-const RELEASE_DEADZONE_PX = 8;
+//
+// Both constants were recalibrated from real on-device debug captures
+// (docs/test dial - jump 0{1..4}.png): four unwanted releases, all with
+// diff_px of 9.1-14.7 -- comfortably past the original 8px guess, so none
+// were caught. RELEASE_DEADZONE_PX now sits with margin above that
+// observed range; RELEASE_LOOKBACK_MS was extended too, on the theory that
+// 100ms wasn't always enough to land on a truly at-rest sample rather than
+// one still mid-settle. HISTORY_MAX_AGE_MS just bounds how much move
+// history is kept during a long drag.
+const RELEASE_LOOKBACK_MS = 150;
+const RELEASE_DEADZONE_PX = 16;
 const HISTORY_MAX_AGE_MS = 500;
 
 interface HistoryEntry {

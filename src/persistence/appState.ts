@@ -47,11 +47,11 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
-  // Viewbox units (SIZE=320 in BPMDial.tsx, roughly screen px at the dial's
-  // typical rendered size) -- a starting guess a little larger than the
-  // Play/Stop button's own ~42-unit radius, meant to be tuned on-device via
-  // Settings > Advanced > Debug Drag Overlay rather than trusted as-is.
-  deadZoneRadius: 55,
+  // Off by default -- on-device testing found blocking a touchdown near the
+  // Play/Stop button felt worse than the original unrestricted dragging, so
+  // this reverts to that prior feel. The slider (0 = off) stays available
+  // in Settings > Advanced for anyone who wants to experiment with it.
+  deadZoneRadius: 0,
   dialDebugOverlay: false,
 };
 
