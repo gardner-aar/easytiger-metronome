@@ -168,7 +168,6 @@ export function MainScreen() {
         <PlayButtonRow
           bpm={bpm}
           onOpenKeypad={() => setKeypadOpen(true)}
-          onChange={setBpm}
           isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
         />
 

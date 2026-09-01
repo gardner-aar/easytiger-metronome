@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
+import { useHoldToSkipMM } from './useHoldToSkipMM';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
@@ -307,6 +308,33 @@ export function BPMDial({
     [pointerVector, reportDebug, deadZoneRadius, bpm],
   );
 
+  const { startHold, clearHold } = useHoldToSkipMM(bpm, onChange);
+
+  // Fires on pointerdown (not click, which only resolves on pointerup) so
+  // rapid repeated taps register immediately instead of each one waiting
+  // for a full press-release cycle -- same pattern as BPMKeypadSheet. A
+  // hold past useHoldToSkipMM's delay layers a repeating MM-tick skip on
+  // top, without changing this instant first step at all.
+  const onStepPointerDown = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>, direction: 1 | -1) => {
+      e.preventDefault();
+      try {
+        // Keeps the hold tracked even if the finger drifts off the button
+        // before releasing. Guarded: setPointerCapture can throw if
+        // there's no active pointer session at this exact instant (e.g. a
+        // very fast repeated tap) -- rare, but letting that abort the
+        // rest of this handler would silently break the button's basic
+        // step entirely, not just the long-press.
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignored -- the step below still applies either way.
+      }
+      onChange(clampBpm(bpm + direction));
+      startHold(direction);
+    },
+    [bpm, onChange, startHold],
+  );
+
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
 
@@ -399,11 +427,17 @@ export function BPMDial({
       </div>
 
       <div className="bpm-dial__bottom-row">
-        {/* Outside the ring's own circular footprint (the dial's bounding
-            box has empty corners the circle never reaches -- see
-            .bpm-dial__bottom-row's comment), at the bottom-left corner for
-            an easy one-handed reach that doesn't compete with the dial
-            drag gesture. */}
+        <button
+          type="button"
+          className="bpm-dial__step-btn"
+          onPointerDown={(e) => onStepPointerDown(e, -1)}
+          onPointerUp={clearHold}
+          onPointerCancel={clearHold}
+          aria-label="Decrease tempo"
+        >
+          &minus;
+        </button>
+
         <button
           type="button"
           className="bpm-dial__tap-btn"
@@ -413,6 +447,17 @@ export function BPMDial({
           }}
         >
           Tap
+        </button>
+
+        <button
+          type="button"
+          className="bpm-dial__step-btn"
+          onPointerDown={(e) => onStepPointerDown(e, 1)}
+          onPointerUp={clearHold}
+          onPointerCancel={clearHold}
+          aria-label="Increase tempo"
+        >
+          +
         </button>
       </div>
     </div>

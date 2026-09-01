@@ -73,19 +73,18 @@
   pointer-events: none;
 }
 
+/* -, Tap, + in a row: with all three the same width, space-between
+   naturally centers Tap (equal gaps on both sides of an equal-width
+   middle item land its center at the row's midpoint) without needing to
+   pull anything out of flow via position: absolute. */
 .bpm-dial__bottom-row {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   /* .bpm-dial has align-items: center for its children, so without an
      explicit width this row would shrink to fit its content instead of
-     spanning the dial -- and Tap's `left: 0` would then land at that
-     shrunk box's edge instead of the dial's actual left edge. Tap is
-     pulled out of flow via position: absolute (so a fixed height is
-     needed too, or the row -- with no in-flow children left -- would
-     collapse to zero and Tap's `top: 50%` would have nothing to center
-     against). */
+     spanning the dial, pulling - and + in from the dial's actual edges. */
   width: 100%;
-  height: 52px;
   /* Tucks the row up into the ring's own bottom cutout (the gap between
      START_ANGLE/END_ANGLE in BPMDial.tsx) instead of sitting fully below
      the ring with a visible gap. */
@@ -99,17 +98,27 @@
   z-index: 1;
 }
 
-/* Outside the ring's own circular footprint -- the ring never reaches
-   this corner (its circular track is well inside the square bounding
-   box, see BPMDial.tsx geometry) -- so this sits at the dial's left edge
-   without visually overlapping the drawn ring. */
-.bpm-dial__tap-btn {
-  position: absolute;
-  left: 0;
-  top: 50%;
-  transform: translateY(-50%);
+.bpm-dial__step-btn {
   width: 52px;
   height: 52px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.bpm-dial__step-btn:active {
+  transform: scale(0.94);
+}
+
+.bpm-dial__tap-btn {
+  width: 52px;
+  height: 52px;
+  flex-shrink: 0;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
@@ -120,7 +129,7 @@
 }
 
 .bpm-dial__tap-btn:active {
-  transform: translateY(-50%) scale(0.96);
+  transform: scale(0.96);
 }
 
 /* Centered over the dial's svg (which sits above this in the DOM), in the

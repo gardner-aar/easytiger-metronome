@@ -1,19 +1,18 @@
 .play-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 16px;
+  justify-content: flex-start;
   padding: 6px 20px;
   flex-shrink: 0;
   /* The dial-cluster parent centers its children (so the dial itself sizes
      to its own content), which was shrink-wrapping this row down to its
-     content width too -- collapsing space-between into "BPM and Play
-     bunched together in the middle" instead of pinned to opposite screen
-     edges. Stretch overrides that just for this row. */
+     content width too -- collapsing flex-start into "BPM display floating
+     in the middle" instead of pinned to the left screen edge. Stretch
+     overrides that just for this row. */
   align-self: stretch;
   opacity: 1;
   transition: opacity 0.2s ease;
-  /* Dips into the dial's top corners (empty space outside its circular
+  /* Dips into the dial's top-left corner (empty space outside its circular
      track -- see docs/wireframe - main screen.png) instead of sitting in
      its own separate row above it. Positioned + z-index (any value,
      including a bare `relative`'s implicit stacking) lifts this above the
@@ -21,14 +20,12 @@
   position: relative;
   z-index: 1;
   margin-bottom: -34px;
-  /* The row's own box (including its empty middle, between the two
-     buttons) must never block drags starting on the dial ring beneath
-     it -- only the buttons themselves should be clickable. */
+  /* The row's own box must never block drags starting on the dial ring
+     beneath it -- only the BPM display itself should be clickable. */
   pointer-events: none;
 }
 
-.play-row__bpm-display,
-.play-row__steppers {
+.play-row__bpm-display {
   pointer-events: auto;
 }
 
@@ -70,42 +67,4 @@
   font-size: 13px;
   letter-spacing: 0.12em;
   color: var(--text-secondary);
-}
-
-.play-row__steppers {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-shrink: 0;
-}
-
-.play-row__step-btn {
-  width: 52px;
-  height: 52px;
-  flex-shrink: 0;
-  border-radius: 50%;
-  border: none;
-  background: var(--accent-muted);
-  color: var(--text-primary);
-  font-size: 26px;
-  line-height: 1;
-  cursor: pointer;
-}
-
-.play-row__step-btn:active {
-  transform: scale(0.94);
-}
-
-/* Dropped down (same column/x as before, just lower) so Plus sits the same
-   distance from the dial's center as Minus does -- empirically measured via
-   getBoundingClientRect at the iPhone SE width, where the original 45deg
-   diagonal (dy equal to the button-center gap, 62px) put Plus noticeably
-   closer to the ring than Minus is. This still reads as a diagonal thumb
-   sweep for one-handed right-hand use, just pulled back from the ring. */
-.play-row__step-btn--plus {
-  transform: translateY(43px);
-}
-
-.play-row__step-btn--plus:active {
-  transform: translateY(43px) scale(0.94);
 }
