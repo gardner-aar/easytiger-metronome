@@ -49,11 +49,20 @@ export function SoundConfigSheet({
         </button>
       </div>
 
-      {soundMode === 'click' ? (
-        <ClickConfigSheet config={clickConfig} onChange={onClickConfigChange} />
-      ) : (
-        <DrumsConfigSheet grooveKey={drumGrooveKey} onChange={onDrumGrooveChange} />
-      )}
+      {/* Both panes stay mounted and stacked in the same grid cell (via CSS
+          grid-area) rather than conditionally rendered -- the inactive pane
+          is hidden with visibility, not display:none, so it still occupies
+          layout space and the grid row's auto height always matches the
+          taller of the two. Switching modes never changes the sheet's
+          height, and Drums (fewer rows) always matches Click's height. */}
+      <div className="sound-config__body">
+        <div className="sound-config__pane" data-hidden={soundMode !== 'click'} inert={soundMode !== 'click'}>
+          <ClickConfigSheet config={clickConfig} onChange={onClickConfigChange} />
+        </div>
+        <div className="sound-config__pane" data-hidden={soundMode !== 'drums'} inert={soundMode !== 'drums'}>
+          <DrumsConfigSheet grooveKey={drumGrooveKey} onChange={onDrumGrooveChange} />
+        </div>
+      </div>
     </div>
   );
 }

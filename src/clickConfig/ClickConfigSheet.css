@@ -27,24 +27,36 @@
 
 .click-config__swing-row {
   display: flex;
+  justify-content: center;
+  margin-top: 2px;
+}
+
+.click-config__swing-toggle {
+  display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 10px;
+  border: none;
+  background: none;
+  padding: 4px;
+  cursor: pointer;
 }
 
 .click-config__swing-label {
-  font-size: 13px;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--text-secondary);
 }
 
+.click-config__swing-toggle--on .click-config__swing-label {
+  color: var(--text-primary);
+}
+
 .click-config__swing-pill {
-  width: 46px;
-  height: 26px;
+  width: 56px;
+  height: 32px;
   border-radius: 999px;
-  border: none;
   background: var(--surface);
   position: relative;
-  cursor: pointer;
   flex-shrink: 0;
 }
 
@@ -52,19 +64,19 @@
   position: absolute;
   top: 3px;
   left: 3px;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
   border-radius: 50%;
   background: var(--text-secondary);
   transition: transform 0.15s ease, background 0.15s ease;
 }
 
-.click-config__swing-pill--on {
+.click-config__swing-toggle--on .click-config__swing-pill {
   background: var(--accent-muted);
 }
 
-.click-config__swing-pill--on .click-config__swing-knob {
-  transform: translateX(20px);
+.click-config__swing-toggle--on .click-config__swing-knob {
+  transform: translateX(24px);
   background: var(--accent);
 }
 

@@ -29,3 +29,16 @@
   color: var(--text-primary);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
 }
+
+.sound-config__body {
+  display: grid;
+}
+
+.sound-config__pane {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.sound-config__pane[data-hidden='true'] {
+  visibility: hidden;
+}

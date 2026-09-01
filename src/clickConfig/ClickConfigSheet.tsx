@@ -60,20 +60,23 @@ export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
         <div className="click-config__list-col">
           <span className="click-config__list-label">Subdivision</span>
           <SelectList items={subdivisionItems} selected={config.subdivision} onSelect={selectSubdivision} />
-        </div>
-      </div>
 
-      <div className="click-config__swing-row">
-        <span className="click-config__swing-label">Swing</span>
-        <button
-          type="button"
-          className={config.swing ? 'click-config__swing-pill click-config__swing-pill--on' : 'click-config__swing-pill'}
-          onClick={toggleSwing}
-          aria-pressed={config.swing}
-          aria-label="Toggle swing"
-        >
-          <span className="click-config__swing-knob" />
-        </button>
+          <div className="click-config__swing-row">
+            <button
+              type="button"
+              className={
+                config.swing ? 'click-config__swing-toggle click-config__swing-toggle--on' : 'click-config__swing-toggle'
+              }
+              onClick={toggleSwing}
+              aria-pressed={config.swing}
+            >
+              <span className="click-config__swing-label">Swing</span>
+              <span className="click-config__swing-pill">
+                <span className="click-config__swing-knob" />
+              </span>
+            </button>
+          </div>
+        </div>
       </div>
 
       <div className="click-config__sounds">
