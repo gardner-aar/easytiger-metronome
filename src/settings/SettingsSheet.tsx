@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { checkForUpdate } from '../pwa/checkForUpdate';
+import { DIAL_CUTOUT_MAX, DIAL_CUTOUT_MIN } from '../persistence/appState';
 import type { Theme } from './theme';
 import './SettingsSheet.css';
 
@@ -12,6 +13,12 @@ const TAP_TEMPO_ALPHA_STEP = 0.05;
 const SPACING_MIN = 0;
 const SPACING_MAX = 1;
 const SPACING_STEP = 0.01;
+
+const CUTOUT_STEP = 0.01;
+
+function formatPercent(fraction: number): string {
+  return `${Math.round(fraction * 100)}%`;
+}
 
 // How long the "Checked" confirmation stays up before the button reverts to
 // its resting label -- a teacher glancing away for a phone call shouldn't
@@ -42,6 +49,8 @@ interface SettingsSheetProps {
   onDialTickSpacingChange: (spacing: number) => void;
   mmLabelSpacing: number;
   onMmLabelSpacingChange: (spacing: number) => void;
+  dialCutoutPercent: number;
+  onDialCutoutPercentChange: (percent: number) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -60,6 +69,8 @@ export function SettingsSheet({
   onDialTickSpacingChange,
   mmLabelSpacing,
   onMmLabelSpacingChange,
+  dialCutoutPercent,
+  onDialCutoutPercentChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -126,6 +137,27 @@ export function SettingsSheet({
             value={tapTempoAlpha}
             onChange={(e) => onTapTempoAlphaChange(Number(e.target.value))}
             className="settings-slider"
+          />
+        </div>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Dial Cutout</span>
+            <span className="settings-slider-row__value">{formatPercent(dialCutoutPercent)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Full Circle</span>
+            <span>Half Circle</span>
+          </div>
+          <input
+            type="range"
+            min={DIAL_CUTOUT_MIN}
+            max={DIAL_CUTOUT_MAX}
+            step={CUTOUT_STEP}
+            value={dialCutoutPercent}
+            onChange={(e) => onDialCutoutPercentChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Dial cutout size"
           />
         </div>
 

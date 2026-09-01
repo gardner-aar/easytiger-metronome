@@ -31,7 +31,7 @@ export function MainScreen() {
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
-  const [dialSnapToMM, setDialSnapToMM] = useState(persisted.dialSnapToMM);
+  const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
 
   const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
@@ -95,7 +95,7 @@ export function MainScreen() {
         tapTempoAlpha,
         dialTickSpacing,
         mmLabelSpacing,
-        dialSnapToMM,
+        dialCutoutPercent,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -110,7 +110,7 @@ export function MainScreen() {
     tapTempoAlpha,
     dialTickSpacing,
     mmLabelSpacing,
-    dialSnapToMM,
+    dialCutoutPercent,
   ]);
 
   async function handlePlayStop() {
@@ -125,7 +125,7 @@ export function MainScreen() {
     setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
-    setDialSnapToMM(ADVANCED_DEFAULTS.dialSnapToMM);
+    setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
   }
 
   const tap = useTapTempo(tapTempoAlpha, setBpm);
@@ -168,8 +168,7 @@ export function MainScreen() {
           onTap={tap}
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
-          snapToMM={dialSnapToMM}
-          onSnapToMMChange={setDialSnapToMM}
+          dialCutoutPercent={dialCutoutPercent}
         />
       </div>
 
@@ -216,6 +215,8 @@ export function MainScreen() {
           onDialTickSpacingChange={setDialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           onMmLabelSpacingChange={setMmLabelSpacing}
+          dialCutoutPercent={dialCutoutPercent}
+          onDialCutoutPercentChange={setDialCutoutPercent}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

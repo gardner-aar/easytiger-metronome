@@ -92,23 +92,6 @@ export function angleToBpm(
   return anchors[anchors.length - 1].bpm;
 }
 
-// Nearest MM tick BY ANGLE (touch proximity), not by raw BPM difference --
-// these diverge once tick spacing is non-linear.
-export function nearestTickByAngle(rawAngleDeg: number, anchors: readonly TickAnchor[], startAngle: number): number {
-  let a = rawAngleDeg;
-  while (a < startAngle - 1e-6) a += 360;
-  let best = anchors[0];
-  let bestDist = Infinity;
-  for (const anc of anchors) {
-    const d = Math.abs(a - anc.angle);
-    if (d < bestDist) {
-      bestDist = d;
-      best = anc;
-    }
-  }
-  return best.bpm;
-}
-
 // Monochromatic gradient: how much of --accent to mix into --bg at a given
 // BPM, pale/near-background at MIN_BPM ramping to full accent at MAX_BPM.
 export function gradientMixPercentForBpm(bpm: number): number {

@@ -22,10 +22,16 @@ export interface PersistedAppState {
   tapTempoAlpha: number;
   dialTickSpacing: number;
   mmLabelSpacing: number;
-  dialSnapToMM: boolean;
+  dialCutoutPercent: number;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
+
+// The dial's gap has always been a fixed 70deg out of 360 (see BPMDial.tsx
+// history) -- expressed as a fraction of the circle so the default lines up
+// exactly with what the dial already looked like before this became
+// configurable.
+const DEFAULT_DIAL_CUTOUT_PERCENT = 70 / 360;
 
 export const DEFAULT_APP_STATE: PersistedAppState = {
   bpm: 120,
@@ -38,8 +44,11 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   tapTempoAlpha: 0.2,
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
-  dialSnapToMM: false,
+  dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
 };
+
+export const DIAL_CUTOUT_MIN = 0.04;
+export const DIAL_CUTOUT_MAX = 0.5;
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
@@ -48,7 +57,7 @@ export const ADVANCED_DEFAULTS = {
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
-  dialSnapToMM: DEFAULT_APP_STATE.dialSnapToMM,
+  dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -78,6 +87,10 @@ function isValidAlpha(v: unknown): v is number {
 
 function isValidSpacing(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+}
+
+function isValidCutoutPercent(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_CUTOUT_MIN && v <= DIAL_CUTOUT_MAX;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -119,7 +132,9 @@ export function loadPersistedState(): PersistedAppState {
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       mmLabelSpacing: isValidSpacing(p.mmLabelSpacing) ? p.mmLabelSpacing : DEFAULT_APP_STATE.mmLabelSpacing,
-      dialSnapToMM: typeof p.dialSnapToMM === 'boolean' ? p.dialSnapToMM : DEFAULT_APP_STATE.dialSnapToMM,
+      dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
+        ? p.dialCutoutPercent
+        : DEFAULT_APP_STATE.dialCutoutPercent,
     };
   } catch {
     return DEFAULT_APP_STATE;

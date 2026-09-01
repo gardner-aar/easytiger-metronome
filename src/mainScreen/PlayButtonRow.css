@@ -88,15 +88,16 @@
   transform: scale(0.94);
 }
 
-/* Dropped straight down by the same distance as the button-center gap
-   between it and Minus (52px width + 10px gap = 62px), so the line between
-   their centers sits at 45 degrees from the screen edge -- a natural
-   diagonal thumb sweep for one-handed right-hand use, tucked further into
-   the dial's top-right corner alongside it (see .play-row's own comment). */
+/* Dropped down (same column/x as before, just lower) so Plus sits the same
+   distance from the dial's center as Minus does -- empirically measured via
+   getBoundingClientRect at the iPhone SE width, where the original 45deg
+   diagonal (dy equal to the button-center gap, 62px) put Plus noticeably
+   closer to the ring than Minus is. This still reads as a diagonal thumb
+   sweep for one-handed right-hand use, just pulled back from the ring. */
 .play-row__step-btn--plus {
-  transform: translateY(62px);
+  transform: translateY(43px);
 }
 
 .play-row__step-btn--plus:active {
-  transform: translateY(62px) scale(0.94);
+  transform: translateY(43px) scale(0.94);
 }

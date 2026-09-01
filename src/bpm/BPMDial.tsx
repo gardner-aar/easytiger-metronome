@@ -8,17 +8,16 @@ import {
   buildTickAnchors,
   chooseLabeledTicks,
   gradientMixPercentForBpm,
-  nearestTickByAngle,
 } from './dialGeometry';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
 // stepper/tap controls, so a user never has to drag all the way around.
-// 0deg = 3 o'clock, 90deg = 6 o'clock, increasing clockwise.
-const START_ANGLE = 125;
-const SWEEP = 290;
-const END_ANGLE = START_ANGLE + SWEEP;
-
+// 0deg = 3 o'clock, 90deg = 6 o'clock, increasing clockwise. The gap's size
+// (dialCutoutPercent, a fraction of the full circle) is configurable via
+// Settings > Advanced; it's centered on 90deg (6 o'clock) either way, so
+// growing or shrinking it never shifts where the gap sits, just how wide it
+// is.
 const SIZE = 320;
 const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
@@ -47,8 +46,7 @@ interface BPMDialProps {
   onTap: () => void;
   dialTickSpacing: number;
   mmLabelSpacing: number;
-  snapToMM: boolean;
-  onSnapToMMChange: (snap: boolean) => void;
+  dialCutoutPercent: number;
 }
 
 export function BPMDial({
@@ -59,15 +57,19 @@ export function BPMDial({
   onTap,
   dialTickSpacing,
   mmLabelSpacing,
-  snapToMM,
-  onSnapToMMChange,
+  dialCutoutPercent,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
 
+  const cutoutDegrees = 360 * dialCutoutPercent;
+  const startAngle = 90 + cutoutDegrees / 2;
+  const sweep = 360 - cutoutDegrees;
+  const endAngle = startAngle + sweep;
+
   const anchors = useMemo(
-    () => buildTickAnchors(START_ANGLE, SWEEP, dialTickSpacing),
-    [dialTickSpacing],
+    () => buildTickAnchors(startAngle, sweep, dialTickSpacing),
+    [startAngle, sweep, dialTickSpacing],
   );
   const labeledTicks = useMemo(() => chooseLabeledTicks(mmLabelSpacing), [mmLabelSpacing]);
 
@@ -76,15 +78,15 @@ export function BPMDial({
   // into less angle, the color changes faster there, and vice versa.
   const gradientSegments = useMemo(() => {
     const segs: { a0: number; a1: number; mixPct: number }[] = [];
-    const step = SWEEP / GRADIENT_SEGMENTS;
+    const step = sweep / GRADIENT_SEGMENTS;
     for (let i = 0; i < GRADIENT_SEGMENTS; i++) {
-      const a0 = START_ANGLE + i * step;
-      const a1 = START_ANGLE + (i + 1) * step;
-      const bpmAtMid = angleToBpm((a0 + a1) / 2, anchors, START_ANGLE, END_ANGLE);
+      const a0 = startAngle + i * step;
+      const a1 = startAngle + (i + 1) * step;
+      const bpmAtMid = angleToBpm((a0 + a1) / 2, anchors, startAngle, endAngle);
       segs.push({ a0, a1, mixPct: gradientMixPercentForBpm(bpmAtMid) });
     }
     return segs;
-  }, [anchors]);
+  }, [anchors, startAngle, sweep, endAngle]);
 
   const pointerAngle = useCallback((e: ReactPointerEvent<SVGSVGElement>): number => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -102,10 +104,9 @@ export function BPMDial({
   const liveValueFromEvent = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>): number => {
       const angle = pointerAngle(e);
-      if (snapToMM) return nearestTickByAngle(angle, anchors, START_ANGLE);
-      return clampBpm(angleToBpm(angle, anchors, START_ANGLE, END_ANGLE));
+      return clampBpm(angleToBpm(angle, anchors, startAngle, endAngle));
     },
-    [pointerAngle, anchors, snapToMM],
+    [pointerAngle, anchors, startAngle, endAngle],
   );
 
   const onPointerDown = useCallback(
@@ -230,20 +231,6 @@ export function BPMDial({
           }}
         >
           Tap
-        </button>
-
-        {/* Sits in the ring's bottom cutout, where Tap used to be -- a
-            toggle push button (not the Settings sliding-pill switch style),
-            since this needs to be reachable without leaving the dial. */}
-        <button
-          type="button"
-          className={snapToMM ? 'bpm-dial__snap-btn bpm-dial__snap-btn--on' : 'bpm-dial__snap-btn'}
-          onClick={() => onSnapToMMChange(!snapToMM)}
-          aria-pressed={snapToMM}
-          aria-label="Toggle dial snap to MM"
-        >
-          <span>Snap</span>
-          <span>MM</span>
         </button>
       </div>
     </div>
