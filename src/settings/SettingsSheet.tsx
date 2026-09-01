@@ -45,8 +45,8 @@ interface SettingsSheetProps {
   onVolumeChange: (volume: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
-  dialSnapToMM: boolean;
-  onDialSnapToMMChange: (enabled: boolean) => void;
+  dialTapSnapsToMM: boolean;
+  onDialTapSnapsToMMChange: (enabled: boolean) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
@@ -71,8 +71,8 @@ export function SettingsSheet({
   onVolumeChange,
   theme,
   onThemeChange,
-  dialSnapToMM,
-  onDialSnapToMMChange,
+  dialTapSnapsToMM,
+  onDialTapSnapsToMMChange,
   tapTempoAlpha,
   onTapTempoAlphaChange,
   dialTickSpacing,
@@ -284,13 +284,15 @@ export function SettingsSheet({
           />
         </li>
         <li className="settings-row">
-          <span>Dial Snap to MM</span>
+          <span>Dial tap-to-set snaps to MM</span>
           <button
             type="button"
-            className={dialSnapToMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
-            onClick={() => onDialSnapToMMChange(!dialSnapToMM)}
-            aria-pressed={dialSnapToMM}
-            aria-label="Toggle dial snap to MM"
+            className={
+              dialTapSnapsToMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialTapSnapsToMMChange(!dialTapSnapsToMM)}
+            aria-pressed={dialTapSnapsToMM}
+            aria-label="Toggle dial tap-to-set snaps to MM"
           >
             <span className="settings-toggle-knob" />
           </button>

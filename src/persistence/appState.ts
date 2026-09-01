@@ -24,7 +24,7 @@ export interface PersistedAppState {
   mmLabelSpacing: number;
   dialCutoutPercent: number;
   deadZoneRadius: number;
-  dialSnapToMM: boolean;
+  dialTapSnapsToMM: boolean;
   dialDebugOverlay: boolean;
 }
 
@@ -56,7 +56,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Lives on the main Settings list (not Advanced) -- this is a headline
   // dial-feel toggle a teacher might actually want to flip mid-lesson,
   // unlike the Advanced sliders that exist mostly for tuning.
-  dialSnapToMM: false,
+  dialTapSnapsToMM: false,
   dialDebugOverlay: false,
 };
 
@@ -158,7 +158,7 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
       deadZoneRadius: isValidDeadZoneRadius(p.deadZoneRadius) ? p.deadZoneRadius : DEFAULT_APP_STATE.deadZoneRadius,
-      dialSnapToMM: typeof p.dialSnapToMM === 'boolean' ? p.dialSnapToMM : DEFAULT_APP_STATE.dialSnapToMM,
+      dialTapSnapsToMM: typeof p.dialTapSnapsToMM === 'boolean' ? p.dialTapSnapsToMM : DEFAULT_APP_STATE.dialTapSnapsToMM,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     };
   } catch {
