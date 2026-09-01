@@ -60,6 +60,11 @@
   stroke-width: 3;
 }
 
+.bpm-dial__debug-hit-area {
+  fill: rgba(255, 0, 170, 0.35);
+  pointer-events: none;
+}
+
 .bpm-dial__bottom-row {
   display: flex;
   align-items: center;

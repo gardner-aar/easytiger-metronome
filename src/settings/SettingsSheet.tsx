@@ -51,6 +51,8 @@ interface SettingsSheetProps {
   onMmLabelSpacingChange: (spacing: number) => void;
   dialCutoutPercent: number;
   onDialCutoutPercentChange: (percent: number) => void;
+  dialDebugOverlay: boolean;
+  onDialDebugOverlayChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -71,6 +73,8 @@ export function SettingsSheet({
   onMmLabelSpacingChange,
   dialCutoutPercent,
   onDialCutoutPercentChange,
+  dialDebugOverlay,
+  onDialDebugOverlayChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -201,6 +205,21 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="MM label spacing"
           />
+        </div>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Debug Drag Overlay</span>
+          <button
+            type="button"
+            className={
+              dialDebugOverlay ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialDebugOverlayChange(!dialDebugOverlay)}
+            aria-pressed={dialDebugOverlay}
+            aria-label="Toggle dial debug drag overlay"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
         </div>
 
         <div className="settings-restore">

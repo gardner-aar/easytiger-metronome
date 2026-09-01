@@ -35,6 +35,34 @@ interface HistoryEntry {
   bpm: number;
 }
 
+interface PointerVector {
+  x: number;
+  y: number;
+  radius: number;
+  angleDeg: number;
+}
+
+// Reported live (gated behind debugOverlay, see BPMDialProps) so
+// Settings > Advanced > Debug Drag Overlay can show what the drag math is
+// actually doing in real time -- see DialDebugPanel.
+export interface DialDebugInfo {
+  event: 'down' | 'move' | 'up' | 'cancel';
+  dragging: boolean;
+  x: number;
+  y: number;
+  radius: number;
+  angleDeg: number;
+  liveBpm: number;
+  historyLength: number;
+  release?: {
+    finalBpm: number;
+    settledBpm: number | null;
+    diff: number | null;
+    committedBpm: number;
+    usedSettled: boolean;
+  };
+}
+
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
@@ -56,6 +84,8 @@ interface BPMDialProps {
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
+  debugOverlay?: boolean;
+  onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
 
 export function BPMDial({
@@ -67,6 +97,8 @@ export function BPMDial({
   dialTickSpacing,
   mmLabelSpacing,
   dialCutoutPercent,
+  debugOverlay = false,
+  onDebugInfoChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -83,42 +115,60 @@ export function BPMDial({
   );
   const labeledTicks = useMemo(() => chooseLabeledTicks(mmLabelSpacing), [mmLabelSpacing]);
 
-  const pointerAngle = useCallback((e: ReactPointerEvent<SVGSVGElement>): number => {
+  const pointerVector = useCallback((e: ReactPointerEvent<SVGSVGElement>): PointerVector => {
     const rect = svgRef.current!.getBoundingClientRect();
     const scale = SIZE / rect.width;
     const x = (e.clientX - rect.left) * scale - CENTER;
     const y = (e.clientY - rect.top) * scale - CENTER;
-    let deg = (Math.atan2(y, x) * 180) / Math.PI;
-    if (deg < 0) deg += 360;
-    return deg;
+    let angleDeg = (Math.atan2(y, x) * 180) / Math.PI;
+    if (angleDeg < 0) angleDeg += 360;
+    return { x, y, radius: Math.hypot(x, y), angleDeg };
   }, []);
 
   // Direct-angle mapping: every pointer event recomputes the value from
   // where the finger is right now, rather than accumulating a delta from the
   // last event -- so the thumb always sits exactly under the touch point.
-  const liveValueFromEvent = useCallback(
-    (e: ReactPointerEvent<SVGSVGElement>): number => {
-      const angle = pointerAngle(e);
-      return clampBpm(angleToBpm(angle, anchors, startAngle, endAngle));
+  const liveValueFromVector = useCallback(
+    (v: PointerVector): number => clampBpm(angleToBpm(v.angleDeg, anchors, startAngle, endAngle)),
+    [anchors, startAngle, endAngle],
+  );
+
+  const reportDebug = useCallback(
+    (event: DialDebugInfo['event'], v: PointerVector, value: number, release?: DialDebugInfo['release']) => {
+      if (!debugOverlay || !onDebugInfoChange) return;
+      onDebugInfoChange({
+        event,
+        dragging: event !== 'up' && event !== 'cancel',
+        x: v.x,
+        y: v.y,
+        radius: v.radius,
+        angleDeg: v.angleDeg,
+        liveBpm: value,
+        historyLength: historyRef.current.length,
+        release,
+      });
     },
-    [pointerAngle, anchors, startAngle, endAngle],
+    [debugOverlay, onDebugInfoChange],
   );
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       e.currentTarget.setPointerCapture(e.pointerId);
       setDragging(true);
-      const value = liveValueFromEvent(e);
+      const v = pointerVector(e);
+      const value = liveValueFromVector(v);
       historyRef.current = [{ t: performance.now(), bpm: value }];
       onChange(value);
+      reportDebug('down', v, value);
     },
-    [liveValueFromEvent, onChange],
+    [pointerVector, liveValueFromVector, onChange, reportDebug],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
-      const value = liveValueFromEvent(e);
+      const v = pointerVector(e);
+      const value = liveValueFromVector(v);
       const now = performance.now();
       const history = historyRef.current;
       history.push({ t: now, bpm: value });
@@ -126,14 +176,16 @@ export function BPMDial({
         history.shift();
       }
       onChange(value);
+      reportDebug('move', v, value);
     },
-    [dragging, liveValueFromEvent, onChange],
+    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
   );
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
-      const finalValue = liveValueFromEvent(e);
+      const v = pointerVector(e);
+      const finalValue = liveValueFromVector(v);
       const now = performance.now();
       const history = historyRef.current;
       let settledValue: number | null = null;
@@ -143,19 +195,24 @@ export function BPMDial({
           break;
         }
       }
-      const committedValue =
-        settledValue !== null && Math.abs(finalValue - settledValue) <= RELEASE_DEADZONE_BPM
-          ? settledValue
-          : finalValue;
+      const diff = settledValue !== null ? Math.abs(finalValue - settledValue) : null;
+      const usedSettled = settledValue !== null && diff !== null && diff <= RELEASE_DEADZONE_BPM;
+      const committedValue = usedSettled ? (settledValue as number) : finalValue;
       onChange(committedValue);
+      reportDebug('up', v, committedValue, { finalBpm: finalValue, settledBpm: settledValue, diff, committedBpm: committedValue, usedSettled });
       setDragging(false);
     },
-    [dragging, liveValueFromEvent, onChange],
+    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
   );
 
-  const onPointerCancel = useCallback(() => {
-    setDragging(false);
-  }, []);
+  const onPointerCancel = useCallback(
+    (e: ReactPointerEvent<SVGSVGElement>) => {
+      const v = pointerVector(e);
+      reportDebug('cancel', v, liveValueFromVector(v));
+      setDragging(false);
+    },
+    [pointerVector, liveValueFromVector, reportDebug],
+  );
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
@@ -214,6 +271,14 @@ export function BPMDial({
             })}
 
           <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
+
+          {/* Settings > Advanced > Debug Drag Overlay: shades the SVG's full
+              square hit-test area (not just the visible ring) -- every
+              pointer event handler below is attached to this whole square,
+              so a touch anywhere in it, including deep in the middle,
+              currently counts as dial input. pointer-events: none so it
+              never affects the actual drag, only shows it. */}
+          {debugOverlay && <rect x={0} y={0} width={SIZE} height={SIZE} className="bpm-dial__debug-hit-area" />}
         </svg>
 
         {/* Sits on top of the ring's own drag/tap handling as a real DOM

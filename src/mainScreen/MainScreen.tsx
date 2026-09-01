@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
-import { BPMDial } from '../bpm/BPMDial';
+import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
+import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
@@ -32,6 +33,9 @@ export function MainScreen() {
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
+  const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
+  // Ephemeral, not persisted -- just the latest live reading while debugging.
+  const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
   const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
@@ -96,6 +100,7 @@ export function MainScreen() {
         dialTickSpacing,
         mmLabelSpacing,
         dialCutoutPercent,
+        dialDebugOverlay,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -111,6 +116,7 @@ export function MainScreen() {
     dialTickSpacing,
     mmLabelSpacing,
     dialCutoutPercent,
+    dialDebugOverlay,
   ]);
 
   async function handlePlayStop() {
@@ -126,6 +132,7 @@ export function MainScreen() {
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
+    setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
   }
 
   const tap = useTapTempo(tapTempoAlpha, setBpm);
@@ -150,6 +157,7 @@ export function MainScreen() {
     <div className="main-screen">
       <div className="main-screen__animation">
         <PendulumAnimation isPlaying={isPlaying} getScheduler={getScheduler} />
+        {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
       </div>
 
       <div className="main-screen__dial-cluster">
@@ -169,6 +177,8 @@ export function MainScreen() {
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
+          debugOverlay={dialDebugOverlay}
+          onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         />
       </div>
 
@@ -217,6 +227,8 @@ export function MainScreen() {
           onMmLabelSpacingChange={setMmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
           onDialCutoutPercentChange={setDialCutoutPercent}
+          dialDebugOverlay={dialDebugOverlay}
+          onDialDebugOverlayChange={setDialDebugOverlay}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

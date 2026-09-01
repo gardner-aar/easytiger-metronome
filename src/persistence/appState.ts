@@ -23,6 +23,7 @@ export interface PersistedAppState {
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
+  dialDebugOverlay: boolean;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -45,6 +46,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
+  dialDebugOverlay: false,
 };
 
 export const DIAL_CUTOUT_MIN = 0.04;
@@ -58,6 +60,7 @@ export const ADVANCED_DEFAULTS = {
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
+  dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -135,6 +138,7 @@ export function loadPersistedState(): PersistedAppState {
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
+      dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     };
   } catch {
     return DEFAULT_APP_STATE;

@@ -33,6 +33,9 @@
   align-items: center;
   justify-content: center;
   padding: 10px 16px;
+  /* Positioning context for DialDebugPanel (Settings > Advanced > Debug
+     Drag Overlay), which hovers centered over this area. */
+  position: relative;
 }
 
 .main-screen__dial-cluster {
