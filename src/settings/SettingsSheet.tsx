@@ -59,6 +59,8 @@ interface SettingsSheetProps {
   onDeadZoneRadiusChange: (radius: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
+  bypassSilentMode: boolean;
+  onBypassSilentModeChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -85,6 +87,8 @@ export function SettingsSheet({
   onDeadZoneRadiusChange,
   dialDebugOverlay,
   onDialDebugOverlayChange,
+  bypassSilentMode,
+  onBypassSilentModeChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -251,6 +255,27 @@ export function SettingsSheet({
           >
             <span className="settings-toggle-knob" />
           </button>
+        </div>
+
+        <div className="settings-toggle-row settings-toggle-row--column">
+          <div className="settings-toggle-row__top">
+            <span className="settings-toggle-row__label">Bypass Silent Mode (iOS)</span>
+            <button
+              type="button"
+              className={
+                bypassSilentMode ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+              }
+              onClick={() => onBypassSilentModeChange(!bypassSilentMode)}
+              aria-pressed={bypassSilentMode}
+              aria-label="Toggle bypass silent mode on iOS"
+            >
+              <span className="settings-toggle-knob" />
+            </button>
+          </div>
+          <p className="settings-toggle-row__hint">
+            Plays a silent clip when Start is tapped so the click ignores the phone's Ring/Silent switch. iOS only --
+            no effect on Android, and can't override the physical volume being all the way down.
+          </p>
         </div>
 
         <div className="settings-restore">

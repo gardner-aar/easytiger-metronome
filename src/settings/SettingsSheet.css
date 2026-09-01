@@ -198,6 +198,25 @@
   color: var(--text-primary);
 }
 
+.settings-toggle-row--column {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.settings-toggle-row__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings-toggle-row__hint {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
 .settings-toggle-pill {
   width: 46px;
   height: 26px;
