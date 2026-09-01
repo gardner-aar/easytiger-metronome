@@ -73,6 +73,14 @@
   pointer-events: none;
 }
 
+.bpm-dial__debug-outer-bound {
+  fill: none;
+  stroke: #ffeb3b;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
 /* -, Tap, + in a row: with all three the same width, space-between
    naturally centers Tap (equal gaps on both sides of an equal-width
    middle item land its center at the row's midpoint) without needing to

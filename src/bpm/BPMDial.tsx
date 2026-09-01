@@ -53,6 +53,20 @@ const RELEASE_LOOKBACK_MS = 100;
 const RELEASE_DEADZONE_PX = 16;
 const HISTORY_MAX_AGE_MS = 500;
 
+// The SVG's pointer handlers cover its whole square (see
+// .bpm-dial__debug-hit-area below), which extends well past the ring into
+// the corners and the Tap/-/+ row beneath it -- a mis-tap that misses one
+// of those buttons could otherwise still register as a dial touch. This
+// only gates the *start* of a drag (see onPointerDown): a small, fixed
+// tolerance past the ring's actual visual edge (TRACK_RADIUS + half its
+// stroke width), not a tunable like deadZoneRadius, since it's just
+// matching a known geometric boundary rather than an ergonomic judgment
+// call. Deliberately does NOT gate an already-in-progress drag -- once
+// started from within the ring, the angle stays perfectly stable out past
+// this radius (unlike near the center), so freezing or rejecting it there
+// would only make an otherwise-smooth drag feel broken.
+const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
+
 interface HistoryEntry {
   t: number;
   bpm: number;
@@ -80,6 +94,10 @@ export interface DialDebugInfo {
   liveBpm: number;
   historyLength: number;
   inDeadZone: boolean;
+  // True past OUTER_HIT_RADIUS -- informational for move/up/cancel (an
+  // already-started drag keeps tracking out there), but gates whether a
+  // 'down' event actually started a drag at all.
+  beyondRing: boolean;
   release?: {
     finalBpm: number;
     settledBpm: number | null;
@@ -173,7 +191,14 @@ export function BPMDial({
   );
 
   const reportDebug = useCallback(
-    (event: DialDebugInfo['event'], v: PointerVector, value: number, inDeadZone: boolean, release?: DialDebugInfo['release']) => {
+    (
+      event: DialDebugInfo['event'],
+      v: PointerVector,
+      value: number,
+      inDeadZone: boolean,
+      beyondRing: boolean,
+      release?: DialDebugInfo['release'],
+    ) => {
       if (!debugOverlay || !onDebugInfoChange) return;
       onDebugInfoChange({
         event,
@@ -185,6 +210,7 @@ export function BPMDial({
         liveBpm: value,
         historyLength: historyRef.current.length,
         inDeadZone,
+        beyondRing,
         release,
       });
     },
@@ -194,21 +220,41 @@ export function BPMDial({
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       const v = pointerVector(e);
+      const beyondRing = v.radius > OUTER_HIT_RADIUS;
       // Too close to center -- likely a near-miss on the Play/Stop button
       // (which sits there already) rather than an intentional dial touch.
       // Don't start a drag at all; the user can lift and retry closer to
       // the ring.
       if (v.radius < deadZoneRadius) {
-        reportDebug('down', v, bpm, true);
+        reportDebug('down', v, bpm, true, beyondRing);
         return;
       }
-      e.currentTarget.setPointerCapture(e.pointerId);
+      // Past the ring's actual visual edge -- likely a mis-tap near the
+      // Tap/-/+ row (or the empty corners) that missed its target, not an
+      // intentional grab at the ring. See OUTER_HIT_RADIUS's own comment.
+      if (beyondRing) {
+        reportDebug('down', v, bpm, false, true);
+        return;
+      }
+      try {
+        // Keeps the drag tracked even if the finger slides off the SVG
+        // before releasing. Guarded: setPointerCapture can throw
+        // NotFoundError if there's no active pointer session at this
+        // exact instant -- confirmed reproducible even for an otherwise
+        // valid on-ring touchdown (see PlayButtonRow's stepper buttons,
+        // which hit the same thing) -- letting that abort the rest of
+        // this handler would make an entirely legitimate touch on the
+        // ring silently do nothing.
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignored -- the drag below still starts either way.
+      }
       setDragging(true);
       const value = liveValueFromVector(v);
       historyRef.current = [{ t: performance.now(), bpm: value, x: v.x, y: v.y }];
       lastValidRef.current = { bpm: value, x: v.x, y: v.y };
       onChange(value);
-      reportDebug('down', v, value, false);
+      reportDebug('down', v, value, false, false);
     },
     [pointerVector, liveValueFromVector, onChange, reportDebug, deadZoneRadius, bpm],
   );
@@ -217,14 +263,17 @@ export function BPMDial({
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
       const v = pointerVector(e);
+      const beyondRing = v.radius > OUTER_HIT_RADIUS;
       // A drag already in progress is free to pass through the center --
       // just stop updating while inside it, and resume the moment it comes
       // back out, rather than ending the gesture or jumping to whatever
       // the center's (highly angle-sensitive) position implies.
       if (v.radius < deadZoneRadius) {
-        reportDebug('move', v, lastValidRef.current?.bpm ?? bpm, true);
+        reportDebug('move', v, lastValidRef.current?.bpm ?? bpm, true, beyondRing);
         return;
       }
+      // Unlike the inner dead zone, straying past the outer edge mid-drag
+      // is left alone entirely -- see OUTER_HIT_RADIUS's comment for why.
       const value = liveValueFromVector(v);
       const now = performance.now();
       const history = historyRef.current;
@@ -234,7 +283,7 @@ export function BPMDial({
       }
       lastValidRef.current = { bpm: value, x: v.x, y: v.y };
       onChange(value);
-      reportDebug('move', v, value, false);
+      reportDebug('move', v, value, false, beyondRing);
     },
     [dragging, pointerVector, liveValueFromVector, onChange, reportDebug, deadZoneRadius, bpm],
   );
@@ -243,13 +292,14 @@ export function BPMDial({
     (e: ReactPointerEvent<SVGSVGElement>) => {
       if (!dragging) return;
       const v = pointerVector(e);
+      const beyondRing = v.radius > OUTER_HIT_RADIUS;
 
       if (v.radius < deadZoneRadius) {
         // Lifted off while still inside the dead zone -- that position
         // isn't trustworthy, so keep whatever was last valid instead.
         const committedValue = lastValidRef.current?.bpm ?? bpm;
         onChange(committedValue);
-        reportDebug('up', v, committedValue, true, {
+        reportDebug('up', v, committedValue, true, beyondRing, {
           finalBpm: committedValue,
           settledBpm: null,
           diffPx: null,
@@ -286,7 +336,7 @@ export function BPMDial({
       const usedSettled = settled !== null && diffPx !== null && diffPx <= RELEASE_DEADZONE_PX;
       const committedValue = usedSettled ? (settled as HistoryEntry).bpm : finalValue;
       onChange(committedValue);
-      reportDebug('up', v, committedValue, false, {
+      reportDebug('up', v, committedValue, false, beyondRing, {
         finalBpm: finalValue,
         settledBpm: settled?.bpm ?? null,
         diffPx,
@@ -302,7 +352,7 @@ export function BPMDial({
   const onPointerCancel = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       const v = pointerVector(e);
-      reportDebug('cancel', v, lastValidRef.current?.bpm ?? bpm, v.radius < deadZoneRadius);
+      reportDebug('cancel', v, lastValidRef.current?.bpm ?? bpm, v.radius < deadZoneRadius, v.radius > OUTER_HIT_RADIUS);
       setDragging(false);
     },
     [pointerVector, reportDebug, deadZoneRadius, bpm],
@@ -395,10 +445,11 @@ export function BPMDial({
 
           {/* Settings > Advanced > Debug Drag Overlay: shades the SVG's full
               square hit-test area (not just the visible ring) -- every
-              pointer event handler below is attached to this whole square,
-              so a touch anywhere in it, including deep in the middle,
-              currently counts as dial input. pointer-events: none so it
-              never affects the actual drag, only shows it. */}
+              pointer event handler below is attached to this whole square.
+              A touchdown outside the two boundary circles drawn below (the
+              center dead zone, and the ring's own outer edge) won't start a
+              drag; anywhere inside them still can. pointer-events: none so
+              it never affects the actual drag, only shows it. */}
           {debugOverlay && <rect x={0} y={0} width={SIZE} height={SIZE} className="bpm-dial__debug-hit-area" />}
 
           {/* Boundary of the center dead zone (Settings > Advanced > Center
@@ -408,6 +459,14 @@ export function BPMDial({
               boundary itself is visible for tuning the radius. */}
           {debugOverlay && (
             <circle cx={CENTER} cy={CENTER} r={deadZoneRadius} className="bpm-dial__debug-dead-zone" />
+          )}
+
+          {/* Boundary of OUTER_HIT_RADIUS -- a touchdown outside this circle
+              never starts a drag (likely a mis-tap near the Tap/-/+ row
+              rather than a grab at the ring), but unlike the center dead
+              zone, an already-started drag is free to stray past it. */}
+          {debugOverlay && (
+            <circle cx={CENTER} cy={CENTER} r={OUTER_HIT_RADIUS} className="bpm-dial__debug-outer-bound" />
           )}
         </svg>
 
