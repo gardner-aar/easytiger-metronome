@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
-import { unlockIOSAudioSession } from '../audio/iosSilentModeUnlock';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
@@ -37,7 +36,6 @@ export function MainScreen() {
   const [deadZoneRadius, setDeadZoneRadius] = useState(persisted.deadZoneRadius);
   const [dialTapSnapsToMM, setDialTapSnapsToMM] = useState(persisted.dialTapSnapsToMM);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
-  const [bypassSilentMode, setBypassSilentMode] = useState(persisted.bypassSilentMode);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -107,7 +105,6 @@ export function MainScreen() {
         deadZoneRadius,
         dialTapSnapsToMM,
         dialDebugOverlay,
-        bypassSilentMode,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -126,17 +123,12 @@ export function MainScreen() {
     deadZoneRadius,
     dialTapSnapsToMM,
     dialDebugOverlay,
-    bypassSilentMode,
   ]);
 
   async function handlePlayStop() {
     if (isPlaying) {
       stop();
     } else {
-      // Must run synchronously from this gesture handler, before the
-      // `await`, for iOS to count it as user-initiated -- see
-      // iosSilentModeUnlock.ts.
-      if (bypassSilentMode) unlockIOSAudioSession();
       await play();
     }
   }
@@ -148,7 +140,6 @@ export function MainScreen() {
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setDeadZoneRadius(ADVANCED_DEFAULTS.deadZoneRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
-    setBypassSilentMode(ADVANCED_DEFAULTS.bypassSilentMode);
   }
 
   const tap = useTapTempo(tapTempoAlpha, setBpm);
@@ -248,8 +239,6 @@ export function MainScreen() {
           onDeadZoneRadiusChange={setDeadZoneRadius}
           dialDebugOverlay={dialDebugOverlay}
           onDialDebugOverlayChange={setDialDebugOverlay}
-          bypassSilentMode={bypassSilentMode}
-          onBypassSilentModeChange={setBypassSilentMode}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

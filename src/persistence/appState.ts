@@ -26,7 +26,6 @@ export interface PersistedAppState {
   deadZoneRadius: number;
   dialTapSnapsToMM: boolean;
   dialDebugOverlay: boolean;
-  bypassSilentMode: boolean;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -59,10 +58,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // unlike the Advanced sliders that exist mostly for tuning.
   dialTapSnapsToMM: false,
   dialDebugOverlay: false,
-  // Off by default -- deliberately opt-in via Settings > Advanced so it can
-  // be tested on a real iOS device rather than silently changing audio
-  // session behavior for everyone. See iosSilentModeUnlock.ts.
-  bypassSilentMode: false,
 };
 
 export const DIAL_CUTOUT_MIN = 0.04;
@@ -81,7 +76,6 @@ export const ADVANCED_DEFAULTS = {
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   deadZoneRadius: DEFAULT_APP_STATE.deadZoneRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
-  bypassSilentMode: DEFAULT_APP_STATE.bypassSilentMode,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -166,7 +160,6 @@ export function loadPersistedState(): PersistedAppState {
       deadZoneRadius: isValidDeadZoneRadius(p.deadZoneRadius) ? p.deadZoneRadius : DEFAULT_APP_STATE.deadZoneRadius,
       dialTapSnapsToMM: typeof p.dialTapSnapsToMM === 'boolean' ? p.dialTapSnapsToMM : DEFAULT_APP_STATE.dialTapSnapsToMM,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
-      bypassSilentMode: typeof p.bypassSilentMode === 'boolean' ? p.bypassSilentMode : DEFAULT_APP_STATE.bypassSilentMode,
     };
   } catch {
     return DEFAULT_APP_STATE;
