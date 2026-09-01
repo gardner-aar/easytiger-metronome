@@ -39,9 +39,8 @@
 
 .play-row__bpm-display {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
+  align-items: baseline;
+  gap: 8px;
   border: none;
   background: none;
   color: var(--text-primary);
@@ -59,10 +58,11 @@
   line-height: 1;
   /* Tabular figures: this font's digits are proportionally spaced by
      default (a "1" is narrower than an "8"), so the value's rendered
-     width -- and with it the "BPM" label stacked below -- visibly
-     shifted side to side as the number changed, even between two values
-     with the same digit count. Forces every digit to the same width,
-     same fix already used for SettingsSheet's numeric slider values. */
+     width visibly shifted as the number changed, even between two values
+     with the same digit count. Forces every digit to the same width, same
+     fix already used for SettingsSheet's numeric slider values. The "BPM"
+     label beside it still shifts when the digit *count* changes (2 vs 3
+     digits) -- that's expected and left alone. */
   font-variant-numeric: tabular-nums;
 }
 
