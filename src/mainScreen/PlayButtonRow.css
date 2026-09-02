@@ -2,6 +2,7 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
+  gap: 12px;
   padding: 6px 20px;
   flex-shrink: 0;
   /* The dial-cluster parent centers its children (so the dial itself sizes
@@ -25,7 +26,8 @@
   pointer-events: none;
 }
 
-.play-row__bpm-display {
+.play-row__bpm-display,
+.play-row__mode-pill {
   pointer-events: auto;
 }
 
@@ -38,6 +40,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
+  flex-shrink: 0;
   border: none;
   background: none;
   color: var(--text-primary);
@@ -67,4 +70,46 @@
   font-size: 13px;
   letter-spacing: 0.12em;
   color: var(--text-secondary);
+}
+
+.play-row__mode-pill {
+  /* Takes whatever width is left beside the BPM display, shrinking below
+     its content size (min-width: 0) so the label can ellipsis instead of
+     forcing the row wider than the dial-cluster beneath it. */
+  flex: 1;
+  min-width: 0;
+  /* Icon and chevron columns are the same fixed width, so the middle
+     (text) column is truly centered in the pill rather than just centered
+     in the leftover space next to a wider trailing chevron. */
+  display: grid;
+  grid-template-columns: 18px 1fr 18px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.play-row__mode-pill:active {
+  transform: scale(0.98);
+}
+
+.play-row__wave,
+.play-row__chevron {
+  width: 18px;
+  height: 18px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+.play-row__mode-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: center;
 }

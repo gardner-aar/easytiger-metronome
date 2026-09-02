@@ -171,6 +171,8 @@ export function MainScreen() {
         <PlayButtonRow
           bpm={bpm}
           onOpenKeypad={() => setKeypadOpen(true)}
+          soundModeLabel={soundModeLabel}
+          onOpenSoundConfig={() => setSoundSheetOpen(true)}
           isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
         />
 
@@ -190,11 +192,7 @@ export function MainScreen() {
         />
       </div>
 
-      <FooterRow
-        soundModeLabel={soundModeLabel}
-        onOpenSoundConfig={() => setSoundSheetOpen(true)}
-        onOpenSettings={() => setSettingsSheetOpen(true)}
-      />
+      <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
 
       <Sheet
         isOpen={isSoundSheetOpen}
