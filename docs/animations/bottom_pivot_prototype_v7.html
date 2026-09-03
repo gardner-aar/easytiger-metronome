@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bottom-Pivot Pendulum Metronome Prototype v7</title>
+<style>
+  :root {
+    --bg: #14171a;
+    --panel: #1b1f23;
+    --line: #2a2f34;
+    --arc: #3a4147;
+    --text: #e8e6e1;
+    --text-dim: #6f767d;
+    --accent: #d8b04a;
+    --accent-dim: #6b5a2c;
+    --sub: #7fb8c9;
+    --tick-off: #3a4147;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, Arial, sans-serif;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px 24px;
+    gap: 20px;
+  }
+  .stage {
+    position: relative;
+    width: 100%;
+    max-width: 420px;
+    aspect-ratio: 1 / 1;
+    background: var(--panel);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+  .arcLabel { fill: var(--text-dim); font-size: 12px; }
+  .beatNum { font-size: 30px; font-weight: 400; font-variant-numeric: tabular-nums; fill: var(--text-dim); opacity: 0; transition: opacity 0.08s linear, fill 0.08s linear; }
+  .beatNum.on { opacity: 1; fill: var(--accent); }
+
+  #bob { fill: var(--accent); transition: fill 0.3s ease-out; }
+  #bob.flash { fill: #ffffff; transition: none; }
+
+  .endTick { color: var(--tick-off); transition: color 0.08s linear; }
+  .endTick.on { color: var(--accent); }
+
+  .subTick { color: var(--tick-off); transition: color 0.05s linear; }
+  .subTick.on { color: var(--sub); }
+
+  .controls {
+    width: 100%;
+    max-width: 420px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+  .row { display: flex; align-items: center; gap: 12px; }
+  .row label { width: 84px; font-size: 13px; color: var(--text-dim); flex-shrink: 0; }
+  .row .val { width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 14px; }
+  input[type="range"] { flex: 1; accent-color: var(--accent); }
+  .stepper { display: flex; gap: 6px; flex: 1; }
+  .stepper button {
+    flex: 1; padding: 6px 0; background: var(--line); border: none; border-radius: 6px;
+    color: var(--text-dim); font-size: 13px; cursor: pointer;
+  }
+  .stepper button.active { background: var(--accent-dim); color: var(--text); }
+  .playRow { display: flex; justify-content: center; margin-top: 4px; }
+  #playBtn {
+    width: 64px; height: 64px; border-radius: 50%; border: none; background: var(--accent);
+    color: #14171a; font-size: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+  }
+  #playBtn:active { transform: scale(0.96); }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <svg id="svg" viewBox="0 0 400 400" preserveAspectRatio="xMidYMid meet">
+    <text class="arcLabel" id="arcLabelText" x="200" y="16" text-anchor="middle">Count</text>
+
+    <!-- fixed arc, hidden by default (Show arc toggle) -->
+    <path id="arc" fill="none" stroke="var(--arc)" stroke-width="2"/>
+
+    <!-- end ticks (beat extremes) -->
+    <line id="endTickLeft" class="endTick" stroke="currentColor" stroke-width="3"/>
+    <line id="endTickRight" class="endTick" stroke="currentColor" stroke-width="3"/>
+
+    <!-- subdivision ticks, built dynamically -->
+    <g id="subTicks"></g>
+
+    <!-- count number labels, fixed positions either side -->
+    <text id="numLeft" class="beatNum" text-anchor="middle"></text>
+    <text id="numRight" class="beatNum" text-anchor="middle"></text>
+
+    <!-- the pendulum: single arm from a fixed bottom pivot -->
+    <line id="rod" x1="200" y1="386" x2="200" y2="386" stroke="#e8e6e1" stroke-width="3" stroke-linecap="round"/>
+    <circle id="bob" cx="200" cy="386" r="10"/>
+    <circle id="pivotDot" cx="200" cy="386" r="4" fill="#6f767d"/>
+  </svg>
+</div>
+
+<div class="controls">
+  <div class="row">
+    <label for="bpm">Tempo</label>
+    <input type="range" id="bpm" min="40" max="240" value="100">
+    <div class="val" id="bpmVal">100</div>
+  </div>
+  <div class="row">
+    <label>Beats/bar</label>
+    <div class="stepper" id="groupStepper"></div>
+  </div>
+  <div class="row">
+    <label>Subdivision</label>
+    <div class="stepper" id="subStepper"></div>
+  </div>
+  <div class="row">
+    <label>Swing</label>
+    <div class="stepper" id="swingStepper"></div>
+  </div>
+  <div class="row">
+    <label for="arcWidth">Arc width</label>
+    <input type="range" id="arcWidth" min="10" max="90" value="40">
+    <div class="val" id="arcWidthVal">40%</div>
+  </div>
+  <div class="row">
+    <label for="armLength">Arm length</label>
+    <input type="range" id="armLength" min="10" max="100" value="80">
+    <div class="val" id="armLengthVal">80%</div>
+  </div>
+  <div class="row">
+    <label>Show ticks/arc</label>
+    <div class="stepper" id="showArcStepper"></div>
+  </div>
+  <div class="row">
+    <label>Count numbers</label>
+    <div class="stepper" id="showNumStepper"></div>
+  </div>
+  <div class="playRow">
+    <button id="playBtn">&#9658;</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  const bpmSlider = document.getElementById('bpm');
+  const bpmVal = document.getElementById('bpmVal');
+  const groupStepper = document.getElementById('groupStepper');
+  const subStepper = document.getElementById('subStepper');
+  const swingStepper = document.getElementById('swingStepper');
+  const widthSlider = document.getElementById('arcWidth');
+  const widthVal = document.getElementById('arcWidthVal');
+  const lengthSlider = document.getElementById('armLength');
+  const lengthVal = document.getElementById('armLengthVal');
+  const showArcStepper = document.getElementById('showArcStepper');
+  const showNumStepper = document.getElementById('showNumStepper');
+  const playBtn = document.getElementById('playBtn');
+
+  const rod = document.getElementById('rod');
+  const bob = document.getElementById('bob');
+  const pivotDot = document.getElementById('pivotDot');
+  const arcPathEl = document.getElementById('arc');
+  const endTickLeft = document.getElementById('endTickLeft');
+  const endTickRight = document.getElementById('endTickRight');
+  const subTicksG = document.getElementById('subTicks');
+  const numLeft = document.getElementById('numLeft');
+  const numRight = document.getElementById('numRight');
+
+  const SQUARE = 400;
+  const BOTTOM_INSET = 14;  // pivot sits just inside the bottom edge, not clipped
+  const EDGE_RESERVE = 34;  // space beyond the arc's radius reserved for ticks + numbers
+  const R_MIN = 14;
+  const TICK_DEPTH = 14;
+  const NUM_GAP = 26;
+  const ROD_INSET = 12;     // rod tip sits slightly inside the arc
+
+  const BPM_MIN = 40, BPM_MAX = 240;
+  const BOB_FRAC_SLOW = 1.0;   // bob sits near the rod tip at slow tempos (longer effective pendulum)
+  const BOB_FRAC_FAST = 0.45;  // bob slides toward the pivot at fast tempos (shorter effective pendulum)
+  let bobRadius = 0;
+
+  let widthFrac = 0.40;  // arc width as a fraction of the square
+  let lengthFrac = 0.80; // 1.0 = full reach from pivot to (near) the top edge
+  let showTicksArc = false;
+  let showCountNumbers = true;
+
+  const PIVOT = { x: SQUARE / 2, y: SQUARE - BOTTOM_INSET };
+  const MAX_REACH = PIVOT.y - EDGE_RESERVE; // "100%" arm length / arc radius
+  let ARC_R = MAX_REACH;
+  let ROD_LEN = MAX_REACH - ROD_INSET;
+  let AMPLITUDE = 25; // degrees
+
+  let groupSize = 4;
+  let subdivisions = 1;
+  let swingOn = false; // only has an effect when subdivisions is 2 or 4
+  let bpm = 100;
+  let beatPeriod = 60 / bpm * 1000;
+
+  let boundaryFractions = [];
+  let boundaryEls = []; // { plus: el, minusOwn: el|null, minusRef: idx|null } per boundary
+
+  let running = false;
+  let finishing = false; // true from Stop press until the current swing naturally completes
+  let mainProgress = 0; // 0..1 within current half-swing
+  let mainSide = 1;
+  let beatIndex = 0;
+  let lastRawCross = 0;
+
+  let lastTime = 0;
+  let rafId = null;
+
+  let restSide = 1;
+
+  // ---------- audio ----------
+  let audioCtx = null;
+  function ensureAudio() {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+  function click(freq) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    const now = audioCtx.currentTime;
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.28, now + 0.002);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.055);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+  const PITCH_HIGH = 1500, PITCH_MED = 1000, PITCH_LOW = 650;
+
+  // ---------- geometry helpers ----------
+  // single arm, rooted at the bottom pivot, pointing up
+  function armPoint(angleDeg, r) {
+    const rad = angleDeg * Math.PI / 180;
+    return { x: PIVOT.x + r * Math.sin(rad), y: PIVOT.y - r * Math.cos(rad) };
+  }
+  function arcPath(r) {
+    const p0 = armPoint(-AMPLITUDE, r);
+    const p1 = armPoint(AMPLITUDE, r);
+    return `M ${p0.x} ${p0.y} A ${r} ${r} 0 0 1 ${p1.x} ${p1.y}`;
+  }
+
+  // pure linear sweep: +amplitude at progress 0 -> -amplitude at progress 1
+  function shapeAt(progress) {
+    return AMPLITUDE * (1 - 2 * progress);
+  }
+
+  // ---------- derive geometry from the two sliders ----------
+  function recomputeGeometry() {
+    ARC_R = Math.max(R_MIN, MAX_REACH * lengthFrac);
+    const desiredWidthPx = widthFrac * SQUARE;
+    const ratio = Math.min(0.98, (desiredWidthPx / 2) / ARC_R);
+    AMPLITUDE = Math.min(85, Math.asin(ratio) * 180 / Math.PI);
+    ROD_LEN = Math.max(6, ARC_R - ROD_INSET);
+    updateBobRadius();
+  }
+
+  // like a real metronome's sliding weight: the rod itself is a fixed
+  // length (set by Arm length), but the bob's distance from the pivot
+  // shifts with tempo -- farther out (near the tip) at slow tempos,
+  // closer to the pivot at fast tempos
+  function updateBobRadius() {
+    const t = Math.min(1, Math.max(0, (bpm - BPM_MIN) / (BPM_MAX - BPM_MIN)));
+    const frac = BOB_FRAC_SLOW + (BOB_FRAC_FAST - BOB_FRAC_SLOW) * t;
+    bobRadius = ROD_LEN * frac;
+  }
+
+  // ---------- static geometry (arc, ticks, labels) ----------
+  function drawStaticGeometry() {
+    arcPathEl.setAttribute('d', arcPath(ARC_R));
+
+    const l = armPoint(-AMPLITUDE, ARC_R), lo = armPoint(-AMPLITUDE, ARC_R + TICK_DEPTH);
+    endTickLeft.setAttribute('x1', l.x); endTickLeft.setAttribute('y1', l.y);
+    endTickLeft.setAttribute('x2', lo.x); endTickLeft.setAttribute('y2', lo.y);
+
+    const r = armPoint(AMPLITUDE, ARC_R), ro = armPoint(AMPLITUDE, ARC_R + TICK_DEPTH);
+    endTickRight.setAttribute('x1', r.x); endTickRight.setAttribute('y1', r.y);
+    endTickRight.setAttribute('x2', ro.x); endTickRight.setAttribute('y2', ro.y);
+
+    const nl = armPoint(-AMPLITUDE, ARC_R + TICK_DEPTH + NUM_GAP);
+    numLeft.setAttribute('x', nl.x); numLeft.setAttribute('y', nl.y + 5);
+    const nr = armPoint(AMPLITUDE, ARC_R + TICK_DEPTH + NUM_GAP);
+    numRight.setAttribute('x', nr.x); numRight.setAttribute('y', nr.y + 5);
+
+    buildSubTicks();
+  }
+
+  function computeBoundaryFractions() {
+    if (subdivisions <= 1) return [];
+    const effectiveSwing = swingOn && (subdivisions === 2 || subdivisions === 4);
+    if (!effectiveSwing) {
+      const arr = [];
+      for (let k = 1; k < subdivisions; k++) arr.push(k / subdivisions);
+      return arr;
+    }
+    if (subdivisions === 2) return [2 / 3];       // long, short (2:1)
+    return [1 / 3, 1 / 2, 5 / 6];                  // two long-short pairs
+  }
+
+  function buildSubTicks() {
+    subTicksG.innerHTML = '';
+    boundaryEls = [];
+    if (subdivisions <= 1) return;
+
+    boundaryFractions = computeBoundaryFractions();
+    const EPS = 1e-6;
+
+    function makeTick(angle) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.classList.add('subTick');
+      const pIn = armPoint(angle, ARC_R);
+      const pOut = armPoint(angle, ARC_R + TICK_DEPTH);
+      const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+      line.setAttribute('x1', pIn.x); line.setAttribute('y1', pIn.y);
+      line.setAttribute('x2', pOut.x); line.setAttribute('y2', pOut.y);
+      line.setAttribute('stroke', 'currentColor');
+      line.setAttribute('stroke-width', '3');
+      g.appendChild(line);
+      subTicksG.appendChild(g);
+      return g;
+    }
+
+    boundaryFractions.forEach((f) => {
+      const anglePlus = shapeAt(f);
+      const plusEl = makeTick(anglePlus);
+
+      const mirrorFrac = 1 - f;
+      const mirrorIdx = boundaryFractions.findIndex(g => Math.abs(g - mirrorFrac) < EPS);
+
+      if (mirrorIdx !== -1) {
+        // symmetric case (always true when swing is off): the mirrored
+        // boundary's own tick already sits at the right spot for the
+        // reverse direction, so no second element is needed
+        boundaryEls.push({ plus: plusEl, minusOwn: null, minusRef: mirrorIdx });
+      } else {
+        // asymmetric (swing): the reverse direction genuinely passes
+        // through a different physical angle, so it needs its own tick
+        const angleMinus = -anglePlus;
+        const minusEl = makeTick(angleMinus);
+        boundaryEls.push({ plus: plusEl, minusOwn: minusEl, minusRef: null });
+      }
+    });
+  }
+
+  function clearSubTicks() {
+    [...subTicksG.getElementsByClassName('subTick')].forEach(t => t.classList.remove('on'));
+  }
+  function lightSubTick(boundaryIdx, side) {
+    const entry = boundaryEls[boundaryIdx];
+    if (!entry) return;
+    if (side === 1) {
+      entry.plus.classList.add('on');
+    } else if (entry.minusOwn) {
+      entry.minusOwn.classList.add('on');
+    } else {
+      boundaryEls[entry.minusRef].plus.classList.add('on');
+    }
+  }
+
+  // ---------- UI ----------
+  function buildStepper(container, options, current, onSelect) {
+    container.innerHTML = '';
+    options.forEach(opt => {
+      const b = document.createElement('button');
+      b.textContent = opt;
+      if (opt === current) b.classList.add('active');
+      b.addEventListener('click', () => {
+        [...container.children].forEach(c => c.classList.remove('active'));
+        b.classList.add('active');
+        onSelect(opt);
+      });
+      container.appendChild(b);
+    });
+  }
+  buildStepper(groupStepper, [1,2,3,4,5,6], groupSize, v => { groupSize = v; beatIndex = 0; });
+  buildStepper(subStepper, [1,2,3,4], subdivisions, v => {
+    subdivisions = v;
+    drawStaticGeometry();
+    clearSubTicks();
+    lastRawCross = 0;
+  });
+  buildStepper(swingStepper, ['Off', 'On'], 'Off', v => {
+    swingOn = (v === 'On');
+    drawStaticGeometry();
+    clearSubTicks();
+    lastRawCross = 0;
+  });
+  buildStepper(showArcStepper, ['Off', 'On'], 'Off', v => {
+    showTicksArc = (v === 'On');
+    applyTicksArcVisibility();
+  });
+  buildStepper(showNumStepper, ['On', 'Off'], 'On', v => {
+    showCountNumbers = (v === 'On');
+    applyCountNumberVisibility();
+  });
+
+  function applyTicksArcVisibility() {
+    const d = showTicksArc ? '' : 'none';
+    arcPathEl.style.display = d;
+    endTickLeft.style.display = d;
+    endTickRight.style.display = d;
+    subTicksG.style.display = d;
+  }
+
+  function applyCountNumberVisibility() {
+    const d = showCountNumbers ? '' : 'none';
+    numLeft.style.display = d;
+    numRight.style.display = d;
+  }
+
+  function flashBob() {
+    bob.classList.add('flash');
+    clearTimeout(flashBob._timer);
+    flashBob._timer = setTimeout(() => bob.classList.remove('flash'), 120);
+  }
+
+  bpmSlider.addEventListener('input', () => {
+    bpm = parseInt(bpmSlider.value, 10);
+    bpmVal.textContent = bpm;
+    beatPeriod = 60 / bpm * 1000;
+    updateBobRadius();
+    setNeedle(mainSide * shapeAt(mainProgress));
+  });
+
+  function refreshGeometryAndRedraw() {
+    recomputeGeometry();
+    drawStaticGeometry();
+    setNeedle(mainSide * shapeAt(mainProgress));
+  }
+
+  widthSlider.addEventListener('input', () => {
+    const pct = parseInt(widthSlider.value, 10);
+    widthVal.textContent = pct + '%';
+    widthFrac = pct / 100;
+    refreshGeometryAndRedraw();
+  });
+
+  lengthSlider.addEventListener('input', () => {
+    const pct = parseInt(lengthSlider.value, 10);
+    lengthVal.textContent = pct + '%';
+    lengthFrac = pct / 100;
+    refreshGeometryAndRedraw();
+  });
+
+  function showBeatNumber(beatInBar, sideVal) {
+    endTickLeft.classList.toggle('on', sideVal === -1);
+    endTickRight.classList.toggle('on', sideVal === 1);
+    numLeft.classList.toggle('on', sideVal === -1);
+    numRight.classList.toggle('on', sideVal === 1);
+    numLeft.textContent = sideVal === -1 ? beatInBar : '';
+    numRight.textContent = sideVal === 1 ? beatInBar : '';
+    clearSubTicks();
+  }
+
+  function hideBeatNumber() {
+    endTickLeft.classList.remove('on');
+    endTickRight.classList.remove('on');
+    numLeft.classList.remove('on');
+    numRight.classList.remove('on');
+    numLeft.textContent = '';
+    numRight.textContent = '';
+    clearSubTicks();
+  }
+
+  // ---------- rendering ----------
+  function setNeedle(angleDeg) {
+    const tip = armPoint(angleDeg, ROD_LEN);
+    const bobPos = armPoint(angleDeg, bobRadius);
+    rod.setAttribute('x1', PIVOT.x); rod.setAttribute('y1', PIVOT.y);
+    rod.setAttribute('x2', tip.x); rod.setAttribute('y2', tip.y);
+    bob.setAttribute('cx', bobPos.x); bob.setAttribute('cy', bobPos.y);
+  }
+
+  function checkSubdivisionTicks() {
+    if (subdivisions > 1 && boundaryFractions.length) {
+      const rawCross = boundaryFractions.reduce((n, f) => n + (mainProgress >= f ? 1 : 0), 0);
+      if (rawCross !== lastRawCross) {
+        lastRawCross = rawCross;
+        if (rawCross > 0 && rawCross <= boundaryFractions.length) {
+          click(PITCH_LOW);
+          clearSubTicks();
+          lightSubTick(rawCross - 1, mainSide);
+        }
+      }
+    }
+  }
+
+  // ---------- animation ----------
+  function frame(now) {
+    if (!running && !finishing) return;
+
+    const dt = now - lastTime;
+    lastTime = now;
+
+    mainProgress += dt / beatPeriod;
+
+    if (finishing) {
+      if (mainProgress >= 1) {
+        // arrived at the tick mark it was already heading toward -- stop
+        // right here, at the same rate it was already moving, no snap
+        mainProgress = 1;
+        setNeedle(mainSide * shapeAt(1));
+        finishing = false;
+        hideBeatNumber();
+        return;
+      }
+      checkSubdivisionTicks();
+      setNeedle(mainSide * shapeAt(mainProgress));
+      rafId = requestAnimationFrame(frame);
+      return;
+    }
+
+    while (mainProgress >= 1) {
+      mainProgress -= 1;
+      mainSide *= -1;
+      beatIndex += 1;
+      const beatInBar = (beatIndex % groupSize) + 1;
+      click(beatInBar === 1 ? PITCH_HIGH : PITCH_MED);
+      showBeatNumber(beatInBar, mainSide);
+      if (!showCountNumbers && groupSize > 1 && beatInBar === 1) flashBob();
+      lastRawCross = 0;
+    }
+
+    checkSubdivisionTicks();
+    setNeedle(mainSide * shapeAt(mainProgress));
+
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    ensureAudio();
+    running = true;
+    finishing = false;
+    mainProgress = 0;
+    mainSide = restSide;
+    beatIndex = 0;
+    lastRawCross = 0;
+    beatPeriod = 60 / bpm * 1000;
+    lastTime = performance.now();
+    click(PITCH_HIGH);
+    showBeatNumber(1, mainSide);
+    if (!showCountNumbers && groupSize > 1) flashBob();
+    playBtn.innerHTML = '&#9632;';
+    rafId = requestAnimationFrame(frame);
+  }
+
+  function stop() {
+    running = false;
+    finishing = true;
+    // it keeps moving at the exact rate it was already going -- just no
+    // longer starting a new beat once it arrives -- so restSide is simply
+    // whichever extreme this swing was already heading toward
+    restSide = -mainSide;
+    playBtn.innerHTML = '&#9658;';
+  }
+
+  playBtn.addEventListener('click', () => { if (running) stop(); else start(); });
+
+  // ---------- init ----------
+  recomputeGeometry();
+  drawStaticGeometry();
+  applyTicksArcVisibility();
+  applyCountNumberVisibility();
+  setNeedle(0);
+})();
+</script>
+
+</body>
+</html>
