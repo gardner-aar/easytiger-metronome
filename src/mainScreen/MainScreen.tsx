@@ -34,7 +34,6 @@ export function MainScreen() {
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
-  const [dialTapSnapsToMM, setDialTapSnapsToMM] = useState(persisted.dialTapSnapsToMM);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
@@ -108,7 +107,6 @@ export function MainScreen() {
         mmLabelSpacing,
         dialCutoutPercent,
         noStartRadius,
-        dialTapSnapsToMM,
         dialDebugOverlay,
         showPendulumArc,
         pendulumArcWidth,
@@ -129,7 +127,6 @@ export function MainScreen() {
     mmLabelSpacing,
     dialCutoutPercent,
     noStartRadius,
-    dialTapSnapsToMM,
     dialDebugOverlay,
     showPendulumArc,
     pendulumArcWidth,
@@ -215,7 +212,6 @@ export function MainScreen() {
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
           noStartRadius={noStartRadius}
-          tapSnapsToMM={dialTapSnapsToMM}
           debugOverlay={dialDebugOverlay}
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         />
@@ -252,8 +248,6 @@ export function MainScreen() {
           onVolumeChange={setVolume}
           theme={theme}
           onThemeChange={setTheme}
-          dialTapSnapsToMM={dialTapSnapsToMM}
-          onDialTapSnapsToMMChange={setDialTapSnapsToMM}
           tapTempoAlpha={tapTempoAlpha}
           onTapTempoAlphaChange={setTapTempoAlpha}
           dialTickSpacing={dialTickSpacing}

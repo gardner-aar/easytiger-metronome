@@ -24,7 +24,6 @@ export interface PersistedAppState {
   mmLabelSpacing: number;
   dialCutoutPercent: number;
   noStartRadius: number;
-  dialTapSnapsToMM: boolean;
   dialDebugOverlay: boolean;
   showPendulumArc: boolean;
   pendulumArcWidth: number;
@@ -59,11 +58,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // only rejected taps (letting drags start there freely); this replaces
   // both; sized bigger than the Play/Stop button but well short of the MM
   // tick labels.
-  noStartRadius: 60,
-  // Lives on the main Settings list (not Advanced) -- this is a headline
-  // dial-feel toggle a teacher might actually want to flip mid-lesson,
-  // unlike the Advanced sliders that exist mostly for tuning.
-  dialTapSnapsToMM: false,
+  noStartRadius: 80,
   dialDebugOverlay: false,
   // Pedagogical value (shows the swing extremes/subdivisions students are
   // counting) outweighs the extra visual clutter, so this defaults on --
@@ -179,7 +174,6 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
       noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
-      dialTapSnapsToMM: typeof p.dialTapSnapsToMM === 'boolean' ? p.dialTapSnapsToMM : DEFAULT_APP_STATE.dialTapSnapsToMM,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,
       pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,

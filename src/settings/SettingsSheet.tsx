@@ -50,8 +50,6 @@ interface SettingsSheetProps {
   onVolumeChange: (volume: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
-  dialTapSnapsToMM: boolean;
-  onDialTapSnapsToMMChange: (enabled: boolean) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
@@ -82,8 +80,6 @@ export function SettingsSheet({
   onVolumeChange,
   theme,
   onThemeChange,
-  dialTapSnapsToMM,
-  onDialTapSnapsToMMChange,
   tapTempoAlpha,
   onTapTempoAlphaChange,
   dialTickSpacing,
@@ -341,20 +337,6 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="App volume"
           />
-        </li>
-        <li className="settings-row">
-          <span>Dial tap-to-set snaps to MM</span>
-          <button
-            type="button"
-            className={
-              dialTapSnapsToMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onDialTapSnapsToMMChange(!dialTapSnapsToMM)}
-            aria-pressed={dialTapSnapsToMM}
-            aria-label="Toggle dial tap-to-set snaps to MM"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
         </li>
         <li className="settings-row">
           <span>Show Pendulum Arc &amp; Ticks</span>

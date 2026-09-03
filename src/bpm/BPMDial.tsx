@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
-import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks, nearestTickByAngle } from './dialGeometry';
+import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
 import { useHoldToSkipMM } from './useHoldToSkipMM';
 import './BPMDial.css';
 
@@ -52,15 +52,6 @@ const TICK_OUTER_RADIUS = 122;
 const RELEASE_LOOKBACK_MS = 100;
 const RELEASE_DEADZONE_PX = 16;
 const HISTORY_MAX_AGE_MS = 500;
-
-// Settings > Dial tap-to-set snaps to MM only affects a genuine tap -- a
-// touchdown that releases with barely any movement from where it started,
-// distinct from a drag (which always lands on a free integer BPM,
-// regardless of this setting). Reuses RELEASE_DEADZONE_PX's magnitude:
-// both represent the same "how far is still just incidental touch wobble,
-// not intentional movement" judgment call, just applied to the whole
-// gesture (down to up) instead of only its last moment.
-const TAP_MAX_DISTANCE_PX = RELEASE_DEADZONE_PX;
 
 // The SVG's pointer handlers cover its whole square (see
 // .bpm-dial__debug-hit-area below), which extends well past the ring into
@@ -115,7 +106,7 @@ export interface DialDebugInfo {
     settledBpm: number | null;
     diffPx: number | null;
     committedBpm: number;
-    source: 'final' | 'settled' | 'tap-to-set';
+    source: 'final' | 'settled';
     // Which comparison the settled value (if any) came from -- 'lookback'
     // found a sample genuinely >= RELEASE_LOOKBACK_MS old; 'gesture-start'
     // is the fallback for a gesture too short to have one, using the
@@ -152,9 +143,6 @@ interface BPMDialProps {
   // already under way is free to move through it regardless -- see
   // onPointerMove.
   noStartRadius: number;
-  // Only affects a tap (see TAP_MAX_DISTANCE_PX) -- dragging always lands
-  // on a free integer BPM regardless of this setting.
-  tapSnapsToMM: boolean;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -169,7 +157,6 @@ export function BPMDial({
   mmLabelSpacing,
   dialCutoutPercent,
   noStartRadius,
-  tapSnapsToMM,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
@@ -201,8 +188,6 @@ export function BPMDial({
   // Direct-angle mapping: every pointer event recomputes the value from
   // where the finger is right now, rather than accumulating a delta from the
   // last event -- so the thumb always sits exactly under the touch point.
-  // Always free/unsnapped -- Settings > Dial tap-to-set snaps to MM only
-  // applies at release, and only for a tap (see onPointerUp).
   const liveValueFromVector = useCallback(
     (v: PointerVector): number => clampBpm(angleToBpm(v.angleDeg, anchors, startAngle, endAngle)),
     [anchors, startAngle, endAngle],
@@ -305,32 +290,6 @@ export function BPMDial({
       const beyondRing = v.radius > OUTER_HIT_RADIUS;
       const finalValue = liveValueFromVector(v);
 
-      // A tap -- released with barely any net movement from where the
-      // finger first went down -- snaps to the nearest MM tick when
-      // Settings > Dial tap-to-set snaps to MM is on. A genuine drag (net
-      // movement past TAP_MAX_DISTANCE_PX) always lands free, regardless
-      // of this setting. A tap can only reach here at all if its touchdown
-      // started outside noStartRadius (see onPointerDown), so there's no
-      // separate near-button check needed at release.
-      const downSample = historyRef.current[0] ?? null;
-      const tapDistancePx = downSample ? Math.hypot(v.x - downSample.x, v.y - downSample.y) : null;
-      const wasTap = tapDistancePx !== null && tapDistancePx <= TAP_MAX_DISTANCE_PX;
-
-      if (wasTap && tapSnapsToMM) {
-        const committedValue = nearestTickByAngle(v.angleDeg, anchors, startAngle);
-        onChange(committedValue);
-        reportDebug('up', v, committedValue, beyondRing, {
-          finalBpm: finalValue,
-          settledBpm: null,
-          diffPx: tapDistancePx,
-          committedBpm: committedValue,
-          source: 'tap-to-set',
-          settledSource: 'none',
-        });
-        setDragging(false);
-        return;
-      }
-
       const now = performance.now();
       const history = historyRef.current;
       let settled: HistoryEntry | null = null;
@@ -365,7 +324,7 @@ export function BPMDial({
       });
       setDragging(false);
     },
-    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug, tapSnapsToMM, anchors, startAngle],
+    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
   );
 
   const onPointerCancel = useCallback(
