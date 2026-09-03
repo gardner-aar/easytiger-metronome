@@ -34,6 +34,7 @@ export function MainScreen() {
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [deadZoneRadius, setDeadZoneRadius] = useState(persisted.deadZoneRadius);
+  const [tapRejectRadius, setTapRejectRadius] = useState(persisted.tapRejectRadius);
   const [dialTapSnapsToMM, setDialTapSnapsToMM] = useState(persisted.dialTapSnapsToMM);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
@@ -108,6 +109,7 @@ export function MainScreen() {
         mmLabelSpacing,
         dialCutoutPercent,
         deadZoneRadius,
+        tapRejectRadius,
         dialTapSnapsToMM,
         dialDebugOverlay,
         showPendulumArc,
@@ -129,6 +131,7 @@ export function MainScreen() {
     mmLabelSpacing,
     dialCutoutPercent,
     deadZoneRadius,
+    tapRejectRadius,
     dialTapSnapsToMM,
     dialDebugOverlay,
     showPendulumArc,
@@ -150,6 +153,7 @@ export function MainScreen() {
     setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setDeadZoneRadius(ADVANCED_DEFAULTS.deadZoneRadius);
+    setTapRejectRadius(ADVANCED_DEFAULTS.tapRejectRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
@@ -215,6 +219,7 @@ export function MainScreen() {
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
           deadZoneRadius={deadZoneRadius}
+          tapRejectRadius={tapRejectRadius}
           tapSnapsToMM={dialTapSnapsToMM}
           debugOverlay={dialDebugOverlay}
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
@@ -264,6 +269,8 @@ export function MainScreen() {
           onDialCutoutPercentChange={setDialCutoutPercent}
           deadZoneRadius={deadZoneRadius}
           onDeadZoneRadiusChange={setDeadZoneRadius}
+          tapRejectRadius={tapRejectRadius}
+          onTapRejectRadiusChange={setTapRejectRadius}
           dialDebugOverlay={dialDebugOverlay}
           onDialDebugOverlayChange={setDialDebugOverlay}
           showPendulumArc={showPendulumArc}

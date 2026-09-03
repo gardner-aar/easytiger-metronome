@@ -34,6 +34,7 @@ export function DialDebugPanel({ info }: DialDebugPanelProps) {
       <div className="dial-debug-panel__row">live bpm: {info.liveBpm}</div>
       <div className="dial-debug-panel__row">history: {info.historyLength}</div>
       <div className="dial-debug-panel__row">in dead zone: {String(info.inDeadZone)}</div>
+      <div className="dial-debug-panel__row">in tap reject zone: {String(info.inTapRejectZone)}</div>
       <div className="dial-debug-panel__row">beyond ring: {String(info.beyondRing)}</div>
       {info.release && (
         <>

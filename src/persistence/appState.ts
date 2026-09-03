@@ -24,6 +24,7 @@ export interface PersistedAppState {
   mmLabelSpacing: number;
   dialCutoutPercent: number;
   deadZoneRadius: number;
+  tapRejectRadius: number;
   dialTapSnapsToMM: boolean;
   dialDebugOverlay: boolean;
   showPendulumArc: boolean;
@@ -56,6 +57,14 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // this reverts to that prior feel. The slider (0 = off) stays available
   // in Settings > Advanced for anyone who wants to experiment with it.
   deadZoneRadius: 0,
+  // Unlike deadZoneRadius, this one defaults on: it only rejects a
+  // stationary TAP that lands this close to the Play/Stop button (an
+  // accidental near-miss), never a drag starting from the same spot -- so
+  // it doesn't carry the "blocks legitimate dragging" downside that made
+  // deadZoneRadius's default 0. A tap this close to the pivot was never a
+  // reliable way to dial in a tempo anyway (the angle-to-BPM mapping is
+  // extremely sensitive there), so there's nothing legitimate being lost.
+  tapRejectRadius: 55,
   // Lives on the main Settings list (not Advanced) -- this is a headline
   // dial-feel toggle a teacher might actually want to flip mid-lesson,
   // unlike the Advanced sliders that exist mostly for tuning.
@@ -81,6 +90,9 @@ export const DIAL_CUTOUT_MAX = 0.5;
 export const DEAD_ZONE_RADIUS_MIN = 0;
 export const DEAD_ZONE_RADIUS_MAX = 100;
 
+export const TAP_REJECT_RADIUS_MIN = 0;
+export const TAP_REJECT_RADIUS_MAX = 100;
+
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
 // theme, etc, which that button intentionally leaves untouched).
@@ -90,6 +102,7 @@ export const ADVANCED_DEFAULTS = {
   mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   deadZoneRadius: DEFAULT_APP_STATE.deadZoneRadius,
+  tapRejectRadius: DEFAULT_APP_STATE.tapRejectRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
@@ -130,6 +143,10 @@ function isValidCutoutPercent(v: unknown): v is number {
 
 function isValidDeadZoneRadius(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DEAD_ZONE_RADIUS_MIN && v <= DEAD_ZONE_RADIUS_MAX;
+}
+
+function isValidTapRejectRadius(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= TAP_REJECT_RADIUS_MIN && v <= TAP_REJECT_RADIUS_MAX;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -175,6 +192,9 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
       deadZoneRadius: isValidDeadZoneRadius(p.deadZoneRadius) ? p.deadZoneRadius : DEFAULT_APP_STATE.deadZoneRadius,
+      tapRejectRadius: isValidTapRejectRadius(p.tapRejectRadius)
+        ? p.tapRejectRadius
+        : DEFAULT_APP_STATE.tapRejectRadius,
       dialTapSnapsToMM: typeof p.dialTapSnapsToMM === 'boolean' ? p.dialTapSnapsToMM : DEFAULT_APP_STATE.dialTapSnapsToMM,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,

@@ -62,6 +62,19 @@ const HISTORY_MAX_AGE_MS = 500;
 // gesture (down to up) instead of only its last moment.
 const TAP_MAX_DISTANCE_PX = RELEASE_DEADZONE_PX;
 
+// A stationary tap (see TAP_MAX_DISTANCE_PX) that lands this close to
+// center is treated as a near-miss on the Play/Stop button rather than an
+// intentional tap-to-set, and is reverted entirely -- but unlike
+// deadZoneRadius, this does NOT stop a drag from starting in the same
+// spot. On-device testing found blocking drags near the button felt worse
+// than unrestricted dragging (see deadZoneRadius's own comment in
+// appState.ts), which is exactly what made that setting default to 0 --
+// but a drag and a mis-tap are easy to tell apart after the fact (did the
+// finger move?), so there's no need to trade one off against the other.
+// A tap this close to the pivot was never a reliable way to dial in a
+// specific tempo anyway, given how sensitive the angle-to-BPM mapping is
+// that close to center -- so nothing legitimate is lost by rejecting it.
+//
 // The SVG's pointer handlers cover its whole square (see
 // .bpm-dial__debug-hit-area below), which extends well past the ring into
 // the corners and the Tap/-/+ row beneath it -- a mis-tap that misses one
@@ -103,6 +116,11 @@ export interface DialDebugInfo {
   liveBpm: number;
   historyLength: number;
   inDeadZone: boolean;
+  // True while the pointer sits within tapRejectRadius -- informational
+  // only (never gates the 'down' event, unlike inDeadZone); what actually
+  // matters is whether the *release* was a tap that landed in there too
+  // (see release.source === 'tap-rejected').
+  inTapRejectZone: boolean;
   // True past OUTER_HIT_RADIUS -- informational for move/up/cancel (an
   // already-started drag keeps tracking out there), but gates whether a
   // 'down' event actually started a drag at all.
@@ -112,7 +130,7 @@ export interface DialDebugInfo {
     settledBpm: number | null;
     diffPx: number | null;
     committedBpm: number;
-    source: 'final' | 'settled' | 'dead-zone' | 'tap-to-set';
+    source: 'final' | 'settled' | 'dead-zone' | 'tap-to-set' | 'tap-rejected';
     // Which comparison the settled value (if any) came from -- 'lookback'
     // found a sample genuinely >= RELEASE_LOOKBACK_MS old; 'gesture-start'
     // is the fallback for a gesture too short to have one, using the
@@ -145,6 +163,10 @@ interface BPMDialProps {
   mmLabelSpacing: number;
   dialCutoutPercent: number;
   deadZoneRadius: number;
+  // How close to center a stationary tap gets rejected/reverted as a
+  // likely near-miss on the Play/Stop button -- see the block comment
+  // above OUTER_HIT_RADIUS. Never affects where a drag can start.
+  tapRejectRadius: number;
   // Only affects a tap (see TAP_MAX_DISTANCE_PX) -- dragging always lands
   // on a free integer BPM regardless of this setting.
   tapSnapsToMM: boolean;
@@ -162,6 +184,7 @@ export function BPMDial({
   mmLabelSpacing,
   dialCutoutPercent,
   deadZoneRadius,
+  tapRejectRadius,
   tapSnapsToMM,
   debugOverlay = false,
   onDebugInfoChange,
@@ -173,6 +196,10 @@ export function BPMDial({
   // while passing through the center, and what a release commits to if the
   // finger lifts off while still inside it.
   const lastValidRef = useRef<{ bpm: number; x: number; y: number } | null>(null);
+  // What bpm was before this gesture started -- what a rejected near-button
+  // tap (see tapRejectRadius) reverts to, undoing the live onChange that
+  // already fired on pointerdown.
+  const preGestureBpmRef = useRef(bpm);
 
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -225,11 +252,12 @@ export function BPMDial({
         liveBpm: value,
         historyLength: historyRef.current.length,
         inDeadZone,
+        inTapRejectZone: v.radius <= tapRejectRadius,
         beyondRing,
         release,
       });
     },
-    [debugOverlay, onDebugInfoChange],
+    [debugOverlay, onDebugInfoChange, tapRejectRadius],
   );
 
   const onPointerDown = useCallback(
@@ -265,6 +293,7 @@ export function BPMDial({
         // Ignored -- the drag below still starts either way.
       }
       setDragging(true);
+      preGestureBpmRef.current = bpm;
       const value = liveValueFromVector(v);
       historyRef.current = [{ t: performance.now(), bpm: value, x: v.x, y: v.y }];
       lastValidRef.current = { bpm: value, x: v.x, y: v.y };
@@ -336,6 +365,27 @@ export function BPMDial({
       const downSample = historyRef.current[0] ?? null;
       const tapDistancePx = downSample ? Math.hypot(v.x - downSample.x, v.y - downSample.y) : null;
       const wasTap = tapDistancePx !== null && tapDistancePx <= TAP_MAX_DISTANCE_PX;
+
+      // A tap that touched down this close to center is almost certainly a
+      // near-miss on the Play/Stop button, not an intentional tap-to-set --
+      // revert to whatever bpm was before this gesture, regardless of
+      // tapSnapsToMM. See tapRejectRadius's own comment.
+      const downRadius = downSample ? Math.hypot(downSample.x, downSample.y) : null;
+      if (wasTap && downRadius !== null && downRadius <= tapRejectRadius) {
+        const revertedValue = preGestureBpmRef.current;
+        onChange(revertedValue);
+        reportDebug('up', v, revertedValue, false, beyondRing, {
+          finalBpm: finalValue,
+          settledBpm: null,
+          diffPx: tapDistancePx,
+          committedBpm: revertedValue,
+          source: 'tap-rejected',
+          settledSource: 'none',
+        });
+        setDragging(false);
+        return;
+      }
+
       if (wasTap && tapSnapsToMM) {
         const committedValue = nearestTickByAngle(v.angleDeg, anchors, startAngle);
         onChange(committedValue);
@@ -385,7 +435,19 @@ export function BPMDial({
       });
       setDragging(false);
     },
-    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug, deadZoneRadius, bpm, tapSnapsToMM, anchors, startAngle],
+    [
+      dragging,
+      pointerVector,
+      liveValueFromVector,
+      onChange,
+      reportDebug,
+      deadZoneRadius,
+      tapRejectRadius,
+      bpm,
+      tapSnapsToMM,
+      anchors,
+      startAngle,
+    ],
   );
 
   const onPointerCancel = useCallback(
@@ -498,6 +560,16 @@ export function BPMDial({
               boundary itself is visible for tuning the radius. */}
           {debugOverlay && (
             <circle cx={CENTER} cy={CENTER} r={deadZoneRadius} className="bpm-dial__debug-dead-zone" />
+          )}
+
+          {/* Boundary of tapRejectRadius (Settings > Advanced > Tap Reject
+              Radius) -- a drag can still start and be tracked anywhere
+              inside this circle (unlike the dead zone above); only a
+              stationary tap that both starts and ends in here gets
+              reverted at release, as a likely near-miss on the Play/Stop
+              button rather than an intentional tap-to-set. */}
+          {debugOverlay && (
+            <circle cx={CENTER} cy={CENTER} r={tapRejectRadius} className="bpm-dial__debug-tap-reject" />
           )}
 
           {/* Boundary of OUTER_HIT_RADIUS -- a touchdown outside this circle
