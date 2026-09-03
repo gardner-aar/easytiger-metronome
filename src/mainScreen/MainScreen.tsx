@@ -38,6 +38,9 @@ export function MainScreen() {
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
+  const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
+    persisted.pendulumStopFallbackThreshold,
+  );
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -109,6 +112,7 @@ export function MainScreen() {
         dialDebugOverlay,
         showPendulumArc,
         pendulumArcWidth,
+        pendulumStopFallbackThreshold,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -129,6 +133,7 @@ export function MainScreen() {
     dialDebugOverlay,
     showPendulumArc,
     pendulumArcWidth,
+    pendulumStopFallbackThreshold,
   ]);
 
   async function handlePlayStop() {
@@ -147,6 +152,7 @@ export function MainScreen() {
     setDeadZoneRadius(ADVANCED_DEFAULTS.deadZoneRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
+    setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
   }
 
   const tap = useTapTempo(tapTempoAlpha, setBpm);
@@ -185,6 +191,7 @@ export function MainScreen() {
           arcWidthFraction={pendulumArcWidth}
           subdivision={pendulumSubdivision}
           swing={pendulumSwing}
+          stopFallbackThreshold={pendulumStopFallbackThreshold}
         />
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
       </div>
@@ -263,6 +270,8 @@ export function MainScreen() {
           onShowPendulumArcChange={setShowPendulumArc}
           pendulumArcWidth={pendulumArcWidth}
           onPendulumArcWidthChange={setPendulumArcWidth}
+          pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
+          onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

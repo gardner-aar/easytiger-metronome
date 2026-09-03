@@ -63,6 +63,8 @@ interface SettingsSheetProps {
   onShowPendulumArcChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
   onPendulumArcWidthChange: (width: number) => void;
+  pendulumStopFallbackThreshold: number;
+  onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -93,6 +95,8 @@ export function SettingsSheet({
   onShowPendulumArcChange,
   pendulumArcWidth,
   onPendulumArcWidthChange,
+  pendulumStopFallbackThreshold,
+  onPendulumStopFallbackThresholdChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -264,6 +268,27 @@ export function SettingsSheet({
             onChange={(e) => onPendulumArcWidthChange(Number(e.target.value))}
             className="settings-slider"
             aria-label="Pendulum arc width"
+          />
+        </div>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Stop Fall-Back Threshold</span>
+            <span className="settings-slider-row__value">{formatPercent(pendulumStopFallbackThreshold)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Always Finish Swing</span>
+            <span>Always Fall Back</span>
+          </div>
+          <input
+            type="range"
+            min={SPACING_MIN}
+            max={SPACING_MAX}
+            step={SPACING_STEP}
+            value={pendulumStopFallbackThreshold}
+            onChange={(e) => onPendulumStopFallbackThresholdChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Pendulum stop fall-back threshold"
           />
         </div>
 

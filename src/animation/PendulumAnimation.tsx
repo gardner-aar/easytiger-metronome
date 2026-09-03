@@ -43,6 +43,10 @@ interface PendulumAnimationProps {
   arcWidthFraction: number;
   subdivision: SubdivisionValue;
   swing: boolean;
+  // Fraction (0..1) of the current half-swing's travel: pressing Stop
+  // before this much has elapsed falls back to the near side instead of
+  // continuing on to the far one (see the 'fallback' mode in the frame loop).
+  stopFallbackThreshold: number;
 }
 
 // Reads the audio clock directly every frame rather than reacting to React
@@ -53,7 +57,15 @@ interface PendulumAnimationProps {
 // effect keyed off the props that shape them. The only things driven by
 // React props are structural (arc visibility, tick geometry, which pattern
 // to draw boundaries for) and change rarely, never per-frame.
-export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFraction, subdivision, swing }: PendulumAnimationProps) {
+export function PendulumAnimation({
+  isPlaying,
+  getScheduler,
+  showArc,
+  arcWidthFraction,
+  subdivision,
+  swing,
+  stopFallbackThreshold,
+}: PendulumAnimationProps) {
   const rodGroupRef = useRef<SVGGElement | null>(null);
   const bobRef = useRef<SVGCircleElement | null>(null);
   const arcPathRef = useRef<SVGPathElement | null>(null);
@@ -68,6 +80,11 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
+  const stopFallbackThresholdRef = useRef(stopFallbackThreshold);
+  useEffect(() => {
+    stopFallbackThresholdRef.current = stopFallbackThreshold;
+  }, [stopFallbackThreshold]);
+
   const amplitudeDegRef = useRef((AMPLITUDE_MIN_DEG + AMPLITUDE_MAX_DEG) / 2);
 
   // Motion state. Refs, not React state -- they're mutated every frame and
@@ -77,7 +94,14 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
   const restSideRef = useRef<1 | -1>(1); // where to resume from / rest at when idle
   const hasArrivedRef = useRef(false); // false only for the very first idle render (centered)
   const lastBeatTimeRef = useRef<number | null>(null);
-  const finishingRef = useRef(false); // Stop was pressed; keep swinging to the extreme already in flight, then hold
+  // 'continue': Stop was pressed far enough into the swing to just finish it
+  // at the normal rate, per the original design. 'fallback': Stop landed
+  // early, so instead of a normal-rate swing all the way to the far side
+  // (which can feel like a long wait at slow tempos), gently ease back to
+  // the near side it just left.
+  const stopModeRef = useRef<'none' | 'continue' | 'fallback'>('none');
+  const fallbackStartProgressRef = useRef(0);
+  const fallbackStartTimeRef = useRef(0);
   const wasPlayingRef = useRef(false);
 
   // Rebuild static geometry (arc path, end ticks, subdivision ticks, count
@@ -177,23 +201,18 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
       const scheduler = getScheduler();
       const now = getAudioContext().currentTime;
       const playing = isPlayingRef.current;
-
-      // Falling edge (Stop pressed): don't snap to rest -- keep swinging
-      // toward the extreme this half-swing was already heading for, then
-      // hold there. The destination side is resolved later, once we know
-      // mainSideRef's final value for this frame (see below) -- resolving
-      // it here instead could race a same-frame beat detection (Stop
-      // pressed at the exact instant a beat fires) and capture the side
-      // from *before* that beat's flip, causing a visible jump once the
-      // finishing swing completes and gets forced back to the stale value.
-      if (wasPlayingRef.current && !playing) {
-        finishingRef.current = true;
-      }
+      const wasPlaying = wasPlayingRef.current;
       wasPlayingRef.current = playing;
 
       updateBobPosition(scheduler.getBpm());
 
-      if (!playing && !finishingRef.current) {
+      // Idle only counts once the Stop transition itself has been handled:
+      // on the very frame Stop is pressed, `playing` is already false but
+      // stopModeRef hasn't been armed yet (that happens further down, after
+      // beat detection) -- short-circuiting here on `!playing` alone would
+      // skip that arming step every single time and strand the pendulum
+      // wherever it happened to be.
+      if (!playing && !wasPlaying && stopModeRef.current === 'none') {
         applyAngle(restAngle());
         rafId = requestAnimationFrame(frame);
         return;
@@ -204,7 +223,7 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
         // No beat yet this session (just pressed Play), or the scheduler
         // was just restarted mid-finish (rapid Stop-then-Play) -- either
         // way there's nothing in-flight to keep finishing.
-        finishingRef.current = false;
+        stopModeRef.current = 'none';
         lastBeatTimeRef.current = null;
         applyAngle(restAngle());
         rafId = requestAnimationFrame(frame);
@@ -222,12 +241,45 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
       const rawProgress = (now - prev.time) / secondsPerBeat;
       const progress = Math.min(1, Math.max(0, rawProgress));
 
-      if (finishingRef.current && progress >= 1) {
-        finishingRef.current = false;
+      // Falling edge (Stop pressed): decide once, using this frame's
+      // up-to-date progress/side (resolved above, after any same-frame beat
+      // detection -- deciding from a stale pre-beat value here could
+      // mis-pick the mode or destination if Stop lands right on a beat).
+      // Little progress into the swing (still close to the side it just
+      // left) falls gently back there instead of continuing at the normal
+      // rate all the way to the far side, which can feel like a long wait
+      // at slow tempos for what was a very recent Stop press.
+      if (wasPlaying && !playing) {
+        if (progress < stopFallbackThresholdRef.current) {
+          stopModeRef.current = 'fallback';
+          fallbackStartProgressRef.current = progress;
+          fallbackStartTimeRef.current = now;
+        } else {
+          stopModeRef.current = 'continue';
+        }
+      }
+
+      if (stopModeRef.current === 'fallback') {
+        const startProgress = fallbackStartProgressRef.current;
+        const duration = startProgress * secondsPerBeat;
+        const t = duration > 0 ? Math.min(1, (now - fallbackStartTimeRef.current) / duration) : 1;
+        const eased = 1 - (1 - t) * (1 - t); // ease-out: quick at first, settling in
+        const fallbackProgress = startProgress * (1 - eased);
+        applyAngle(mainSideRef.current * shapeAt(amplitudeDegRef.current, fallbackProgress));
+        if (t >= 1) {
+          stopModeRef.current = 'none';
+          hasArrivedRef.current = true;
+          restSideRef.current = mainSideRef.current; // fell back to the side it started from -- unchanged
+          lastBeatTimeRef.current = null;
+          hideBeatIndicators();
+        }
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+
+      if (stopModeRef.current === 'continue' && progress >= 1) {
+        stopModeRef.current = 'none';
         hasArrivedRef.current = true;
-        // The extreme this in-flight swing was heading toward -- derived
-        // fresh from mainSideRef's value as of *this* frame (after the beat
-        // detection above), not captured back at the Stop press.
         mainSideRef.current = mainSideRef.current === 1 ? -1 : 1;
         restSideRef.current = mainSideRef.current;
         lastBeatTimeRef.current = null;

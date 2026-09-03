@@ -28,6 +28,7 @@ export interface PersistedAppState {
   dialDebugOverlay: boolean;
   showPendulumArc: boolean;
   pendulumArcWidth: number;
+  pendulumStopFallbackThreshold: number;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -67,6 +68,11 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // 0..1, mapped to a degree range in PendulumAnimation.tsx -- 0.5 lands on
   // that mapping's middle, a moderate default width.
   pendulumArcWidth: 0.5,
+  // Fraction of the swing's travel distance: pressing Stop before this much
+  // of the current half-swing has elapsed falls back to the near side
+  // instead of continuing on to the far one (see PendulumAnimation.tsx) --
+  // 0.25 per product direction ("about 1/4 of the travel distance").
+  pendulumStopFallbackThreshold: 0.25,
 };
 
 export const DIAL_CUTOUT_MIN = 0.04;
@@ -86,6 +92,7 @@ export const ADVANCED_DEFAULTS = {
   deadZoneRadius: DEFAULT_APP_STATE.deadZoneRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
+  pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -172,6 +179,9 @@ export function loadPersistedState(): PersistedAppState {
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,
       pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
+      pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
+        ? p.pendulumStopFallbackThreshold
+        : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
     };
   } catch {
     return DEFAULT_APP_STATE;
