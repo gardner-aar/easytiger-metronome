@@ -4,26 +4,21 @@ import type { MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../aud
 import './PendulumAnimation.css';
 
 // ---------------------------------------------------------------------------
-// Geometry. Rod/pivot/bob-radius numbers are unchanged from the original
-// center-relative design (per CLAUDE.md-adjacent product direction: arm
-// length/height stays fixed, only the arc width and bob position are
-// configurable) -- the viewBox is simply widened to give the new arc/ticks/
-// count-number elements room to sit beside the rod's existing sweep without
-// touching its length.
+// Geometry. Rod/pivot numbers are unchanged from the original center-relative
+// design (per CLAUDE.md-adjacent product direction: arm length/height stays
+// fixed, only the arc width is configurable) -- the viewBox is simply widened
+// to give the new arc/ticks/count-number elements room to sit beside the
+// rod's existing sweep without touching its length.
 // ---------------------------------------------------------------------------
 const VIEW_W = 240;
 const VIEW_H = 220;
 const PIVOT = { x: 120, y: 204 };
 const ROD_LEN = 164;
 const ROD_TIP_Y = PIVOT.y - ROD_LEN;
-const BOB_RADIUS = 13;
-
-const BPM_MIN = 40;
-const BPM_MAX = 240;
-// Like a real metronome's sliding weight: farther from the pivot (near the
-// rod tip) at slow tempos, closer to the pivot at fast tempos.
-const BOB_FRAC_SLOW = 1.0;
-const BOB_FRAC_FAST = 0.32;
+// A small fixed end-cap, not a real metronome's sliding tempo weight --
+// static and non-interactive, so it never reads as a second way to set
+// BPM alongside the main dial.
+const BOB_RADIUS = 4;
 
 const ARC_R = ROD_LEN + 8;
 const TICK_DEPTH = 10;
@@ -50,13 +45,14 @@ interface PendulumAnimationProps {
 }
 
 // Reads the audio clock directly every frame rather than reacting to React
-// state, per CLAUDE.md's animation-sync rule -- rod rotation, bob position,
-// and the count-number text are all written straight to the SVG DOM via
-// refs, bypassing render entirely. The arc and tick marks are purely static
-// reference lines (no per-beat lighting) built once by a separate geometry
-// effect keyed off the props that shape them. The only things driven by
-// React props are structural (arc visibility, tick geometry, which pattern
-// to draw boundaries for) and change rarely, never per-frame.
+// state, per CLAUDE.md's animation-sync rule -- rod rotation and the
+// count-number text are written straight to the SVG DOM via refs, bypassing
+// render entirely. The bob is a small static end-cap (not interactive, not
+// tempo-linked), and the arc and tick marks are purely static reference
+// lines (no per-beat lighting) built once by a separate geometry effect
+// keyed off the props that shape them. The only things driven by React
+// props are structural (arc visibility, tick geometry, which pattern to
+// draw boundaries for) and change rarely, never per-frame.
 export function PendulumAnimation({
   isPlaying,
   getScheduler,
@@ -67,7 +63,6 @@ export function PendulumAnimation({
   stopFallbackThreshold,
 }: PendulumAnimationProps) {
   const rodGroupRef = useRef<SVGGElement | null>(null);
-  const bobRef = useRef<SVGCircleElement | null>(null);
   const arcPathRef = useRef<SVGPathElement | null>(null);
   const endTickLeftRef = useRef<SVGLineElement | null>(null);
   const endTickRightRef = useRef<SVGLineElement | null>(null);
@@ -159,14 +154,6 @@ export function PendulumAnimation({
       if (g) g.setAttribute('transform', `rotate(${angleDeg} ${PIVOT.x} ${PIVOT.y})`);
     }
 
-    function updateBobPosition(bpm: number) {
-      const bob = bobRef.current;
-      if (!bob) return;
-      const t = Math.min(1, Math.max(0, (bpm - BPM_MIN) / (BPM_MAX - BPM_MIN)));
-      const frac = BOB_FRAC_SLOW + (BOB_FRAC_FAST - BOB_FRAC_SLOW) * t;
-      bob.setAttribute('cy', String(PIVOT.y - ROD_LEN * frac));
-    }
-
     function showBeatIndicators(countPosition: number | null) {
       const isRight = mainSideRef.current === 1;
       const label = countPosition != null ? String(countPosition) : '';
@@ -203,8 +190,6 @@ export function PendulumAnimation({
       const playing = isPlayingRef.current;
       const wasPlaying = wasPlayingRef.current;
       wasPlayingRef.current = playing;
-
-      updateBobPosition(scheduler.getBpm());
 
       // Idle only counts once the Stop transition itself has been handled:
       // on the very frame Stop is pressed, `playing` is already false but
@@ -314,7 +299,7 @@ export function PendulumAnimation({
 
         <g ref={rodGroupRef} transform={`rotate(0 ${PIVOT.x} ${PIVOT.y})`}>
           <line x1={PIVOT.x} y1={PIVOT.y} x2={PIVOT.x} y2={ROD_TIP_Y} className="pendulum__rod" />
-          <circle ref={bobRef} cx={PIVOT.x} cy={ROD_TIP_Y} r={BOB_RADIUS} className="pendulum__bob" />
+          <circle cx={PIVOT.x} cy={ROD_TIP_Y} r={BOB_RADIUS} className="pendulum__bob" />
         </g>
         <circle cx={PIVOT.x} cy={PIVOT.y} r={5} className="pendulum__pivot" />
       </svg>

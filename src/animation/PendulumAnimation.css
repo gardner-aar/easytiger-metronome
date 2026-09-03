@@ -25,7 +25,11 @@
 }
 
 .pendulum__bob {
-  fill: var(--accent);
+  /* Fixed dark end-cap, not var(--text-primary) -- that flips light in dark
+     mode, and this should always read as a small dark dot, never as an
+     accent-colored, draggable-looking control (it isn't one; only the main
+     BPM dial sets tempo). */
+  fill: #2b2420;
 }
 
 .pendulum__pivot {
