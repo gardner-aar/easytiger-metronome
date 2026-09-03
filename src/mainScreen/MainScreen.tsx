@@ -33,8 +33,7 @@ export function MainScreen() {
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
-  const [deadZoneRadius, setDeadZoneRadius] = useState(persisted.deadZoneRadius);
-  const [tapRejectRadius, setTapRejectRadius] = useState(persisted.tapRejectRadius);
+  const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialTapSnapsToMM, setDialTapSnapsToMM] = useState(persisted.dialTapSnapsToMM);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
@@ -108,8 +107,7 @@ export function MainScreen() {
         dialTickSpacing,
         mmLabelSpacing,
         dialCutoutPercent,
-        deadZoneRadius,
-        tapRejectRadius,
+        noStartRadius,
         dialTapSnapsToMM,
         dialDebugOverlay,
         showPendulumArc,
@@ -130,8 +128,7 @@ export function MainScreen() {
     dialTickSpacing,
     mmLabelSpacing,
     dialCutoutPercent,
-    deadZoneRadius,
-    tapRejectRadius,
+    noStartRadius,
     dialTapSnapsToMM,
     dialDebugOverlay,
     showPendulumArc,
@@ -152,8 +149,7 @@ export function MainScreen() {
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
-    setDeadZoneRadius(ADVANCED_DEFAULTS.deadZoneRadius);
-    setTapRejectRadius(ADVANCED_DEFAULTS.tapRejectRadius);
+    setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
@@ -218,8 +214,7 @@ export function MainScreen() {
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
-          deadZoneRadius={deadZoneRadius}
-          tapRejectRadius={tapRejectRadius}
+          noStartRadius={noStartRadius}
           tapSnapsToMM={dialTapSnapsToMM}
           debugOverlay={dialDebugOverlay}
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
@@ -267,10 +262,8 @@ export function MainScreen() {
           onMmLabelSpacingChange={setMmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
           onDialCutoutPercentChange={setDialCutoutPercent}
-          deadZoneRadius={deadZoneRadius}
-          onDeadZoneRadiusChange={setDeadZoneRadius}
-          tapRejectRadius={tapRejectRadius}
-          onTapRejectRadiusChange={setTapRejectRadius}
+          noStartRadius={noStartRadius}
+          onNoStartRadiusChange={setNoStartRadius}
           dialDebugOverlay={dialDebugOverlay}
           onDialDebugOverlayChange={setDialDebugOverlay}
           showPendulumArc={showPendulumArc}

@@ -3,12 +3,10 @@ import type { ReactNode } from 'react';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
-  DEAD_ZONE_RADIUS_MAX,
-  DEAD_ZONE_RADIUS_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
-  TAP_REJECT_RADIUS_MAX,
-  TAP_REJECT_RADIUS_MIN,
+  NO_START_RADIUS_MAX,
+  NO_START_RADIUS_MIN,
 } from '../persistence/appState';
 import type { Theme } from './theme';
 import './SettingsSheet.css';
@@ -23,8 +21,7 @@ const SPACING_STEP = 0.01;
 
 const CUTOUT_STEP = 0.01;
 
-const DEAD_ZONE_RADIUS_STEP = 1;
-const TAP_REJECT_RADIUS_STEP = 1;
+const NO_START_RADIUS_STEP = 1;
 
 function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -63,10 +60,8 @@ interface SettingsSheetProps {
   onMmLabelSpacingChange: (spacing: number) => void;
   dialCutoutPercent: number;
   onDialCutoutPercentChange: (percent: number) => void;
-  deadZoneRadius: number;
-  onDeadZoneRadiusChange: (radius: number) => void;
-  tapRejectRadius: number;
-  onTapRejectRadiusChange: (radius: number) => void;
+  noStartRadius: number;
+  onNoStartRadiusChange: (radius: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   showPendulumArc: boolean;
@@ -97,10 +92,8 @@ export function SettingsSheet({
   onMmLabelSpacingChange,
   dialCutoutPercent,
   onDialCutoutPercentChange,
-  deadZoneRadius,
-  onDeadZoneRadiusChange,
-  tapRejectRadius,
-  onTapRejectRadiusChange,
+  noStartRadius,
+  onNoStartRadiusChange,
   dialDebugOverlay,
   onDialDebugOverlayChange,
   showPendulumArc,
@@ -243,8 +236,8 @@ export function SettingsSheet({
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
-            <span>Center Dead Zone</span>
-            <span className="settings-slider-row__value">{deadZoneRadius}px</span>
+            <span>No-Start Radius</span>
+            <span className="settings-slider-row__value">{noStartRadius}px</span>
           </div>
           <div className="settings-slider-row__scale">
             <span>Off</span>
@@ -252,34 +245,13 @@ export function SettingsSheet({
           </div>
           <input
             type="range"
-            min={DEAD_ZONE_RADIUS_MIN}
-            max={DEAD_ZONE_RADIUS_MAX}
-            step={DEAD_ZONE_RADIUS_STEP}
-            value={deadZoneRadius}
-            onChange={(e) => onDeadZoneRadiusChange(Number(e.target.value))}
+            min={NO_START_RADIUS_MIN}
+            max={NO_START_RADIUS_MAX}
+            step={NO_START_RADIUS_STEP}
+            value={noStartRadius}
+            onChange={(e) => onNoStartRadiusChange(Number(e.target.value))}
             className="settings-slider"
-            aria-label="Center dead zone radius"
-          />
-        </div>
-
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Tap Reject Radius</span>
-            <span className="settings-slider-row__value">{tapRejectRadius}px</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Off</span>
-            <span>Larger</span>
-          </div>
-          <input
-            type="range"
-            min={TAP_REJECT_RADIUS_MIN}
-            max={TAP_REJECT_RADIUS_MAX}
-            step={TAP_REJECT_RADIUS_STEP}
-            value={tapRejectRadius}
-            onChange={(e) => onTapRejectRadiusChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="Tap reject radius"
+            aria-label="No-start radius"
           />
         </div>
 

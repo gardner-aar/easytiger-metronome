@@ -23,8 +23,7 @@ export interface PersistedAppState {
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
-  deadZoneRadius: number;
-  tapRejectRadius: number;
+  noStartRadius: number;
   dialTapSnapsToMM: boolean;
   dialDebugOverlay: boolean;
   showPendulumArc: boolean;
@@ -52,19 +51,15 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
-  // Off by default -- on-device testing found blocking a touchdown near the
-  // Play/Stop button felt worse than the original unrestricted dragging, so
-  // this reverts to that prior feel. The slider (0 = off) stays available
-  // in Settings > Advanced for anyone who wants to experiment with it.
-  deadZoneRadius: 0,
-  // Unlike deadZoneRadius, this one defaults on: it only rejects a
-  // stationary TAP that lands this close to the Play/Stop button (an
-  // accidental near-miss), never a drag starting from the same spot -- so
-  // it doesn't carry the "blocks legitimate dragging" downside that made
-  // deadZoneRadius's default 0. A tap this close to the pivot was never a
-  // reliable way to dial in a tempo anyway (the angle-to-BPM mapping is
-  // extremely sensitive there), so there's nothing legitimate being lost.
-  tapRejectRadius: 55,
+  // Neither a tap nor a drag can START within this radius of center (a
+  // likely near-miss on the Play/Stop button), but a drag already under
+  // way is free to move through it -- see BPMDial.tsx's onPointerDown vs.
+  // onPointerMove. Earlier iterations tried a dead zone that also froze an
+  // in-progress drag while crossing the center, and a separate zone that
+  // only rejected taps (letting drags start there freely); this replaces
+  // both; sized bigger than the Play/Stop button but well short of the MM
+  // tick labels.
+  noStartRadius: 60,
   // Lives on the main Settings list (not Advanced) -- this is a headline
   // dial-feel toggle a teacher might actually want to flip mid-lesson,
   // unlike the Advanced sliders that exist mostly for tuning.
@@ -87,11 +82,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
 export const DIAL_CUTOUT_MIN = 0.04;
 export const DIAL_CUTOUT_MAX = 0.5;
 
-export const DEAD_ZONE_RADIUS_MIN = 0;
-export const DEAD_ZONE_RADIUS_MAX = 100;
-
-export const TAP_REJECT_RADIUS_MIN = 0;
-export const TAP_REJECT_RADIUS_MAX = 100;
+export const NO_START_RADIUS_MIN = 0;
+export const NO_START_RADIUS_MAX = 100;
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
@@ -101,8 +93,7 @@ export const ADVANCED_DEFAULTS = {
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
-  deadZoneRadius: DEFAULT_APP_STATE.deadZoneRadius,
-  tapRejectRadius: DEFAULT_APP_STATE.tapRejectRadius,
+  noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
@@ -141,12 +132,8 @@ function isValidCutoutPercent(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_CUTOUT_MIN && v <= DIAL_CUTOUT_MAX;
 }
 
-function isValidDeadZoneRadius(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= DEAD_ZONE_RADIUS_MIN && v <= DEAD_ZONE_RADIUS_MAX;
-}
-
-function isValidTapRejectRadius(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= TAP_REJECT_RADIUS_MIN && v <= TAP_REJECT_RADIUS_MAX;
+function isValidNoStartRadius(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= NO_START_RADIUS_MIN && v <= NO_START_RADIUS_MAX;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -191,10 +178,7 @@ export function loadPersistedState(): PersistedAppState {
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
-      deadZoneRadius: isValidDeadZoneRadius(p.deadZoneRadius) ? p.deadZoneRadius : DEFAULT_APP_STATE.deadZoneRadius,
-      tapRejectRadius: isValidTapRejectRadius(p.tapRejectRadius)
-        ? p.tapRejectRadius
-        : DEFAULT_APP_STATE.tapRejectRadius,
+      noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
       dialTapSnapsToMM: typeof p.dialTapSnapsToMM === 'boolean' ? p.dialTapSnapsToMM : DEFAULT_APP_STATE.dialTapSnapsToMM,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,

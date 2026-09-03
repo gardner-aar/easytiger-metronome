@@ -65,7 +65,7 @@
   pointer-events: none;
 }
 
-.bpm-dial__debug-dead-zone {
+.bpm-dial__debug-no-start {
   fill: rgba(0, 0, 0, 0.4);
   stroke: #00e5ff;
   stroke-width: 2;
@@ -78,14 +78,6 @@
   stroke: #ffeb3b;
   stroke-width: 2;
   stroke-dasharray: 4 4;
-  pointer-events: none;
-}
-
-.bpm-dial__debug-tap-reject {
-  fill: none;
-  stroke: #ff4081;
-  stroke-width: 2;
-  stroke-dasharray: 2 6;
   pointer-events: none;
 }
 
