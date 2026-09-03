@@ -36,12 +36,6 @@ const NUM_RADIUS = ARC_R + TICK_DEPTH + NUM_GAP;
 const AMPLITUDE_MIN_DEG = 12;
 const AMPLITUDE_MAX_DEG = 30;
 
-interface BoundaryTickEntry {
-  plus: SVGLineElement;
-  minusOwn: SVGLineElement | null;
-  minusRef: number | null;
-}
-
 interface PendulumAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
@@ -53,8 +47,10 @@ interface PendulumAnimationProps {
 
 // Reads the audio clock directly every frame rather than reacting to React
 // state, per CLAUDE.md's animation-sync rule -- rod rotation, bob position,
-// tick/arc lighting, and the count-number text are all written straight to
-// the SVG DOM via refs, bypassing render entirely. The only things driven by
+// and the count-number text are all written straight to the SVG DOM via
+// refs, bypassing render entirely. The arc and tick marks are purely static
+// reference lines (no per-beat lighting) built once by a separate geometry
+// effect keyed off the props that shape them. The only things driven by
 // React props are structural (arc visibility, tick geometry, which pattern
 // to draw boundaries for) and change rarely, never per-frame.
 export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFraction, subdivision, swing }: PendulumAnimationProps) {
@@ -73,8 +69,6 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
   }, [isPlaying]);
 
   const amplitudeDegRef = useRef((AMPLITUDE_MIN_DEG + AMPLITUDE_MAX_DEG) / 2);
-  const boundaryFractionsRef = useRef<number[]>([]);
-  const boundaryElsRef = useRef<BoundaryTickEntry[]>([]);
 
   // Motion state. Refs, not React state -- they're mutated every frame and
   // must persist across the play/stop cycle (e.g. restSideRef remembers
@@ -83,7 +77,6 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
   const restSideRef = useRef<1 | -1>(1); // where to resume from / rest at when idle
   const hasArrivedRef = useRef(false); // false only for the very first idle render (centered)
   const lastBeatTimeRef = useRef<number | null>(null);
-  const lastCrossRef = useRef(0);
   const finishingRef = useRef(false); // Stop was pressed; keep swinging to the extreme already in flight, then hold
   const wasPlayingRef = useRef(false);
 
@@ -113,30 +106,25 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
     numRight.setAttribute('x', String(nr.x));
     numRight.setAttribute('y', String(nr.y));
 
+    // Static reference lines only -- these never light up, so there's no
+    // need to track which element belongs to which boundary/direction,
+    // just draw the right physical tick marks and leave them alone.
     subTicksGroup.innerHTML = '';
     const fractions = computeBoundaryFractions(subdivision, swing);
-    boundaryFractionsRef.current = fractions;
-
     const EPS = 1e-6;
-    const entries: BoundaryTickEntry[] = [];
     fractions.forEach((f) => {
       const anglePlus = shapeAt(amplitude, f);
-      const plus = makeTickLine(subTicksGroup, anglePlus);
+      makeTickLine(subTicksGroup, anglePlus);
       const mirrorFrac = 1 - f;
-      const mirrorIdx = fractions.findIndex((g) => Math.abs(g - mirrorFrac) < EPS);
-      if (mirrorIdx !== -1) {
-        // Symmetric (always true without swing): the mirrored boundary's own
-        // tick already sits at the right spot for the reverse direction.
-        entries.push({ plus, minusOwn: null, minusRef: mirrorIdx });
-      } else {
+      const hasMirror = fractions.some((g) => Math.abs(g - mirrorFrac) < EPS);
+      if (!hasMirror) {
         // Swing: the two directions cross this boundary at genuinely
-        // different physical angles, so each needs its own tick.
-        const minusOwn = makeTickLine(subTicksGroup, -anglePlus);
-        entries.push({ plus, minusOwn, minusRef: null });
+        // different physical angles, so each needs its own tick. Without
+        // swing, the mirrored boundary's own tick already sits at the right
+        // spot for the reverse direction, so no second line is needed.
+        makeTickLine(subTicksGroup, -anglePlus);
       }
     });
-    boundaryElsRef.current = entries;
-    lastCrossRef.current = 0;
   }, [arcWidthFraction, subdivision, swing]);
 
   useEffect(() => {
@@ -155,43 +143,8 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
       bob.setAttribute('cy', String(PIVOT.y - ROD_LEN * frac));
     }
 
-    function clearSubTicks() {
-      boundaryElsRef.current.forEach((entry) => {
-        entry.plus.classList.remove('pendulum__sub-tick--on');
-        entry.minusOwn?.classList.remove('pendulum__sub-tick--on');
-      });
-    }
-
-    function lightSubTick(idx: number, side: 1 | -1) {
-      const entries = boundaryElsRef.current;
-      const entry = entries[idx];
-      if (!entry) return;
-      if (side === 1) {
-        entry.plus.classList.add('pendulum__sub-tick--on');
-      } else if (entry.minusOwn) {
-        entry.minusOwn.classList.add('pendulum__sub-tick--on');
-      } else if (entry.minusRef !== null) {
-        entries[entry.minusRef]?.plus.classList.add('pendulum__sub-tick--on');
-      }
-    }
-
-    function checkSubTickCrossings(progress: number) {
-      const fractions = boundaryFractionsRef.current;
-      if (!fractions.length) return;
-      const rawCross = fractions.reduce((n, f) => n + (progress >= f ? 1 : 0), 0);
-      if (rawCross !== lastCrossRef.current) {
-        lastCrossRef.current = rawCross;
-        if (rawCross > 0 && rawCross <= fractions.length) {
-          clearSubTicks();
-          lightSubTick(rawCross - 1, mainSideRef.current);
-        }
-      }
-    }
-
     function showBeatIndicators(countPosition: number | null) {
       const isRight = mainSideRef.current === 1;
-      endTickLeftRef.current?.classList.toggle('pendulum__end-tick--on', !isRight);
-      endTickRightRef.current?.classList.toggle('pendulum__end-tick--on', isRight);
       const label = countPosition != null ? String(countPosition) : '';
       const numLeft = numLeftRef.current;
       const numRight = numRightRef.current;
@@ -206,8 +159,6 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
     }
 
     function hideBeatIndicators() {
-      endTickLeftRef.current?.classList.remove('pendulum__end-tick--on');
-      endTickRightRef.current?.classList.remove('pendulum__end-tick--on');
       if (numLeftRef.current) {
         numLeftRef.current.textContent = '';
         numLeftRef.current.classList.remove('pendulum__count-num--on');
@@ -229,11 +180,14 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
 
       // Falling edge (Stop pressed): don't snap to rest -- keep swinging
       // toward the extreme this half-swing was already heading for, then
-      // hold there. That destination is whichever side is NOT the one the
-      // current swing started from.
+      // hold there. The destination side is resolved later, once we know
+      // mainSideRef's final value for this frame (see below) -- resolving
+      // it here instead could race a same-frame beat detection (Stop
+      // pressed at the exact instant a beat fires) and capture the side
+      // from *before* that beat's flip, causing a visible jump once the
+      // finishing swing completes and gets forced back to the stale value.
       if (wasPlayingRef.current && !playing) {
         finishingRef.current = true;
-        restSideRef.current = mainSideRef.current === 1 ? -1 : 1;
       }
       wasPlayingRef.current = playing;
 
@@ -261,8 +215,6 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
         const isFirstBeatThisSession = lastBeatTimeRef.current === null;
         mainSideRef.current = isFirstBeatThisSession ? restSideRef.current : mainSideRef.current === 1 ? -1 : 1;
         lastBeatTimeRef.current = prev.time;
-        lastCrossRef.current = 0;
-        clearSubTicks();
         showBeatIndicators(prev.countPosition);
       }
 
@@ -270,14 +222,15 @@ export function PendulumAnimation({ isPlaying, getScheduler, showArc, arcWidthFr
       const rawProgress = (now - prev.time) / secondsPerBeat;
       const progress = Math.min(1, Math.max(0, rawProgress));
 
-      checkSubTickCrossings(progress);
-
       if (finishingRef.current && progress >= 1) {
         finishingRef.current = false;
         hasArrivedRef.current = true;
-        mainSideRef.current = restSideRef.current;
+        // The extreme this in-flight swing was heading toward -- derived
+        // fresh from mainSideRef's value as of *this* frame (after the beat
+        // detection above), not captured back at the Stop press.
+        mainSideRef.current = mainSideRef.current === 1 ? -1 : 1;
+        restSideRef.current = mainSideRef.current;
         lastBeatTimeRef.current = null;
-        clearSubTicks();
         hideBeatIndicators();
         applyAngle(restAngle());
         rafId = requestAnimationFrame(frame);

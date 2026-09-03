@@ -46,22 +46,12 @@
   stroke: var(--tick-major);
   stroke-width: 3;
   stroke-linecap: round;
-  transition: stroke 0.08s linear;
-}
-
-.pendulum__end-tick--on {
-  stroke: var(--accent);
 }
 
 .pendulum__sub-tick {
   stroke: var(--tick-minor);
   stroke-width: 3;
   stroke-linecap: round;
-  transition: stroke 0.05s linear;
-}
-
-.pendulum__sub-tick--on {
-  stroke: var(--accent);
 }
 
 .pendulum__count-num {
