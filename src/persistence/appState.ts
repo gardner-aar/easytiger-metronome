@@ -26,6 +26,8 @@ export interface PersistedAppState {
   deadZoneRadius: number;
   dialTapSnapsToMM: boolean;
   dialDebugOverlay: boolean;
+  showPendulumArc: boolean;
+  pendulumArcWidth: number;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -58,6 +60,13 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // unlike the Advanced sliders that exist mostly for tuning.
   dialTapSnapsToMM: false,
   dialDebugOverlay: false,
+  // Pedagogical value (shows the swing extremes/subdivisions students are
+  // counting) outweighs the extra visual clutter, so this defaults on --
+  // unlike dialDebugOverlay, which is a dev-only aid.
+  showPendulumArc: true,
+  // 0..1, mapped to a degree range in PendulumAnimation.tsx -- 0.5 lands on
+  // that mapping's middle, a moderate default width.
+  pendulumArcWidth: 0.5,
 };
 
 export const DIAL_CUTOUT_MIN = 0.04;
@@ -76,6 +85,7 @@ export const ADVANCED_DEFAULTS = {
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   deadZoneRadius: DEFAULT_APP_STATE.deadZoneRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
+  pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -160,6 +170,8 @@ export function loadPersistedState(): PersistedAppState {
       deadZoneRadius: isValidDeadZoneRadius(p.deadZoneRadius) ? p.deadZoneRadius : DEFAULT_APP_STATE.deadZoneRadius,
       dialTapSnapsToMM: typeof p.dialTapSnapsToMM === 'boolean' ? p.dialTapSnapsToMM : DEFAULT_APP_STATE.dialTapSnapsToMM,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
+      showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,
+      pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
     };
   } catch {
     return DEFAULT_APP_STATE;

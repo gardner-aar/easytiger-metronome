@@ -59,6 +59,10 @@ interface SettingsSheetProps {
   onDeadZoneRadiusChange: (radius: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
+  showPendulumArc: boolean;
+  onShowPendulumArcChange: (enabled: boolean) => void;
+  pendulumArcWidth: number;
+  onPendulumArcWidthChange: (width: number) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -85,6 +89,10 @@ export function SettingsSheet({
   onDeadZoneRadiusChange,
   dialDebugOverlay,
   onDialDebugOverlayChange,
+  showPendulumArc,
+  onShowPendulumArcChange,
+  pendulumArcWidth,
+  onPendulumArcWidthChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -238,6 +246,27 @@ export function SettingsSheet({
           />
         </div>
 
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Pendulum Arc Width</span>
+            <span className="settings-slider-row__value">{formatPercent(pendulumArcWidth)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Narrow</span>
+            <span>Wide</span>
+          </div>
+          <input
+            type="range"
+            min={SPACING_MIN}
+            max={SPACING_MAX}
+            step={SPACING_STEP}
+            value={pendulumArcWidth}
+            onChange={(e) => onPendulumArcWidthChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Pendulum arc width"
+          />
+        </div>
+
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Debug Drag Overlay</span>
           <button
@@ -293,6 +322,20 @@ export function SettingsSheet({
             onClick={() => onDialTapSnapsToMMChange(!dialTapSnapsToMM)}
             aria-pressed={dialTapSnapsToMM}
             aria-label="Toggle dial tap-to-set snaps to MM"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </li>
+        <li className="settings-row">
+          <span>Show Pendulum Arc &amp; Ticks</span>
+          <button
+            type="button"
+            className={
+              showPendulumArc ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onShowPendulumArcChange(!showPendulumArc)}
+            aria-pressed={showPendulumArc}
+            aria-label="Toggle pendulum arc and tick marks"
           >
             <span className="settings-toggle-knob" />
           </button>

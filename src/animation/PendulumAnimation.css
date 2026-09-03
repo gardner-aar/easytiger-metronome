@@ -32,10 +32,49 @@
   fill: var(--text-primary);
 }
 
-.pendulum__count {
-  font-size: 34px;
+.pendulum__arc-group--hidden {
+  display: none;
+}
+
+.pendulum__arc {
+  fill: none;
+  stroke: var(--tick-major);
+  stroke-width: 2;
+}
+
+.pendulum__end-tick {
+  stroke: var(--tick-major);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke 0.08s linear;
+}
+
+.pendulum__end-tick--on {
+  stroke: var(--accent);
+}
+
+.pendulum__sub-tick {
+  stroke: var(--tick-minor);
+  stroke-width: 3;
+  stroke-linecap: round;
+  transition: stroke 0.05s linear;
+}
+
+.pendulum__sub-tick--on {
+  stroke: var(--accent);
+}
+
+.pendulum__count-num {
+  font-size: 22px;
   font-weight: 700;
   font-family: ui-serif, Georgia, serif;
-  fill: var(--accent);
+  fill: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+  opacity: 0;
+  transition: opacity 0.08s linear, fill 0.08s linear;
+}
+
+.pendulum__count-num--on {
+  opacity: 1;
+  fill: var(--accent);
 }

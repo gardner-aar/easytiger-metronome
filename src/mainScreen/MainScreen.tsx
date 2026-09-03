@@ -36,6 +36,8 @@ export function MainScreen() {
   const [deadZoneRadius, setDeadZoneRadius] = useState(persisted.deadZoneRadius);
   const [dialTapSnapsToMM, setDialTapSnapsToMM] = useState(persisted.dialTapSnapsToMM);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
+  const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
+  const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -105,6 +107,8 @@ export function MainScreen() {
         deadZoneRadius,
         dialTapSnapsToMM,
         dialDebugOverlay,
+        showPendulumArc,
+        pendulumArcWidth,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -123,6 +127,8 @@ export function MainScreen() {
     deadZoneRadius,
     dialTapSnapsToMM,
     dialDebugOverlay,
+    showPendulumArc,
+    pendulumArcWidth,
   ]);
 
   async function handlePlayStop() {
@@ -140,6 +146,7 @@ export function MainScreen() {
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setDeadZoneRadius(ADVANCED_DEFAULTS.deadZoneRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
+    setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
   }
 
   const tap = useTapTempo(tapTempoAlpha, setBpm);
@@ -160,10 +167,25 @@ export function MainScreen() {
 
   const soundModeLabel = soundMode === 'click' ? formatClickSummary(clickConfig) : `Drums - ${DRUM_GROOVES[drumGrooveKey].label}`;
 
+  // What's actually sounding right now -- in 'drums' mode the Click
+  // Config Sheet's count/subdivision/swing aren't in effect, the selected
+  // Groove's are (see scheduler.ts). The Pendulum's arc/tick geometry needs
+  // to match whichever pattern is really driving the clicks.
+  const activeGroove = DRUM_GROOVES[drumGrooveKey];
+  const pendulumSubdivision = soundMode === 'drums' ? activeGroove.subdivision : clickConfig.subdivision;
+  const pendulumSwing = soundMode === 'drums' ? activeGroove.swing : clickConfig.swing;
+
   return (
     <div className="main-screen">
       <div className="main-screen__animation">
-        <PendulumAnimation isPlaying={isPlaying} getScheduler={getScheduler} />
+        <PendulumAnimation
+          isPlaying={isPlaying}
+          getScheduler={getScheduler}
+          showArc={showPendulumArc}
+          arcWidthFraction={pendulumArcWidth}
+          subdivision={pendulumSubdivision}
+          swing={pendulumSwing}
+        />
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
       </div>
 
@@ -237,6 +259,10 @@ export function MainScreen() {
           onDeadZoneRadiusChange={setDeadZoneRadius}
           dialDebugOverlay={dialDebugOverlay}
           onDialDebugOverlayChange={setDialDebugOverlay}
+          showPendulumArc={showPendulumArc}
+          onShowPendulumArcChange={setShowPendulumArc}
+          pendulumArcWidth={pendulumArcWidth}
+          onPendulumArcWidthChange={setPendulumArcWidth}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

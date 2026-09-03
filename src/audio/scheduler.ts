@@ -101,6 +101,13 @@ export class MetronomeScheduler {
     this.bpm = bpm;
   }
 
+  // For consumers (e.g. the Pendulum animation) that need to derive
+  // beat-period timing themselves rather than depend on how far ahead the
+  // scheduler happens to have queued slices -- see PendulumAnimation.tsx.
+  getBpm(): number {
+    return this.bpm;
+  }
+
   setVolume(volume: number): void {
     this.volume = volume;
   }
