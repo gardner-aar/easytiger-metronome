@@ -1,0 +1,246 @@
+<h2 class="sr-only">Prototype of a falling-note metronome visualizer where tempo changes debounce, then smoothly spread or collapse the note spacing over a capped transition</h2>
+<div style="display:flex; flex-direction:column; gap:12px; margin-bottom:1rem;">
+  <div style="display:flex; align-items:center; gap:10px;">
+    <label style="font-size:13px; color:var(--text-secondary); width:64px;">Tempo</label>
+    <input type="range" min="40" max="200" value="100" step="1" id="bpm" style="flex:1;" />
+    <span id="bpmOut" style="font-size:13px; font-weight:500; min-width:56px; text-align:right;">100 bpm</span>
+  </div>
+  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+    <label style="font-size:13px; color:var(--text-secondary);">Subdivision</label>
+    <select id="subdiv" style="height:32px;">
+      <option value="1">off</option>
+      <option value="2" selected>2</option>
+      <option value="3">3</option>
+      <option value="4">4</option>
+    </select>
+    <label style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:4px; margin-left:8px;">
+      <input type="checkbox" id="showNum" checked /> numbers
+    </label>
+  </div>
+  <label style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
+    <input type="checkbox" id="wideOne" /> wider shape for beat 1
+  </label>
+  <button id="playBtn" style="width:fit-content;"><i class="ti ti-player-play" style="font-size:16px; vertical-align:-3px; margin-right:4px;" aria-hidden="true"></i>Play</button>
+  <p style="font-size:12px; color:var(--text-muted); margin:0;">Drag tempo and let go — spacing stays put while dragging, then eases to the new tempo.</p>
+</div>
+
+<div style="position:relative; height:300px; background:var(--surface-1); border-radius:var(--radius); overflow:hidden;">
+  <div style="position:absolute; left:0; right:0; top:150px; height:2px; background:var(--border-strong);"></div>
+  <div id="track" style="position:absolute; inset:0;"></div>
+</div>
+
+<script>
+const bpmSlider = document.getElementById('bpm');
+const bpmOut = document.getElementById('bpmOut');
+const subdivSel = document.getElementById('subdiv');
+const showNum = document.getElementById('showNum');
+const wideOne = document.getElementById('wideOne');
+const playBtn = document.getElementById('playBtn');
+const track = document.getElementById('track');
+
+let state = 'ready';
+let beatClock = 0;
+let originK = 0;
+let lastFrameTime = null;
+let audioCtx = null;
+let easeStart = 0, easeFromClock = 0, easeToClock = 0;
+const easeDuration = 600;
+
+let dispBpm = 100;
+let bpmTween = null;
+let bpmDebounce = null;
+
+const noteEls = new Map();
+const groupSize = 4;
+const trackBottom = 300;
+const lineY = 150;
+const speed = 380 / 2.4;
+const topSec = 190 / speed;
+const bottomSec = (150 - 380) / speed;
+const mainW = 64, subW = 28;
+
+function easeInOutCubic(p) {
+  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+}
+
+function commitBpm() {
+  const target = parseInt(bpmSlider.value, 10);
+  if (target === dispBpm && !bpmTween) return;
+  const change = Math.abs(target - dispBpm);
+  const beatCap = (60000 / target) * 2;
+  const magnitudeDuration = Math.min(600, Math.max(250, change * 3));
+  const duration = Math.min(magnitudeDuration, Math.max(150, beatCap));
+  bpmTween = { from: dispBpm, to: target, start: performance.now(), duration };
+}
+
+bpmSlider.addEventListener('input', () => {
+  clearTimeout(bpmDebounce);
+  bpmDebounce = setTimeout(commitBpm, 400);
+});
+
+function playClick(freq, volume) {
+  if (!audioCtx) return;
+  const now = audioCtx.currentTime;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = 'sine';
+  osc.frequency.value = freq;
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.exponentialRampToValueAtTime(volume, now + 0.004);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+  osc.connect(gain).connect(audioCtx.destination);
+  osc.start(now);
+  osc.stop(now + 0.09);
+}
+
+function beatNumFor(k) {
+  return (((k % groupSize) + groupSize) % groupSize) + 1;
+}
+
+function noteDims(isMain, isDownbeat) {
+  let w = isMain ? mainW : subW;
+  if (isMain && isDownbeat && wideOne.checked) w = mainW + (mainW - subW);
+  const h = isMain ? (isDownbeat ? 16 : 12) : 7;
+  return { w, h };
+}
+
+function makeNoteEl() {
+  const el = document.createElement('div');
+  el.style.position = 'absolute';
+  el.style.display = 'flex';
+  el.style.alignItems = 'center';
+  el.style.justifyContent = 'center';
+  el.style.fontSize = '13px';
+  el.style.fontWeight = '500';
+  el.style.borderRadius = '3px';
+  el.style.left = '50%';
+  return el;
+}
+
+function styleNote(el, info) {
+  const grey = state === 'ready' || state === 'easing';
+  const { w, h } = noteDims(info.isMain, info.isDownbeat);
+  el.style.width = w + 'px';
+  el.style.height = h + 'px';
+  el.style.marginLeft = -(w / 2) + 'px';
+  el.style.background = info.isMain
+    ? (grey ? 'var(--border-strong)' : (info.isDownbeat ? 'var(--fill-danger)' : 'var(--fill-accent)'))
+    : (grey ? 'var(--border)' : 'var(--border-strong)');
+  el.style.color = info.isMain ? (grey ? 'var(--text-muted)' : '#fff') : 'var(--text-secondary)';
+  const showNumbers = showNum.checked && !grey;
+  el.textContent = (info.isMain && showNumbers) ? info.beatNum : '';
+}
+
+function updateAudio(prevClock, newClock, subdivLive) {
+  const prevSub = prevClock * subdivLive;
+  const newSub = newClock * subdivLive;
+  const first = Math.floor(prevSub) + 1;
+  const last = Math.floor(newSub);
+  for (let t = first; t <= last; t++) {
+    const isMain = (((t % subdivLive) + subdivLive) % subdivLive) === 0;
+    if (isMain) {
+      const beatNum = beatNumFor(t / subdivLive - originK);
+      playClick(beatNum === 1 ? 880 : 440, beatNum === 1 ? 0.22 : 0.2);
+    } else {
+      playClick(180, 0.18);
+    }
+  }
+}
+
+function renderNotes(rate, subdivLive) {
+  const tMin = Math.floor((beatClock + bottomSec * rate) * subdivLive) - 1;
+  const tMax = Math.ceil((beatClock + topSec * rate) * subdivLive) + 1;
+  const desired = new Map();
+  for (let t = tMin; t <= tMax; t++) {
+    const beatVal = t / subdivLive;
+    const offsetSec = (beatVal - beatClock) / rate;
+    const yBottom = lineY - offsetSec * speed;
+    if (yBottom < -60 || yBottom > trackBottom + 100) continue;
+    const isMain = (((t % subdivLive) + subdivLive) % subdivLive) === 0;
+    let isDownbeat = false, beatNum = 0;
+    if (isMain) {
+      beatNum = beatNumFor(beatVal - originK);
+      isDownbeat = beatNum === 1;
+    }
+    const { h } = noteDims(isMain, isDownbeat);
+    const top = yBottom - h;
+    const opacity = yBottom > trackBottom ? Math.max(0, 1 - (yBottom - trackBottom) / 80) : 1;
+    desired.set('t' + t, { top, opacity, isMain, isDownbeat, beatNum });
+  }
+  for (const [id, rec] of noteEls) {
+    if (!desired.has(id)) { rec.el.remove(); noteEls.delete(id); }
+  }
+  for (const [id, info] of desired) {
+    let rec = noteEls.get(id);
+    if (!rec) {
+      const el = makeNoteEl();
+      track.appendChild(el);
+      rec = { el };
+      noteEls.set(id, rec);
+    }
+    styleNote(rec.el, info);
+    rec.el.style.top = info.top + 'px';
+    rec.el.style.opacity = info.opacity;
+  }
+}
+
+function frame(now) {
+  if (lastFrameTime === null) lastFrameTime = now;
+  const dt = (now - lastFrameTime) / 1000;
+  lastFrameTime = now;
+  bpmOut.textContent = bpmSlider.value + ' bpm';
+
+  if (bpmTween) {
+    const p = Math.min(1, (now - bpmTween.start) / bpmTween.duration);
+    dispBpm = bpmTween.from + (bpmTween.to - bpmTween.from) * easeInOutCubic(p);
+    if (p >= 1) { dispBpm = bpmTween.to; bpmTween = null; }
+  }
+  const subdivLive = parseInt(subdivSel.value, 10);
+  const rate = dispBpm / 60;
+
+  if (state === 'playing' && dt > 0 && dt < 1) {
+    const prevClock = beatClock;
+    beatClock += dt * rate;
+    updateAudio(prevClock, beatClock, subdivLive);
+  } else if (state === 'easing') {
+    const elapsed = now - easeStart;
+    const progress = Math.min(1, elapsed / easeDuration);
+    const eased = 1 - Math.pow(1 - progress, 3);
+    beatClock = easeFromClock + (easeToClock - easeFromClock) * eased;
+    if (progress >= 1) {
+      beatClock = easeToClock;
+      state = 'ready';
+    }
+  }
+  renderNotes(rate, subdivLive);
+  requestAnimationFrame(frame);
+}
+
+playBtn.addEventListener('click', () => {
+  if (state === 'playing') {
+    const from = beatClock;
+    const to = Math.ceil(beatClock - 0.02);
+    if (to - from < 0.02) {
+      state = 'ready';
+    } else {
+      state = 'easing';
+      easeStart = performance.now();
+      easeFromClock = from;
+      easeToClock = to;
+    }
+    playBtn.innerHTML = '<i class="ti ti-player-play" style="font-size:16px; vertical-align:-3px; margin-right:4px;" aria-hidden="true"></i>Play';
+  } else if (state === 'easing') {
+    state = 'playing';
+    playBtn.innerHTML = '<i class="ti ti-player-pause" style="font-size:16px; vertical-align:-3px; margin-right:4px;" aria-hidden="true"></i>Pause';
+  } else {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    originK = Math.round(beatClock);
+    playClick(880, 0.22);
+    state = 'playing';
+    playBtn.innerHTML = '<i class="ti ti-player-pause" style="font-size:16px; vertical-align:-3px; margin-right:4px;" aria-hidden="true"></i>Pause';
+  }
+});
+
+requestAnimationFrame(frame);
+</script>
