@@ -31,6 +31,20 @@ const NUM_RADIUS = ARC_R + TICK_DEPTH + NUM_GAP;
 const AMPLITUDE_MIN_DEG = 12;
 const AMPLITUDE_MAX_DEG = 30;
 
+// 'fallback' mode's own timing (seconds), fixed regardless of bpm -- it
+// never has far to travel (bounded by stopFallbackThreshold), so there's no
+// need to move fast, and tying it to tempo would make it feel rushed at
+// fast tempos and sluggish at slow ones for the same short distance. A
+// brief full stop before easing back avoids reversing direction abruptly:
+// right up to the moment Stop was pressed, progress was increasing at a
+// constant rate (mid-swing); easing back immediately would flip that to a
+// same-speed motion in the opposite direction, which reads as a jarring
+// snap rather than a settle. Pausing first, then easing from a standstill
+// (smoothstep -- zero velocity at both ends) makes the reversal feel
+// deliberate instead of abrupt.
+const FALLBACK_PAUSE_SEC = 0.08;
+const FALLBACK_EASE_SEC = 0.3;
+
 interface PendulumAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
@@ -246,12 +260,13 @@ export function PendulumAnimation({
 
       if (stopModeRef.current === 'fallback') {
         const startProgress = fallbackStartProgressRef.current;
-        const duration = startProgress * secondsPerBeat;
-        const t = duration > 0 ? Math.min(1, (now - fallbackStartTimeRef.current) / duration) : 1;
-        const eased = 1 - (1 - t) * (1 - t); // ease-out: quick at first, settling in
+        const elapsed = now - fallbackStartTimeRef.current;
+        const easeElapsed = Math.max(0, elapsed - FALLBACK_PAUSE_SEC);
+        const t = Math.min(1, easeElapsed / FALLBACK_EASE_SEC);
+        const eased = t * t * (3 - 2 * t); // smoothstep: zero velocity at both ends
         const fallbackProgress = startProgress * (1 - eased);
         applyAngle(mainSideRef.current * shapeAt(amplitudeDegRef.current, fallbackProgress));
-        if (t >= 1) {
+        if (elapsed >= FALLBACK_PAUSE_SEC + FALLBACK_EASE_SEC) {
           stopModeRef.current = 'none';
           hasArrivedRef.current = true;
           restSideRef.current = mainSideRef.current; // fell back to the side it started from -- unchanged
