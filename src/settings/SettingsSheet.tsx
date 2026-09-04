@@ -68,6 +68,8 @@ interface SettingsSheetProps {
   onPendulumArcWidthChange: (width: number) => void;
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
+  beatBoxStretch: boolean;
+  onBeatBoxStretchChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -98,6 +100,8 @@ export function SettingsSheet({
   onPendulumArcWidthChange,
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
+  beatBoxStretch,
+  onBeatBoxStretchChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -291,6 +295,21 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="Pendulum stop fall-back threshold"
           />
+        </div>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Beat Box Stretch</span>
+          <button
+            type="button"
+            className={
+              beatBoxStretch ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onBeatBoxStretchChange(!beatBoxStretch)}
+            aria-pressed={beatBoxStretch}
+            aria-label="Toggle Box-Dots beat box stretch"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
         </div>
 
         <div className="settings-toggle-row">

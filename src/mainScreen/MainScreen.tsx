@@ -8,7 +8,7 @@ import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
-import { FallingNotesAnimation } from '../animation/FallingNotesAnimation';
+import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { SettingsSheet } from '../settings/SettingsSheet';
@@ -47,6 +47,7 @@ export function MainScreen() {
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
   );
+  const [beatBoxStretch, setBeatBoxStretch] = useState(persisted.beatBoxStretch);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -118,6 +119,7 @@ export function MainScreen() {
         showPendulumArc,
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
+        beatBoxStretch,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -138,6 +140,7 @@ export function MainScreen() {
     showPendulumArc,
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
+    beatBoxStretch,
   ]);
 
   async function handlePlayStop() {
@@ -157,6 +160,7 @@ export function MainScreen() {
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
+    setBeatBoxStretch(ADVANCED_DEFAULTS.beatBoxStretch);
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -183,7 +187,7 @@ export function MainScreen() {
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    setAnimationKey((prev) => (prev === 'pendulum' ? 'fallingNotes' : 'pendulum'));
+    setAnimationKey((prev) => (prev === 'pendulum' ? 'boxDots' : 'pendulum'));
   }
 
   function onAnimationPointerCancel() {
@@ -225,13 +229,14 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        {animationKey === 'fallingNotes' ? (
-          <FallingNotesAnimation
+        {animationKey === 'boxDots' ? (
+          <BoxDotsAnimation
             isPlaying={isPlaying}
             getScheduler={getScheduler}
             count={activeCount}
             subdivision={pendulumSubdivision}
             swing={pendulumSwing}
+            beatBoxStretch={beatBoxStretch}
           />
         ) : (
           <PendulumAnimation
@@ -320,6 +325,8 @@ export function MainScreen() {
           onPendulumArcWidthChange={setPendulumArcWidth}
           pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
           onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
+          beatBoxStretch={beatBoxStretch}
+          onBeatBoxStretchChange={setBeatBoxStretch}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

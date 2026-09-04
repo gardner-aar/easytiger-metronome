@@ -8,7 +8,7 @@ import type { Theme } from '../settings/theme';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
-export type AnimationKey = 'pendulum' | 'fallingNotes';
+export type AnimationKey = 'pendulum' | 'boxDots';
 
 export interface PersistedAppState {
   bpm: number;
@@ -27,6 +27,7 @@ export interface PersistedAppState {
   showPendulumArc: boolean;
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
+  beatBoxStretch: boolean;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -71,6 +72,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // instead of continuing on to the far one (see PendulumAnimation.tsx) --
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
+  // Box-Dots animation (Settings > Advanced): on by default so the beat
+  // boxes always fill the Animation Area's width regardless of Count,
+  // rather than a fixed size that leaves the row looking sparse at Count 2.
+  beatBoxStretch: true,
 };
 
 export const DIAL_CUTOUT_MIN = 0.04;
@@ -91,6 +96,7 @@ export const ADVANCED_DEFAULTS = {
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
+  beatBoxStretch: DEFAULT_APP_STATE.beatBoxStretch,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -101,7 +107,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
-const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'fallingNotes'];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
@@ -182,6 +188,7 @@ export function loadPersistedState(): PersistedAppState {
       pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
         ? p.pendulumStopFallbackThreshold
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
+      beatBoxStretch: typeof p.beatBoxStretch === 'boolean' ? p.beatBoxStretch : DEFAULT_APP_STATE.beatBoxStretch,
     };
   } catch {
     return DEFAULT_APP_STATE;

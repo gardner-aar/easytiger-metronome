@@ -77,6 +77,8 @@ Can swipe left and right to change animation.
 
 Animation 1: Pendulum. Pivot point is at the bottom, like a mechnical metronome. Click sound sync to far left and right motion. If Click Count is 2+ the count numbers are displayed next to the pendulum when it reaches it's max swing point.
 
+Animation 2: Box-Dots. One rectangle ("beat box") per Count position, centered in the Animation Area, laid out left to right. The box for the beat currently in progress fills in with the accent color for that beat's full duration. If Subdivision is 2+, dots are shown inside each beat box -- one per subdivision click -- and the dot for whichever click is currently sounding lights up. If Swing is on (Subdivision 2 or 4), the dot pairs render as long-short dash/dot pairs instead of even dots, matching the 2:1 timing ratio. If Click Count is 2+, the count number is displayed above whichever beat box is currently active, in large text. Settings > Advanced > Beat Box Stretch controls whether the beat boxes resize to fill the row's width for the current Count (on) or stay a constant size regardless of Count (off).
+
 ## Play Button Row
 Big circle Start/Stop toggle button on right side.
 It should have some 3D visual treatment so it is very obvious it is a primary button.

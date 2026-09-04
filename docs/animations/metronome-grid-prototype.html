@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Beat Row Prototype</title>
+<style>
+  :root{
+    /* Palette source: https://coolors.co/palette/264653-2a9d8f-e9c46a-f4a261-e76f51 */
+    --charcoal: #264653;
+    --persian-green: #2a9d8f;
+    --sandy-brown: #f4a261;
+    --burnt-sienna: #e76f51;
+
+    --bg: #ffffff;
+    --panel: #f7f4ee;
+    --line: #ddd6c8;
+
+    --text: var(--charcoal);
+    --muted: #7d8c8f;
+
+    --accent-text: var(--burnt-sienna);
+    --play: var(--persian-green);
+
+    --idle-dot: rgba(38,70,83,0.22);
+
+    --font-display: 'Courier New', ui-monospace, monospace;
+    --font-ui: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *{ box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html,body{
+    margin:0; padding:0; background:var(--bg); color:var(--text);
+    font-family: var(--font-ui);
+    height:100%;
+  }
+
+  .app{
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 32px 20px 40px;
+    display:flex;
+    flex-direction:column;
+    gap: 28px;
+    min-height:100vh;
+  }
+
+  .app-title{
+    font-size: 11px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align:center;
+    margin: 0;
+  }
+
+  /* ---------- animated row ---------- */
+  .row{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+  .cell{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    position:relative;
+    transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
+  }
+  .cell.off-cell{ border-style: dotted; }
+  .cell.row-fill{ background: rgba(231,111,81,0.06); }
+  .cell.selected{
+    background: rgba(231,111,81,0.12);
+    border: 2px solid var(--accent-text);
+  }
+  .cell.beat-active{ box-shadow: 0 0 0 3px rgba(231,111,81,0.35); }
+  .cell-dot{
+    border-radius: 50%;
+    flex: none;
+    background: var(--idle-dot);
+    transition: background 0.06s linear, box-shadow 0.06s linear;
+  }
+  .cell.row-fill .cell-dot{ background: rgba(231,111,81,0.4); }
+  .cell.selected .cell-dot{ background: var(--accent-text); }
+  .cell .cell-dot.dot-active{
+    background: var(--accent-text);
+    box-shadow: 0 0 0 3px rgba(231,111,81,0.35);
+  }
+
+  /* ---------- start/stop ---------- */
+  .play-row{ display:flex; justify-content:center; }
+  .play-button{
+    padding: 13px 36px;
+    border-radius: 24px;
+    border: 2px solid var(--accent-text);
+    background: transparent;
+    color: var(--accent-text);
+    font-family: var(--font-ui);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .play-button.active{
+    background: var(--accent-text);
+    color: #fff;
+  }
+
+  /* ---------- Count / Subdivision fields ---------- */
+  .fields-row{
+    display:flex;
+    justify-content:center;
+    gap: 24px;
+  }
+  .field{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap: 10px;
+  }
+  .field-label{
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .value-box{
+    width: 92px;
+    height: 56px;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    border-radius: 12px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family: var(--font-display);
+    font-size: 26px;
+    color: var(--accent-text);
+  }
+  .circle-buttons{
+    display:flex;
+    gap: 14px;
+  }
+  .circle-btn{
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    border: 1px solid var(--line);
+    background: var(--panel);
+    color: var(--text);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .circle-btn:active{ background: rgba(231,111,81,0.12); }
+  .circle-btn:disabled{
+    opacity: 0.35;
+    cursor: default;
+  }
+  .circle-btn:disabled:active{ background: var(--panel); }
+
+  /* ---------- swing ---------- */
+  .swing-row{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap: 10px;
+  }
+  .swing-label{
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .swing-pill{
+    width: 52px; height: 30px;
+    border-radius: 15px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    position: relative;
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+  }
+  .swing-pill .knob{
+    position:absolute;
+    top: 3px; left: 3px;
+    width: 22px; height: 22px;
+    border-radius: 50%;
+    background: var(--muted);
+    transition: transform 0.18s ease, background 0.18s ease;
+  }
+  .swing-pill.on{ border-color: var(--play); }
+  .swing-pill.on .knob{ transform: translateX(22px); background: var(--play); }
+  .swing-pill.muted{ opacity: 0.4; }
+
+  .hint{
+    text-align:center;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <p class="app-title">Beat Row Prototype</p>
+
+  <div class="row" id="row"></div>
+
+  <div class="play-row">
+    <button class="play-button" id="playButton">Start</button>
+  </div>
+
+  <div class="fields-row">
+    <div class="field">
+      <span class="field-label">Count</span>
+      <div class="value-box" id="countBox">-</div>
+      <div class="circle-buttons">
+        <button class="circle-btn" id="countMinus">&minus;</button>
+        <button class="circle-btn" id="countPlus">+</button>
+      </div>
+    </div>
+    <div class="field">
+      <span class="field-label">Subdivision</span>
+      <div class="value-box" id="subBox">@-</div>
+      <div class="circle-buttons">
+        <button class="circle-btn" id="subMinus">&minus;</button>
+        <button class="circle-btn" id="subPlus">+</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="swing-row">
+    <span class="swing-label" id="swingLabel">Swing</span>
+    <div class="swing-pill" id="swingPill"><div class="knob"></div></div>
+  </div>
+
+  <p class="hint">Use the − / + buttons to set Count and Subdivision. Start plays the beat cycle with a mellow click.</p>
+
+</div>
+
+<script>
+  const VALUES = ['Off', '2', '3', '4'];
+
+  // Fixed defaults — no config UI for these.
+  const BPM = 100;
+  const ROW_HEIGHT_RATIO = 0.40;
+  const ADDITIVE_ON = false;
+
+  const GAP = 8;
+  const DOT_FILL_RATIO = 0.55;
+
+  let selected = { count: 'Off', sub: 'Off' };
+  let swingOn = false;
+  let isPlaying = false;
+  let animTimer = null;
+  let audioCtx = null;
+
+  const rowEl = document.getElementById('row');
+  const playButton = document.getElementById('playButton');
+  const countBox = document.getElementById('countBox');
+  const subBox = document.getElementById('subBox');
+  const countMinus = document.getElementById('countMinus');
+  const countPlus = document.getElementById('countPlus');
+  const subMinus = document.getElementById('subMinus');
+  const subPlus = document.getElementById('subPlus');
+  const swingPill = document.getElementById('swingPill');
+  const swingLabelEl = document.getElementById('swingLabel');
+
+  function displayVal(v){ return v === 'Off' ? '-' : v; }
+
+  function stepValue(current, dir){
+    const idx = Math.min(VALUES.length - 1, Math.max(0, VALUES.indexOf(current) + dir));
+    return VALUES[idx];
+  }
+
+  function dotCount(subVal){ return subVal === 'Off' ? 0 : parseInt(subVal, 10); }
+
+  function swingAllowed(){ return selected.sub === '2' || selected.sub === '4'; }
+
+  // ---------------- Build / layout the single row ----------------
+  function buildRow(){
+    rowEl.innerHTML = '';
+    VALUES.forEach(countVal => {
+      const cell = document.createElement('div');
+      cell.className = 'cell' + (countVal === 'Off' || selected.sub === 'Off' ? ' off-cell' : '');
+      cell.dataset.count = countVal;
+      rowEl.appendChild(cell);
+    });
+    layoutRow();
+  }
+
+  function layoutRow(){
+    const totalWidth = rowEl.clientWidth;
+    if (!totalWidth) { requestAnimationFrame(layoutRow); return; }
+    const colWidth = (totalWidth - GAP * 3) / 4;
+    const rowHeight = colWidth * ROW_HEIGHT_RATIO;
+    rowEl.style.gridTemplateRows = `${rowHeight}px`;
+
+    const dot2Size = rowHeight * DOT_FILL_RATIO;
+    const n = dotCount(selected.sub);
+    const useSwingShape = swingOn && (selected.sub === '2' || selected.sub === '4');
+
+    document.querySelectorAll('.cell').forEach(cell => {
+      cell.innerHTML = '';
+      if (n === 0) { cell.style.gap = '0px'; return; }
+      const size = (2 * dot2Size) / n;
+
+      if (useSwingShape){
+        const barHeight = size * 0.72;
+        const shortWidth = size * 0.7;
+        const longWidth = shortWidth * 2;
+        cell.style.gap = `${size * 0.18}px`;
+        for (let i = 0; i < n; i += 2){
+          const long = document.createElement('div');
+          long.className = 'cell-dot';
+          long.style.width = `${longWidth}px`;
+          long.style.height = `${barHeight}px`;
+          long.style.borderRadius = `${barHeight / 2}px`;
+          cell.appendChild(long);
+
+          const short = document.createElement('div');
+          short.className = 'cell-dot';
+          short.style.width = `${shortWidth}px`;
+          short.style.height = `${barHeight}px`;
+          short.style.borderRadius = `${barHeight / 2}px`;
+          cell.appendChild(short);
+        }
+      } else {
+        cell.style.gap = `${size * 0.35}px`;
+        for (let i = 0; i < n; i++){
+          const dot = document.createElement('div');
+          dot.className = 'cell-dot';
+          dot.style.width = `${size}px`;
+          dot.style.height = `${size}px`;
+          cell.appendChild(dot);
+        }
+      }
+    });
+
+    updateSelectedCell();
+    syncAnimation();
+  }
+
+  // Highlight cells from the Off column through to the selected Count column.
+  function updateSelectedCell(){
+    const offIdx = VALUES.indexOf('Off');
+    const selIdx = VALUES.indexOf(selected.count);
+    const lo = Math.min(offIdx, selIdx);
+    const hi = Math.max(offIdx, selIdx);
+
+    document.querySelectorAll('.cell').forEach(c => {
+      const colIdx = VALUES.indexOf(c.dataset.count);
+      const inFillRange = colIdx >= lo && colIdx <= hi;
+      const isSelectedCell = c.dataset.count === selected.count;
+      c.classList.toggle('row-fill', inFillRange && !isSelectedCell);
+      c.classList.toggle('selected', isSelectedCell);
+    });
+  }
+
+  // ---------------- Count / Subdivision fields ----------------
+  function updateFieldsUI(){
+    countBox.textContent = displayVal(selected.count);
+    const appendS = swingOn && (selected.sub === '2' || selected.sub === '4');
+    subBox.textContent = '@' + displayVal(selected.sub) + (appendS ? 's' : '');
+
+    countMinus.disabled = selected.count === 'Off';
+    countPlus.disabled = selected.count === '4';
+    subMinus.disabled = selected.sub === 'Off';
+    subPlus.disabled = selected.sub === '4';
+  }
+
+  function updateSwingUI(){
+    const allowed = swingAllowed();
+    swingPill.classList.toggle('muted', !allowed);
+    swingPill.classList.toggle('on', swingOn);
+    swingLabelEl.textContent = allowed ? 'Swing' : `Swing (ignored @${displayVal(selected.sub)})`;
+  }
+
+  function applySelection(count, sub){
+    if (count === selected.count && sub === selected.sub) return;
+    const subChanged = sub !== selected.sub;
+    selected = { count, sub };
+    updateFieldsUI();
+    updateSwingUI();
+    if (subChanged){
+      buildRow(); // off-cell/dot shapes depend on subdivision
+    } else {
+      layoutRow();
+    }
+  }
+
+  countMinus.addEventListener('click', () => applySelection(stepValue(selected.count, -1), selected.sub));
+  countPlus.addEventListener('click', () => applySelection(stepValue(selected.count, 1), selected.sub));
+  subMinus.addEventListener('click', () => applySelection(selected.count, stepValue(selected.sub, -1)));
+  subPlus.addEventListener('click', () => applySelection(selected.count, stepValue(selected.sub, 1)));
+
+  swingPill.addEventListener('click', () => {
+    swingOn = !swingOn;
+    updateSwingUI();
+    updateFieldsUI();
+    layoutRow(); // rebuilds dot shapes + resyncs animation
+  });
+
+  window.addEventListener('resize', layoutRow);
+
+  // ---------------- Sound (mellow click) ----------------
+  function ensureAudio(){
+    if (!audioCtx){
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Ctx();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playClick(freq, peakGain, duration){
+    if (!isPlaying || !audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t);
+    gain.gain.linearRampToValueAtTime(peakGain, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + duration + 0.02);
+  }
+
+  function beatClickSound(){ playClick(300, 0.16, 0.1); }
+  function subClickSound(){ playClick(620, 0.08, 0.055); }
+
+  // ---------------- Start / Stop ----------------
+  playButton.addEventListener('click', () => {
+    isPlaying = !isPlaying;
+    playButton.textContent = isPlaying ? 'Stop' : 'Start';
+    playButton.classList.toggle('active', isPlaying);
+    if (isPlaying) ensureAudio(); // unlock audio inside this user gesture
+    syncAnimation();
+  });
+
+  function beatDurationMs(){ return 60000 / BPM; }
+
+  function computeBeatSequence(){
+    if (selected.count === 'Off'){
+      return selected.sub === 'Off' ? [] : ['Off'];
+    }
+    const offIdx = VALUES.indexOf('Off');
+    const selIdx = VALUES.indexOf(selected.count);
+    const seq = [];
+    if (offIdx <= selIdx) { for (let i = offIdx; i <= selIdx; i++) seq.push(VALUES[i]); }
+    else { for (let i = offIdx; i >= selIdx; i--) seq.push(VALUES[i]); }
+    return seq;
+  }
+
+  function clearAllBeatMarks(){
+    document.querySelectorAll('.cell.beat-active').forEach(c => c.classList.remove('beat-active'));
+    document.querySelectorAll('.cell-dot.dot-active').forEach(d => d.classList.remove('dot-active'));
+  }
+
+  function stopAnimation(){
+    if (animTimer){ clearTimeout(animTimer); animTimer = null; }
+    clearAllBeatMarks();
+  }
+
+  function playDotsForCell(cell, cb){
+    if (!cell){ animTimer = setTimeout(cb, beatDurationMs()); return; }
+    const dots = Array.from(cell.querySelectorAll('.cell-dot'));
+    const n = dots.length;
+    if (n === 0){ animTimer = setTimeout(cb, beatDurationMs()); return; }
+
+    const useSwing = swingOn && (selected.sub === '2' || selected.sub === '4');
+    let slices;
+    if (useSwing){
+      const pairs = n / 2;
+      const pairDur = beatDurationMs() / pairs;
+      slices = [];
+      for (let p = 0; p < pairs; p++){ slices.push(pairDur * 2 / 3, pairDur * 1 / 3); }
+    } else {
+      slices = new Array(n).fill(beatDurationMs() / n);
+    }
+
+    let j = 0;
+    function step(){
+      dots.forEach(d => d.classList.remove('dot-active'));
+      if (j >= n){ cb(); return; }
+      dots[j].classList.add('dot-active');
+      subClickSound();
+      const dur = slices[j];
+      j++;
+      animTimer = setTimeout(step, dur);
+    }
+    step();
+  }
+
+  function playCycle(i){
+    if (!isPlaying) return;
+    const seq = computeBeatSequence();
+    if (seq.length === 0) return;
+
+    if (i >= seq.length){
+      clearAllBeatMarks();
+      animTimer = setTimeout(() => playCycle(0), 0);
+      return;
+    }
+
+    const isCounting = selected.count !== 'Off';
+    const countVal = seq[i];
+    const cell = rowEl.querySelector(`.cell[data-count="${CSS.escape(countVal)}"]`);
+    if (cell && isCounting){
+      if (!ADDITIVE_ON){
+        document.querySelectorAll('.cell.beat-active').forEach(c => c.classList.remove('beat-active'));
+      }
+      cell.classList.add('beat-active');
+    }
+    if (isCounting) beatClickSound();
+
+    playDotsForCell(cell, () => {
+      animTimer = setTimeout(() => playCycle(i + 1), 0);
+    });
+  }
+
+  function syncAnimation(){
+    stopAnimation();
+    if (isPlaying) playCycle(0);
+  }
+
+  function renderAll(){
+    updateFieldsUI();
+    updateSwingUI();
+    buildRow();
+  }
+
+  renderAll();
+</script>
+</body>
+</html>

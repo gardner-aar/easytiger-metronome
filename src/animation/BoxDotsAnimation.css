@@ -1,0 +1,60 @@
+.boxdots {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.boxdots__svg {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+}
+
+/* One rectangle per beat -- resting state is a quiet outline; the box for
+   the beat currently in progress fills in with the accent color for the
+   entire beat's duration (not just a flash), so students can see "we are
+   inside beat N" at a glance. */
+.boxdots__box {
+  fill: none;
+  stroke: var(--tick-major);
+  stroke-width: 2;
+  transition: fill 0.12s ease, stroke 0.12s ease, stroke-width 0.12s ease;
+}
+
+.boxdots__box--active {
+  fill: var(--accent-muted);
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+/* Subdivision dots (or swing long/short bars) inside each box -- only the
+   one currently sounding is lit; the rest sit dim. Same shared class for
+   both <circle> dots and <rect> swing bars so they read as one family. */
+.boxdots__dot {
+  fill: var(--tick-minor);
+  transition: fill 0.06s linear;
+}
+
+.boxdots__dot--active {
+  fill: var(--accent);
+}
+
+/* Count-position number shown above whichever box is currently active,
+   Count 2+ only. Same typography as the Pendulum/former Falling Notes
+   count numbers for visual consistency across animations. */
+.boxdots__count-num {
+  font-size: 40px;
+  font-weight: 700;
+  font-family: ui-serif, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--accent);
+  opacity: 0;
+  transition: opacity 0.08s linear;
+  pointer-events: none;
+}
+
+.boxdots__count-num--on {
+  opacity: 1;
+}
