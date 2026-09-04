@@ -164,6 +164,18 @@ export function BPMDial({
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
 
+  // Play/Stop reacts on pointerdown rather than waiting for click (which
+  // only fires after pointerup) -- for a metronome, the gap between a real
+  // touch landing and click firing is exactly the latency a musician feels
+  // when trying to tap Play in sync with a live performer or a track, so it
+  // needs to be as small as physically possible. onClick is kept as a
+  // fallback purely for keyboard activation (Enter/Space on a focused
+  // button dispatches click with no preceding pointerdown) -- this ref
+  // tracks whether pointerdown already handled the current interaction, so
+  // the click that follows a real pointer press doesn't toggle a second
+  // time.
+  const playPointerHandledRef = useRef(false);
+
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
   const sweep = 360 - cutoutDegrees;
@@ -455,7 +467,22 @@ export function BPMDial({
         <button
           type="button"
           className="bpm-dial__play-btn"
-          onClick={onPlayStop}
+          onPointerDown={(e) => {
+            // Only the primary button/touch/pen contact -- a secondary
+            // mouse button shouldn't trigger Play/Stop, and should still
+            // fall through to a normal click if the browser sends one.
+            if (e.button !== 0) return;
+            playPointerHandledRef.current = true;
+            onPlayStop();
+          }}
+          onClick={() => {
+            if (playPointerHandledRef.current) {
+              playPointerHandledRef.current = false;
+              return;
+            }
+            // No preceding pointerdown -- a keyboard activation (Enter/Space).
+            onPlayStop();
+          }}
           aria-label={isPlaying ? 'Stop' : 'Play'}
           aria-pressed={isPlaying}
         >

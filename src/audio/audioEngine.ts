@@ -32,3 +32,27 @@ export async function resumeAudioContext(): Promise<void> {
     await ctx.resume();
   }
 }
+
+// Web Audio only leaves 'suspended' in response to a user gesture. The
+// Play/Stop button already resumes on its own pointerdown (see
+// BPMDial.tsx), which is as early as that specific gesture can possibly
+// unlock it -- but if Play isn't literally the user's first touch (e.g.
+// they drag the BPM dial first), this fires on whichever gesture actually
+// comes first instead, so the context is already 'running' by the time
+// Play is pressed and resumeAudioContext() there has nothing left to await.
+// That removes the async resume() latency from the moment that matters most
+// for syncing the click to a live performer or a track. Harmless if Play
+// really is the first touch -- resuming an already-running context is a
+// no-op, and this listener has already detached itself by then anyway.
+if (typeof window !== 'undefined') {
+  let unlocked = false;
+  const unlock = () => {
+    if (unlocked) return;
+    unlocked = true;
+    window.removeEventListener('pointerdown', unlock, true);
+    window.removeEventListener('keydown', unlock, true);
+    void resumeAudioContext();
+  };
+  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
+  window.addEventListener('keydown', unlock, { capture: true });
+}
