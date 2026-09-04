@@ -22,37 +22,37 @@
   stroke-width: 2;
 }
 
-/* The moment a note reaches the line, it's pinned there and gets a bright
-   border plus a subtle glow for HIT_FLASH_SEC before disappearing. Fixed
-   off-white rather than a theme token, same reasoning as
-   PendulumAnimation.css's .pendulum__bob -- a flash should read the same
-   regardless of theme. */
-.falling-notes__note--hit {
-  stroke: #fff6e6;
-  stroke-width: 2;
-  filter: drop-shadow(0 0 2.5px rgba(255, 246, 230, 0.85));
+/* A second line drawn on top of .falling-notes__line, at the same position:
+   invisible (opacity 0) except right when a beat hits, when the frame loop
+   sets its opacity directly each frame -- a quick flash that fades straight
+   back out, rather than any motion or effect on the note itself. Same
+   accent hue for both, but main beats peak at full opacity and subdivisions
+   at half (see LINE_FLASH_PEAK_MAIN/SUB in FallingNotesAnimation.tsx), so
+   main beats read as visibly brighter. */
+.falling-notes__line-flash {
+  stroke: var(--accent);
+  pointer-events: none;
 }
 
-/* Playing: main beats (and the wider downbeat) are the bright, accent-
-   colored notes; subdivision ticks between them are deliberately less
-   bright so the beat itself stays visually dominant. */
+.falling-notes__line-flash--main {
+  stroke-width: 3;
+}
+
+.falling-notes__line-flash--sub {
+  stroke-width: 2;
+}
+
+/* Main beats (and the wider downbeat) are the bright, accent-colored notes;
+   subdivision ticks between them are deliberately less bright so the beat
+   itself stays visually dominant. Notes only ever render while playing --
+   see FallingNotesAnimation.tsx's 'idle' phase -- so there's no separate
+   "not playing" variant; the whole track just fades out instead. */
 .falling-notes__note--main {
   fill: var(--accent);
 }
 
 .falling-notes__note--sub {
   fill: var(--tick-major);
-}
-
-/* Not playing: everything greys out to the same neutral tick tones the
-   Pendulum uses for its own static reference marks, so the piano roll still
-   reads as "in the right spot" without looking like it's live. */
-.falling-notes__note--main-idle {
-  fill: var(--tick-major);
-}
-
-.falling-notes__note--sub-idle {
-  fill: var(--tick-minor);
 }
 
 /* Large count-position number shown beside the track on each main-beat hit
