@@ -19,7 +19,7 @@
 .boxdots__box {
   fill: none;
   stroke: var(--tick-major);
-  stroke-width: 2;
+  stroke-width: 1.25;
   transition: fill 0.12s ease, stroke 0.12s ease, stroke-width 0.12s ease;
 }
 
@@ -39,6 +39,22 @@
 
 .boxdots__dot--active {
   fill: var(--accent);
+}
+
+/* A larger, dimmer copy of each dot/bar sitting just behind it (see
+   buildDots in BoxDotsAnimation.tsx) -- invisible at rest, and only the
+   ring around the real dot's edge shows once it lights up (the dot itself
+   covers the halo's center). Same idea as the prototype's box-shadow ring,
+   done as a second shape since SVG shapes don't support box-shadow. */
+.boxdots__dot-halo {
+  fill: var(--accent);
+  opacity: 0;
+  transition: opacity 0.06s linear;
+  pointer-events: none;
+}
+
+.boxdots__dot-halo--active {
+  opacity: 0.35;
 }
 
 /* Count-position number shown above whichever box is currently active,

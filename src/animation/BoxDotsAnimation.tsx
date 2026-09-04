@@ -34,6 +34,11 @@ const SWING_SHORT_WIDTH_RATIO = 0.62;
 const SWING_GAP_RATIO = 0.18;
 // Never let the dot/bar row actually touch the box edges.
 const DOT_ROW_MAX_FRACTION = 0.88;
+// How far the halo ring (see buildDots) extends past each dot/bar's own
+// edge, as a fraction of its shorter dimension -- like the prototype's
+// box-shadow ring around the active dot, so it's obvious which subdivision
+// click just sounded even at a glance.
+const HALO_PAD_RATIO = 0.32;
 
 const NUM_GAP_Y = 26;
 
@@ -52,9 +57,12 @@ interface BoxDotsAnimationProps {
   beatBoxStretch: boolean;
 }
 
+type DotEl = SVGCircleElement | SVGRectElement;
+
 interface BoxLayout {
   rectEl: SVGRectElement;
-  dots: (SVGCircleElement | SVGRectElement)[];
+  dots: DotEl[];
+  halos: DotEl[];
   cx: number;
 }
 
@@ -74,6 +82,23 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   const groupRef = useRef<SVGGElement | null>(null);
   const countNumRef = useRef<SVGTextElement | null>(null);
   const layoutRef = useRef<Layout | null>(null);
+
+  // Which box/dot is currently marked active, as plain indices rather than
+  // element references -- shared between the geometry effect and the rAF
+  // effect below (unlike everything else here, which is scoped to one
+  // effect or the other) specifically so the geometry effect can force
+  // these back to -1 whenever it rebuilds the SVG. Without that reset, a
+  // mid-play Count/Subdivision/Swing/Stretch change could leave the rAF
+  // loop comparing a fresh slice's box index against a stale index left
+  // over from the previous layout -- if they happened to coincide (e.g. box
+  // 0 was active before the change too), the loop would wrongly conclude
+  // nothing changed and skip re-applying the active class to the new
+  // (unclassed) element, leaving a beat box that should be lit looking
+  // idle. Resetting to -1 guarantees the very next frame always applies
+  // fresh state instead of trusting indices from a layout that no longer
+  // exists.
+  const activeBoxIndexRef = useRef(-1);
+  const activeSubIndexRef = useRef(-1);
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => {
@@ -95,6 +120,11 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     const layout = buildLayout(group, count, subdivision, swing, beatBoxStretch);
     layoutRef.current = layout;
 
+    // See the comment on activeBoxIndexRef above -- the old elements these
+    // indices pointed at are gone (innerHTML just cleared them), so any
+    // "already active" state must be forgotten, not carried over.
+    activeBoxIndexRef.current = -1;
+    activeSubIndexRef.current = -1;
     hideCountNum(countNumRef.current);
 
     return () => {
@@ -105,17 +135,16 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   useEffect(() => {
     let rafId: number;
 
-    let activeBoxIndex = -1;
-    let activeDotEl: SVGCircleElement | SVGRectElement | null = null;
-
-    function clearActive() {
-      const layout = layoutRef.current;
-      if (layout && activeBoxIndex >= 0) {
-        layout.boxes[activeBoxIndex]?.rectEl.classList.remove('boxdots__box--active');
+    function clearActive(layout: Layout) {
+      const boxIndex = activeBoxIndexRef.current;
+      const subIndex = activeSubIndexRef.current;
+      if (boxIndex >= 0) {
+        layout.boxes[boxIndex]?.rectEl.classList.remove('boxdots__box--active');
+        layout.boxes[boxIndex]?.dots[subIndex]?.classList.remove('boxdots__dot--active');
+        layout.boxes[boxIndex]?.halos[subIndex]?.classList.remove('boxdots__dot-halo--active');
       }
-      activeBoxIndex = -1;
-      activeDotEl?.classList.remove('boxdots__dot--active');
-      activeDotEl = null;
+      activeBoxIndexRef.current = -1;
+      activeSubIndexRef.current = -1;
       hideCountNum(countNumRef.current);
     }
 
@@ -131,19 +160,32 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
       const slice = playing ? mostRecentSlice(getScheduler, now) : null;
 
       if (!slice) {
-        if (activeBoxIndex !== -1) clearActive();
+        if (activeBoxIndexRef.current !== -1) clearActive(layout);
         rafId = requestAnimationFrame(frame);
         return;
       }
 
       const boxCount = layout.boxes.length;
       const nextBoxIndex = slice.beatNumber % boxCount;
+      const nextSubIndex = slice.subIndex;
+      const prevBoxIndex = activeBoxIndexRef.current;
+      const prevSubIndex = activeSubIndexRef.current;
 
-      if (nextBoxIndex !== activeBoxIndex) {
-        if (activeBoxIndex >= 0) layout.boxes[activeBoxIndex]?.rectEl.classList.remove('boxdots__box--active');
+      if (nextBoxIndex !== prevBoxIndex || nextSubIndex !== prevSubIndex) {
+        if (prevBoxIndex >= 0) {
+          layout.boxes[prevBoxIndex]?.dots[prevSubIndex]?.classList.remove('boxdots__dot--active');
+          layout.boxes[prevBoxIndex]?.halos[prevSubIndex]?.classList.remove('boxdots__dot-halo--active');
+        }
+        layout.boxes[nextBoxIndex].dots[nextSubIndex]?.classList.add('boxdots__dot--active');
+        layout.boxes[nextBoxIndex].halos[nextSubIndex]?.classList.add('boxdots__dot-halo--active');
+        activeSubIndexRef.current = nextSubIndex;
+      }
+
+      if (nextBoxIndex !== prevBoxIndex) {
+        if (prevBoxIndex >= 0) layout.boxes[prevBoxIndex]?.rectEl.classList.remove('boxdots__box--active');
         const box = layout.boxes[nextBoxIndex];
         box.rectEl.classList.add('boxdots__box--active');
-        activeBoxIndex = nextBoxIndex;
+        activeBoxIndexRef.current = nextBoxIndex;
 
         const countLive = countRef.current;
         if (countLive !== null) {
@@ -151,13 +193,6 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
         } else {
           hideCountNum(countNumRef.current);
         }
-      }
-
-      const nextDotEl = layout.boxes[nextBoxIndex].dots[slice.subIndex] ?? null;
-      if (nextDotEl !== activeDotEl) {
-        activeDotEl?.classList.remove('boxdots__dot--active');
-        nextDotEl?.classList.add('boxdots__dot--active');
-        activeDotEl = nextDotEl;
       }
 
       rafId = requestAnimationFrame(frame);
@@ -241,9 +276,9 @@ function buildLayout(
     rectEl.setAttribute('rx', String(BOX_RX));
     group.appendChild(rectEl);
 
-    const dots = buildDots(group, subCount, swing, boxLeftX, boxW, CENTER_Y);
+    const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, CENTER_Y);
 
-    boxes.push({ rectEl, dots, cx });
+    boxes.push({ rectEl, dots, halos, cx });
   }
 
   return { boxes };
@@ -256,8 +291,8 @@ function buildDots(
   boxLeftX: number,
   boxW: number,
   boxCenterY: number,
-): (SVGCircleElement | SVGRectElement)[] {
-  if (subCount === 0) return [];
+): { dots: DotEl[]; halos: DotEl[] } {
+  if (subCount === 0) return { dots: [], halos: [] };
 
   const dotSize = BOX_H * DOT_FILL_RATIO;
   const useSwingShape = swingOn && (subCount === 2 || subCount === 4);
@@ -274,35 +309,58 @@ function buildDots(
   const scale = totalWidth > maxWidth ? maxWidth / totalWidth : 1;
   totalWidth *= scale;
 
-  const dots: (SVGCircleElement | SVGRectElement)[] = [];
+  const dots: DotEl[] = [];
+  const halos: DotEl[] = [];
   let x = boxLeftX + boxW / 2 - totalWidth / 2;
 
   for (const item of items) {
     const w = item.width * scale;
     const h = item.height * scale;
+    const pad = Math.min(w, h) * HALO_PAD_RATIO;
 
-    let el: SVGCircleElement | SVGRectElement;
+    let dotEl: DotEl;
+    let haloEl: DotEl;
     if (item.isBar) {
-      el = document.createElementNS(SVG_NS, 'rect');
-      el.setAttribute('x', String(x));
-      el.setAttribute('y', String(boxCenterY - h / 2));
-      el.setAttribute('width', String(w));
-      el.setAttribute('height', String(h));
-      el.setAttribute('rx', String(h / 2));
+      haloEl = document.createElementNS(SVG_NS, 'rect');
+      haloEl.setAttribute('x', String(x - pad));
+      haloEl.setAttribute('y', String(boxCenterY - h / 2 - pad));
+      haloEl.setAttribute('width', String(w + pad * 2));
+      haloEl.setAttribute('height', String(h + pad * 2));
+      haloEl.setAttribute('rx', String(h / 2 + pad));
+
+      dotEl = document.createElementNS(SVG_NS, 'rect');
+      dotEl.setAttribute('x', String(x));
+      dotEl.setAttribute('y', String(boxCenterY - h / 2));
+      dotEl.setAttribute('width', String(w));
+      dotEl.setAttribute('height', String(h));
+      dotEl.setAttribute('rx', String(h / 2));
     } else {
-      el = document.createElementNS(SVG_NS, 'circle');
-      el.setAttribute('cx', String(x + w / 2));
-      el.setAttribute('cy', String(boxCenterY));
-      el.setAttribute('r', String(w / 2));
+      haloEl = document.createElementNS(SVG_NS, 'circle');
+      haloEl.setAttribute('cx', String(x + w / 2));
+      haloEl.setAttribute('cy', String(boxCenterY));
+      haloEl.setAttribute('r', String(w / 2 + pad));
+
+      dotEl = document.createElementNS(SVG_NS, 'circle');
+      dotEl.setAttribute('cx', String(x + w / 2));
+      dotEl.setAttribute('cy', String(boxCenterY));
+      dotEl.setAttribute('r', String(w / 2));
     }
-    el.setAttribute('class', 'boxdots__dot');
-    group.appendChild(el);
-    dots.push(el);
+
+    // Halo appended first so the dot itself renders on top of it -- only
+    // the ring around the dot's own edge stays visible, matching the
+    // prototype's box-shadow ring look.
+    haloEl.setAttribute('class', 'boxdots__dot-halo');
+    group.appendChild(haloEl);
+    halos.push(haloEl);
+
+    dotEl.setAttribute('class', 'boxdots__dot');
+    group.appendChild(dotEl);
+    dots.push(dotEl);
 
     x += w + gap * scale;
   }
 
-  return dots;
+  return { dots, halos };
 }
 
 // Long-short (2:1 ratio) bar pairs representing swing's timing -- one pair
