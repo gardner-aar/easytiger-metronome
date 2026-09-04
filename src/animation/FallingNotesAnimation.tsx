@@ -38,16 +38,21 @@ const MIN_GAP_PX = 3;
 // line, so a paused/idle beat never reads as "currently clicking".
 const REST_GAP_PX = 6;
 // How long a just-crossed note flashes in place at the line before it's
-// removed (see the 'crossed' branch in the frame loop). Must match the
-// `falling-notes-hit` keyframe animation's duration in
-// FallingNotesAnimation.css, or the note will vanish mid-flash or linger
-// after it's finished.
+// removed (see the 'crossed' branch in the frame loop).
 const HIT_FLASH_SEC = 0.18;
-// How long the post-Stop "coast to a rest" ease takes.
-const EASE_DURATION_SEC = 0.45;
 // Below this many beats of travel remaining, Stop settles immediately
 // instead of easing (avoids a near-zero-distance animation).
 const STOP_EASE_EPS = 0.02;
+// The post-Stop wind-down always *coasts* at the live bpm's normal speed
+// first (so it looks exactly like falling notes, not a rushed snap), and
+// only eases to a stop over this fixed final stretch -- see stoppingAnchor.
+const EASE_TAIL_SEC = 0.35;
+
+// Big count-position numbers beside the track, left for the downbeat and
+// right for everything else (see the frame loop's hit-detection branch).
+const COUNT_NUM_LEFT_X = CENTER_X - DOWNBEAT_W / 2 - 24;
+const COUNT_NUM_RIGHT_X = CENTER_X + DOWNBEAT_W / 2 + 24;
+const COUNT_NUM_Y = 110;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -81,10 +86,11 @@ interface NoteRecord {
 //   CLAUDE.md, never from the scheduler's next not-yet-fired slice -- so
 //   this can't affect click timing. New crossings are detected and flashed.
 // - 'stopping': Stop was just pressed. Notes keep coasting at the live bpm
-//   from wherever they were toward the next main beat, then ease
-//   (not linear) to rest just above the line. No new crossings/flashes are
-//   triggered here -- audio has already stopped, so nothing is really
-//   "hit" during this wind-down.
+//   from wherever they were toward the target beat (the next main beat, or
+//   the next *downbeat* when Count is on -- see stoppingAnchor), then ease
+//   to rest just above the line for a fixed final stretch. No new
+//   crossings/flashes are triggered here -- audio has already stopped, so
+//   nothing is really "hit" during this wind-down.
 // - 'idle': never played yet, or the stopping ease has settled. A frozen
 //   canonical layout at the live bpm's spacing, all notes greyed out.
 type Phase = 'active' | 'stopping' | 'idle';
@@ -95,6 +101,8 @@ type Phase = 'active' | 'stopping' | 'idle';
 // entirely, the same pattern PendulumAnimation.tsx uses for its rod.
 export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivision, swing }: FallingNotesAnimationProps) {
   const groupRef = useRef<SVGGElement | null>(null);
+  const numLeftRef = useRef<SVGTextElement | null>(null);
+  const numRightRef = useRef<SVGTextElement | null>(null);
   const notesMapRef = useRef<Map<string, NoteRecord>>(new Map());
 
   const isPlayingRef = useRef(isPlaying);
@@ -131,6 +139,33 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
       notesMapRef.current.clear();
     }
 
+    function hideCountNums() {
+      const left = numLeftRef.current;
+      const right = numRightRef.current;
+      if (left) {
+        left.textContent = '';
+        left.classList.remove('falling-notes__count-num--on');
+      }
+      if (right) {
+        right.textContent = '';
+        right.classList.remove('falling-notes__count-num--on');
+      }
+    }
+
+    function showCountNum(countPosition: number) {
+      const isLeft = countPosition === 1;
+      const left = numLeftRef.current;
+      const right = numRightRef.current;
+      if (left) {
+        left.textContent = isLeft ? String(countPosition) : '';
+        left.classList.toggle('falling-notes__count-num--on', isLeft);
+      }
+      if (right) {
+        right.textContent = !isLeft ? String(countPosition) : '';
+        right.classList.toggle('falling-notes__count-num--on', !isLeft);
+      }
+    }
+
     function frame() {
       const scheduler = getScheduler();
       const now = getAudioContext().currentTime;
@@ -138,6 +173,9 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
       const playing = isPlayingRef.current;
       const bpmLive = scheduler.getBpm();
       const secondsPerBeat = 60 / bpmLive;
+      const subCount = subdivisionRef.current ?? 1;
+      const swingOn = swingRef.current;
+      const countLive = countRef.current;
 
       const prevPhase = phase;
 
@@ -147,9 +185,12 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
         if (phase === 'active') {
           // Stop was just pressed -- capture where the piano roll actually
           // was (using the real audio clock, not an accumulated rAF delta,
-          // so this can't drift) and aim for the next main beat.
+          // so this can't drift) and aim for the next qualifying beat: the
+          // very next main beat normally, or the next *downbeat* if Count
+          // is on, which may be several beats further out.
           const fromBeat = prev ? prev.beatNumber + (now - prev.time) / secondsPerBeat : 0;
-          const toBeat = Math.ceil(fromBeat - STOP_EASE_EPS);
+          const nextBeat = Math.ceil(fromBeat - STOP_EASE_EPS);
+          const toBeat = countLive !== null ? Math.ceil(nextBeat / countLive) * countLive : nextBeat;
           if (toBeat - fromBeat < STOP_EASE_EPS) {
             settledBeat = toBeat;
             phase = 'idle';
@@ -160,8 +201,8 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
             phase = 'stopping';
           }
         } else if (phase === 'stopping') {
-          const progress = Math.min(1, (now - stopStartTime) / EASE_DURATION_SEC);
-          if (progress >= 1) {
+          const anchor = stoppingAnchor(now, stopStartTime, stopFromBeat, stopToBeat, secondsPerBeat);
+          if (anchor.done) {
             settledBeat = stopToBeat;
             phase = 'idle';
           }
@@ -171,12 +212,20 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
       // yet (a brief ~50ms window right after Play) -- leave phase as-is
       // and keep rendering whatever it already showed for those few frames.
 
+      const crossingEnabled = phase === 'active' && prev !== null;
+
       // A fresh scheduler session (Play, whether from idle or from
       // mid-ease) resets the scheduler's own beat numbering to 0, so old
       // note ids would collide with new ones at different real positions --
       // start clean.
       if (phase === 'active' && prevPhase !== 'active') {
         clearNotes();
+      }
+      // The big side numbers only ever reflect an actual beat that just
+      // fired -- while not actively playing, nothing new can fire, so they
+      // go away rather than showing a stale beat.
+      if (!crossingEnabled || countLive === null) {
+        hideCountNums();
       }
 
       const group = groupRef.current;
@@ -185,11 +234,6 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
         return;
       }
 
-      const subCount = subdivisionRef.current ?? 1;
-      const swingOn = swingRef.current;
-      const countLive = countRef.current;
-
-      const crossingEnabled = phase === 'active' && prev !== null;
       let anchorTimeSec: number;
       let anchorBeat: number;
       let nowRefSec: number;
@@ -200,12 +244,11 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
         nowRefSec = now;
         restOffsetPx = 0;
       } else if (phase === 'stopping') {
-        const progress = Math.min(1, (now - stopStartTime) / EASE_DURATION_SEC);
-        const eased = 1 - Math.pow(1 - progress, 3); // ease-out cubic
+        const anchor = stoppingAnchor(now, stopStartTime, stopFromBeat, stopToBeat, secondsPerBeat);
         anchorTimeSec = 0;
-        anchorBeat = stopFromBeat + (stopToBeat - stopFromBeat) * eased;
+        anchorBeat = anchor.anchorBeat;
         nowRefSec = 0;
-        restOffsetPx = REST_GAP_PX;
+        restOffsetPx = REST_GAP_PX * anchor.restEase;
       } else {
         anchorTimeSec = 0;
         anchorBeat = settledBeat;
@@ -262,6 +305,9 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
           rec.rectEl.setAttribute('x', String(CENTER_X - w / 2));
           rec.rectEl.setAttribute('y', String(LINE_Y - h));
           rec.rectEl.setAttribute('class', `${noteFillClass(rec.isMain, true)} falling-notes__note--hit`);
+          if (rec.isMain && rec.countPosition !== null) {
+            showCountNum(rec.countPosition);
+          }
           continue;
         }
 
@@ -296,6 +342,8 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
     <div className="falling-notes">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="falling-notes__svg" preserveAspectRatio="xMidYMid meet">
         <line x1={0} y1={LINE_Y} x2={VIEW_W} y2={LINE_Y} className="falling-notes__line" />
+        <text ref={numLeftRef} x={COUNT_NUM_LEFT_X} y={COUNT_NUM_Y} textAnchor="middle" dominantBaseline="middle" className="falling-notes__count-num" />
+        <text ref={numRightRef} x={COUNT_NUM_RIGHT_X} y={COUNT_NUM_Y} textAnchor="middle" dominantBaseline="middle" className="falling-notes__count-num" />
         <g ref={groupRef} />
       </svg>
     </div>
@@ -312,6 +360,40 @@ function mostRecentBeat(getScheduler: () => MetronomeScheduler, now: number): Sc
     if (beat.time <= now && (prev === null || beat.time > prev.time)) prev = beat;
   }
   return prev;
+}
+
+// The post-Stop wind-down's virtual playhead. Coasts at the current bpm's
+// normal speed (identical motion to active playback) for however much of
+// the remaining distance isn't covered by the fixed EASE_TAIL_SEC-long
+// deceleration, so a downbeat several beats away (Count on) still looks
+// like falling notes, not a rushed snap -- only the final short stretch
+// actually eases. restEase (0..1) drives how far the little rest-position
+// offset above the line has faded in, so that offset appears gradually
+// during the tail instead of popping in the instant Stop is pressed.
+function stoppingAnchor(
+  now: number,
+  startTime: number,
+  fromBeat: number,
+  toBeat: number,
+  secondsPerBeat: number,
+): { anchorBeat: number; restEase: number; done: boolean } {
+  const distanceBeats = toBeat - fromBeat;
+  const tailBeatsAtTempo = EASE_TAIL_SEC / secondsPerBeat;
+  const tailSpanBeats = Math.min(distanceBeats, tailBeatsAtTempo);
+  const tailStartBeats = distanceBeats - tailSpanBeats;
+  const elapsed = now - startTime;
+  const coastElapsedNeeded = tailStartBeats * secondsPerBeat;
+
+  if (elapsed < coastElapsedNeeded) {
+    return { anchorBeat: fromBeat + elapsed / secondsPerBeat, restEase: 0, done: false };
+  }
+  const tailProgress = Math.min(1, (elapsed - coastElapsedNeeded) / EASE_TAIL_SEC);
+  const eased = 1 - Math.pow(1 - tailProgress, 3); // ease-out cubic
+  return {
+    anchorBeat: fromBeat + tailStartBeats + tailSpanBeats * eased,
+    restEase: eased,
+    done: tailProgress >= 1,
+  };
 }
 
 // Fraction of a beat (0..1) at which subdivision index j falls -- identical

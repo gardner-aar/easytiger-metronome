@@ -22,29 +22,15 @@
   stroke-width: 2;
 }
 
-/* The moment a note reaches the line, it's pinned there and gets this
-   flash for HIT_FLASH_SEC before disappearing: a quick brightness pulse
-   plus a scale "jiggle". transform-box/transform-origin center the scale
-   on the shape itself rather than the SVG viewport's origin. */
-@keyframes falling-notes-hit {
-  0% {
-    filter: brightness(1) saturate(1);
-    transform: scale(1);
-  }
-  30% {
-    filter: brightness(1.7) saturate(1.35);
-    transform: scale(1.22);
-  }
-  100% {
-    filter: brightness(1) saturate(1);
-    transform: scale(1);
-  }
-}
-
+/* The moment a note reaches the line, it's pinned there and gets a bright
+   border plus a subtle glow for HIT_FLASH_SEC before disappearing. Fixed
+   off-white rather than a theme token, same reasoning as
+   PendulumAnimation.css's .pendulum__bob -- a flash should read the same
+   regardless of theme. */
 .falling-notes__note--hit {
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: falling-notes-hit 0.18s ease-out;
+  stroke: #fff6e6;
+  stroke-width: 2;
+  filter: drop-shadow(0 0 2.5px rgba(255, 246, 230, 0.85));
 }
 
 /* Playing: main beats (and the wider downbeat) are the bright, accent-
@@ -67,4 +53,23 @@
 
 .falling-notes__note--sub-idle {
   fill: var(--tick-minor);
+}
+
+/* Large count-position number shown beside the track on each main-beat hit
+   (Count 2+ only) -- 1 always on the left, everything else on the right.
+   Same typography/fade approach as PendulumAnimation.css's
+   .pendulum__count-num for visual consistency between the two animations. */
+.falling-notes__count-num {
+  font-size: 44px;
+  font-weight: 700;
+  font-family: ui-serif, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--accent);
+  opacity: 0;
+  transition: opacity 0.08s linear;
+  pointer-events: none;
+}
+
+.falling-notes__count-num--on {
+  opacity: 1;
 }
