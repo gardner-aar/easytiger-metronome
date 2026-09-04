@@ -302,7 +302,11 @@ export function FallingNotesAnimation({ isPlaying, getScheduler, count, subdivis
         idleGroup.setAttribute('opacity', '0');
       }
 
-      if (phase !== 'active') {
+      // Also clear on 'active' with Count off -- a number left over from
+      // before the user switched Count to "-" mid-play would otherwise
+      // never get cleared, since it's only ever updated on a main-beat hit
+      // and hits stop producing a countPosition once Count is off.
+      if (phase !== 'active' || countLive === null) {
         hideCountNums();
       }
 
