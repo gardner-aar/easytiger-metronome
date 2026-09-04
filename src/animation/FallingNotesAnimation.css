@@ -44,9 +44,10 @@
 
 /* Main beats (and the wider downbeat) are the bright, accent-colored notes;
    subdivision ticks between them are deliberately less bright so the beat
-   itself stays visually dominant. Notes only ever render while playing --
-   see FallingNotesAnimation.tsx's 'idle' phase -- so there's no separate
-   "not playing" variant; the whole track just fades out instead. */
+   itself stays visually dominant. The same colors are used whether playing
+   (live group, full opacity) or stopped (dimmed "ready" group, IDLE_OPACITY
+   -- see FallingNotesAnimation.tsx) -- only the group-level opacity differs,
+   not the note colors themselves. */
 .falling-notes__note--main {
   fill: var(--accent);
 }
@@ -56,9 +57,10 @@
 }
 
 /* Large count-position number shown beside the track on each main-beat hit
-   (Count 2+ only) -- 1 always on the left, everything else on the right.
-   Same typography/fade approach as PendulumAnimation.css's
-   .pendulum__count-num for visual consistency between the two animations. */
+   (Count 2+ only) -- alternates left/right by absolute beat, always
+   starting with 1 on the left the moment Play is pressed. Same
+   typography/fade approach as PendulumAnimation.css's .pendulum__count-num
+   for visual consistency between the two animations. */
 .falling-notes__count-num {
   font-size: 44px;
   font-weight: 700;
@@ -72,4 +74,12 @@
 
 .falling-notes__count-num--on {
   opacity: 1;
+}
+
+/* Every count except 1 is a slightly darker highlight -- no separate theme
+   color, just a reduced fill-opacity on the same accent hue (independent of
+   the .falling-notes__count-num--on opacity above, which only controls
+   show/hide). */
+.falling-notes__count-num--secondary {
+  fill-opacity: 0.65;
 }
