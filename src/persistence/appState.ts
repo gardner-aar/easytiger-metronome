@@ -6,10 +6,9 @@ import type { DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { Theme } from '../settings/theme';
 
-// Only one exists today, but the Animation Area is spec'd to support more
-// later (swipe between them) -- keeping this as its own type now means the
-// persistence shape doesn't need to change when that lands, just this union.
-export type AnimationKey = 'pendulum';
+// Swipe left/right on the Animation Area to switch between these (see
+// MainScreen.tsx).
+export type AnimationKey = 'pendulum' | 'fallingNotes';
 
 export interface PersistedAppState {
   bpm: number;
@@ -102,6 +101,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'fallingNotes'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
@@ -157,7 +157,9 @@ export function loadPersistedState(): PersistedAppState {
 
     return {
       bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
-      animationKey: p.animationKey === 'pendulum' ? 'pendulum' : DEFAULT_APP_STATE.animationKey,
+      animationKey: VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
+        ? (p.animationKey as AnimationKey)
+        : DEFAULT_APP_STATE.animationKey,
       volume: isValidVolume(p.volume) ? p.volume : DEFAULT_APP_STATE.volume,
       soundMode: VALID_SOUND_MODES.includes(p.soundMode as SoundMode)
         ? (p.soundMode as SoundMode)

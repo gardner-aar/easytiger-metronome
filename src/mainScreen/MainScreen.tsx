@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
@@ -7,6 +8,7 @@ import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
+import { FallingNotesAnimation } from '../animation/FallingNotesAnimation';
 import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { SettingsSheet } from '../settings/SettingsSheet';
@@ -19,11 +21,16 @@ import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
 
+// Below this horizontal distance (px), a pointer down/up on the Animation
+// Area doesn't count as a swipe -- lets a stray tap/wobble pass through
+// without switching animations.
+const SWIPE_THRESHOLD_PX = 60;
+
 export function MainScreen() {
   const [persisted] = useState(loadPersistedState);
 
   const [bpm, setBpm] = useState(persisted.bpm);
-  const [animationKey] = useState<AnimationKey>(persisted.animationKey);
+  const [animationKey, setAnimationKey] = useState<AnimationKey>(persisted.animationKey);
   const [volume, setVolume] = useState(persisted.volume);
   const [soundMode, setSoundMode] = useState<SoundMode>(persisted.soundMode);
   const [clickConfig, setClickConfig] = useState(persisted.clickConfig);
@@ -152,6 +159,37 @@ export function MainScreen() {
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
   }
 
+  // Swipe left/right on the Animation Area to switch animations. Deliberately
+  // the simplest possible gesture handling: track only the down/up points
+  // (no per-move drag-following, no crossfade) so the old animation's rAF
+  // loop unmounts and the new one mounts on the same frame, with the two
+  // never running -- or being drawn -- at once.
+  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  function onAnimationPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Some pointer types (e.g. synthetic events in tests) can't be
+      // captured -- the swipe still works via plain down/up coordinates.
+    }
+  }
+
+  function onAnimationPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
+    const start = swipeStartRef.current;
+    swipeStartRef.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+    if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
+    setAnimationKey((prev) => (prev === 'pendulum' ? 'fallingNotes' : 'pendulum'));
+  }
+
+  function onAnimationPointerCancel() {
+    swipeStartRef.current = null;
+  }
+
   const tap = useTapTempo(tapTempoAlpha, setBpm);
 
   useEffect(() => {
@@ -175,21 +213,37 @@ export function MainScreen() {
   // Groove's are (see scheduler.ts). The Pendulum's arc/tick geometry needs
   // to match whichever pattern is really driving the clicks.
   const activeGroove = DRUM_GROOVES[drumGrooveKey];
+  const activeCount = soundMode === 'drums' ? activeGroove.count : clickConfig.count;
   const pendulumSubdivision = soundMode === 'drums' ? activeGroove.subdivision : clickConfig.subdivision;
   const pendulumSwing = soundMode === 'drums' ? activeGroove.swing : clickConfig.swing;
 
   return (
     <div className="main-screen">
-      <div className="main-screen__animation">
-        <PendulumAnimation
-          isPlaying={isPlaying}
-          getScheduler={getScheduler}
-          showArc={showPendulumArc}
-          arcWidthFraction={pendulumArcWidth}
-          subdivision={pendulumSubdivision}
-          swing={pendulumSwing}
-          stopFallbackThreshold={pendulumStopFallbackThreshold}
-        />
+      <div
+        className="main-screen__animation"
+        onPointerDown={onAnimationPointerDown}
+        onPointerUp={onAnimationPointerUp}
+        onPointerCancel={onAnimationPointerCancel}
+      >
+        {animationKey === 'fallingNotes' ? (
+          <FallingNotesAnimation
+            isPlaying={isPlaying}
+            getScheduler={getScheduler}
+            count={activeCount}
+            subdivision={pendulumSubdivision}
+            swing={pendulumSwing}
+          />
+        ) : (
+          <PendulumAnimation
+            isPlaying={isPlaying}
+            getScheduler={getScheduler}
+            showArc={showPendulumArc}
+            arcWidthFraction={pendulumArcWidth}
+            subdivision={pendulumSubdivision}
+            swing={pendulumSwing}
+            stopFallbackThreshold={pendulumStopFallbackThreshold}
+          />
+        )}
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
       </div>
 

@@ -1,4 +1,4 @@
-<h2 class="sr-only">Prototype of a falling-note metronome visualizer where tempo changes debounce, then smoothly spread or collapse the note spacing over a capped transition</h2>
+<h2 class="sr-only">Prototype of a falling-note metronome visualizer where the click line sits near the bottom, only not-yet-played notes reflow with tempo changes, beat one is always wide, and a swing toggle gives subdivisions a long-short feel</h2>
 <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:1rem;">
   <div style="display:flex; align-items:center; gap:10px;">
     <label style="font-size:13px; color:var(--text-secondary); width:64px;">Tempo</label>
@@ -18,14 +18,14 @@
     </label>
   </div>
   <label style="font-size:13px; color:var(--text-secondary); display:flex; align-items:center; gap:6px;">
-    <input type="checkbox" id="wideOne" /> wider shape for beat 1
+    <input type="checkbox" id="swingToggle" /> swing (Sub 2 or 4 only)
   </label>
   <button id="playBtn" style="width:fit-content;"><i class="ti ti-player-play" style="font-size:16px; vertical-align:-3px; margin-right:4px;" aria-hidden="true"></i>Play</button>
-  <p style="font-size:12px; color:var(--text-muted); margin:0;">Drag tempo and let go — spacing stays put while dragging, then eases to the new tempo.</p>
+  <p style="font-size:12px; color:var(--text-muted); margin:0;">Drag tempo during playback — only the notes still above the line reflow.</p>
 </div>
 
 <div style="position:relative; height:300px; background:var(--surface-1); border-radius:var(--radius); overflow:hidden;">
-  <div style="position:absolute; left:0; right:0; top:150px; height:2px; background:var(--border-strong);"></div>
+  <div style="position:absolute; left:0; right:0; top:205px; height:2px; background:var(--border-strong);"></div>
   <div id="track" style="position:absolute; inset:0;"></div>
 </div>
 
@@ -34,49 +34,27 @@ const bpmSlider = document.getElementById('bpm');
 const bpmOut = document.getElementById('bpmOut');
 const subdivSel = document.getElementById('subdiv');
 const showNum = document.getElementById('showNum');
-const wideOne = document.getElementById('wideOne');
+const swingToggle = document.getElementById('swingToggle');
 const playBtn = document.getElementById('playBtn');
 const track = document.getElementById('track');
 
 let state = 'ready';
 let beatClock = 0;
 let originK = 0;
-let lastFrameTime = null;
+let simTime = 0;
+let lastRealTime = null;
 let audioCtx = null;
 let easeStart = 0, easeFromClock = 0, easeToClock = 0;
 const easeDuration = 600;
 
-let dispBpm = 100;
-let bpmTween = null;
-let bpmDebounce = null;
-
-const noteEls = new Map();
+const notesMap = new Map();
 const groupSize = 4;
 const trackBottom = 300;
-const lineY = 150;
+const lineY = 205;
 const speed = 380 / 2.4;
-const topSec = 190 / speed;
-const bottomSec = (150 - 380) / speed;
+const topSec = (lineY + 40) / speed;
+const bottomSec = (lineY - (trackBottom + 80)) / speed;
 const mainW = 64, subW = 28;
-
-function easeInOutCubic(p) {
-  return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-}
-
-function commitBpm() {
-  const target = parseInt(bpmSlider.value, 10);
-  if (target === dispBpm && !bpmTween) return;
-  const change = Math.abs(target - dispBpm);
-  const beatCap = (60000 / target) * 2;
-  const magnitudeDuration = Math.min(600, Math.max(250, change * 3));
-  const duration = Math.min(magnitudeDuration, Math.max(150, beatCap));
-  bpmTween = { from: dispBpm, to: target, start: performance.now(), duration };
-}
-
-bpmSlider.addEventListener('input', () => {
-  clearTimeout(bpmDebounce);
-  bpmDebounce = setTimeout(commitBpm, 400);
-});
 
 function playClick(freq, volume) {
   if (!audioCtx) return;
@@ -97,9 +75,18 @@ function beatNumFor(k) {
   return (((k % groupSize) + groupSize) % groupSize) + 1;
 }
 
+function fracFor(j, subdiv, swingOn) {
+  if (!swingOn || (subdiv !== 2 && subdiv !== 4)) return j / subdiv;
+  const pairIndex = Math.floor(j / 2);
+  const within = j % 2;
+  const pairSpan = 2 / subdiv;
+  const pairStart = pairIndex * pairSpan;
+  return within === 0 ? pairStart : pairStart + pairSpan * (2 / 3);
+}
+
 function noteDims(isMain, isDownbeat) {
   let w = isMain ? mainW : subW;
-  if (isMain && isDownbeat && wideOne.checked) w = mainW + (mainW - subW);
+  if (isMain && isDownbeat) w = mainW + (mainW - subW);
   const h = isMain ? (isDownbeat ? 16 : 12) : 7;
   return { w, h };
 }
@@ -117,91 +104,103 @@ function makeNoteEl() {
   return el;
 }
 
-function styleNote(el, info) {
+function styleNote(el, rec) {
   const grey = state === 'ready' || state === 'easing';
-  const { w, h } = noteDims(info.isMain, info.isDownbeat);
+  const { w, h } = noteDims(rec.isMain, rec.isDownbeat);
   el.style.width = w + 'px';
   el.style.height = h + 'px';
   el.style.marginLeft = -(w / 2) + 'px';
-  el.style.background = info.isMain
-    ? (grey ? 'var(--border-strong)' : (info.isDownbeat ? 'var(--fill-danger)' : 'var(--fill-accent)'))
+  el.style.background = rec.isMain
+    ? (grey ? 'var(--border-strong)' : (rec.isDownbeat ? 'var(--fill-danger)' : 'var(--fill-accent)'))
     : (grey ? 'var(--border)' : 'var(--border-strong)');
-  el.style.color = info.isMain ? (grey ? 'var(--text-muted)' : '#fff') : 'var(--text-secondary)';
+  el.style.color = rec.isMain ? (grey ? 'var(--text-muted)' : '#fff') : 'var(--text-secondary)';
   const showNumbers = showNum.checked && !grey;
-  el.textContent = (info.isMain && showNumbers) ? info.beatNum : '';
+  el.textContent = (rec.isMain && showNumbers) ? rec.beatNum : '';
 }
 
-function updateAudio(prevClock, newClock, subdivLive) {
-  const prevSub = prevClock * subdivLive;
-  const newSub = newClock * subdivLive;
-  const first = Math.floor(prevSub) + 1;
-  const last = Math.floor(newSub);
-  for (let t = first; t <= last; t++) {
-    const isMain = (((t % subdivLive) + subdivLive) % subdivLive) === 0;
-    if (isMain) {
-      const beatNum = beatNumFor(t / subdivLive - originK);
+function updateAudio(prevClock, newClock, subdivLive, swingOn) {
+  const kLow = Math.floor(prevClock) - 1;
+  const kHigh = Math.ceil(newClock) + 1;
+  const events = [];
+  for (let k = kLow; k <= kHigh; k++) {
+    for (let j = 0; j < subdivLive; j++) {
+      const val = k + fracFor(j, subdivLive, swingOn);
+      if (val > prevClock && val <= newClock) events.push({ val, k, j });
+    }
+  }
+  events.sort((a, b) => a.val - b.val);
+  events.forEach(e => {
+    if (e.j === 0) {
+      const beatNum = beatNumFor(e.k - originK);
       playClick(beatNum === 1 ? 880 : 440, beatNum === 1 ? 0.22 : 0.2);
     } else {
       playClick(180, 0.18);
     }
-  }
+  });
 }
 
-function renderNotes(rate, subdivLive) {
-  const tMin = Math.floor((beatClock + bottomSec * rate) * subdivLive) - 1;
-  const tMax = Math.ceil((beatClock + topSec * rate) * subdivLive) + 1;
-  const desired = new Map();
-  for (let t = tMin; t <= tMax; t++) {
-    const beatVal = t / subdivLive;
-    const offsetSec = (beatVal - beatClock) / rate;
-    const yBottom = lineY - offsetSec * speed;
-    if (yBottom < -60 || yBottom > trackBottom + 100) continue;
-    const isMain = (((t % subdivLive) + subdivLive) % subdivLive) === 0;
-    let isDownbeat = false, beatNum = 0;
-    if (isMain) {
-      beatNum = beatNumFor(beatVal - originK);
-      isDownbeat = beatNum === 1;
+function renderNotes(rate, subdivLive, swingOn) {
+  const kMax = Math.ceil(beatClock + topSec * rate) + 1;
+  const kMin = Math.floor(beatClock + bottomSec * rate) - 1;
+
+  for (let k = kMin; k <= kMax; k++) {
+    for (let j = 0; j < subdivLive; j++) {
+      const id = 'k' + k + '_' + j;
+      if (!notesMap.has(id)) {
+        const el = makeNoteEl();
+        track.appendChild(el);
+        notesMap.set(id, { el, crossed: false, crossTime: 0, k, j });
+      }
     }
-    const { h } = noteDims(isMain, isDownbeat);
-    const top = yBottom - h;
-    const opacity = yBottom > trackBottom ? Math.max(0, 1 - (yBottom - trackBottom) / 80) : 1;
-    desired.set('t' + t, { top, opacity, isMain, isDownbeat, beatNum });
   }
-  for (const [id, rec] of noteEls) {
-    if (!desired.has(id)) { rec.el.remove(); noteEls.delete(id); }
-  }
-  for (const [id, info] of desired) {
-    let rec = noteEls.get(id);
-    if (!rec) {
-      const el = makeNoteEl();
-      track.appendChild(el);
-      rec = { el };
-      noteEls.set(id, rec);
+
+  for (const [id, rec] of notesMap) {
+    if (rec.j >= subdivLive) { rec.el.remove(); notesMap.delete(id); continue; }
+    rec.isMain = rec.j === 0;
+    rec.beatNum = rec.isMain ? beatNumFor(rec.k - originK) : 0;
+    rec.isDownbeat = rec.isMain && rec.beatNum === 1;
+
+    const beatValEff = rec.k + fracFor(rec.j, subdivLive, swingOn);
+    if (!rec.crossed && beatValEff <= beatClock) {
+      const secondsPast = (beatClock - beatValEff) / rate;
+      rec.crossed = true;
+      rec.crossTime = simTime - secondsPast * 1000;
     }
-    styleNote(rec.el, info);
-    rec.el.style.top = info.top + 'px';
-    rec.el.style.opacity = info.opacity;
+
+    let y;
+    if (rec.crossed) {
+      y = lineY + speed * ((simTime - rec.crossTime) / 1000);
+    } else {
+      const offsetSec = (beatValEff - beatClock) / rate;
+      y = lineY - offsetSec * speed;
+    }
+
+    if (y > trackBottom + 90 || y < -100) { rec.el.remove(); notesMap.delete(id); continue; }
+
+    const { h } = noteDims(rec.isMain, rec.isDownbeat);
+    styleNote(rec.el, rec);
+    rec.el.style.top = (y - h) + 'px';
+    rec.el.style.opacity = y > trackBottom ? Math.max(0, 1 - (y - trackBottom) / 80) : 1;
   }
 }
 
 function frame(now) {
-  if (lastFrameTime === null) lastFrameTime = now;
-  const dt = (now - lastFrameTime) / 1000;
-  lastFrameTime = now;
+  if (lastRealTime === null) lastRealTime = now;
+  const dt = (now - lastRealTime) / 1000;
+  lastRealTime = now;
   bpmOut.textContent = bpmSlider.value + ' bpm';
 
-  if (bpmTween) {
-    const p = Math.min(1, (now - bpmTween.start) / bpmTween.duration);
-    dispBpm = bpmTween.from + (bpmTween.to - bpmTween.from) * easeInOutCubic(p);
-    if (p >= 1) { dispBpm = bpmTween.to; bpmTween = null; }
-  }
+  const bpmLive = parseInt(bpmSlider.value, 10);
   const subdivLive = parseInt(subdivSel.value, 10);
-  const rate = dispBpm / 60;
+  const swingOn = swingToggle.checked;
+  const rate = bpmLive / 60;
+
+  if (state === 'playing' || state === 'easing') simTime += dt * 1000;
 
   if (state === 'playing' && dt > 0 && dt < 1) {
     const prevClock = beatClock;
     beatClock += dt * rate;
-    updateAudio(prevClock, beatClock, subdivLive);
+    updateAudio(prevClock, beatClock, subdivLive, swingOn);
   } else if (state === 'easing') {
     const elapsed = now - easeStart;
     const progress = Math.min(1, elapsed / easeDuration);
@@ -212,7 +211,7 @@ function frame(now) {
       state = 'ready';
     }
   }
-  renderNotes(rate, subdivLive);
+  renderNotes(rate, subdivLive, swingOn);
   requestAnimationFrame(frame);
 }
 

@@ -1,0 +1,57 @@
+.falling-notes {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.falling-notes__svg {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  /* Notes are created/culled a little outside the viewBox (see TOP_Y/
+     CULL_Y in FallingNotesAnimation.tsx) so they don't pop in abruptly or
+     cut off mid-fade -- this clips that overscroll to the visible box. */
+  overflow: hidden;
+}
+
+.falling-notes__line {
+  stroke: var(--tick-major);
+  stroke-width: 2;
+}
+
+.falling-notes__note-num {
+  font-size: 11px;
+  font-weight: 700;
+  font-family: ui-serif, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  /* Fixed dark, not var(--text-primary) -- it flips light in dark mode,
+     and this sits on top of the mid-tone accent fill in both themes (see
+     PendulumAnimation.css's .pendulum__bob for the same reasoning), so a
+     fixed dark tone keeps it readable regardless of theme. */
+  fill: #2b2420;
+}
+
+/* Playing: main beats (and the wider downbeat) are the bright, accent-
+   colored notes; subdivision ticks between them are deliberately less
+   bright so the beat itself stays visually dominant. */
+.falling-notes__note--main {
+  fill: var(--accent);
+}
+
+.falling-notes__note--sub {
+  fill: var(--tick-major);
+}
+
+/* Not playing: everything greys out to the same neutral tick tones the
+   Pendulum uses for its own static reference marks, so the piano roll still
+   reads as "in the right spot" without looking like it's live. */
+.falling-notes__note--main-idle {
+  fill: var(--tick-major);
+}
+
+.falling-notes__note--sub-idle {
+  fill: var(--tick-minor);
+}
