@@ -32,13 +32,28 @@
 /* Subdivision dots (or swing long/short bars) inside each box -- only the
    one currently sounding is lit; the rest sit dim. Same shared class for
    both <circle> dots and <rect> swing bars so they read as one family. */
+/* Asymmetric on/off transition, deliberately -- a CSS transition uses
+   whichever class's own `transition` declares the change (the "off" one
+   here, applied when --active is removed), so turning ON uses
+   --active's own near-instant duration below instead of this slower one.
+   Needed because at Sub=4 and fast tempos the gap between dot hits can be
+   well under 100ms: a symmetric ~60ms fade-IN ate a large fraction (or
+   most) of that gap, so the dot was still visibly ramping up when the
+   next one lit -- reading as the animation lagging behind a perfectly
+   on-time click, even though the underlying trigger (mostRecentSlice)
+   was never actually behind. Pendulum has no such transition at all
+   (direct attribute writes every frame) which is why it never showed
+   this -- the fix here is the same idea, minus rewriting the dot/halo
+   update to bypass CSS entirely.
+*/
 .boxdots__dot {
   fill: var(--tick-minor);
-  transition: fill 0.06s linear;
+  transition: fill 0.08s linear;
 }
 
 .boxdots__dot--active {
   fill: var(--accent);
+  transition: fill 0.02s linear;
 }
 
 /* A larger, dimmer copy of each dot/bar sitting just behind it (see
@@ -49,12 +64,13 @@
 .boxdots__dot-halo {
   fill: var(--accent);
   opacity: 0;
-  transition: opacity 0.06s linear;
+  transition: opacity 0.1s linear;
   pointer-events: none;
 }
 
 .boxdots__dot-halo--active {
   opacity: 0.35;
+  transition: opacity 0.02s linear;
 }
 
 /* Count-position number shown above whichever box is currently active,
