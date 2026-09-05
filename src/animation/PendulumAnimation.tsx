@@ -124,8 +124,11 @@ export function PendulumAnimation({
   // must persist across the play/stop cycle (e.g. restSideRef remembers
   // which extreme the pendulum stopped at, for the next Play to resume from).
   const mainSideRef = useRef<1 | -1>(1); // the extreme the current half-swing starts from
-  const restSideRef = useRef<1 | -1>(1); // where to resume from / rest at when idle
-  const hasArrivedRef = useRef(false); // false only for the very first idle render (centered)
+  // Where to rest when idle -- -1 (left) so a fresh page load starts the rod
+  // resting on the left rather than dead center, which read as visually
+  // "stuck"/wrong rather than as a resting metronome. Every subsequent Stop
+  // updates this to wherever the swing actually settles.
+  const restSideRef = useRef<1 | -1>(-1);
   const lastBeatTimeRef = useRef<number | null>(null);
   // 'continue': Stop was pressed far enough into the swing to just finish it
   // at the normal rate, per the original design. 'fallback': Stop landed
@@ -219,7 +222,7 @@ export function PendulumAnimation({
     }
 
     function restAngle(): number {
-      return hasArrivedRef.current ? restSideRef.current * amplitudeDegRef.current : 0;
+      return restSideRef.current * amplitudeDegRef.current;
     }
 
     function frame() {
@@ -292,7 +295,6 @@ export function PendulumAnimation({
         applyAngle(mainSideRef.current * shapeAt(amplitudeDegRef.current, fallbackProgress));
         if (elapsed >= FALLBACK_PAUSE_SEC + FALLBACK_EASE_SEC) {
           stopModeRef.current = 'none';
-          hasArrivedRef.current = true;
           restSideRef.current = mainSideRef.current; // fell back to the side it started from -- unchanged
           lastBeatTimeRef.current = null;
           hideBeatIndicators();
@@ -303,7 +305,6 @@ export function PendulumAnimation({
 
       if (stopModeRef.current === 'continue' && progress >= 1) {
         stopModeRef.current = 'none';
-        hasArrivedRef.current = true;
         mainSideRef.current = mainSideRef.current === 1 ? -1 : 1;
         restSideRef.current = mainSideRef.current;
         lastBeatTimeRef.current = null;
@@ -324,6 +325,19 @@ export function PendulumAnimation({
   return (
     <div className="pendulum">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="pendulum__svg" preserveAspectRatio="xMidYMid meet">
+        <defs>
+          {/* Rooted on a non-rotating ancestor (see the <g> below) so this
+              stays fixed in screen space regardless of the rod's rotation --
+              a rigid rotating rod's near-pivot end doesn't stay at a
+              constant height as it swings (basic trig: y = r*cos(angle)
+              moves as angle changes), so without this clip the rod's cut-off
+              end visibly drifts a few pixels below the seam at wide swing
+              angles instead of staying flush with it. */}
+          <clipPath id="pendulum-rod-clip" clipPathUnits="userSpaceOnUse">
+            <rect x={0} y={0} width={VIEW_W} height={SEAM_Y} />
+          </clipPath>
+        </defs>
+
         <g className={showArc ? 'pendulum__arc-group' : 'pendulum__arc-group pendulum__arc-group--hidden'}>
           <path ref={arcPathRef} className="pendulum__arc" />
           <line ref={endTickLeftRef} className="pendulum__end-tick" />
@@ -334,9 +348,16 @@ export function PendulumAnimation({
         <text ref={numLeftRef} textAnchor="middle" dominantBaseline="middle" className="pendulum__count-num" />
         <text ref={numRightRef} textAnchor="middle" dominantBaseline="middle" className="pendulum__count-num" />
 
-        <g ref={rodGroupRef} transform={`rotate(0 ${PIVOT.x} ${PIVOT.y})`}>
-          <line x1={PIVOT.x} y1={SEAM_Y} x2={PIVOT.x} y2={ROD_TIP_Y} className="pendulum__rod" />
-          <circle cx={PIVOT.x} cy={ROD_TIP_Y} r={BOB_RADIUS} className="pendulum__bob" />
+        {/* The clip lives on this non-rotating wrapper, not on rodGroupRef
+            itself -- a clip-path on a rotated element is interpreted in
+            that same element's (rotated) coordinate space, which would
+            rotate the clip rect right along with the rod and defeat the
+            whole point. */}
+        <g clipPath="url(#pendulum-rod-clip)">
+          <g ref={rodGroupRef} transform={`rotate(0 ${PIVOT.x} ${PIVOT.y})`}>
+            <line x1={PIVOT.x} y1={SEAM_Y} x2={PIVOT.x} y2={ROD_TIP_Y} className="pendulum__rod" />
+            <circle cx={PIVOT.x} cy={ROD_TIP_Y} r={BOB_RADIUS} className="pendulum__bob" />
+          </g>
         </g>
 
         {/* Static -- doesn't rotate with the rod. Stands in for a VU meter's
