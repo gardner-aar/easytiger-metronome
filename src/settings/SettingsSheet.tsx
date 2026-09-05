@@ -311,7 +311,7 @@ export function SettingsSheet({
             <span className="settings-slider-row__value">{beatBoxScale.toFixed(1)}</span>
           </div>
           <div className="settings-slider-row__scale">
-            <span>Off (Sub=4 size always)</span>
+            <span>Off (Count=4 size always)</span>
             <span>Larger per step down</span>
           </div>
           <input

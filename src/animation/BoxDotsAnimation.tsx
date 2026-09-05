@@ -18,9 +18,9 @@ const GAP_X = 10;
 
 // The reference (1x) box size: width from fitting 4 boxes across the row
 // with padding/gaps, height a fixed proportion of that width. This is the
-// Beat Box Scale slider's baseline (Sub=4, 0 steps away -- see
-// computeBoxScale) -- every other Subdivision scales up from here, never
-// down, so Sub=4 is always the smallest a box gets.
+// Beat Box Scale slider's baseline (Count=4, 0 steps away -- see
+// computeBoxScale) -- every other Count scales up from here, never down, so
+// Count=4 is always the smallest a box gets.
 const AVAILABLE_W = VIEW_W - PADDING_X * 2;
 const BOX_W_REF = (AVAILABLE_W - GAP_X * 3) / 4;
 const BOX_H_REF = BOX_W_REF * 0.9;
@@ -64,10 +64,11 @@ interface BoxDotsAnimationProps {
   subdivision: SubdivisionValue;
   swing: boolean;
   // Advanced setting (Settings > Advanced > Beat Box Scale), 0.0-2.0. Steps
-  // away from the Sub=4 baseline (Sub=3 is 1 step, Sub=2 is 2, Sub=Off is 3
-  // -- see computeBoxScale) each add this much to the box/dot size
-  // multiplier. 0 means no scaling at all: every Subdivision draws at the
-  // same baseline size.
+  // away from the Count=4 baseline (Count=3 is 1 step, Count=2 is 2,
+  // Count=Off is 3 -- see computeBoxScale) each add this much to the
+  // box/dot size multiplier. 0 means no scaling at all: every Count draws
+  // at the same baseline size. Subdivision never affects box size, only
+  // what's drawn inside it.
   beatBoxScale: number;
 }
 
@@ -107,7 +108,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   // effect below (unlike everything else here, which is scoped to one
   // effect or the other) specifically so the geometry effect can force
   // these back to -1 whenever it rebuilds the SVG. Without that reset, a
-  // mid-play Count/Subdivision/Swing/Stretch change could leave the rAF
+  // mid-play Count/Subdivision/Swing/Scale change could leave the rAF
   // loop comparing a fresh slice's box index against a stale index left
   // over from the previous layout -- if they happened to coincide (e.g. box
   // 0 was active before the change too), the loop would wrongly conclude
@@ -257,11 +258,15 @@ function hideCountNum(el: SVGTextElement | null): void {
   el.classList.remove('boxdots__count-num--on');
 }
 
-// Steps away from the Beat Box Scale baseline (Sub=4) -- Sub=3 is the first
-// step up, Sub=2 the second, Sub=Off (a single box) the third and final
-// level. Larger step count means a larger box, never smaller.
-function subdivisionSteps(subdivision: SubdivisionValue): number {
-  switch (subdivision) {
+// Steps away from the Beat Box Scale baseline (Count=4) -- Count=3 is the
+// first step up, Count=2 the second, Count=Off (a single box) the third and
+// final level. Larger step count means a larger box, never smaller. Driven
+// by Count, not Subdivision -- Count is what determines how many boxes have
+// to fit in the row, so it's the natural thing to also drive their size;
+// Subdivision only ever affects what's drawn *inside* a box (buildDots),
+// never the box itself.
+function countSteps(count: CountValue): number {
+  switch (count) {
     case 4:
       return 0;
     case 3:
@@ -274,14 +279,14 @@ function subdivisionSteps(subdivision: SubdivisionValue): number {
 }
 
 // The uniform size multiplier applied to both the box and its internal
-// dots/dash for the current Subdivision, clamped so it can never grow a box
-// (or a row of them) outside the viewBox. beatBoxScale of 0 always yields
-// exactly 1 regardless of steps -- i.e. scaling is fully off. The clamp is
+// dots/dash for the current Count, clamped so it can never grow a box (or a
+// row of them) outside the viewBox. beatBoxScale of 0 always yields exactly
+// 1 regardless of steps -- i.e. scaling is fully off. The clamp is
 // deliberately applied to the *scale itself*, not just the resulting width,
 // so a clamped box still keeps the same width:height ratio as an unclamped
 // one rather than getting squashed.
-function computeBoxScale(subdivision: SubdivisionValue, beatBoxScale: number, boxCount: number): number {
-  const steps = subdivisionSteps(subdivision);
+function computeBoxScale(count: CountValue, beatBoxScale: number, boxCount: number): number {
+  const steps = countSteps(count);
   const desiredScale = 1 + steps * beatBoxScale;
 
   const maxWidthScale = (AVAILABLE_W - GAP_X * (boxCount - 1)) / (BOX_W_REF * boxCount);
@@ -300,7 +305,7 @@ function buildLayout(
   const boxCount = count ?? 1;
   const subCount = subdivision ?? 0;
 
-  const scale = computeBoxScale(subdivision, beatBoxScale, boxCount);
+  const scale = computeBoxScale(count, beatBoxScale, boxCount);
   const boxW = BOX_W_REF * scale;
   const boxH = BOX_H_REF * scale;
   const boxTopY = CENTER_Y - boxH / 2;

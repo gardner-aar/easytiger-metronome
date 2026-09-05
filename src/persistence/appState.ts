@@ -75,9 +75,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
   // Box-Dots animation (Settings > Advanced): how much bigger the beat box
-  // (and its dots/dash) get per step away from the Sub=4 baseline -- see
+  // (and its dots/dash) get per step away from the Count=4 baseline -- see
   // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
-  // effect is visible without Sub=Off's single box getting enormous.
+  // effect is visible without Count=Off's single box getting enormous.
   beatBoxScale: 0.5,
   // On by default -- the whole point of Tap Tempo is matching external
   // audio, so hearing your own tap over it is the common case, not an

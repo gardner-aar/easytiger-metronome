@@ -60,7 +60,15 @@
    buildDots in BoxDotsAnimation.tsx) -- invisible at rest, and only the
    ring around the real dot's edge shows once it lights up (the dot itself
    covers the halo's center). Same idea as the prototype's box-shadow ring,
-   done as a second shape since SVG shapes don't support box-shadow. */
+   done as a second shape since SVG shapes don't support box-shadow.
+   Its own "on" duration is deliberately longer than the dot's 0.02s above --
+   the dot's fill is the sync-critical cue and has to read as instant, but
+   the halo is a secondary glow around it, and 0.02s turned out too brief
+   to read as a visible fade on any screen (not an iOS/Safari-specific
+   thing -- a ~20ms ramp is under a couple of display frames anywhere,
+   which just looks like an instant pop, not a fade). 0.05s is still far
+   under the ~60ms that caused the original lag complaint, but long enough
+   to actually see as a glow easing in. */
 .boxdots__dot-halo {
   fill: var(--accent);
   opacity: 0;
@@ -70,7 +78,7 @@
 
 .boxdots__dot-halo--active {
   opacity: 0.35;
-  transition: opacity 0.02s linear;
+  transition: opacity 0.05s linear;
 }
 
 /* Count-position number shown above whichever box is currently active,
