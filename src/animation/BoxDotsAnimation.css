@@ -12,10 +12,16 @@
   max-width: 100%;
 }
 
-/* One rectangle per beat -- resting state is a quiet outline; the box for
-   the beat currently in progress fills in with the accent color for the
-   entire beat's duration (not just a flash), so students can see "we are
-   inside beat N" at a glance. */
+/* One rectangle per beat -- resting state is a quiet outline (unlit border
+   stays var(--tick-major), same as everywhere else in the app, so it's
+   always legible against the background); the box for the beat currently
+   in progress fills in with a pale glow for the entire beat's duration
+   (not just a flash), so students can see "we are inside beat N" at a
+   glance. --accent-pale/--accent-bright (defined in index.css) are
+   deliberately fixed across light/dark, unlike --accent/--accent-muted --
+   this is meant to read as a warm, glowing indicator regardless of app
+   theme, the way a real VU meter's face doesn't change with room
+   lighting. */
 .boxdots__box {
   fill: none;
   stroke: var(--tick-major);
@@ -24,14 +30,17 @@
 }
 
 .boxdots__box--active {
-  fill: var(--accent-muted);
-  stroke: var(--accent);
+  fill: var(--accent-pale);
+  stroke: var(--accent-bright);
   stroke-width: 3;
 }
 
 /* Subdivision dots (or swing long/short bars) inside each box -- only the
-   one currently sounding is lit; the rest sit dim. Same shared class for
-   both <circle> dots and <rect> swing bars so they read as one family. */
+   one currently sounding is lit (bright); the rest sit at a milder, always-
+   -visible orange rather than sitting fully dim, so the "shape" of the
+   subdivision pattern reads at a glance even between hits. Same shared
+   class for both <circle> dots and <rect> swing bars so they read as one
+   family. */
 /* Asymmetric on/off transition, deliberately -- a CSS transition uses
    whichever class's own `transition` declares the change (the "off" one
    here, applied when --active is removed), so turning ON uses
@@ -47,12 +56,12 @@
    update to bypass CSS entirely.
 */
 .boxdots__dot {
-  fill: var(--tick-minor);
+  fill: var(--accent);
   transition: fill 0.08s linear;
 }
 
 .boxdots__dot--active {
-  fill: var(--accent);
+  fill: var(--accent-bright);
   transition: fill 0.02s linear;
 }
 
@@ -76,6 +85,9 @@
    takes to actually look like fading -- 0.3s here, vs. the 0.1s that
    still read as a flash in testing. */
 .boxdots__dot-halo {
+  /* Same var(--accent) as an unlit dot's own fill above, deliberately --
+     the halo reads as "the dot's own mild color, glowing outward" rather
+     than a separate hue. */
   fill: var(--accent);
   opacity: 0;
   transition: opacity 0.3s linear;

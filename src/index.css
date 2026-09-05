@@ -11,6 +11,13 @@
   --tick-major: rgba(58, 47, 38, 0.75);
   --tick-minor: rgba(58, 47, 38, 0.35);
   --border: #f6ddc4;
+  /* Deliberately fixed -- same value in every theme block below, unlike
+     the tokens above which all flip for contrast against the background.
+     For Box-Dots (BoxDotsAnimation.css): a warm glowing indicator that
+     reads the same regardless of app theme, like a real VU meter's face
+     doesn't change color with the room lighting. */
+  --accent-pale: #fbe4cd;
+  --accent-bright: #ff8a3d;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -24,6 +31,8 @@
     --tick-major: rgba(236, 227, 211, 0.75);
     --tick-minor: rgba(236, 227, 211, 0.35);
     --border: #3a332a;
+    --accent-pale: #fbe4cd;
+    --accent-bright: #ff8a3d;
   }
 }
 
@@ -43,6 +52,8 @@
   --tick-major: rgba(58, 47, 38, 0.75);
   --tick-minor: rgba(58, 47, 38, 0.35);
   --border: #f6ddc4;
+  --accent-pale: #fbe4cd;
+  --accent-bright: #ff8a3d;
 }
 
 :root[data-theme='dark'] {
@@ -56,6 +67,8 @@
   --tick-major: rgba(236, 227, 211, 0.75);
   --tick-minor: rgba(236, 227, 211, 0.35);
   --border: #3a332a;
+  --accent-pale: #fbe4cd;
+  --accent-bright: #ff8a3d;
 }
 
 * {
