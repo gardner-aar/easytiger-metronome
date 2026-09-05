@@ -44,11 +44,12 @@ const DOT_ROW_MAX_FRACTION = 0.76;
 // How far the halo ring (see buildDots) extends past each dot/bar's own
 // edge, as a fraction of its shorter dimension -- like the prototype's
 // box-shadow ring around the active dot, so it's obvious which subdivision
-// click just sounded even at a glance.
-// TEMP DEBUG: bumped from 0.32 to make the ring impossible to miss while
-// checking whether the halo fade is visible at all (see the matching
-// fill/opacity debug comment in BoxDotsAnimation.css) -- revert together.
-const HALO_PAD_RATIO = 0.7;
+// click just sounded even at a glance. Bumped from 0.32 -- debugging with an
+// exaggerated 0.7 ring confirmed the halo renders/transitions fine on every
+// device tested, so the real fix was contrast (opacity, fade timing --
+// see BoxDotsAnimation.css) rather than size, but 0.32 still read a little
+// thin even once those were fixed.
+const HALO_PAD_RATIO = 0.4;
 
 // Sub=Off's dash shape (see buildDashItem) -- sized relative to the same
 // dotSize unit the dot layouts use, but wide and short so it reads as a

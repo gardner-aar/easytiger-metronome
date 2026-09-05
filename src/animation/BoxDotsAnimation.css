@@ -61,29 +61,31 @@
    ring around the real dot's edge shows once it lights up (the dot itself
    covers the halo's center). Same idea as the prototype's box-shadow ring,
    done as a second shape since SVG shapes don't support box-shadow.
-   Its own "on" duration is deliberately longer than the dot's 0.02s above --
-   the dot's fill is the sync-critical cue and has to read as instant, but
-   the halo is a secondary glow around it, and 0.02s turned out too brief
-   to read as a visible fade on any screen (not an iOS/Safari-specific
-   thing -- a ~20ms ramp is under a couple of display frames anywhere,
-   which just looks like an instant pop, not a fade). 0.05s is still far
-   under the ~60ms that caused the original lag complaint, but long enough
-   to actually see as a glow easing in. */
+
+   Debugging (magenta, full opacity, oversized ring) confirmed the halo
+   itself renders and transitions correctly on every device tested -- the
+   real issue was that BOTH ends of a fast, symmetric transition are too
+   short for human perception to read as a gradual fade rather than a
+   flash. That's a real, unavoidable tension for the "on" side: it has to
+   stay fast, because that's what fixes the original lag complaint (see
+   .boxdots__dot--active below) -- slowing it down to make it *look* like
+   a fade would make the animation look late again. But nothing about
+   turning OFF needs to be instant; unlike the dot's own fill (the one
+   thing that has to unambiguously mark "this is the current beat"), the
+   halo is pure decoration, so its fade-out can run for as long as it
+   takes to actually look like fading -- 0.3s here, vs. the 0.1s that
+   still read as a flash in testing. */
 .boxdots__dot-halo {
-  /* TEMP DEBUG: was var(--accent) -- a low-opacity accent-colored glow
-     sitting on top of the active box's own var(--accent-muted)
-     background may just be too low-contrast to read as a visible fade
-     regardless of timing. Magenta at full opacity here rules that out;
-     revert to var(--accent) once confirmed one way or the other. */
-  fill: magenta;
+  fill: var(--accent);
   opacity: 0;
-  transition: opacity 0.1s linear;
+  transition: opacity 0.3s linear;
   pointer-events: none;
 }
 
 .boxdots__dot-halo--active {
-  /* TEMP DEBUG: was 0.35 -- see fill above. */
-  opacity: 1;
+  /* Bumped from 0.35 -- also confirmed too subtle to read clearly against
+     the active box's own var(--accent-muted) background. */
+  opacity: 0.55;
   transition: opacity 0.05s linear;
 }
 
