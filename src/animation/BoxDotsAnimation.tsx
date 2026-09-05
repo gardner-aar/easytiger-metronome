@@ -45,7 +45,10 @@ const DOT_ROW_MAX_FRACTION = 0.76;
 // edge, as a fraction of its shorter dimension -- like the prototype's
 // box-shadow ring around the active dot, so it's obvious which subdivision
 // click just sounded even at a glance.
-const HALO_PAD_RATIO = 0.32;
+// TEMP DEBUG: bumped from 0.32 to make the ring impossible to miss while
+// checking whether the halo fade is visible at all (see the matching
+// fill/opacity debug comment in BoxDotsAnimation.css) -- revert together.
+const HALO_PAD_RATIO = 0.7;
 
 // Sub=Off's dash shape (see buildDashItem) -- sized relative to the same
 // dotSize unit the dot layouts use, but wide and short so it reads as a

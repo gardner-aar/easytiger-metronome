@@ -70,14 +70,20 @@
    under the ~60ms that caused the original lag complaint, but long enough
    to actually see as a glow easing in. */
 .boxdots__dot-halo {
-  fill: var(--accent);
+  /* TEMP DEBUG: was var(--accent) -- a low-opacity accent-colored glow
+     sitting on top of the active box's own var(--accent-muted)
+     background may just be too low-contrast to read as a visible fade
+     regardless of timing. Magenta at full opacity here rules that out;
+     revert to var(--accent) once confirmed one way or the other. */
+  fill: magenta;
   opacity: 0;
   transition: opacity 0.1s linear;
   pointer-events: none;
 }
 
 .boxdots__dot-halo--active {
-  opacity: 0.35;
+  /* TEMP DEBUG: was 0.35 -- see fill above. */
+  opacity: 1;
   transition: opacity 0.05s linear;
 }
 
