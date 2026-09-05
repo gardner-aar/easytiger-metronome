@@ -47,7 +47,7 @@ export function MainScreen() {
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
   );
-  const [beatBoxStretch, setBeatBoxStretch] = useState(persisted.beatBoxStretch);
+  const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -119,7 +119,7 @@ export function MainScreen() {
         showPendulumArc,
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
-        beatBoxStretch,
+        beatBoxScale,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -140,7 +140,7 @@ export function MainScreen() {
     showPendulumArc,
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
-    beatBoxStretch,
+    beatBoxScale,
   ]);
 
   async function handlePlayStop() {
@@ -160,7 +160,7 @@ export function MainScreen() {
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
-    setBeatBoxStretch(ADVANCED_DEFAULTS.beatBoxStretch);
+    setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -236,7 +236,7 @@ export function MainScreen() {
             count={activeCount}
             subdivision={pendulumSubdivision}
             swing={pendulumSwing}
-            beatBoxStretch={beatBoxStretch}
+            beatBoxScale={beatBoxScale}
           />
         ) : (
           <PendulumAnimation
@@ -325,8 +325,8 @@ export function MainScreen() {
           onPendulumArcWidthChange={setPendulumArcWidth}
           pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
           onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
-          beatBoxStretch={beatBoxStretch}
-          onBeatBoxStretchChange={setBeatBoxStretch}
+          beatBoxScale={beatBoxScale}
+          onBeatBoxScaleChange={setBeatBoxScale}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

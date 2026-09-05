@@ -16,29 +16,42 @@ const CENTER_Y = VIEW_H / 2;
 const PADDING_X = 18;
 const GAP_X = 10;
 
-// The reference box width is derived from Count=4 filling the row -- this is
-// the target size in BOTH stretch modes (see computeBoxWidth below): with
-// stretch on, every count fills the row and count 4 already equals this
-// width; with stretch off, every count uses this same constant width. Box
-// height never changes with count or stretch, only width does.
+// The reference (1x) box size: width from fitting 4 boxes across the row
+// with padding/gaps, height a fixed proportion of that width. This is the
+// Beat Box Scale slider's baseline (Sub=4, 0 steps away -- see
+// computeBoxScale) -- every other Subdivision scales up from here, never
+// down, so Sub=4 is always the smallest a box gets.
 const AVAILABLE_W = VIEW_W - PADDING_X * 2;
 const BOX_W_REF = (AVAILABLE_W - GAP_X * 3) / 4;
-const BOX_H = BOX_W_REF * 0.9;
-const BOX_TOP_Y = CENTER_Y - BOX_H / 2;
+const BOX_H_REF = BOX_W_REF * 0.9;
 const BOX_RX = 8;
+
+// Ceiling on how tall a scaled box is allowed to get, as a fraction of the
+// viewBox height -- leaves room above for the count number and below for
+// breathing room, regardless of how large Beat Box Scale and the step count
+// push the raw multiplier (see computeBoxScale).
+const MAX_BOX_H_FRACTION = 0.72;
 
 const DOT_FILL_RATIO = 0.5;
 const DOT_GAP_RATIO = 0.35;
 const SWING_BAR_HEIGHT_RATIO = 0.62;
 const SWING_SHORT_WIDTH_RATIO = 0.62;
 const SWING_GAP_RATIO = 0.18;
-// Never let the dot/bar row actually touch the box edges.
-const DOT_ROW_MAX_FRACTION = 0.88;
+// Never let the dot/bar row actually touch the box edges -- kept well under
+// 1 so the halo ring (see HALO_PAD_RATIO) has clear space to breathe in
+// too, rather than crowding right up against the box border.
+const DOT_ROW_MAX_FRACTION = 0.76;
 // How far the halo ring (see buildDots) extends past each dot/bar's own
 // edge, as a fraction of its shorter dimension -- like the prototype's
 // box-shadow ring around the active dot, so it's obvious which subdivision
 // click just sounded even at a glance.
 const HALO_PAD_RATIO = 0.32;
+
+// Sub=Off's dash shape (see buildDashItem) -- sized relative to the same
+// dotSize unit the dot layouts use, but wide and short so it reads as a
+// distinct "-" mark rather than another dot.
+const DASH_HEIGHT_RATIO = 0.55;
+const DASH_WIDTH_RATIO = 1.9;
 
 const NUM_GAP_Y = 26;
 
@@ -50,11 +63,12 @@ interface BoxDotsAnimationProps {
   count: CountValue;
   subdivision: SubdivisionValue;
   swing: boolean;
-  // Advanced setting (Settings > Advanced > Beat Box Stretch). On: box width
-  // scales to always fill the row left-to-right for the current Count. Off:
-  // box width stays constant (the Count=4 fill width) regardless of Count,
-  // so the row shrinks with fewer boxes instead of growing per box.
-  beatBoxStretch: boolean;
+  // Advanced setting (Settings > Advanced > Beat Box Scale), 0.0-2.0. Steps
+  // away from the Sub=4 baseline (Sub=3 is 1 step, Sub=2 is 2, Sub=Off is 3
+  // -- see computeBoxScale) each add this much to the box/dot size
+  // multiplier. 0 means no scaling at all: every Subdivision draws at the
+  // same baseline size.
+  beatBoxScale: number;
 }
 
 type DotEl = SVGCircleElement | SVGRectElement;
@@ -68,17 +82,22 @@ interface BoxLayout {
 
 interface Layout {
   boxes: BoxLayout[];
+  // Shared by every box in the row (all boxes in one layout are always the
+  // same size), so showCountNum can position the count number above
+  // whichever box is active without the module-level constant this used to
+  // be -- box height now varies with Beat Box Scale.
+  boxTopY: number;
 }
 
 // Reads the audio clock directly every frame rather than reacting to React
 // state, per CLAUDE.md's animation-sync rule. Two effects, mirroring
 // PendulumAnimation.tsx's split: a "geometry" effect that rebuilds the SVG
 // boxes/dots imperatively whenever the shape of what's drawn changes (count,
-// subdivision, swing, stretch), and a separate rAF effect that only ever
+// subdivision, swing, beatBoxScale), and a separate rAF effect that only ever
 // toggles active/inactive classes on already-built elements based on the
 // scheduler's most recently fired slice -- never on its not-yet-fired
 // lookahead queue.
-export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, swing, beatBoxStretch }: BoxDotsAnimationProps) {
+export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, swing, beatBoxScale }: BoxDotsAnimationProps) {
   const groupRef = useRef<SVGGElement | null>(null);
   const countNumRef = useRef<SVGTextElement | null>(null);
   const layoutRef = useRef<Layout | null>(null);
@@ -117,7 +136,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     if (!group) return;
 
     group.innerHTML = '';
-    const layout = buildLayout(group, count, subdivision, swing, beatBoxStretch);
+    const layout = buildLayout(group, count, subdivision, swing, beatBoxScale);
     layoutRef.current = layout;
 
     // See the comment on activeBoxIndexRef above -- the old elements these
@@ -130,7 +149,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     return () => {
       layoutRef.current = null;
     };
-  }, [count, subdivision, swing, beatBoxStretch]);
+  }, [count, subdivision, swing, beatBoxScale]);
 
   useEffect(() => {
     let rafId: number;
@@ -189,7 +208,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
 
         const countLive = countRef.current;
         if (countLive !== null) {
-          showCountNum(countNumRef.current, box.cx, (slice.beatNumber % countLive) + 1);
+          showCountNum(countNumRef.current, box.cx, layout.boxTopY, (slice.beatNumber % countLive) + 1);
         } else {
           hideCountNum(countNumRef.current);
         }
@@ -224,10 +243,10 @@ function mostRecentSlice(getScheduler: () => MetronomeScheduler, now: number): S
   return prev;
 }
 
-function showCountNum(el: SVGTextElement | null, cx: number, countPosition: number): void {
+function showCountNum(el: SVGTextElement | null, cx: number, boxTopY: number, countPosition: number): void {
   if (!el) return;
   el.setAttribute('x', String(cx));
-  el.setAttribute('y', String(BOX_TOP_Y - NUM_GAP_Y));
+  el.setAttribute('y', String(boxTopY - NUM_GAP_Y));
   el.textContent = String(countPosition);
   el.classList.add('boxdots__count-num--on');
 }
@@ -238,13 +257,37 @@ function hideCountNum(el: SVGTextElement | null): void {
   el.classList.remove('boxdots__count-num--on');
 }
 
-// Width of a single box for the given box count -- stretch on: always fills
-// the row (Count 4 already equals BOX_W_REF, so this is continuous with the
-// off case at that count); stretch off: constant BOX_W_REF regardless of
-// count.
-function computeBoxWidth(boxCount: number, stretch: boolean): number {
-  if (!stretch) return BOX_W_REF;
-  return (AVAILABLE_W - GAP_X * (boxCount - 1)) / boxCount;
+// Steps away from the Beat Box Scale baseline (Sub=4) -- Sub=3 is the first
+// step up, Sub=2 the second, Sub=Off (a single box) the third and final
+// level. Larger step count means a larger box, never smaller.
+function subdivisionSteps(subdivision: SubdivisionValue): number {
+  switch (subdivision) {
+    case 4:
+      return 0;
+    case 3:
+      return 1;
+    case 2:
+      return 2;
+    default:
+      return 3; // null (Off)
+  }
+}
+
+// The uniform size multiplier applied to both the box and its internal
+// dots/dash for the current Subdivision, clamped so it can never grow a box
+// (or a row of them) outside the viewBox. beatBoxScale of 0 always yields
+// exactly 1 regardless of steps -- i.e. scaling is fully off. The clamp is
+// deliberately applied to the *scale itself*, not just the resulting width,
+// so a clamped box still keeps the same width:height ratio as an unclamped
+// one rather than getting squashed.
+function computeBoxScale(subdivision: SubdivisionValue, beatBoxScale: number, boxCount: number): number {
+  const steps = subdivisionSteps(subdivision);
+  const desiredScale = 1 + steps * beatBoxScale;
+
+  const maxWidthScale = (AVAILABLE_W - GAP_X * (boxCount - 1)) / (BOX_W_REF * boxCount);
+  const maxHeightScale = (MAX_BOX_H_FRACTION * VIEW_H) / BOX_H_REF;
+
+  return Math.min(desiredScale, maxWidthScale, maxHeightScale);
 }
 
 function buildLayout(
@@ -252,12 +295,16 @@ function buildLayout(
   count: CountValue,
   subdivision: SubdivisionValue,
   swing: boolean,
-  stretch: boolean,
+  beatBoxScale: number,
 ): Layout {
   const boxCount = count ?? 1;
   const subCount = subdivision ?? 0;
 
-  const boxW = computeBoxWidth(boxCount, stretch);
+  const scale = computeBoxScale(subdivision, beatBoxScale, boxCount);
+  const boxW = BOX_W_REF * scale;
+  const boxH = BOX_H_REF * scale;
+  const boxTopY = CENTER_Y - boxH / 2;
+
   const totalRowW = boxW * boxCount + GAP_X * (boxCount - 1);
   const rowLeftX = CENTER_X - totalRowW / 2;
 
@@ -270,18 +317,18 @@ function buildLayout(
     const rectEl = document.createElementNS(SVG_NS, 'rect');
     rectEl.setAttribute('class', 'boxdots__box');
     rectEl.setAttribute('x', String(boxLeftX));
-    rectEl.setAttribute('y', String(BOX_TOP_Y));
+    rectEl.setAttribute('y', String(boxTopY));
     rectEl.setAttribute('width', String(boxW));
-    rectEl.setAttribute('height', String(BOX_H));
+    rectEl.setAttribute('height', String(boxH));
     rectEl.setAttribute('rx', String(BOX_RX));
     group.appendChild(rectEl);
 
-    const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, CENTER_Y);
+    const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, CENTER_Y, boxH);
 
     boxes.push({ rectEl, dots, halos, cx });
   }
 
-  return { boxes };
+  return { boxes, boxTopY };
 }
 
 function buildDots(
@@ -291,10 +338,13 @@ function buildDots(
   boxLeftX: number,
   boxW: number,
   boxCenterY: number,
+  boxH: number,
 ): { dots: DotEl[]; halos: DotEl[] } {
-  if (subCount === 0) return { dots: [], halos: [] };
+  if (subCount === 0) {
+    return buildDashItem(group, boxLeftX, boxW, boxCenterY, boxH);
+  }
 
-  const dotSize = BOX_H * DOT_FILL_RATIO;
+  const dotSize = boxH * DOT_FILL_RATIO;
   const useSwingShape = swingOn && (subCount === 2 || subCount === 4);
   const size = (2 * dotSize) / subCount;
 
@@ -361,6 +411,44 @@ function buildDots(
   }
 
   return { dots, halos };
+}
+
+// Sub=Off's single centered "-" mark, in place of subdivision dots -- still
+// lights up (with its own halo, exactly like a dot) on every beat, so
+// there's something visible to watch even with no subdivisions selected,
+// but a dash reads as clearly distinct from the round dots/swing bars used
+// for actual subdivisions rather than looking like "a subdivision of 1".
+function buildDashItem(
+  group: SVGGElement,
+  boxLeftX: number,
+  boxW: number,
+  boxCenterY: number,
+  boxH: number,
+): { dots: DotEl[]; halos: DotEl[] } {
+  const h = boxH * DOT_FILL_RATIO * DASH_HEIGHT_RATIO;
+  const w = Math.min(boxH * DOT_FILL_RATIO * DASH_WIDTH_RATIO, boxW * DOT_ROW_MAX_FRACTION);
+  const cx = boxLeftX + boxW / 2;
+  const pad = h * HALO_PAD_RATIO;
+
+  const haloEl = document.createElementNS(SVG_NS, 'rect');
+  haloEl.setAttribute('x', String(cx - w / 2 - pad));
+  haloEl.setAttribute('y', String(boxCenterY - h / 2 - pad));
+  haloEl.setAttribute('width', String(w + pad * 2));
+  haloEl.setAttribute('height', String(h + pad * 2));
+  haloEl.setAttribute('rx', String(h / 2 + pad));
+  haloEl.setAttribute('class', 'boxdots__dot-halo');
+  group.appendChild(haloEl);
+
+  const dashEl = document.createElementNS(SVG_NS, 'rect');
+  dashEl.setAttribute('x', String(cx - w / 2));
+  dashEl.setAttribute('y', String(boxCenterY - h / 2));
+  dashEl.setAttribute('width', String(w));
+  dashEl.setAttribute('height', String(h));
+  dashEl.setAttribute('rx', String(h / 2));
+  dashEl.setAttribute('class', 'boxdots__dot');
+  group.appendChild(dashEl);
+
+  return { dots: [dashEl], halos: [haloEl] };
 }
 
 // Long-short (2:1 ratio) bar pairs representing swing's timing -- one pair

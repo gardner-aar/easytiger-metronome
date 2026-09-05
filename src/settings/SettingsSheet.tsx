@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
+  BEAT_BOX_SCALE_MAX,
+  BEAT_BOX_SCALE_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
   NO_START_RADIUS_MAX,
@@ -22,6 +24,8 @@ const SPACING_STEP = 0.01;
 const CUTOUT_STEP = 0.01;
 
 const NO_START_RADIUS_STEP = 1;
+
+const BEAT_BOX_SCALE_STEP = 0.1;
 
 function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -68,8 +72,8 @@ interface SettingsSheetProps {
   onPendulumArcWidthChange: (width: number) => void;
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
-  beatBoxStretch: boolean;
-  onBeatBoxStretchChange: (enabled: boolean) => void;
+  beatBoxScale: number;
+  onBeatBoxScaleChange: (scale: number) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -100,8 +104,8 @@ export function SettingsSheet({
   onPendulumArcWidthChange,
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
-  beatBoxStretch,
-  onBeatBoxStretchChange,
+  beatBoxScale,
+  onBeatBoxScaleChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -297,19 +301,25 @@ export function SettingsSheet({
           />
         </div>
 
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Beat Box Stretch</span>
-          <button
-            type="button"
-            className={
-              beatBoxStretch ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onBeatBoxStretchChange(!beatBoxStretch)}
-            aria-pressed={beatBoxStretch}
-            aria-label="Toggle Box-Dots beat box stretch"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Beat Box Scale</span>
+            <span className="settings-slider-row__value">{beatBoxScale.toFixed(1)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Off (Sub=4 size always)</span>
+            <span>Larger per step down</span>
+          </div>
+          <input
+            type="range"
+            min={BEAT_BOX_SCALE_MIN}
+            max={BEAT_BOX_SCALE_MAX}
+            step={BEAT_BOX_SCALE_STEP}
+            value={beatBoxScale}
+            onChange={(e) => onBeatBoxScaleChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Box-Dots beat box scale"
+          />
         </div>
 
         <div className="settings-toggle-row">

@@ -27,7 +27,7 @@ export interface PersistedAppState {
   showPendulumArc: boolean;
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
-  beatBoxStretch: boolean;
+  beatBoxScale: number;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -72,11 +72,15 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // instead of continuing on to the far one (see PendulumAnimation.tsx) --
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
-  // Box-Dots animation (Settings > Advanced): on by default so the beat
-  // boxes always fill the Animation Area's width regardless of Count,
-  // rather than a fixed size that leaves the row looking sparse at Count 2.
-  beatBoxStretch: true,
+  // Box-Dots animation (Settings > Advanced): how much bigger the beat box
+  // (and its dots/dash) get per step away from the Sub=4 baseline -- see
+  // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
+  // effect is visible without Sub=Off's single box getting enormous.
+  beatBoxScale: 0.5,
 };
+
+export const BEAT_BOX_SCALE_MIN = 0;
+export const BEAT_BOX_SCALE_MAX = 2;
 
 export const DIAL_CUTOUT_MIN = 0.04;
 export const DIAL_CUTOUT_MAX = 0.5;
@@ -96,7 +100,7 @@ export const ADVANCED_DEFAULTS = {
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-  beatBoxStretch: DEFAULT_APP_STATE.beatBoxStretch,
+  beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -135,6 +139,10 @@ function isValidCutoutPercent(v: unknown): v is number {
 
 function isValidNoStartRadius(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= NO_START_RADIUS_MIN && v <= NO_START_RADIUS_MAX;
+}
+
+function isValidBeatBoxScale(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= BEAT_BOX_SCALE_MIN && v <= BEAT_BOX_SCALE_MAX;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -188,7 +196,7 @@ export function loadPersistedState(): PersistedAppState {
       pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
         ? p.pendulumStopFallbackThreshold
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-      beatBoxStretch: typeof p.beatBoxStretch === 'boolean' ? p.beatBoxStretch : DEFAULT_APP_STATE.beatBoxStretch,
+      beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
     };
   } catch {
     return DEFAULT_APP_STATE;
