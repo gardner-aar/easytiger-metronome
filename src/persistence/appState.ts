@@ -65,9 +65,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // counting) outweighs the extra visual clutter, so this defaults on --
   // unlike dialDebugOverlay, which is a dev-only aid.
   showPendulumArc: true,
-  // 0..1, mapped to a degree range in PendulumAnimation.tsx -- 0.5 lands on
-  // that mapping's middle, a moderate default width.
-  pendulumArcWidth: 0.5,
+  // 0..1, mapped to a degree range in PendulumAnimation.tsx -- defaults to
+  // fully wide (1.0) for the VU-meter look, which reads best with a wide
+  // sweep across the visible meter area.
+  pendulumArcWidth: 1,
   // Fraction of the swing's travel distance: pressing Stop before this much
   // of the current half-swing has elapsed falls back to the near side
   // instead of continuing on to the far one (see PendulumAnimation.tsx) --

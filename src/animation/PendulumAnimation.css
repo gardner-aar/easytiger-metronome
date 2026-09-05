@@ -12,12 +12,6 @@
   max-width: 100%;
 }
 
-.pendulum__base {
-  stroke: var(--text-secondary);
-  stroke-width: 4;
-  stroke-linecap: round;
-}
-
 .pendulum__rod {
   stroke: var(--text-primary);
   stroke-width: 4;
@@ -32,8 +26,13 @@
   fill: #2b2420;
 }
 
-.pendulum__pivot {
-  fill: var(--text-primary);
+/* VU meter face-plate bottom edge -- see the comment beside it in
+   PendulumAnimation.tsx. Same weight/color as the arc's own end ticks so it
+   reads as part of the same static reference geometry. */
+.pendulum__seam {
+  stroke: var(--tick-major);
+  stroke-width: 3;
+  stroke-linecap: round;
 }
 
 .pendulum__arc-group--hidden {

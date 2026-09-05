@@ -9,18 +9,42 @@ import './PendulumAnimation.css';
 // fixed, only the arc width is configurable) -- the viewBox is simply widened
 // to give the new arc/ticks/count-number elements room to sit beside the
 // rod's existing sweep without touching its length.
+//
+// VU-meter look: the rod's own pivot/base are never actually drawn -- like a
+// VU meter's needle mechanism sitting below its visible meter face, the rod
+// is only rendered down to SEAM_Y, a static horizontal line standing in for
+// the bottom edge of that face. PIVOT.y is derived (not hand-picked) so the
+// visible "meter area" -- from the top of the arc down to that seam -- ends
+// up vertically centered in the viewBox; if ROD_LEN, the arc/rod radius gap,
+// or SEAM_FRACTION ever change, this recenters itself automatically.
 // ---------------------------------------------------------------------------
 const VIEW_W = 240;
 const VIEW_H = 220;
-const PIVOT = { x: 120, y: 204 };
 const ROD_LEN = 164;
+const ARC_R = ROD_LEN + 8;
+
+// Fraction of ROD_LEN, measured up from the pivot, where the rod's visible
+// line stops and the static seam sits -- the bottom 20% of the rod's swing
+// (nearest the now-hidden pivot) is never drawn.
+const SEAM_FRACTION = 0.2;
+const SEAM_DIST_FROM_PIVOT = ROD_LEN * SEAM_FRACTION;
+
+const PIVOT_X = 120;
+// (topOfArc + seamY) / 2 === VIEW_H / 2, solved for PIVOT.y -- see the block
+// comment above.
+const PIVOT_Y = VIEW_H / 2 + (ARC_R + SEAM_DIST_FROM_PIVOT) / 2;
+const PIVOT = { x: PIVOT_X, y: PIVOT_Y };
+
 const ROD_TIP_Y = PIVOT.y - ROD_LEN;
+const SEAM_Y = PIVOT.y - SEAM_DIST_FROM_PIVOT;
+// How far the seam's ends sit in from the viewBox's left/right edges.
+const SEAM_INSET_X = 30;
+
 // A small fixed end-cap, not a real metronome's sliding tempo weight --
 // static and non-interactive, so it never reads as a second way to set
 // BPM alongside the main dial.
 const BOB_RADIUS = 4;
 
-const ARC_R = ROD_LEN + 8;
 const TICK_DEPTH = 10;
 const NUM_GAP = 14;
 const NUM_RADIUS = ARC_R + TICK_DEPTH + NUM_GAP;
@@ -300,8 +324,6 @@ export function PendulumAnimation({
   return (
     <div className="pendulum">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="pendulum__svg" preserveAspectRatio="xMidYMid meet">
-        <line x1={PIVOT.x - 34} y1={PIVOT.y} x2={PIVOT.x + 34} y2={PIVOT.y} className="pendulum__base" />
-
         <g className={showArc ? 'pendulum__arc-group' : 'pendulum__arc-group pendulum__arc-group--hidden'}>
           <path ref={arcPathRef} className="pendulum__arc" />
           <line ref={endTickLeftRef} className="pendulum__end-tick" />
@@ -313,10 +335,20 @@ export function PendulumAnimation({
         <text ref={numRightRef} textAnchor="middle" dominantBaseline="middle" className="pendulum__count-num" />
 
         <g ref={rodGroupRef} transform={`rotate(0 ${PIVOT.x} ${PIVOT.y})`}>
-          <line x1={PIVOT.x} y1={PIVOT.y} x2={PIVOT.x} y2={ROD_TIP_Y} className="pendulum__rod" />
+          <line x1={PIVOT.x} y1={SEAM_Y} x2={PIVOT.x} y2={ROD_TIP_Y} className="pendulum__rod" />
           <circle cx={PIVOT.x} cy={ROD_TIP_Y} r={BOB_RADIUS} className="pendulum__bob" />
         </g>
-        <circle cx={PIVOT.x} cy={PIVOT.y} r={5} className="pendulum__pivot" />
+
+        {/* Static -- doesn't rotate with the rod. Stands in for a VU meter's
+            face plate bottom edge; the rod's own pivot mechanism is never
+            drawn, as if it were hidden below this seam. */}
+        <line
+          x1={SEAM_INSET_X}
+          y1={SEAM_Y}
+          x2={VIEW_W - SEAM_INSET_X}
+          y2={SEAM_Y}
+          className="pendulum__seam"
+        />
       </svg>
     </div>
   );
