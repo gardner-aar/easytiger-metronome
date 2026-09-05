@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
+import { getAudioContext } from '../audio/audioEngine';
+import { playTapClick } from '../audio/clickSound';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
@@ -48,6 +50,7 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
+  const [tapClickEnabled, setTapClickEnabled] = useState(persisted.tapClickEnabled);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -120,6 +123,7 @@ export function MainScreen() {
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
         beatBoxScale,
+        tapClickEnabled,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -141,6 +145,7 @@ export function MainScreen() {
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
     beatBoxScale,
+    tapClickEnabled,
   ]);
 
   async function handlePlayStop() {
@@ -194,7 +199,14 @@ export function MainScreen() {
     swipeStartRef.current = null;
   }
 
-  const tap = useTapTempo(tapTempoAlpha, setBpm);
+  const { tap, toast: tapToast, undo: undoTap } = useTapTempo(tapTempoAlpha, bpm, setBpm);
+
+  // Plays immediately (not through the scheduler -- see playTapClick) so it
+  // feels instant regardless of whether the metronome itself is playing.
+  const handleTap = useCallback(() => {
+    if (tapClickEnabled) playTapClick(getAudioContext(), volume);
+    tap();
+  }, [tap, tapClickEnabled, volume]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -203,12 +215,12 @@ export function MainScreen() {
       // space-to-activate behavior isn't hijacked.
       if (e.code === 'Space' && document.activeElement === document.body) {
         e.preventDefault();
-        tap();
+        handleTap();
       }
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [tap]);
+  }, [handleTap]);
 
   const soundModeLabel = soundMode === 'click' ? formatClickSummary(clickConfig) : `Drums - ${DRUM_GROOVES[drumGrooveKey].label}`;
 
@@ -266,7 +278,9 @@ export function MainScreen() {
           onChange={setBpm}
           isPlaying={isPlaying}
           onPlayStop={handlePlayStop}
-          onTap={tap}
+          onTap={handleTap}
+          tapToast={tapToast}
+          onTapUndo={undoTap}
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}
@@ -327,6 +341,8 @@ export function MainScreen() {
           onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
           beatBoxScale={beatBoxScale}
           onBeatBoxScaleChange={setBeatBoxScale}
+          tapClickEnabled={tapClickEnabled}
+          onTapClickEnabledChange={setTapClickEnabled}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

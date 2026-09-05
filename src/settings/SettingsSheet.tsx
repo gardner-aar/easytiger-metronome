@@ -74,6 +74,8 @@ interface SettingsSheetProps {
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   beatBoxScale: number;
   onBeatBoxScaleChange: (scale: number) => void;
+  tapClickEnabled: boolean;
+  onTapClickEnabledChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -106,6 +108,8 @@ export function SettingsSheet({
   onPendulumStopFallbackThresholdChange,
   beatBoxScale,
   onBeatBoxScaleChange,
+  tapClickEnabled,
+  onTapClickEnabledChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -377,6 +381,20 @@ export function SettingsSheet({
             onClick={() => onShowPendulumArcChange(!showPendulumArc)}
             aria-pressed={showPendulumArc}
             aria-label="Toggle pendulum arc and tick marks"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </li>
+        <li className="settings-row">
+          <span>Tap Click</span>
+          <button
+            type="button"
+            className={
+              tapClickEnabled ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onTapClickEnabledChange(!tapClickEnabled)}
+            aria-pressed={tapClickEnabled}
+            aria-label="Toggle tap tempo click sound"
           >
             <span className="settings-toggle-knob" />
           </button>

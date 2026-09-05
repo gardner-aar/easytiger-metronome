@@ -58,3 +58,19 @@ export function scheduleClick(
   osc.start(time);
   osc.stop(time + preset.duration + 0.02);
 }
+
+// Tap Tempo's own click (Settings > Tap Click), distinct from the
+// mellow/normal/bright metronome click presets above -- a high, piercing
+// sine "ping" specifically so it's audible over whatever external audio the
+// user is tapping along to (a live performer, a track), which by definition
+// tap tempo exists to match. Not part of ClickSoundType -- it always sounds
+// the same regardless of which metronome click sound is selected.
+export const TAP_CLICK_PRESET: ClickSoundPreset = { frequency: 3000, gain: 0.6, duration: 0.05 };
+
+// Fires immediately (audioContext.currentTime) rather than through
+// MetronomeScheduler -- a tap's feedback click isn't part of the tempo-
+// locked click train, it just needs to sound the instant the button is
+// pressed.
+export function playTapClick(audioContext: AudioContext, masterGain: number): void {
+  scheduleClick(audioContext, audioContext.currentTime, TAP_CLICK_PRESET, masterGain);
+}

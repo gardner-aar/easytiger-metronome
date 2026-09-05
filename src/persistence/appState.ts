@@ -28,6 +28,7 @@ export interface PersistedAppState {
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
+  tapClickEnabled: boolean;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -77,6 +78,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
   // effect is visible without Sub=Off's single box getting enormous.
   beatBoxScale: 0.5,
+  // On by default -- the whole point of Tap Tempo is matching external
+  // audio, so hearing your own tap over it is the common case, not an
+  // opt-in extra.
+  tapClickEnabled: true,
 };
 
 export const BEAT_BOX_SCALE_MIN = 0;
@@ -197,6 +202,7 @@ export function loadPersistedState(): PersistedAppState {
         ? p.pendulumStopFallbackThreshold
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
       beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
+      tapClickEnabled: typeof p.tapClickEnabled === 'boolean' ? p.tapClickEnabled : DEFAULT_APP_STATE.tapClickEnabled,
     };
   } catch {
     return DEFAULT_APP_STATE;

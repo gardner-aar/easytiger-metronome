@@ -142,6 +142,10 @@ Cancelling BPM Keypad never changes App BPM.
 Exponential moving average (EMA) algorithm. Default alpha .20 and expose in App Settings > Advanced (see below)
 See docs/Implementation.md for details
 
+Each tap plays a distinct high-pitched click (a 3000Hz sine "ping", separate from the mellow/normal/bright metronome click sounds) so it's audible over whatever external audio the user is tapping along to -- can be turned off via App Settings > Tap Click.
+
+A session is "live" from the first tap until roughly 1.5s pass with no further tap. While live, a small toast above the Tap button reads "Keep tapping...". Once the session ends, the toast changes to "Tap is set. Undo to X" (X = the BPM from before the session's first tap) for a few seconds, with Undo reverting to that BPM.
+
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.
 
@@ -151,6 +155,7 @@ Dark and Light mode, and Auto/System. Themes should have small set of semantic c
 ## App Settings
 - App Volume: Slider. Use standard Speaker icon to the left. If volume set to 0 (Mute) Speaker icon should change to muted version.
 - Theme: Light, Dark, System/Auto
+- Tap Click: Toggle. On by default -- plays the distinct tap click sound described under Tap Tempo Algorithm above.
 
 ### Advanced Sub-Section
 This should be a button at the bottom of normal Setting options that goes to a sub-section/page. This page has a "back arrow" at the top.

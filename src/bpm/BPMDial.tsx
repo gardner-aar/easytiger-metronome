@@ -4,6 +4,7 @@ import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
 import { useHoldToSkipMM } from './useHoldToSkipMM';
+import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom for the
@@ -135,6 +136,11 @@ interface BPMDialProps {
   isPlaying: boolean;
   onPlayStop: () => void;
   onTap: () => void;
+  // Tap session status (see useTapTempo.ts) -- rendered as a small toast
+  // right above the Tap button: "Keep tapping..." while a session is live,
+  // then "Tap is set. Undo to X" for a few seconds once it ends.
+  tapToast: TapToastState;
+  onTapUndo: () => void;
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
@@ -153,6 +159,8 @@ export function BPMDial({
   isPlaying,
   onPlayStop,
   onTap,
+  tapToast,
+  onTapUndo,
   dialTickSpacing,
   mmLabelSpacing,
   dialCutoutPercent,
@@ -502,16 +510,31 @@ export function BPMDial({
           &minus;
         </button>
 
-        <button
-          type="button"
-          className="bpm-dial__tap-btn"
-          onPointerDown={(e) => {
-            e.preventDefault();
-            onTap();
-          }}
-        >
-          Tap
-        </button>
+        <div className="bpm-dial__tap-wrap">
+          {tapToast.status === 'active' && (
+            <div className="bpm-dial__tap-toast" role="status">
+              Keep tapping…
+            </div>
+          )}
+          {tapToast.status === 'done' && (
+            <div className="bpm-dial__tap-toast bpm-dial__tap-toast--done" role="status">
+              <span>Tap is set.</span>
+              <button type="button" className="bpm-dial__tap-toast-undo" onClick={onTapUndo}>
+                Undo to {tapToast.previousBpm}
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className="bpm-dial__tap-btn"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onTap();
+            }}
+          >
+            Tap
+          </button>
+        </div>
 
         <button
           type="button"

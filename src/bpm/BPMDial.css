@@ -140,6 +140,54 @@
   transform: scale(0.96);
 }
 
+/* Positioning context for the tap-session toast below, which needs to sit
+   just above the Tap button specifically (not the whole -/Tap/+ row) --
+   see bpm-dial__tap-toast. */
+.bpm-dial__tap-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* "Keep tapping..." while a tap session is live, then "Tap is set. Undo to
+   X" for a few seconds once it ends (see useTapTempo.ts) -- floats above
+   the Tap button so it never shifts the -/Tap/+ row's layout while
+   appearing/disappearing. */
+.bpm-dial__tap-toast {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--text-primary);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+
+.bpm-dial__tap-toast--done {
+  /* The Undo button inside needs real clicks, unlike the plain status
+     toast above. */
+  pointer-events: auto;
+}
+
+.bpm-dial__tap-toast-undo {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 /* Centered over the dial's svg (which sits above this in the DOM), in the
    same spot the BPM digits used to occupy. */
 .bpm-dial__play-btn {
