@@ -52,11 +52,16 @@ const DOT_ROW_MAX_FRACTION = 0.76;
 // and overlap a little at 0.4, so this is back down ~20% to 0.32.
 const HALO_PAD_RATIO = 0.32;
 
-// Sub=Off's dash shape (see buildDashItem) -- sized relative to the same
-// dotSize unit the dot layouts use, but wide and short so it reads as a
-// distinct "-" mark rather than another dot.
-const DASH_HEIGHT_RATIO = 0.55;
-const DASH_WIDTH_RATIO = 1.9;
+// Sub=Off's dash shape (see buildDashItem) -- a thin, sharp-edged hyphen
+// rather than a wide pill, so it reads as clearly distinct from the round
+// subdivision dots. Fixed (not proportional to box size) to match
+// .boxdots__box's own border stroke-width (1.25 unlit / 3 active in
+// BoxDotsAnimation.css) staying fixed regardless of Beat Box Scale -- this
+// is meant to look like "just a little thicker than the border", which
+// only holds if neither one scales with the box.
+const DASH_HEIGHT = 4;
+// Fraction of the box's own width the hyphen spans, centered in the box.
+const DASH_WIDTH_FRACTION = 0.75;
 
 const NUM_GAP_Y = 26;
 
@@ -124,6 +129,15 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   // exists.
   const activeBoxIndexRef = useRef(-1);
   const activeSubIndexRef = useRef(-1);
+  // Count=Off + Sub=Off is a special case: with exactly one box and one
+  // "dot" (the dash), nextBoxIndex/nextSubIndex below are always 0 -- every
+  // single beat looks identical to the index-comparison logic that drives
+  // everything else here, so nothing would ever re-flash after the very
+  // first beat despite the metronome actually clicking away the whole
+  // time. This tracks the last beatNumber that case actually re-flashed
+  // for, so frame() can detect "a new beat happened" directly from the
+  // slice itself rather than from indices that never change in this case.
+  const pulseBeatNumberRef = useRef(-1);
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => {
@@ -150,6 +164,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     // "already active" state must be forgotten, not carried over.
     activeBoxIndexRef.current = -1;
     activeSubIndexRef.current = -1;
+    pulseBeatNumberRef.current = -1;
     hideCountNum(countNumRef.current);
 
     return () => {
@@ -170,6 +185,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
       }
       activeBoxIndexRef.current = -1;
       activeSubIndexRef.current = -1;
+      pulseBeatNumberRef.current = -1;
       hideCountNum(countNumRef.current);
     }
 
@@ -191,6 +207,40 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
       }
 
       const boxCount = layout.boxes.length;
+      const box0 = layout.boxes[0];
+
+      // Count=Off + Sub=Off: exactly one box, one dash -- see
+      // pulseBeatNumberRef above for why the normal index-comparison logic
+      // below can't detect a new beat in this case. Re-flash by removing
+      // then re-adding the active classes, forcing a reflow in between
+      // (reading a computed style) so the browser actually commits the
+      // "off" appearance as a rendered frame first -- without that, adding
+      // a class the element already has right back after removing it can
+      // get coalesced into a no-op, since nothing was ever painted in
+      // between.
+      if (boxCount === 1 && box0.dots.length <= 1) {
+        if (pulseBeatNumberRef.current !== slice.beatNumber) {
+          pulseBeatNumberRef.current = slice.beatNumber;
+          const dot = box0.dots[0];
+          const halo = box0.halos[0];
+
+          box0.rectEl.classList.remove('boxdots__box--active');
+          dot?.classList.remove('boxdots__dot--active');
+          halo?.classList.remove('boxdots__dot-halo--active');
+          void getComputedStyle(box0.rectEl).opacity; // force the reflow described above
+
+          box0.rectEl.classList.add('boxdots__box--active');
+          dot?.classList.add('boxdots__dot--active');
+          halo?.classList.add('boxdots__dot-halo--active');
+
+          activeBoxIndexRef.current = 0;
+          activeSubIndexRef.current = 0;
+          hideCountNum(countNumRef.current); // Count is always Off here (boxCount===1 implies it)
+        }
+        rafId = requestAnimationFrame(frame);
+        return;
+      }
+
       const nextBoxIndex = slice.beatNumber % boxCount;
       const nextSubIndex = slice.subIndex;
       const prevBoxIndex = activeBoxIndexRef.current;
@@ -426,8 +476,9 @@ function buildDots(
 // Sub=Off's single centered "-" mark, in place of subdivision dots -- still
 // lights up (with its own halo, exactly like a dot) on every beat, so
 // there's something visible to watch even with no subdivisions selected,
-// but a dash reads as clearly distinct from the round dots/swing bars used
-// for actual subdivisions rather than looking like "a subdivision of 1".
+// but a plain, sharp-edged hyphen reads as clearly distinct from the round
+// dots/swing bars used for actual subdivisions rather than looking like "a
+// subdivision of 1".
 function buildDashItem(
   group: SVGGElement,
   boxLeftX: number,
@@ -435,17 +486,21 @@ function buildDashItem(
   boxCenterY: number,
   boxH: number,
 ): { dots: DotEl[]; halos: DotEl[] } {
-  const h = boxH * DOT_FILL_RATIO * DASH_HEIGHT_RATIO;
-  const w = Math.min(boxH * DOT_FILL_RATIO * DASH_WIDTH_RATIO, boxW * DOT_ROW_MAX_FRACTION);
+  const h = DASH_HEIGHT;
+  const w = boxW * DASH_WIDTH_FRACTION;
   const cx = boxLeftX + boxW / 2;
-  const pad = h * HALO_PAD_RATIO;
+  // The halo's size is based on the box (like a round dot's) rather than
+  // the hyphen's own thin height -- otherwise, now that the hyphen is
+  // fixed-thin instead of scaling with the box, its halo would shrink to
+  // almost nothing right along with it.
+  const pad = boxH * DOT_FILL_RATIO * HALO_PAD_RATIO;
 
   const haloEl = document.createElementNS(SVG_NS, 'rect');
   haloEl.setAttribute('x', String(cx - w / 2 - pad));
   haloEl.setAttribute('y', String(boxCenterY - h / 2 - pad));
   haloEl.setAttribute('width', String(w + pad * 2));
   haloEl.setAttribute('height', String(h + pad * 2));
-  haloEl.setAttribute('rx', String(h / 2 + pad));
+  haloEl.setAttribute('rx', String((h + pad * 2) / 2));
   haloEl.setAttribute('class', 'boxdots__dot-halo');
   group.appendChild(haloEl);
 
@@ -454,7 +509,8 @@ function buildDashItem(
   dashEl.setAttribute('y', String(boxCenterY - h / 2));
   dashEl.setAttribute('width', String(w));
   dashEl.setAttribute('height', String(h));
-  dashEl.setAttribute('rx', String(h / 2));
+  // No rx -- sharp square ends, unlike the rounded dots/bars, so it reads
+  // as an actual hyphen character rather than a pill/capsule shape.
   dashEl.setAttribute('class', 'boxdots__dot');
   group.appendChild(dashEl);
 
