@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Orbit — Metronome Prototype v19</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  :root{
+    --bg: #0c0e13;
+    --panel: #14171f;
+    --panel-line: #262b38;
+    --track: #262c3c;
+    --ink: #d7dae2;
+    --ink-dim: #7c8194;
+    --ball: #f2a949;
+    --accent: #4fd1c5;
+    --marker: #eee9dd;
+  }
+
+  *{ box-sizing: border-box; }
+
+  html, body{
+    margin:0; padding:0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    min-height: 100vh;
+  }
+
+  .app{
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 28px 20px 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+  }
+
+  header{
+    display:flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  header h1{
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    margin: 0;
+    color: var(--ink);
+  }
+  header span{
+    font-size: 11px;
+    color: var(--ink-dim);
+  }
+
+  .stage{
+    background: radial-gradient(circle at 50% 38%, #171b25 0%, #0f1116 78%);
+    border: 1px solid var(--panel-line);
+    border-radius: 20px;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding: 18px 0 8px;
+    overflow: hidden;
+  }
+
+  canvas{
+    display:block;
+    touch-action: none;
+  }
+
+  .panel{
+    background: var(--panel);
+    border: 1px solid var(--panel-line);
+    border-radius: 18px;
+    padding: 18px 18px 20px;
+    display:flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+
+  .bpm-row{
+    display:flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .bpm-top{
+    display:flex;
+    align-items: baseline;
+    justify-content: space-between;
+  }
+  .bpm-label{
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--ink-dim);
+  }
+  .bpm-readout{
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 30px;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink);
+    line-height: 1;
+  }
+  .bpm-readout small{
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink-dim);
+    margin-left: 4px;
+  }
+  .small-readout{
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 600;
+    font-size: 13px;
+    color: var(--ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  input[type="range"]{
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 30px;
+    background: transparent;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-runnable-track{
+    height: 6px;
+    border-radius: 3px;
+    background: var(--track);
+  }
+  input[type="range"]::-webkit-slider-thumb{
+    -webkit-appearance: none;
+    appearance: none;
+    margin-top: -8px;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ball);
+    box-shadow: 0 0 0 4px rgba(242,169,73,0.18);
+    border: none;
+  }
+  input[type="range"]::-moz-range-track{
+    height: 6px;
+    border-radius: 3px;
+    background: var(--track);
+  }
+  input[type="range"]::-moz-range-thumb{
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--ball);
+    box-shadow: 0 0 0 4px rgba(242,169,73,0.18);
+    border: none;
+  }
+  .bpm-scale{
+    display:flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--ink-dim);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .size-row{
+    display:flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .size-slider-top{
+    display:flex;
+    align-items:baseline;
+    justify-content: space-between;
+  }
+  .size-slider-top .caption{
+    font-size: 10px;
+    color: var(--ink-dim);
+  }
+  .size-row input[type="range"]::-webkit-slider-thumb{ background: var(--accent); box-shadow: 0 0 0 4px rgba(79,209,197,0.18); }
+  .size-row input[type="range"]::-moz-range-thumb{ background: var(--accent); box-shadow: 0 0 0 4px rgba(79,209,197,0.18); }
+
+  .segmented-row{
+    display:flex;
+    gap: 12px;
+  }
+  .segmented-block{
+    flex: 1;
+    display:flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .segmented-label{
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    color: var(--ink-dim);
+  }
+  .segmented{
+    display:flex;
+    background: var(--bg);
+    border: 1px solid var(--panel-line);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 2px;
+  }
+  .segmented button{
+    flex:1;
+    border: none;
+    background: transparent;
+    color: var(--ink-dim);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 7px 0;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+  }
+  .segmented button.active{
+    background: var(--panel-line);
+    color: var(--ink);
+  }
+  .segmented-block.count .segmented button.active{ color: var(--ball); }
+  .segmented-block.sub .segmented button.active{ color: var(--accent); }
+
+  .toggles-row{
+    display:flex;
+    flex-wrap: wrap;
+    row-gap: 14px;
+    gap: 24px;
+  }
+
+  .bottom-row{
+    display:flex;
+    align-items:center;
+    justify-content: flex-end;
+  }
+
+  .swing-block{
+    display:flex;
+    align-items:center;
+    gap: 10px;
+  }
+  .swing-block .swing-text{
+    display:flex;
+    flex-direction: column;
+    line-height: 1.2;
+  }
+  .swing-block .swing-text span:first-child{
+    font-size: 13px;
+    color: var(--ink);
+  }
+  .swing-block .swing-text span:last-child{
+    font-size: 10px;
+    color: var(--ink-dim);
+  }
+
+  .toggle{
+    width: 42px;
+    height: 24px;
+    border-radius: 12px;
+    background: var(--track);
+    border: none;
+    position: relative;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background 0.15s ease;
+  }
+  .toggle::after{
+    content:"";
+    position:absolute;
+    top: 3px; left: 3px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    background: var(--ink-dim);
+    transition: transform 0.15s ease, background 0.15s ease;
+  }
+  .toggle.on{ background: rgba(79,209,197,0.22); }
+  .toggle.on::after{ transform: translateX(18px); background: var(--accent); }
+  .toggle:disabled{ opacity: 0.35; cursor: not-allowed; }
+
+  .play-btn{
+    margin-left: auto;
+    width: 108px;
+    height: 44px;
+    border-radius: 22px;
+    border: none;
+    background: var(--ball);
+    color: #1a1204;
+    font-family: 'Space Grotesk', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+    cursor: pointer;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap: 7px;
+    transition: transform 0.1s ease, background 0.15s ease;
+  }
+  .play-btn:active{ transform: scale(0.96); }
+  .play-btn.playing{
+    background: var(--panel-line);
+    color: var(--ink);
+  }
+  .play-btn svg{ width: 13px; height: 13px; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <header>
+    <h1>Orbit</h1>
+    <span>shape-path tempo prototype</span>
+  </header>
+
+  <div class="stage">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div class="panel">
+    <div class="bpm-row">
+      <div class="bpm-top">
+        <span class="bpm-label">TEMPO</span>
+        <div class="bpm-readout"><span id="bpmValue">120</span><small>BPM</small></div>
+      </div>
+      <input type="range" id="bpmSlider" min="40" max="240" value="120" step="1">
+      <div class="bpm-scale"><span>40</span><span>240</span></div>
+    </div>
+
+    <div class="size-row">
+      <div class="size-slider-top">
+        <span class="bpm-label">SIZE</span>
+        <span class="small-readout"><span id="baseSizeValue">25</span>%</span>
+      </div>
+      <input type="range" id="baseSizeSlider" min="10" max="40" value="25" step="1">
+      <span class="caption">Applies to every shape, at every tempo</span>
+    </div>
+
+    <div class="size-row">
+      <div class="size-slider-top">
+        <span class="bpm-label">LINE THICKNESS</span>
+        <span class="small-readout"><span id="lineThicknessValue">2</span>px</span>
+      </div>
+      <input type="range" id="lineThicknessSlider" min="1" max="24" value="2" step="1">
+      <span class="caption">Shape outline weight</span>
+    </div>
+
+    <div class="segmented-row">
+      <div class="segmented-block count">
+        <span class="segmented-label">COUNT</span>
+        <div class="segmented" id="countGroup">
+          <button data-val="0" class="active">Off</button>
+          <button data-val="2">2</button>
+          <button data-val="3">3</button>
+          <button data-val="4">4</button>
+        </div>
+      </div>
+      <div class="segmented-block sub">
+        <span class="segmented-label">SUBDIVISION</span>
+        <div class="segmented" id="subGroup">
+          <button data-val="0" class="active">Off</button>
+          <button data-val="2">2</button>
+          <button data-val="3">3</button>
+          <button data-val="4">4</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="segmented-row">
+      <div class="segmented-block">
+        <span class="segmented-label">DIRECTION</span>
+        <div class="segmented" id="directionGroup">
+          <button data-val="ccw" class="active">Counter-CW</button>
+          <button data-val="cw">Clockwise</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="size-row">
+      <div class="size-slider-top">
+        <span class="bpm-label">CURSOR DOT SIZE</span>
+        <span class="small-readout"><span id="cursorSizeValue">12</span>px</span>
+      </div>
+      <input type="range" id="cursorSizeSlider" min="3" max="16" value="12" step="1">
+      <span class="caption">Radius of the moving beat-click dot</span>
+    </div>
+
+    <div class="size-row">
+      <div class="size-slider-top">
+        <span class="bpm-label">VERTEX DOT SIZE</span>
+        <span class="small-readout"><span id="vertexSizeValue">8</span>px</span>
+      </div>
+      <input type="range" id="vertexSizeSlider" min="1" max="12" value="8" step="1">
+      <span class="caption">Radius of the beat-vertex markers</span>
+    </div>
+
+    <div class="size-row">
+      <div class="size-slider-top">
+        <span class="bpm-label">TICK MARK LENGTH</span>
+        <span class="small-readout"><span id="tickLengthValue">4</span>px</span>
+      </div>
+      <input type="range" id="tickLengthSlider" min="4" max="24" value="4" step="1">
+      <span class="caption">Length of subdivision tick marks</span>
+    </div>
+
+    <div class="toggles-row">
+      <div class="swing-block">
+        <button class="toggle" id="swingToggle" role="switch" aria-checked="false" disabled></button>
+        <div class="swing-text">
+          <span>Swing</span>
+          <span>2:1 long–short</span>
+        </div>
+      </div>
+      <div class="swing-block">
+        <button class="toggle on" id="fillToggle" role="switch" aria-checked="true"></button>
+        <div class="swing-text">
+          <span>Fill</span>
+          <span>shaded shape</span>
+        </div>
+      </div>
+      <div class="swing-block">
+        <button class="toggle on" id="flashToggle" role="switch" aria-checked="true"></button>
+        <div class="swing-text">
+          <span>Flash</span>
+          <span>on click</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="bottom-row">
+      <button class="play-btn" id="playBtn">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <span id="playLabel">Play</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- state ----------
+  const state = {
+    bpm: 120,
+    count: 0,          // 0, 2, 3, 4 — selects the shape (see getVertices)
+    subdivision: 0,    // 0, 2, 3, 4
+    swing: false,
+    playing: false,
+    shapeFill: true,
+    flashEnabled: true,
+    direction: 'ccw',       // 'ccw' (default) or 'cw' — beat1 vertex sits near
+                            // bottom-left for ccw, bottom-right for cw
+    lineThickness: 2,      // default = the original fixed stroke width
+    cursorDotSize: 12,
+    vertexDotSize: 8,
+    tickLength: 4,
+    baseSizePct: 25    // radius/half-extent as % of canvas width — constant, all shapes, all tempos
+  };
+
+  // ---------- audio ----------
+  let audioCtx = null;
+  let masterGain = null;
+  let timerId = null;
+  let nextBeatTime = 0;
+  let beatNumber = 1;
+  const LOOKAHEAD_MS = 25;
+  const SCHEDULE_AHEAD = 0.12;
+
+  const FREQ_MAIN = 880;
+  const FREQ_ACCENT = 1320;
+  const FREQ_SUB = 440;
+
+  let displayBeatNumber = null;  // null = no current count (Count=Off, or not yet
+                                  // confirmed by a real scheduled beat); updated
+                                  // exactly on the audio-scheduled main-beat time
+  const activeBeatQueue = [];
+
+  // Cursor transition state. Rather than the cursor instantly jumping to a
+  // new rest/start position on Stop or a Count change, it fades out in place
+  // and (for a Count change, if still playing) waits to respawn until the
+  // next genuine beat1 of the new shape.
+  let cursorFadeOut = null;        // {x, y, start} — frozen position + fade start time
+  let cursorHidden = false;        // true while parked at the upcoming beat's vertex,
+                                    // not yet animating, waiting for that beat to fire
+  let hideTriggerAudioTime = 0;    // audio-clock time the hide was triggered, so we
+                                    // don't respawn on a beat1 that already passed
+  const CURSOR_FADE_MS = 300;
+
+  // cached per (subdivision, swing) — avoids recomputing/allocating this array every frame
+  let cachedFractions = [];
+  function refreshFractions(){ cachedFractions = subdivisionFractions(state.subdivision, state.swing); }
+
+  function ensureAudio(){
+    if(!audioCtx){
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = 0.9;
+      masterGain.connect(audioCtx.destination);
+    }
+    if(audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playClick(time, freq, level){
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, time);
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.exponentialRampToValueAtTime(level, time + 0.004);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.07);
+    osc.connect(gain).connect(masterGain);
+    osc.start(time);
+    osc.stop(time + 0.09);
+  }
+
+  // Updates the Count display at the exact scheduled audio time. Functionally
+  // required (must show the right number), unlike purely decorative effects.
+  function scheduleBeatNumberUpdate(time, num){
+    if(num === null) return;
+    const delay = Math.max(0, (time - audioCtx.currentTime) * 1000);
+    setTimeout(function(){ displayBeatNumber = num; }, delay);
+  }
+
+  // Optional, lightweight "flash on click" effect. Off by default and cheap
+  // when off (one boolean check, no scheduling at all). When on, this just
+  // records a timestamp per marker; render() turns recent timestamps into a
+  // brief size/opacity bump — no shadowBlur, no gradients, learned from the
+  // earlier ghosting investigation.
+  let flashEvents = [];
+  const FLASH_DURATION_MS = 150;
+  function scheduleFlashEvent(time, kind, index){
+    if(!state.flashEnabled) return;
+    const delay = Math.max(0, (time - audioCtx.currentTime) * 1000);
+    setTimeout(function(){
+      flashEvents.push({kind: kind, index: index, time: performance.now()});
+      if(flashEvents.length > 24) flashEvents.shift();
+    }, delay);
+  }
+  function flashBoost(kind, index){
+    if(!state.flashEnabled || !flashEvents.length) return 0;
+    const now = performance.now();
+    let best = 0;
+    for(let i = 0; i < flashEvents.length; i++){
+      const f = flashEvents[i];
+      if(f.kind === kind && f.index === index){
+        const age = now - f.time;
+        if(age >= 0 && age < FLASH_DURATION_MS){
+          const v = 1 - age / FLASH_DURATION_MS;
+          if(v > best) best = v;
+        }
+      }
+    }
+    return best;
+  }
+
+  // fractions (0..1, exclusive of 0) where subdivision clicks land within one beat
+  function subdivisionFractions(n, swingOn){
+    if(n < 2) return [];
+    if(swingOn && (n === 2 || n === 4)){
+      const pairs = n / 2;
+      const pairSpan = 1 / pairs;
+      const out = [];
+      for(let p = 0; p < pairs; p++){
+        const start = p * pairSpan;
+        if(p > 0) out.push(start);
+        out.push(start + (2/3) * pairSpan);
+      }
+      out.sort(function(a,b){ return a-b; });
+      return out;
+    }
+    const out = [];
+    for(let k = 1; k < n; k++) out.push(k/n);
+    return out;
+  }
+
+  function scheduleBeat(){
+    const beatDuration = 60 / state.bpm;
+
+    // beatNumber gets pre-advanced to "next" the moment the previous beat is
+    // scheduled — which happens up to SCHEDULE_AHEAD (~120ms) before it
+    // actually plays. If Count shrinks in that gap, the already-advanced
+    // value can be stale and out of range for the new count (e.g. "4" sitting
+    // there when the new count is only 2), and without this check it would
+    // still get used for one more beat before the normal wrap logic below
+    // caught up — which is exactly the reported bug (reset landing one beat
+    // late). Re-validating fresh right here, immediately before use, closes
+    // that gap: a beatNumber that no longer fits resets right away.
+    if(state.count < 2 || beatNumber > state.count){
+      beatNumber = 1;
+    }
+
+    const isAccented = state.count >= 2 && beatNumber === 1;
+    const num = state.count >= 2 ? beatNumber : null;
+
+    playClick(nextBeatTime, isAccented ? FREQ_ACCENT : FREQ_MAIN, isAccented ? 0.85 : 0.65);
+    scheduleBeatNumberUpdate(nextBeatTime, num);
+    // vertex index for this beat: 0-indexed, matches v[] / the fake Count=0 vertex (always 0)
+    scheduleFlashEvent(nextBeatTime, 'vertex', state.count >= 2 ? (beatNumber - 1) : 0);
+
+    if(state.subdivision >= 2){
+      for(let idx = 0; idx < cachedFractions.length; idx++){
+        const t = nextBeatTime + cachedFractions[idx] * beatDuration;
+        playClick(t, FREQ_SUB, 0.35);
+        scheduleFlashEvent(t, 'sub', idx);
+      }
+    }
+
+    // beatNumber here is this interval's *starting* beat (1..count) — stored so
+    // the render loop knows which shape edge the dot is travelling along.
+    activeBeatQueue.push({startTime: nextBeatTime, duration: beatDuration, beatNumberAtStart: beatNumber});
+    if(activeBeatQueue.length > 6) activeBeatQueue.shift();
+
+    nextBeatTime += beatDuration;
+    if(state.count >= 2){
+      beatNumber = beatNumber >= state.count ? 1 : beatNumber + 1;
+    } else {
+      beatNumber = 1;
+    }
+  }
+
+  function scheduler(){
+    while(nextBeatTime < audioCtx.currentTime + SCHEDULE_AHEAD){
+      scheduleBeat();
+    }
+  }
+
+  function startPlayback(){
+    ensureAudio();
+    beatNumber = 1;
+    displayBeatNumber = state.count >= 2 ? 1 : null;
+    activeBeatQueue.length = 0;
+    flashEvents.length = 0;
+    cursorFadeOut = null;
+    cursorHidden = false;
+    nextBeatTime = audioCtx.currentTime + 0.06;
+    timerId = setInterval(scheduler, LOOKAHEAD_MS);
+    state.playing = true;
+    updatePlayButton();
+  }
+
+  function stopPlayback(){
+    if(state.playing){
+      const pos = getCurrentCursorXY();
+      cursorFadeOut = { x: pos.x, y: pos.y, start: performance.now() };
+    }
+    cursorHidden = false; // cancel any pending respawn wait — stopping supersedes it
+    if(timerId){ clearInterval(timerId); timerId = null; }
+    state.playing = false;
+    activeBeatQueue.length = 0;
+    flashEvents.length = 0;
+    updatePlayButton();
+  }
+
+  function updatePlayButton(){
+    playBtn.classList.toggle('playing', state.playing);
+    playLabel.textContent = state.playing ? 'Stop' : 'Play';
+    playBtn.querySelector('svg').innerHTML = state.playing
+      ? '<rect x="6" y="5" width="4" height="14"/><rect x="14" y="5" width="4" height="14"/>'
+      : '<path d="M8 5v14l11-7z"/>';
+  }
+
+  // ---------- canvas ----------
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d', { alpha: true, desynchronized: true });
+  let SIZE = 320;
+  let dpr = Math.min(2, window.devicePixelRatio || 1);
+
+  function resizeCanvas(){
+    const containerWidth = Math.min(340, document.querySelector('.stage').clientWidth - 20);
+    SIZE = Math.max(240, containerWidth);
+    canvas.style.width = SIZE + 'px';
+    canvas.style.height = SIZE + 'px';
+    canvas.width = Math.round(SIZE * dpr);
+    canvas.height = Math.round(SIZE * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // ---------- shape geometry ----------
+  // Count selects the path the beat dot travels:
+  //   0 = circle (continuous, no vertices — top of circle is the click point),
+  //       drawn at half the Size slider's radius (see computeSize)
+  //   2 = tall ellipse, dot travels a continuous loop like Count=0's circle,
+  //       just split evenly across 2 beats (see getEllipseRadii below, and
+  //       the shared Count 0/2 branch in render())
+  //   3 = equilateral triangle, pointing up
+  //   4 = square
+  // All are inscribed in the same R-radius bounding box, centered on the stage.
+  // spinPoly is +1 for counter-clockwise (beat1 near bottom-left, the original
+  // layout) or -1 for clockwise (mirrors every x-offset, landing beat1 near
+  // bottom-right instead — the whole traversal direction flips along with it).
+  // Count selects the path the beat dot travels — see getEllipseRadii/renderEllipseMode
+  // for Count 0/2 (circle and tall ellipse), and this function for the straight-edged
+  // shapes (Count 3 equilateral triangle, Count 4 square). All inscribed in the same
+  // R-radius bounding box. spinPoly is +1 for counter-clockwise (beat1 near bottom-left,
+  // the original layout) or -1 for clockwise (mirrors every x-offset, landing beat1 near
+  // bottom-right instead — the whole traversal direction flips along with it).
+  function getVertices(count, cx, cy, R, spinPoly){
+    const rx = R * spinPoly;
+    if(count === 3){
+      const apexY = (cy + R) - R * Math.sqrt(3); // equilateral, base width 2R
+      return [ {x:cx-rx, y:cy+R}, {x:cx+rx, y:cy+R}, {x:cx, y:apexY} ];
+    }
+    if(count === 4) return [ {x:cx-rx, y:cy+R}, {x:cx+rx, y:cy+R}, {x:cx+rx, y:cy-R}, {x:cx-rx, y:cy-R} ];
+    return null;
+  }
+
+  function getSpinPoly(){ return state.direction === 'cw' ? -1 : 1; }
+  // From the bottom (angle=0), y = cy + ry*cos(angle) always decreases first
+  // (moves up) regardless of sign — the x term is what decides left vs right.
+  // x = cx + angleSpin*rx*sin(angle): for small angle>0, sin(angle)>0, so
+  // angleSpin must be +1 for the very first movement to go rightward (CCW,
+  // per the reported behavior: bottom -> up-and-right -> top -> down-and-left
+  // -> bottom). CW mirrors it (up-and-left first).
+  function getAngleSpin(){ return state.direction === 'cw' ? -1 : 1; }
+
+  // Count 0 (circle) and Count 2 (tall ellipse) share one continuous-loop
+  // mechanic: nSlots vertices spaced evenly around the ellipse (1 for Count=0,
+  // 2 for Count=2), one full lap split evenly across nSlots beats. Count=0's
+  // single "vertex" sits at the bottom, matching where its fake-vertex marker
+  // is drawn; Count=2 adds a second one at the top for beat2.
+  function getEllipseRadii(count, R){
+    if(count === 0) return { rx: R*CIRCLE_SIZE_RATIO, ry: R*CIRCLE_SIZE_RATIO };
+    return { rx: R*ELLIPSE_RX_RATIO, ry: R };
+  }
+
+  // Sub=4 always produces exactly 3 ticks (1st, middle, 3rd) whether swung or
+  // not; the 1st and 3rd are drawn a little shorter than the middle one. Every
+  // other subdivision setting just uses the configured tick length as-is.
+  function getTickLength(index){
+    if(state.subdivision === 4 && (index === 0 || index === 2)){
+      return state.tickLength * SHORT_TICK_RATIO;
+    }
+    return state.tickLength;
+  }
+
+  const ELLIPSE_RX_RATIO = 0.30; // Count=2's horizontal radius as a fraction of R
+
+  function computeSize(){
+    return SIZE * (state.baseSizePct / 100);
+  }
+
+  const MAIN_COLOR = '#f2a949';
+  const SUB_COLOR = '#f7d7ad';       // pale version of the main beat color — vertex color
+  const TICK_COLOR = 'rgba(247,215,173,0.8)'; // SUB_COLOR with a touch of transparency
+  const BEAT1_COLOR = '#4fd1c5';     // matches the config-slider thumb accent color
+  const OUTLINE_COLOR = '#454d61';
+  const FILL_COLOR = '#21242c';      // subtle, a bit more neutral-grey than the page background
+  const TICK_WIDTH = 2;
+  const SHORT_TICK_RATIO = 0.65;     // Sub=4's 1st/3rd ticks vs. the middle one
+  const CIRCLE_SIZE_RATIO = 0.5;  // Count=0 renders at half the Size slider's radius —
+                                  // it represents "no count", so it stays visibly smaller
+                                  // than every real counted shape regardless of the slider
+
+  // Builds the current shape's path (does not stroke/fill) and returns any
+  // shape-specific geometry the caller needs.
+  function buildShapePath(cx, cy, R, count){
+    ctx.beginPath();
+    if(count === 0 || count === 2){
+      const rad = getEllipseRadii(count, R);
+      ctx.ellipse(cx, cy, rad.rx, rad.ry, 0, 0, Math.PI * 2);
+      return rad;
+    }
+    const v = getVertices(count, cx, cy, R, getSpinPoly());
+    ctx.moveTo(v[0].x, v[0].y);
+    for(let i = 1; i < v.length; i++) ctx.lineTo(v[i].x, v[i].y);
+    ctx.closePath();
+    return {};
+  }
+
+  function paintShapePath(){
+    if(state.shapeFill){
+      ctx.fillStyle = FILL_COLOR;
+      ctx.fill();
+    }
+    ctx.strokeStyle = OUTLINE_COLOR;
+    ctx.lineWidth = state.lineThickness;
+    ctx.stroke();
+  }
+
+  // Tick perpendicular to a straight edge, at fraction f along p1->p2.
+  function drawEdgeTick(p1, p2, f, color, tickLen){
+    const mx = p1.x + (p2.x - p1.x) * f;
+    const my = p1.y + (p2.y - p1.y) * f;
+    let dx = p2.x - p1.x, dy = p2.y - p1.y;
+    const len = Math.hypot(dx, dy) || 1;
+    dx /= len; dy /= len;
+    const nx = -dy, ny = dx; // perpendicular unit vector
+    ctx.beginPath();
+    ctx.moveTo(mx - nx * tickLen/2, my - ny * tickLen/2);
+    ctx.lineTo(mx + nx * tickLen/2, my + ny * tickLen/2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = TICK_WIDTH;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  function drawDot(x, y, r, color){
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+
+  // Tick drawn at an explicit point + normal direction (used for the ellipse,
+  // where the normal isn't a simple edge-perpendicular).
+  function drawNormalTick(x, y, nx, ny, color, tickLen){
+    ctx.beginPath();
+    ctx.moveTo(x - nx*tickLen/2, y - ny*tickLen/2);
+    ctx.lineTo(x + nx*tickLen/2, y + ny*tickLen/2);
+    ctx.strokeStyle = color;
+    ctx.lineWidth = TICK_WIDTH;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+  }
+
+  // Shrinks a monospace font until the given text fits within maxWidth,
+  // starting from a height-driven guess. Cached below, keyed on the inputs
+  // that can actually change it, so this loop doesn't run every frame.
+  function fitFontSize(text, maxWidth, maxHeight, family){
+    let size = Math.floor(maxHeight);
+    ctx.font = size + 'px ' + family;
+    while(size > 8 && ctx.measureText(text).width > maxWidth){
+      size -= 1;
+      ctx.font = size + 'px ' + family;
+    }
+    return size;
+  }
+
+  const FONT_FAMILY = '"JetBrains Mono", monospace';
+  let fontCache = { key: '', size: 16 };
+  // One shared font size for Count 2/3/4 (not fit independently per shape) —
+  // driven by the ellipse's width since it's always the narrowest of the
+  // three, with extra padding beyond the old factor for more breathing room.
+  // Triangle and square end up with size to spare, which is fine — the ask
+  // was matching size, not each shape maxing out its own available space.
+  function getCountFontSize(R, text){
+    const key = Math.round(R) + '|' + text;
+    if(fontCache.key === key) return fontCache.size;
+    const maxWidth = R * ELLIPSE_RX_RATIO * 2 * 0.68;
+    const maxHeight = R * 0.9;
+    const size = fitFontSize(text, maxWidth, maxHeight, FONT_FAMILY);
+    fontCache = { key: key, size: size };
+    return size;
+  }
+
+  // fps diagnostic — small, dim, corner readout
+  let fpsFrameCount = 0;
+  let fpsLastSample = performance.now();
+  let fpsDisplay = 0;
+
+  // Recomputes the cursor's current on-screen position outside the render
+  // loop — used to freeze a fade-out origin at the moment Stop is pressed or
+  // Count is changed, before any state gets cleared. Mirrors render()'s own
+  // position logic exactly (same helper functions), just called on demand.
+  function getCurrentCursorXY(){
+    const cx = SIZE/2, cy = SIZE/2 + 6;
+    const R = computeSize();
+    const count = state.count;
+    let activeBeat = null;
+    if(state.playing && activeBeatQueue.length){
+      const nowAudio = audioCtx.currentTime;
+      for(let i = activeBeatQueue.length - 1; i >= 0; i--){
+        if(activeBeatQueue[i].startTime <= nowAudio){ activeBeat = activeBeatQueue[i]; break; }
+      }
+      if(!activeBeat) activeBeat = activeBeatQueue[0];
+    }
+    const frac = activeBeat
+      ? Math.min(1, Math.max(0, (audioCtx.currentTime - activeBeat.startTime) / activeBeat.duration))
+      : 0;
+    if(count === 0 || count === 2){
+      const rad = getEllipseRadii(count, R);
+      const nSlots = count === 0 ? 1 : 2;
+      const angleSpin = getAngleSpin();
+      const slotAngle = (2*Math.PI) / nSlots;
+      const edgeIndex = activeBeat ? (activeBeat.beatNumberAtStart - 1) % nSlots : 0;
+      const angle = (edgeIndex + frac) * slotAngle;
+      return { x: cx + angleSpin*rad.rx*Math.sin(angle), y: cy + rad.ry*Math.cos(angle) };
+    }
+    const v = getVertices(count, cx, cy, R, getSpinPoly());
+    const n = v.length;
+    const edgeIndex = activeBeat ? (activeBeat.beatNumberAtStart - 1) % n : 0;
+    const p1 = v[edgeIndex], p2 = v[(edgeIndex+1) % n];
+    return { x: p1.x + (p2.x-p1.x)*frac, y: p1.y + (p2.y-p1.y)*frac };
+  }
+
+  // The earliest already-scheduled beat strictly after time t, if any. Used
+  // while the cursor is hidden (waiting to respawn) to find out which beat
+  // number is coming next — it's usually already sitting in the queue,
+  // thanks to the scheduler's lookahead, well before it actually plays.
+  function findNextBeatAfter(t){
+    let best = null;
+    for(let i = 0; i < activeBeatQueue.length; i++){
+      const b = activeBeatQueue[i];
+      if(b.startTime > t + 0.001 && (!best || b.startTime < best.startTime)) best = b;
+    }
+    return best;
+  }
+
+  // Where a given beat number's vertex/point sits, at rest (no motion) — used
+  // to park the cursor at its upcoming starting position during a Count-
+  // change transition, before that beat has actually fired.
+  function getVertexXYForBeat(beatNumberAtStart, cx, cy, R, count){
+    if(count === 0 || count === 2){
+      const rad = getEllipseRadii(count, R);
+      const nSlots = count === 0 ? 1 : 2;
+      const angleSpin = getAngleSpin();
+      const slotAngle = (2*Math.PI) / nSlots;
+      const angle = ((beatNumberAtStart - 1) % nSlots) * slotAngle;
+      return { x: cx + angleSpin*rad.rx*Math.sin(angle), y: cy + rad.ry*Math.cos(angle) };
+    }
+    const v = getVertices(count, cx, cy, R, getSpinPoly());
+    const edgeIndex = (beatNumberAtStart - 1) % v.length;
+    return { x: v[edgeIndex].x, y: v[edgeIndex].y };
+  }
+
+  function render(){
+    const now = performance.now();
+    const w = SIZE, h = SIZE;
+    ctx.clearRect(0, 0, w, h);
+
+    const cx = w/2, cy = h/2 + 6;
+    const R = computeSize();
+    const count = state.count;
+
+    const shapeInfo = buildShapePath(cx, cy, R, count);
+    paintShapePath();
+
+    // find the currently-active scheduled beat window (audio-clock driven)
+    let activeBeat = null;
+    if(state.playing && activeBeatQueue.length){
+      const nowAudio = audioCtx.currentTime;
+      for(let i = activeBeatQueue.length - 1; i >= 0; i--){
+        if(activeBeatQueue[i].startTime <= nowAudio){ activeBeat = activeBeatQueue[i]; break; }
+      }
+      if(!activeBeat) activeBeat = activeBeatQueue[0];
+    }
+    const frac = activeBeat
+      ? Math.min(1, Math.max(0, (audioCtx.currentTime - activeBeat.startTime) / activeBeat.duration))
+      : 0;
+
+    if(count === 0 || count === 2){
+      // Unified continuous-loop mechanic: nSlots vertices evenly spaced around
+      // the ellipse (1 for Count=0 at the bottom, 2 for Count=2 at bottom+top),
+      // one full lap split evenly across nSlots beats. angle=0 is always the
+      // bottom point — matching where vertex 0 / the cursor's resting position
+      // sits, which is the actual fix here (previously angle=0 meant the top,
+      // while the vertex marker was at the bottom — a mismatch).
+      const rx = shapeInfo.rx, ry = shapeInfo.ry;
+      const nSlots = count === 0 ? 1 : 2;
+      const angleSpin = getAngleSpin();
+      const slotAngle = (2 * Math.PI) / nSlots;
+      const edgeIndex = activeBeat ? (activeBeat.beatNumberAtStart - 1) % nSlots : 0;
+
+      if(state.subdivision >= 2){
+        for(let e = 0; e < nSlots; e++){
+          for(let i = 0; i < cachedFractions.length; i++){
+            const angle = (e + cachedFractions[i]) * slotAngle;
+            const tx = cx + angleSpin * rx * Math.sin(angle);
+            const ty = cy + ry * Math.cos(angle);
+            const boost = 1 + 0.3 * flashBoost('sub', i);
+            drawNormalTick(tx, ty, angleSpin * Math.sin(angle), Math.cos(angle), TICK_COLOR, getTickLength(i) * boost);
+          }
+        }
+      }
+
+      // vertex markers — vertex 0 (bottom) is beat1 and gets a distinct color
+      // whenever it represents a real counted downbeat (Count=2); Count=0 has
+      // no real downbeat to distinguish, so its single vertex stays SUB_COLOR.
+      for(let k = 0; k < nSlots; k++){
+        const vAngle = k * slotAngle;
+        const vx = cx + angleSpin * rx * Math.sin(vAngle);
+        const vy = cy + ry * Math.cos(vAngle);
+        const boost = 1 + 0.4 * flashBoost('vertex', k);
+        const isBeat1 = count >= 2 && k === 0;
+        drawDot(vx, vy, state.vertexDotSize * boost, isBeat1 ? BEAT1_COLOR : SUB_COLOR);
+      }
+
+      const angle = (edgeIndex + frac) * slotAngle;
+      const dx = cx + angleSpin * rx * Math.sin(angle);
+      const dy = cy + ry * Math.cos(angle);
+      if(cursorHidden){
+        const upcoming = findNextBeatAfter(hideTriggerAudioTime);
+        if(upcoming){
+          const parked = getVertexXYForBeat(upcoming.beatNumberAtStart, cx, cy, R, count);
+          drawDot(parked.x, parked.y, state.cursorDotSize, MAIN_COLOR);
+        }
+      } else {
+        drawDot(dx, dy, state.cursorDotSize, MAIN_COLOR);
+      }
+    } else {
+      const spinPoly = getSpinPoly();
+      const v = getVertices(count, cx, cy, R, spinPoly);
+      const n = v.length;
+
+      // subdivision ticks along every edge — each is a straight segment, so a
+      // simple perpendicular tick works. Sub=4's 1st/3rd ticks are drawn a
+      // little shorter than the middle one (see getTickLength).
+      if(state.subdivision >= 2){
+        for(let e = 0; e < n; e++){
+          const p1 = v[e], p2 = v[(e+1) % n];
+          for(let i = 0; i < cachedFractions.length; i++){
+            const boost = 1 + 0.3 * flashBoost('sub', i);
+            drawEdgeTick(p1, p2, cachedFractions[i], TICK_COLOR, getTickLength(i) * boost);
+          }
+        }
+      }
+
+      // vertex markers — beat1's vertex gets a distinct color from the rest
+      for(let i = 0; i < n; i++){
+        const boost = 1 + 0.4 * flashBoost('vertex', i);
+        drawDot(v[i].x, v[i].y, state.vertexDotSize * boost, i === 0 ? BEAT1_COLOR : SUB_COLOR);
+      }
+
+      const edgeIndex = activeBeat ? (activeBeat.beatNumberAtStart - 1) % n : 0;
+      const p1 = v[edgeIndex], p2 = v[(edgeIndex + 1) % n];
+      const dx = p1.x + (p2.x - p1.x) * frac;
+      const dy = p1.y + (p2.y - p1.y) * frac;
+      if(cursorHidden){
+        const upcoming = findNextBeatAfter(hideTriggerAudioTime);
+        if(upcoming){
+          const parked = getVertexXYForBeat(upcoming.beatNumberAtStart, cx, cy, R, count);
+          drawDot(parked.x, parked.y, state.cursorDotSize, MAIN_COLOR);
+        }
+      } else {
+        drawDot(dx, dy, state.cursorDotSize, MAIN_COLOR);
+      }
+    }
+
+    // Cursor transition: a brief fade-out ghost at a frozen position (used on
+    // Stop, and on a Count change while playing) instead of the cursor
+    // instantly jumping to a new rest/start position.
+    if(cursorFadeOut){
+      const age = now - cursorFadeOut.start;
+      if(age < CURSOR_FADE_MS){
+        ctx.save();
+        ctx.globalAlpha = 1 - age / CURSOR_FADE_MS;
+        drawDot(cursorFadeOut.x, cursorFadeOut.y, state.cursorDotSize, MAIN_COLOR);
+        ctx.restore();
+      } else {
+        cursorFadeOut = null;
+      }
+    }
+    // Respawn: once a Count change has hidden the live cursor, wait for the
+    // very next scheduled click (strictly after the change) before showing it
+    // again — wherever that beat/vertex happens to land in the new cycle,
+    // not necessarily beat1 (expansion and compression-under continue the
+    // cycle rather than restarting it — see the countGroup handler above).
+    if(cursorHidden && activeBeat && activeBeat.startTime > hideTriggerAudioTime + 0.001){
+      cursorHidden = false;
+    }
+
+    // count number, centered in the shape, sized to fit — only once a real
+    // scheduled beat has actually confirmed a number. Without this, a stale
+    // number left over from before a Count=Off phase could flash briefly
+    // when leaving Off, before the first new beat's callback corrects it.
+    if(state.count >= 2 && displayBeatNumber !== null){
+      const text = String(displayBeatNumber);
+      const fontSize = getCountFontSize(R, text);
+      // The equilateral triangle's base/apex aren't symmetric around cy (the
+      // apex sits closer to cy than the base does), so cy reads as too high;
+      // its centroid — which is also the incenter for an equilateral triangle
+      // — is the visually-centered point instead.
+      const textY = count === 3 ? cy + R * (3 - Math.sqrt(3)) / 3 : cy;
+      ctx.fillStyle = '#c9cdd8';
+      ctx.font = '600 ' + fontSize + 'px ' + FONT_FAMILY;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, cx, textY);
+    }
+
+    // fps readout
+    fpsFrameCount++;
+    if(now - fpsLastSample >= 500){
+      fpsDisplay = Math.round((fpsFrameCount * 1000) / (now - fpsLastSample));
+      fpsFrameCount = 0;
+      fpsLastSample = now;
+    }
+    ctx.fillStyle = 'rgba(124,129,148,0.6)';
+    ctx.font = '500 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'top';
+    ctx.fillText(fpsDisplay + ' fps', 8, 8);
+
+    requestAnimationFrame(render);
+  }
+  requestAnimationFrame(render);
+
+  // ---------- controls wiring ----------
+  const bpmSlider = document.getElementById('bpmSlider');
+  const bpmValue = document.getElementById('bpmValue');
+  bpmSlider.addEventListener('input', function(){
+    state.bpm = parseInt(bpmSlider.value, 10);
+    bpmValue.textContent = state.bpm;
+  });
+
+  const baseSizeSlider = document.getElementById('baseSizeSlider');
+  const baseSizeValue = document.getElementById('baseSizeValue');
+  baseSizeSlider.addEventListener('input', function(){
+    state.baseSizePct = parseInt(baseSizeSlider.value, 10);
+    baseSizeValue.textContent = state.baseSizePct;
+  });
+
+  const lineThicknessSlider = document.getElementById('lineThicknessSlider');
+  const lineThicknessValue = document.getElementById('lineThicknessValue');
+  function updateLineThicknessMax(){
+    lineThicknessSlider.max = String(state.cursorDotSize * 2 + 10); // "10px wider than the click-dot"
+    if(state.lineThickness > parseInt(lineThicknessSlider.max, 10)){
+      state.lineThickness = parseInt(lineThicknessSlider.max, 10);
+      lineThicknessSlider.value = state.lineThickness;
+      lineThicknessValue.textContent = state.lineThickness;
+    }
+  }
+  updateLineThicknessMax();
+  lineThicknessSlider.addEventListener('input', function(){
+    state.lineThickness = parseInt(lineThicknessSlider.value, 10);
+    lineThicknessValue.textContent = state.lineThickness;
+  });
+
+  const cursorSizeSlider = document.getElementById('cursorSizeSlider');
+  const cursorSizeValue = document.getElementById('cursorSizeValue');
+  cursorSizeSlider.addEventListener('input', function(){
+    state.cursorDotSize = parseInt(cursorSizeSlider.value, 10);
+    cursorSizeValue.textContent = state.cursorDotSize;
+    updateLineThicknessMax();
+  });
+
+  const vertexSizeSlider = document.getElementById('vertexSizeSlider');
+  const vertexSizeValue = document.getElementById('vertexSizeValue');
+  vertexSizeSlider.addEventListener('input', function(){
+    state.vertexDotSize = parseInt(vertexSizeSlider.value, 10);
+    vertexSizeValue.textContent = state.vertexDotSize;
+  });
+
+  const tickLengthSlider = document.getElementById('tickLengthSlider');
+  const tickLengthValue = document.getElementById('tickLengthValue');
+  tickLengthSlider.addEventListener('input', function(){
+    state.tickLength = parseInt(tickLengthSlider.value, 10);
+    tickLengthValue.textContent = state.tickLength;
+  });
+
+  wireSegmented('directionGroup', 'direction');
+
+  function wireSegmented(id, key, onChange){
+    const group = document.getElementById(id);
+    const buttons = Array.from(group.querySelectorAll('button'));
+    buttons.forEach(function(btn){
+      btn.addEventListener('click', function(){
+        buttons.forEach(function(b){ b.classList.remove('active'); });
+        btn.classList.add('active');
+        const raw = btn.dataset.val;
+        const asNumber = parseInt(raw, 10);
+        state[key] = String(asNumber) === raw ? asNumber : raw;
+        if(onChange) onChange();
+      });
+    });
+  }
+
+  const swingToggle = document.getElementById('swingToggle');
+  const fillToggle = document.getElementById('fillToggle');
+
+  fillToggle.addEventListener('click', function(){
+    state.shapeFill = !state.shapeFill;
+    fillToggle.classList.toggle('on', state.shapeFill);
+    fillToggle.setAttribute('aria-checked', String(state.shapeFill));
+  });
+
+  const flashToggle = document.getElementById('flashToggle');
+  flashToggle.addEventListener('click', function(){
+    state.flashEnabled = !state.flashEnabled;
+    flashToggle.classList.toggle('on', state.flashEnabled);
+    flashToggle.setAttribute('aria-checked', String(state.flashEnabled));
+  });
+
+  function updateSwingAvailability(){
+    const eligible = state.subdivision === 2 || state.subdivision === 4;
+    swingToggle.disabled = !eligible;
+    if(!eligible && state.swing){
+      state.swing = false;
+      swingToggle.classList.remove('on');
+      swingToggle.setAttribute('aria-checked', 'false');
+    }
+    refreshFractions();
+  }
+
+  // Expansion (new count > old) and "compression-under" (current beat number
+  // still fits inside the new, smaller count) both just continue the cycle
+  // uninterrupted — no reset needed. That isn't special-cased here; it falls
+  // out for free from the existing beatNumber-wrap logic in scheduleBeat(),
+  // which already reads state.count fresh every time it runs:
+  //   beatNumber = beatNumber >= state.count ? 1 : beatNumber + 1
+  // "Compression-over" (current beat number >= the new count, e.g. beat 3 of
+  // 4 -> a new count of 2) also resolves correctly through that same line,
+  // with zero extra code: 3 >= 2 is true, so the next beat naturally becomes
+  // 1. So the only thing this handler needs to do is the visual side: hide
+  // the cursor immediately (the shape/outline updates immediately regardless,
+  // since it's always drawn from live state.count) and let it reappear at
+  // whichever beat/vertex the next actual click lands on — not necessarily
+  // beat1, per the new spec.
+  wireSegmented('countGroup', 'count', function(){
+    if(state.count === 0){
+      displayBeatNumber = null; // Off has no current beat number — nothing to leak later
+    }
+    if(state.playing){
+      cursorHidden = true;
+      hideTriggerAudioTime = audioCtx.currentTime;
+    }
+  });
+  wireSegmented('subGroup', 'subdivision', updateSwingAvailability);
+
+  swingToggle.addEventListener('click', function(){
+    if(swingToggle.disabled) return;
+    state.swing = !state.swing;
+    swingToggle.classList.toggle('on', state.swing);
+    swingToggle.setAttribute('aria-checked', String(state.swing));
+    refreshFractions();
+  });
+
+  refreshFractions();
+
+  const playBtn = document.getElementById('playBtn');
+  const playLabel = document.getElementById('playLabel');
+  playBtn.addEventListener('click', function(){
+    if(state.playing) stopPlayback();
+    else startPlayback();
+  });
+
+})();
+</script>
+</body>
+</html>

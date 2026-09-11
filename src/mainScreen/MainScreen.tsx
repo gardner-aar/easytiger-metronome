@@ -11,6 +11,7 @@ import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
+import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { SettingsSheet } from '../settings/SettingsSheet';
@@ -27,6 +28,10 @@ const SAVE_DEBOUNCE_MS = 400;
 // Area doesn't count as a swipe -- lets a stray tap/wobble pass through
 // without switching animations.
 const SWIPE_THRESHOLD_PX = 60;
+
+// Swipe order for the Animation Area (see onAnimationPointerUp) -- swiping
+// left advances, swiping right goes back, wrapping at either end.
+const ANIMATION_ORDER: AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 
 export function MainScreen() {
   const [persisted] = useState(loadPersistedState);
@@ -192,7 +197,12 @@ export function MainScreen() {
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    setAnimationKey((prev) => (prev === 'pendulum' ? 'boxDots' : 'pendulum'));
+    const direction = dx < 0 ? 1 : -1;
+    setAnimationKey((prev) => {
+      const currentIndex = ANIMATION_ORDER.indexOf(prev);
+      const nextIndex = (currentIndex + direction + ANIMATION_ORDER.length) % ANIMATION_ORDER.length;
+      return ANIMATION_ORDER[nextIndex];
+    });
   }
 
   function onAnimationPointerCancel() {
@@ -249,6 +259,14 @@ export function MainScreen() {
             subdivision={pendulumSubdivision}
             swing={pendulumSwing}
             beatBoxScale={beatBoxScale}
+          />
+        ) : animationKey === 'orbit' ? (
+          <OrbitAnimation
+            isPlaying={isPlaying}
+            getScheduler={getScheduler}
+            count={activeCount}
+            subdivision={pendulumSubdivision}
+            swing={pendulumSwing}
           />
         ) : (
           <PendulumAnimation

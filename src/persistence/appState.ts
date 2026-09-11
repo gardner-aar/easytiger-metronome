@@ -8,7 +8,7 @@ import type { Theme } from '../settings/theme';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
-export type AnimationKey = 'pendulum' | 'boxDots';
+export type AnimationKey = 'pendulum' | 'boxDots' | 'orbit';
 
 export interface PersistedAppState {
   bpm: number;
@@ -117,7 +117,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
-const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots'];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
