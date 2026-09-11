@@ -14,55 +14,30 @@
 
 /* Fill defaults on (prototype's Fill toggle default) and isn't exposed as a
    setting -- always a subtle shaded shape. LINE THICKNESS is hardcoded to
-   10 (overriding the prototype's own default of 2, per product direction). */
+   8 (overriding the prototype's own default of 2, per product direction). */
 .orbit__shape {
   fill: var(--surface);
   stroke: var(--tick-major);
-  stroke-width: 10;
+  stroke-width: 8;
 }
 
-/* Subdivision tick marks along the outline. */
+/* Subdivision tick marks along the outline -- purely static reference marks,
+   never flash (unlike the vertex dots below). var(--tick-minor) read too
+   faint against the shape's fill, so this uses the same fixed pale tone as
+   BoxDotsAnimation.css's active-box fill (--accent-pale, deliberately fixed
+   across light/dark) instead, for a color that stays legible either way. */
 .orbit__tick {
-  stroke: var(--tick-minor);
+  stroke: var(--accent-pale);
   stroke-width: 2;
   stroke-linecap: round;
-  transition: stroke 0.08s linear;
 }
 
-.orbit__tick--active {
-  stroke: var(--accent-bright);
-}
-
-/* Flash toggle defaults on (prototype's Flash toggle default) and isn't
-   exposed as a setting -- every tick/vertex briefly glows on its own click.
-   Same halo-behind-the-mark idea as BoxDotsAnimation.css, and the same
-   asymmetric on/off transition timing that codebase already confirmed reads
-   as an actual fade rather than a flash (0.3s off, near-instant on). */
-.orbit__tick-halo {
-  stroke: var(--accent);
-  stroke-width: 6;
-  stroke-linecap: round;
-  opacity: 0;
-  transition: opacity 0.3s linear;
-  pointer-events: none;
-}
-
-.orbit__tick-halo--active {
-  opacity: 0.5;
-  transition: opacity 0.05s linear;
-}
-
-/* Vertex markers -- one per beat. Vertex 0 (beat 1) gets a distinct resting
-   color whenever it represents a real counted downbeat (Count != Off); a
-   circle's single vertex (Count=Off) has no real downbeat to distinguish,
-   so it stays the plain dot color. */
+/* Vertex markers -- one per beat. Solid, fixed dark grey regardless of theme
+   (like PendulumAnimation.css's bob) -- a plain, always-legible marker, not
+   a themed/interactive-looking control. */
 .orbit__dot {
-  fill: var(--tick-major);
+  fill: #4a4a4a;
   transition: fill 0.08s linear;
-}
-
-.orbit__dot--beat1 {
-  fill: var(--accent);
 }
 
 .orbit__dot--active {

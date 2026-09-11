@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
-import type { CountValue, MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValue } from '../audio/scheduler';
+import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
 import './OrbitAnimation.css';
 
 // ---------------------------------------------------------------------------
@@ -8,8 +8,9 @@ import './OrbitAnimation.css';
 // canvas/IIFE lab, not meant to be dropped in as-is). Geometry constants below
 // are the prototype's own slider/toggle DEFAULTS, hardcoded here rather than
 // exposed as Settings knobs -- this animation has no configurable Advanced
-// settings, unlike the Pendulum/Box-Dots. LINE_THICKNESS is the one
-// deliberate departure from the prototype's default (2 -> 10).
+// settings, unlike the Pendulum/Box-Dots. LINE_THICKNESS (in
+// OrbitAnimation.css) is the one deliberate departure from the prototype's
+// own default.
 //
 // Same viewBox as PendulumAnimation.tsx/BoxDotsAnimation.tsx so the Animation
 // Area doesn't visibly resize when swiping between animations.
@@ -36,7 +37,7 @@ const SHORT_TICK_RATIO = 0.65; // Sub=4's 1st/3rd ticks vs. the middle one
 const CURSOR_FADE_MS = 300; // On Stop, the cursor fades out in place over this long.
 // Not a prototype slider -- BoxDotsAnimation.tsx's own on-device testing
 // found <300ms reads as a flash, not a fade (see its halo comments), so the
-// click-flash here uses that same figure rather than the prototype's
+// vertex click-flash here uses that same figure rather than the prototype's
 // untested internal default (150ms).
 const FLASH_MS = 300;
 
@@ -48,8 +49,6 @@ interface Layout {
   vertexCount: number;
   vertexDots: DotEl[];
   vertexHalos: DotEl[];
-  tickLines: SVGLineElement[];
-  tickHalos: SVGLineElement[];
 }
 
 interface OrbitAnimationProps {
@@ -63,9 +62,17 @@ interface OrbitAnimationProps {
 // Reads the audio clock directly every frame per CLAUDE.md's animation-sync
 // rule. Mirrors PendulumAnimation.tsx/BoxDotsAnimation.tsx's split: a
 // "geometry" effect that rebuilds the static SVG (shape outline, subdivision
-// ticks, vertex dots) whenever their shape changes, and a separate rAF effect
-// that only ever moves the cursor / toggles flash classes on already-built
-// elements, driven by the scheduler's already-fired beats/slices.
+// ticks -- static, never flash -- and vertex dots) whenever their shape
+// changes, and a separate rAF effect that only ever moves the cursor /
+// flashes the current vertex, driven by the scheduler's already-fired beats.
+//
+// The displayed "beat number" and which vertex the cursor sits on are NOT
+// read from the scheduler's own countPosition (`beatNumber % count`, an
+// ever-incrementing raw counter -- see scheduler.ts): that free-runs and
+// doesn't preserve continuity across a Count change. Instead this component
+// keeps its own `visualPosRef`, advanced one beat at a time using only "a new
+// beat happened" as the tick, so the Count-change transition rules below (see
+// applyCountChange) can be applied exactly.
 export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, swing }: OrbitAnimationProps) {
   const shapePathRef = useRef<SVGPathElement | null>(null);
   const vertexGroupRef = useRef<SVGGElement | null>(null);
@@ -85,10 +92,10 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     countRef.current = count;
   }, [count]);
 
-  // Pending "just clicked" flash timeouts, keyed by "v<index>"/"t<index>" --
-  // see triggerFlash. Cleared (not just left to fire on detached elements) on
-  // every geometry rebuild and on unmount.
-  const flashTimeoutsRef = useRef<Map<string, ReturnType<typeof setTimeout>>>(new Map());
+  // Pending "just clicked" flash timeouts for vertex dots, keyed by vertex
+  // index. Cleared (not just left to fire on detached elements) on every
+  // geometry rebuild and on unmount.
+  const flashTimeoutsRef = useRef<Map<number, ReturnType<typeof setTimeout>>>(new Map());
 
   function clearFlashTimeouts() {
     for (const id of flashTimeoutsRef.current.values()) clearTimeout(id);
@@ -98,23 +105,29 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // Motion state -- refs, not React state, since they're mutated every frame
   // (see CLAUDE.md's animation-sync rule) and must persist across renders.
   const lastBeatTimeRef = useRef<number | null>(null);
-  const lastSeenSliceTimeRef = useRef<number | null>(null);
   const lastCursorXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
   const wasPlayingRef = useRef(false);
 
-  // Cursor transition state -- mirrors the prototype's cursorHidden/fadeOut
-  // mechanism (see CLAUDE.md's "Count-change-while-playing logic"): rather
-  // than snapping to a new position, the cursor parks at the next
-  // already-scheduled beat's vertex on a Count change, and fades out in
-  // place on Stop.
+  // The current 0-indexed vertex/edge position, per this component's own
+  // Count-change rules (see applyCountChange) -- deliberately independent of
+  // the scheduler's own countPosition. `prevCountRef` is what `visualPosRef`
+  // is valid against; `pendingPosRef`/`cursorHiddenRef` hold a transition
+  // decided at the moment Count changes, applied at the next beat that fires.
+  const visualPosRef = useRef(0);
+  const prevCountRef = useRef(count);
+  const pendingPosRef = useRef(0);
   const cursorHiddenRef = useRef(false);
-  const hideTriggerTimeRef = useRef(0);
+
+  // Fade-out-on-Stop state -- the cursor freezes in place and fades rather
+  // than snapping to a rest position.
   const fadeStartRef = useRef<number | null>(null);
   const fadeXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
 
   // Rebuild the shape outline, subdivision ticks, and vertex dots whenever
   // their geometry changes. Never runs per frame -- these props change only
-  // on user action.
+  // on user action. Deliberately does NOT touch the count-number text --
+  // that's driven entirely by beat detection in the rAF effect below, so a
+  // Subdivision/Swing change (which also lands here) can't hide it.
   useEffect(() => {
     const shapePath = shapePathRef.current;
     const vertexGroup = vertexGroupRef.current;
@@ -132,7 +145,6 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     const vertexHalos: DotEl[] = [];
     for (let k = 0; k < vertexCount; k++) {
       const p = vertexPoint(count, k);
-      const isBeat1 = count !== null && k === 0;
 
       const halo = document.createElementNS(SVG_NS, 'circle');
       halo.setAttribute('cx', String(p.x));
@@ -146,36 +158,26 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       dot.setAttribute('cx', String(p.x));
       dot.setAttribute('cy', String(p.y));
       dot.setAttribute('r', String(VERTEX_DOT_R));
-      dot.setAttribute('class', isBeat1 ? 'orbit__dot orbit__dot--beat1' : 'orbit__dot');
+      dot.setAttribute('class', 'orbit__dot');
       vertexGroup.appendChild(dot);
       vertexDots.push(dot);
     }
 
+    // Static reference marks only -- ticks never flash (unlike the vertex
+    // dots), so there's no paired halo element here.
     const fractions = subdivisionFractions(subdivision, swing);
-    const tickLines: SVGLineElement[] = [];
-    const tickHalos: SVGLineElement[] = [];
     for (let e = 0; e < vertexCount; e++) {
       for (let i = 0; i < fractions.length; i++) {
         const len = getTickLength(i, subdivision);
         const { p, nx, ny } = tickAt(count, e, fractions[i]);
-
-        const halo = document.createElementNS(SVG_NS, 'line');
-        setTickLine(halo, p, nx, ny, len * 2.4);
-        halo.setAttribute('class', 'orbit__tick-halo');
-        tickGroup.appendChild(halo);
-        tickHalos.push(halo);
-
         const line = document.createElementNS(SVG_NS, 'line');
         setTickLine(line, p, nx, ny, len);
         line.setAttribute('class', 'orbit__tick');
         tickGroup.appendChild(line);
-        tickLines.push(line);
       }
     }
 
-    layoutRef.current = { vertexCount, vertexDots, vertexHalos, tickLines, tickHalos };
-    lastSeenSliceTimeRef.current = null;
-    hideCountNum(countNumRef.current);
+    layoutRef.current = { vertexCount, vertexDots, vertexHalos };
 
     return () => {
       layoutRef.current = null;
@@ -184,17 +186,31 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count, subdivision, swing]);
 
-  // A Count change while playing parks the cursor at the next already-
-  // scheduled beat's vertex rather than snapping it there immediately -- see
-  // CLAUDE.md's "Count-change-while-playing logic". Deliberately keyed only
-  // on `count`, not subdivision/swing: those don't change which vertex/edge
-  // the cursor belongs to, so they shouldn't disturb it mid-flight.
+  // Count-change transition rules (only `count`, not subdivision/swing --
+  // those don't change which vertex/edge the cursor belongs to):
+  //
+  //  - Expansion (new count > old): the cycle continues uninterrupted --
+  //    the next beat is simply the current one + 1.
+  //  - Compression-under (current beat position still < new count): same as
+  //    expansion, continue uninterrupted.
+  //  - Compression-over (current beat position >= new count, e.g. beat 3 of
+  //    4 -> new count of 2): jump back to Beat 1 at the next beat.
+  //  - Either direction across Count=Off: Off has no real beat position to
+  //    preserve continuity from/to, so this always resets to Beat 1 too.
+  //
+  // The cursor doesn't jump immediately -- it parks at wherever this decides
+  // the next beat's vertex will be, motionless, until that beat actually
+  // fires (consumed in the rAF effect's beat-detection block below).
   useEffect(() => {
-    if (isPlayingRef.current) {
-      cursorHiddenRef.current = true;
-      hideTriggerTimeRef.current = getAudioContext().currentTime;
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const oldCount = prevCountRef.current;
+    prevCountRef.current = count;
+    if (oldCount === count || !isPlayingRef.current) return;
+
+    const newVertexCount = getVertexCount(count);
+    const currentPos1Indexed = visualPosRef.current + 1;
+    const isReset = oldCount === null || count === null || currentPos1Indexed >= newVertexCount;
+    pendingPosRef.current = isReset ? 0 : currentPos1Indexed; // currentPos1Indexed is already 0-indexed "current + 1"
+    cursorHiddenRef.current = true;
   }, [count]);
 
   useEffect(() => {
@@ -212,28 +228,20 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       el?.classList.remove('orbit__cursor--visible');
     }
 
-    function triggerFlash(slice: ScheduledSlice, layout: Layout) {
-      if (slice.subIndex === 0) {
-        const idx = slice.beatNumber % layout.vertexCount;
-        flashPair(layout.vertexDots[idx], layout.vertexHalos[idx], `v${idx}`);
-      } else {
-        const idx = slice.subIndex - 1;
-        flashPair(layout.tickLines[idx], layout.tickHalos[idx], `t${idx}`);
-      }
-    }
-
-    function flashPair(el: Element | undefined, halo: Element | undefined, key: string) {
-      if (!el) return;
-      const pending = flashTimeoutsRef.current.get(key);
+    function flashVertex(layout: Layout, idx: number) {
+      const dot = layout.vertexDots[idx];
+      const halo = layout.vertexHalos[idx];
+      if (!dot) return;
+      const pending = flashTimeoutsRef.current.get(idx);
       if (pending) clearTimeout(pending);
-      el.classList.add('orbit__dot--active', 'orbit__tick--active');
-      halo?.classList.add('orbit__dot-halo--active', 'orbit__tick-halo--active');
+      dot.classList.add('orbit__dot--active');
+      halo?.classList.add('orbit__dot-halo--active');
       const id = setTimeout(() => {
-        el.classList.remove('orbit__dot--active', 'orbit__tick--active');
-        halo?.classList.remove('orbit__dot-halo--active', 'orbit__tick-halo--active');
-        flashTimeoutsRef.current.delete(key);
+        dot.classList.remove('orbit__dot--active');
+        halo?.classList.remove('orbit__dot-halo--active');
+        flashTimeoutsRef.current.delete(idx);
       }, FLASH_MS);
-      flashTimeoutsRef.current.set(key, id);
+      flashTimeoutsRef.current.set(idx, id);
     }
 
     function frame() {
@@ -248,7 +256,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       if (wasPlaying && !playing) {
         fadeXYRef.current = { ...lastCursorXYRef.current };
         fadeStartRef.current = performance.now();
-        cursorHiddenRef.current = false; // cancel any pending park -- stopping supersedes it
+        cursorHiddenRef.current = false; // cancel any pending transition -- stopping supersedes it
         lastBeatTimeRef.current = null;
         setCursorHidden(cursorEl);
         hideCountNum(countNumRef.current);
@@ -273,17 +281,26 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           hideCountNum(countNumRef.current);
         } else {
           if (lastBeatTimeRef.current !== beat.time) {
+            const isFirstBeatThisSession = lastBeatTimeRef.current === null;
             lastBeatTimeRef.current = beat.time;
-            if (cursorHiddenRef.current && beat.time > hideTriggerTimeRef.current + 0.001) {
+
+            if (isFirstBeatThisSession) {
+              visualPosRef.current = 0; // a fresh Play always starts at Beat 1
+            } else if (cursorHiddenRef.current) {
+              visualPosRef.current = pendingPosRef.current;
               cursorHiddenRef.current = false;
+            } else {
+              visualPosRef.current = (visualPosRef.current + 1) % layout.vertexCount;
             }
-            const edgeIndex = beat.beatNumber % layout.vertexCount;
-            // Derived fresh from the current beat + live `count` every time,
+
+            flashVertex(layout, visualPosRef.current);
+
+            // Derived fresh from visualPosRef + the live `count` every time,
             // never held in a separate mutable variable -- so there's no
             // stale value to leak across a Count=Off transition (see
             // CLAUDE.md's "Count=Off correctness").
             if (count !== null) {
-              showCountNum(countNumRef.current, edgeIndex + 1);
+              showCountNum(countNumRef.current, count, visualPosRef.current + 1);
             } else {
               hideCountNum(countNumRef.current);
             }
@@ -291,27 +308,14 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 
           const secondsPerBeat = 60 / scheduler.getBpm();
           const frac = Math.min(1, Math.max(0, (now - beat.time) / secondsPerBeat));
-          const edgeIndex = beat.beatNumber % layout.vertexCount;
 
           if (cursorHiddenRef.current) {
-            const upcoming = findNextBeatAfter(getScheduler, hideTriggerTimeRef.current);
-            if (upcoming) {
-              const parkEdge = upcoming.beatNumber % layout.vertexCount;
-              const p = cursorXY(count, parkEdge, 0);
-              setCursorVisible(cursorEl, p.x, p.y);
-            } else {
-              setCursorHidden(cursorEl);
-            }
+            const p = cursorXY(count, pendingPosRef.current, 0);
+            setCursorVisible(cursorEl, p.x, p.y);
           } else {
-            const p = cursorXY(count, edgeIndex, frac);
+            const p = cursorXY(count, visualPosRef.current, frac);
             setCursorVisible(cursorEl, p.x, p.y);
           }
-        }
-
-        const slice = mostRecentSlice(getScheduler, now);
-        if (slice && slice.time !== lastSeenSliceTimeRef.current) {
-          lastSeenSliceTimeRef.current = slice.time;
-          triggerFlash(slice, layout);
         }
       }
 
@@ -501,10 +505,19 @@ function getTickLength(index: number, subdivision: SubdivisionValue): number {
   return TICK_LENGTH;
 }
 
-function showCountNum(el: SVGTextElement | null, countPosition: number): void {
+// The equilateral triangle's base/apex aren't symmetric around CENTER_Y (the
+// apex sits closer to it than the base does), so CENTER_Y alone reads as too
+// high; its centroid -- which is also the incenter for an equilateral
+// triangle -- is the visually-centered point instead.
+function countNumY(count: CountValue): number {
+  if (count === 3) return CENTER_Y + (SHAPE_R * (3 - Math.sqrt(3))) / 3;
+  return CENTER_Y;
+}
+
+function showCountNum(el: SVGTextElement | null, count: CountValue, countPosition: number): void {
   if (!el) return;
   el.setAttribute('x', String(CENTER_X));
-  el.setAttribute('y', String(CENTER_Y));
+  el.setAttribute('y', String(countNumY(count)));
   el.textContent = String(countPosition);
   el.classList.add('orbit__count-num--on');
 }
@@ -523,24 +536,4 @@ function mostRecentBeat(getScheduler: () => MetronomeScheduler, now: number): Sc
     if (beat.time <= now && (prev === null || beat.time > prev.time)) prev = beat;
   }
   return prev;
-}
-
-function mostRecentSlice(getScheduler: () => MetronomeScheduler, now: number): ScheduledSlice | null {
-  let prev: ScheduledSlice | null = null;
-  for (const slice of getScheduler().getRecentSlices()) {
-    if (slice.time <= now && (prev === null || slice.time > prev.time)) prev = slice;
-  }
-  return prev;
-}
-
-// The earliest already-scheduled beat strictly after time t -- used while the
-// cursor is parked (waiting to respawn) to find which beat/vertex is coming
-// next. Usually already sitting in the scheduler's lookahead queue well
-// before it actually plays.
-function findNextBeatAfter(getScheduler: () => MetronomeScheduler, t: number): ScheduledBeat | null {
-  let best: ScheduledBeat | null = null;
-  for (const beat of getScheduler().getRecentBeats()) {
-    if (beat.time > t + 0.001 && (best === null || beat.time < best.time)) best = beat;
-  }
-  return best;
 }
