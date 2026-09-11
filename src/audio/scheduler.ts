@@ -77,6 +77,10 @@ export class MetronomeScheduler {
   private nextNoteTime = 0;
   private beatNumber = 0;
   private subIndex = 0;
+  // The subdivision/swing in effect for the beat currently being scheduled --
+  // see scheduleNextSlice's beat-boundary snapshot.
+  private activeSubCount = 1;
+  private activeSwing = false;
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private playing = false;
   private readonly recentBeats: ScheduledBeat[] = [];
@@ -170,10 +174,23 @@ export class MetronomeScheduler {
   private scheduleNextSlice(): void {
     const isDrums = this.soundMode === 'drums';
     const count = isDrums ? this.groove.count : this.pattern.count;
-    const subdivision = isDrums ? this.groove.subdivision : this.pattern.subdivision;
-    const swing = isDrums ? this.groove.swing : this.pattern.swing;
 
-    const subCount = subdivision ?? 1;
+    // Subdivision/swing are snapshotted once per beat (when subIndex resets
+    // to 0), not re-read on every slice. A Subdivision/Swing change made via
+    // setPattern() mid-beat now only takes effect starting with the NEXT
+    // beat -- re-reading them per-slice (the previous behavior) could pair
+    // an in-flight subIndex, assigned under the OLD subdivision's counting
+    // scheme, with the NEW subCount for both the wrap check below and
+    // sliceDurationSeconds's duration math, shifting the next beat boundary
+    // early or late by up to a slice's worth of time (an audible tempo
+    // hiccup for one beat) -- this is the audio-timing bug fixed here.
+    if (this.subIndex === 0) {
+      this.activeSubCount = (isDrums ? this.groove.subdivision : this.pattern.subdivision) ?? 1;
+      this.activeSwing = isDrums ? this.groove.swing : this.pattern.swing;
+    }
+    const subCount = this.activeSubCount;
+    const swing = this.activeSwing;
+
     const isBeatStart = this.subIndex === 0;
     const countPosition = count !== null ? this.beatNumber % count : null;
 

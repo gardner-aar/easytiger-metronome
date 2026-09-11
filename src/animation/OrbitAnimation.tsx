@@ -207,7 +207,13 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     if (oldCount === count || !isPlayingRef.current) return;
 
     const newVertexCount = getVertexCount(count);
-    const currentPos1Indexed = visualPosRef.current + 1;
+    // If a previous transition is still pending (the user changed Count
+    // again before the next beat consumed it), chain off that pending
+    // target rather than the stale, already-superseded `visualPosRef` --
+    // otherwise a second rapid Count change could decide against a position
+    // that's no longer what's actually about to be shown.
+    const knownPos0Indexed = cursorHiddenRef.current ? pendingPosRef.current : visualPosRef.current;
+    const currentPos1Indexed = knownPos0Indexed + 1;
     const isReset = oldCount === null || count === null || currentPos1Indexed >= newVertexCount;
     pendingPosRef.current = isReset ? 0 : currentPos1Indexed; // currentPos1Indexed is already 0-indexed "current + 1"
     cursorHiddenRef.current = true;
@@ -380,10 +386,18 @@ function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
   return { rx: SHAPE_R * ELLIPSE_RX_RATIO, ry: SHAPE_R };
 }
 
-// angle=0 is the bottom point (matching vertex 0's resting position) --
-// ccw traversal: bottom -> up-and-right -> top -> down-and-left -> bottom.
+// Beat 1 must always be the vertex closest to the bottom-left corner, for
+// consistency with the polygon shapes below (whose vertex 0 is always the
+// literal bottom-left corner). A plain angle=0 reference point sits at
+// bottom-CENTER for the ellipse/circle -- nowhere near bottom-left -- so
+// vertex 0's angle is offset by 45° toward the left before applying the
+// standard ellipse parametrization; ccw traversal then reads bottom-left ->
+// top-right for Count=2's two vertices (top-right -> bottom-left for the
+// return trip), or just sits bottom-left for Count=Off's single vertex.
+const BOTTOM_LEFT_ANGLE = -Math.PI / 4;
 function ellipsePoint(rx: number, ry: number, angle: number): { x: number; y: number } {
-  return { x: CENTER_X + rx * Math.sin(angle), y: CENTER_Y + ry * Math.cos(angle) };
+  const a = angle + BOTTOM_LEFT_ANGLE;
+  return { x: CENTER_X + rx * Math.sin(a), y: CENTER_Y + ry * Math.cos(a) };
 }
 
 function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
