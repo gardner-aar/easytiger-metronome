@@ -23,6 +23,8 @@ import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
 import { QueueToast } from './QueueToast';
 import { useQueueToast } from './useQueueToast';
+import { QueueDebugPanel } from './QueueDebugPanel';
+import { useQueueLog } from './useQueueLog';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -52,6 +54,7 @@ export function MainScreen() {
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
+  const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
   const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
@@ -127,6 +130,7 @@ export function MainScreen() {
         dialCutoutPercent,
         noStartRadius,
         dialDebugOverlay,
+        queueDebugOverlay,
         showPendulumArc,
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
@@ -149,6 +153,7 @@ export function MainScreen() {
     dialCutoutPercent,
     noStartRadius,
     dialDebugOverlay,
+    queueDebugOverlay,
     showPendulumArc,
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
@@ -171,6 +176,7 @@ export function MainScreen() {
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
+    setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
@@ -258,6 +264,7 @@ export function MainScreen() {
   });
 
   const queueToast = useQueueToast(getScheduler, isPlaying);
+  const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
   return (
     <div className="main-screen">
@@ -298,6 +305,7 @@ export function MainScreen() {
           />
         )}
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
+        {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
 
       <div className="main-screen__dial-cluster">
@@ -369,6 +377,8 @@ export function MainScreen() {
           onNoStartRadiusChange={setNoStartRadius}
           dialDebugOverlay={dialDebugOverlay}
           onDialDebugOverlayChange={setDialDebugOverlay}
+          queueDebugOverlay={queueDebugOverlay}
+          onQueueDebugOverlayChange={setQueueDebugOverlay}
           showPendulumArc={showPendulumArc}
           onShowPendulumArcChange={setShowPendulumArc}
           pendulumArcWidth={pendulumArcWidth}

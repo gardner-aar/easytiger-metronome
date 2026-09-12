@@ -24,6 +24,7 @@ export interface PersistedAppState {
   dialCutoutPercent: number;
   noStartRadius: number;
   dialDebugOverlay: boolean;
+  queueDebugOverlay: boolean;
   showPendulumArc: boolean;
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
@@ -61,6 +62,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // tick labels.
   noStartRadius: 80,
   dialDebugOverlay: false,
+  // On-screen readout of the Count/Subdivision/Groove/Mode transition
+  // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
+  // dev-only aid, same rationale as dialDebugOverlay.
+  queueDebugOverlay: false,
   // Pedagogical value (shows the swing extremes/subdivisions students are
   // counting) outweighs the extra visual clutter, so this defaults on --
   // unlike dialDebugOverlay, which is a dev-only aid.
@@ -104,6 +109,7 @@ export const ADVANCED_DEFAULTS = {
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
+  queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
@@ -197,6 +203,8 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.dialCutoutPercent,
       noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
+      queueDebugOverlay:
+        typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
       showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,
       pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
       pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)

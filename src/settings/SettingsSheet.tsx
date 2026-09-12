@@ -66,6 +66,8 @@ interface SettingsSheetProps {
   onNoStartRadiusChange: (radius: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
+  queueDebugOverlay: boolean;
+  onQueueDebugOverlayChange: (enabled: boolean) => void;
   showPendulumArc: boolean;
   onShowPendulumArcChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
@@ -100,6 +102,8 @@ export function SettingsSheet({
   onNoStartRadiusChange,
   dialDebugOverlay,
   onDialDebugOverlayChange,
+  queueDebugOverlay,
+  onQueueDebugOverlayChange,
   showPendulumArc,
   onShowPendulumArcChange,
   pendulumArcWidth,
@@ -336,6 +340,21 @@ export function SettingsSheet({
             onClick={() => onDialDebugOverlayChange(!dialDebugOverlay)}
             aria-pressed={dialDebugOverlay}
             aria-label="Toggle dial debug drag overlay"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Queue Debug Overlay</span>
+          <button
+            type="button"
+            className={
+              queueDebugOverlay ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onQueueDebugOverlayChange(!queueDebugOverlay)}
+            aria-pressed={queueDebugOverlay}
+            aria-label="Toggle transition queue debug overlay"
           >
             <span className="settings-toggle-knob" />
           </button>

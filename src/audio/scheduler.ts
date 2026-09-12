@@ -16,7 +16,15 @@ const LOOKAHEAD_MS = 25;
 // How far ahead of AudioContext.currentTime we schedule click events. Must
 // comfortably exceed LOOKAHEAD_MS (and any realistic main-thread jank) so a
 // slow tick never lets a click's start time slip into the past.
-const SCHEDULE_AHEAD_SEC = 0.1;
+//
+// This is also why a Count/Subdivision/Groove/Mode change requested very
+// close to the next beat can land one beat later than expected: by the time
+// the request arrives, that next beat's first slice may already have been
+// scheduled (its start time was already within this window), so the change
+// can only be applied at the beat after it -- see stagePlayback/advanceBeat
+// and QueueLogEntry, which records exactly this for the on-screen debug
+// overlay (Settings > Advanced > Queue Debug Overlay).
+export const SCHEDULE_AHEAD_SEC = 0.1;
 
 export type SoundMode = 'click' | 'drums';
 
@@ -49,6 +57,27 @@ export interface PlaybackSpec {
 export interface PendingTransition {
   from: PlaybackSpec;
   to: PlaybackSpec;
+}
+
+// One requested transition's full lifecycle, for the on-screen Queue Debug
+// Overlay (Settings > Advanced) -- lets a tester see exactly why a change
+// landed on the beat it did, in real time on-device. Created when first
+// requested (see stagePlayback), filled in when actually applied (see
+// advanceBeat). `requestedFractionOfBeat` is how far into the beat-in-
+// progress the request arrived (0 = right on a beat, 1 = right before the
+// next one) -- values close to 1 are the "too late, lands a beat later than
+// expected" zone caused by SCHEDULE_AHEAD_SEC's lookahead buffer.
+export interface QueueLogEntry {
+  from: PlaybackSpec;
+  to: PlaybackSpec;
+  requestedAt: number;
+  requestedFractionOfBeat: number;
+  secondsPerBeatAtRequest: number;
+  appliedAt: number | null;
+  // Rounded (appliedAt - requestedAt) / secondsPerBeatAtRequest -- 1 means
+  // "applied on the very next beat" (expected/ideal), 2+ means it missed
+  // that window and landed a beat (or more) later.
+  appliedBeatsLater: number | null;
 }
 
 export interface ScheduledBeat {
@@ -117,6 +146,11 @@ export class MetronomeScheduler {
   private activePattern: ClickPattern = DEFAULT_CLICK_PATTERN;
   private activeGrooveKey: DrumGrooveKey = 'popRock';
   private pending: PendingTransition | null = null;
+  // The QueueLogEntry tracking whichever request is currently staged in
+  // `pending`, if any -- see stagePlayback/advanceBeat and getQueueLog.
+  private pendingLogEntry: QueueLogEntry | null = null;
+  private readonly queueLog: QueueLogEntry[] = [];
+  private readonly maxQueueLog = 20;
   private soundType: ClickSoundType = 'normal';
   private nextNoteTime = 0;
   // 0-indexed position within the active cycle -- see advanceBeat.
@@ -185,6 +219,20 @@ export class MetronomeScheduler {
     return this.pending;
   }
 
+  // Recent request->applied history, most-recent-last, for the on-screen
+  // Queue Debug Overlay (Settings > Advanced) -- see QueueLogEntry.
+  getQueueLog(): readonly QueueLogEntry[] {
+    return this.queueLog;
+  }
+
+  private mostRecentSoundedBeat(now: number): ScheduledBeat | null {
+    let best: ScheduledBeat | null = null;
+    for (const beat of this.recentBeats) {
+      if (beat.time <= now && (best === null || beat.time > best.time)) best = beat;
+    }
+    return best;
+  }
+
   private activeSpec(): PlaybackSpec {
     return { soundMode: this.activeSoundMode, pattern: this.activePattern, grooveKey: this.activeGrooveKey };
   }
@@ -205,11 +253,40 @@ export class MetronomeScheduler {
     if (!this.playing) {
       this.applyPlayback({ ...this.activeSpec(), ...patch });
       this.pending = null;
+      this.pendingLogEntry = null;
       return;
     }
     const from = this.pending ? this.pending.from : this.activeSpec();
     const base = this.pending ? this.pending.to : this.activeSpec();
-    this.pending = { from, to: { ...base, ...patch } };
+    const to = { ...base, ...patch };
+    this.pending = { from, to };
+
+    if (this.pendingLogEntry) {
+      // Same request window as before (the user changed their mind again
+      // before the last one went live) -- update the target, but keep the
+      // original requestedAt/fraction so the log reflects the *first* tap.
+      this.pendingLogEntry.to = to;
+    } else {
+      const now = this.audioContext.currentTime;
+      const lastBeat = this.mostRecentSoundedBeat(now);
+      const secondsPerBeat = 60 / this.bpm;
+      const requestedFractionOfBeat = lastBeat
+        ? Math.min(1, Math.max(0, (now - lastBeat.time) / secondsPerBeat))
+        : 0;
+      this.pendingLogEntry = {
+        from,
+        to,
+        requestedAt: now,
+        requestedFractionOfBeat,
+        secondsPerBeatAtRequest: secondsPerBeat,
+        appliedAt: null,
+        appliedBeatsLater: null,
+      };
+      this.queueLog.push(this.pendingLogEntry);
+      if (this.queueLog.length > this.maxQueueLog) {
+        this.queueLog.shift();
+      }
+    }
   }
 
   getRecentBeats(): readonly ScheduledBeat[] {
@@ -242,6 +319,15 @@ export class MetronomeScheduler {
     if (this.pending) {
       this.applyPlayback(this.pending.to);
       this.pending = null;
+    }
+    if (this.pendingLogEntry) {
+      // This request never actually crossed a beat boundary (Stop finalized
+      // it immediately instead) -- drop it rather than log a misleading
+      // "applied N beats later" figure for what wasn't really a beat-timed
+      // transition at all.
+      const idx = this.queueLog.indexOf(this.pendingLogEntry);
+      if (idx !== -1) this.queueLog.splice(idx, 1);
+      this.pendingLogEntry = null;
     }
     if (this.timerId !== null) {
       clearTimeout(this.timerId);
@@ -333,6 +419,17 @@ export class MetronomeScheduler {
     const { from, to } = this.pending;
     this.pending = null;
     this.applyPlayback(to);
+
+    if (this.pendingLogEntry) {
+      // nextNoteTime already holds the start time of the beat this
+      // transition is landing on -- see the increment right before the
+      // subIndex wrap check in scheduleNextSlice, above.
+      this.pendingLogEntry.appliedAt = this.nextNoteTime;
+      this.pendingLogEntry.appliedBeatsLater = Math.round(
+        (this.nextNoteTime - this.pendingLogEntry.requestedAt) / this.pendingLogEntry.secondsPerBeatAtRequest,
+      );
+      this.pendingLogEntry = null;
+    }
 
     // A Sound Mode switch or a new Drum Groove always restarts the pattern
     // from its beginning, per docs/spec-transitions.md ("must always reset
