@@ -66,13 +66,18 @@ interface OrbitAnimationProps {
 // changes, and a separate rAF effect that only ever moves the cursor /
 // flashes the current vertex, driven by the scheduler's already-fired beats.
 //
-// The displayed "beat number" and which vertex the cursor sits on are NOT
-// read from the scheduler's own countPosition (`beatNumber % count`, an
-// ever-incrementing raw counter -- see scheduler.ts): that free-runs and
-// doesn't preserve continuity across a Count change. Instead this component
-// keeps its own `visualPosRef`, advanced one beat at a time using only "a new
-// beat happened" as the tick, so the Count-change transition rules below (see
-// applyCountChange) can be applied exactly.
+// The vertex the cursor sits on and the displayed beat number both read
+// `beat.beatNumber` directly (the same field BoxDotsAnimation.tsx already
+// uses for its own box index) -- the scheduler itself now applies the
+// Count-change transition rules (expansion/compression-under continue,
+// compression-over resets to beat 1; see scheduler.ts's advanceBeat and
+// docs/spec-transitions.md), so beatNumber is already a correct, reset-aware
+// 0-indexed position, not an ever-incrementing raw counter. `count`/
+// `subdivision`/`swing` themselves are also already gated to "whatever's
+// really sounding" upstream (see useActivePattern.ts) rather than the raw
+// selection, so this shape's geometry and the cursor's position change at
+// the same moment -- no separate parking/pending mechanism is needed here
+// the way an earlier version of this component required.
 export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, swing }: OrbitAnimationProps) {
   const shapePathRef = useRef<SVGPathElement | null>(null);
   const vertexGroupRef = useRef<SVGGElement | null>(null);
@@ -107,16 +112,6 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   const lastBeatTimeRef = useRef<number | null>(null);
   const lastCursorXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
   const wasPlayingRef = useRef(false);
-
-  // The current 0-indexed vertex/edge position, per this component's own
-  // Count-change rules (see applyCountChange) -- deliberately independent of
-  // the scheduler's own countPosition. `prevCountRef` is what `visualPosRef`
-  // is valid against; `pendingPosRef`/`cursorHiddenRef` hold a transition
-  // decided at the moment Count changes, applied at the next beat that fires.
-  const visualPosRef = useRef(0);
-  const prevCountRef = useRef(count);
-  const pendingPosRef = useRef(0);
-  const cursorHiddenRef = useRef(false);
 
   // Fade-out-on-Stop state -- the cursor freezes in place and fades rather
   // than snapping to a rest position.
@@ -186,39 +181,6 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [count, subdivision, swing]);
 
-  // Count-change transition rules (only `count`, not subdivision/swing --
-  // those don't change which vertex/edge the cursor belongs to):
-  //
-  //  - Expansion (new count > old): the cycle continues uninterrupted --
-  //    the next beat is simply the current one + 1.
-  //  - Compression-under (current beat position still < new count): same as
-  //    expansion, continue uninterrupted.
-  //  - Compression-over (current beat position >= new count, e.g. beat 3 of
-  //    4 -> new count of 2): jump back to Beat 1 at the next beat.
-  //  - Either direction across Count=Off: Off has no real beat position to
-  //    preserve continuity from/to, so this always resets to Beat 1 too.
-  //
-  // The cursor doesn't jump immediately -- it parks at wherever this decides
-  // the next beat's vertex will be, motionless, until that beat actually
-  // fires (consumed in the rAF effect's beat-detection block below).
-  useEffect(() => {
-    const oldCount = prevCountRef.current;
-    prevCountRef.current = count;
-    if (oldCount === count || !isPlayingRef.current) return;
-
-    const newVertexCount = getVertexCount(count);
-    // If a previous transition is still pending (the user changed Count
-    // again before the next beat consumed it), chain off that pending
-    // target rather than the stale, already-superseded `visualPosRef` --
-    // otherwise a second rapid Count change could decide against a position
-    // that's no longer what's actually about to be shown.
-    const knownPos0Indexed = cursorHiddenRef.current ? pendingPosRef.current : visualPosRef.current;
-    const currentPos1Indexed = knownPos0Indexed + 1;
-    const isReset = oldCount === null || count === null || currentPos1Indexed >= newVertexCount;
-    pendingPosRef.current = isReset ? 0 : currentPos1Indexed; // currentPos1Indexed is already 0-indexed "current + 1"
-    cursorHiddenRef.current = true;
-  }, [count]);
-
   useEffect(() => {
     let rafId: number;
 
@@ -262,7 +224,6 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       if (wasPlaying && !playing) {
         fadeXYRef.current = { ...lastCursorXYRef.current };
         fadeStartRef.current = performance.now();
-        cursorHiddenRef.current = false; // cancel any pending transition -- stopping supersedes it
         lastBeatTimeRef.current = null;
         setCursorHidden(cursorEl);
         hideCountNum(countNumRef.current);
@@ -286,27 +247,17 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           setCursorHidden(cursorEl);
           hideCountNum(countNumRef.current);
         } else {
+          // beatNumber is already a correct, reset-aware 0-indexed position
+          // (the scheduler applies the Count-change transition rules itself
+          // -- see scheduler.ts's advanceBeat) -- the modulo here is just
+          // defensive, matching BoxDotsAnimation.tsx's own `% boxCount`.
+          const edgeIndex = beat.beatNumber % layout.vertexCount;
+
           if (lastBeatTimeRef.current !== beat.time) {
-            const isFirstBeatThisSession = lastBeatTimeRef.current === null;
             lastBeatTimeRef.current = beat.time;
-
-            if (isFirstBeatThisSession) {
-              visualPosRef.current = 0; // a fresh Play always starts at Beat 1
-            } else if (cursorHiddenRef.current) {
-              visualPosRef.current = pendingPosRef.current;
-              cursorHiddenRef.current = false;
-            } else {
-              visualPosRef.current = (visualPosRef.current + 1) % layout.vertexCount;
-            }
-
-            flashVertex(layout, visualPosRef.current);
-
-            // Derived fresh from visualPosRef + the live `count` every time,
-            // never held in a separate mutable variable -- so there's no
-            // stale value to leak across a Count=Off transition (see
-            // CLAUDE.md's "Count=Off correctness").
+            flashVertex(layout, edgeIndex);
             if (count !== null) {
-              showCountNum(countNumRef.current, count, visualPosRef.current + 1);
+              showCountNum(countNumRef.current, count, edgeIndex + 1);
             } else {
               hideCountNum(countNumRef.current);
             }
@@ -314,14 +265,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 
           const secondsPerBeat = 60 / scheduler.getBpm();
           const frac = Math.min(1, Math.max(0, (now - beat.time) / secondsPerBeat));
-
-          if (cursorHiddenRef.current) {
-            const p = cursorXY(count, pendingPosRef.current, 0);
-            setCursorVisible(cursorEl, p.x, p.y);
-          } else {
-            const p = cursorXY(count, visualPosRef.current, frac);
-            setCursorVisible(cursorEl, p.x, p.y);
-          }
+          const p = cursorXY(count, edgeIndex, frac);
+          setCursorVisible(cursorEl, p.x, p.y);
         }
       }
 

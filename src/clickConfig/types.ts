@@ -15,10 +15,24 @@ export const DEFAULT_CLICK_CONFIG: ClickConfig = {
   soundType: 'normal',
 };
 
+export interface CountSubPattern {
+  count: CountValue;
+  subdivision: SubdivisionValue;
+  swing: boolean;
+}
+
+// Just the "COUNT@SUB" part (e.g. "4@2s"), reused by the queue toast
+// (docs/spec-transitions.md) so its PREV/NEXT labels match the config
+// sheet's own format exactly, without formatClickSummary's "Click - "
+// prefix or its null-pattern short-circuit.
+export function formatCountSub(pattern: CountSubPattern): string {
+  const countLabel = pattern.count ?? '-';
+  const subLabel = pattern.subdivision ?? '-';
+  const swingSuffix = pattern.swing && (pattern.subdivision === 2 || pattern.subdivision === 4) ? 's' : '';
+  return `${countLabel}@${subLabel}${swingSuffix}`;
+}
+
 export function formatClickSummary(config: ClickConfig): string {
   if (config.count === null && config.subdivision === null) return 'Click';
-  const countLabel = config.count ?? '-';
-  const subLabel = config.subdivision ?? '-';
-  const swingSuffix = config.swing && (config.subdivision === 2 || config.subdivision === 4) ? 's' : '';
-  return `Click - ${countLabel}@${subLabel}${swingSuffix}`;
+  return `Click - ${formatCountSub(config)}`;
 }

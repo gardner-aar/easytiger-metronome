@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
+import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
@@ -20,6 +21,8 @@ import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type Animati
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
+import { QueueToast } from './QueueToast';
+import { useQueueToast } from './useQueueToast';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -234,17 +237,32 @@ export function MainScreen() {
 
   const soundModeLabel = soundMode === 'click' ? formatClickSummary(clickConfig) : `Drums - ${DRUM_GROOVES[drumGrooveKey].label}`;
 
-  // What's actually sounding right now -- in 'drums' mode the Click
-  // Config Sheet's count/subdivision/swing aren't in effect, the selected
-  // Groove's are (see scheduler.ts). The Pendulum's arc/tick geometry needs
-  // to match whichever pattern is really driving the clicks.
-  const activeGroove = DRUM_GROOVES[drumGrooveKey];
-  const activeCount = soundMode === 'drums' ? activeGroove.count : clickConfig.count;
-  const pendulumSubdivision = soundMode === 'drums' ? activeGroove.subdivision : clickConfig.subdivision;
-  const pendulumSwing = soundMode === 'drums' ? activeGroove.swing : clickConfig.swing;
+  // What's currently *selected* -- in 'drums' mode the Click Config
+  // Sheet's count/subdivision/swing aren't in effect, the selected
+  // Groove's are (see scheduler.ts). This is the "requested" pattern, not
+  // necessarily what's actually sounding yet -- see gatedPattern below.
+  const liveGroove = DRUM_GROOVES[drumGrooveKey];
+  const liveCount = soundMode === 'drums' ? liveGroove.count : clickConfig.count;
+  const liveSubdivision = soundMode === 'drums' ? liveGroove.subdivision : clickConfig.subdivision;
+  const liveSwing = soundMode === 'drums' ? liveGroove.swing : clickConfig.swing;
+
+  // What the animations should actually render -- while playing, a queued
+  // Count/Subdivision/Swing/Groove/Mode change only shows up here once the
+  // audio itself catches up (see docs/spec-transitions.md and
+  // useActivePattern). While stopped this just mirrors the live values
+  // above immediately.
+  const gatedPattern = useActivePattern(getScheduler, isPlaying, {
+    count: liveCount,
+    subdivision: liveSubdivision,
+    swing: liveSwing,
+  });
+
+  const queueToast = useQueueToast(getScheduler, isPlaying);
 
   return (
     <div className="main-screen">
+      <QueueToast toast={queueToast} />
+
       <div
         className="main-screen__animation"
         onPointerDown={onAnimationPointerDown}
@@ -255,18 +273,18 @@ export function MainScreen() {
           <BoxDotsAnimation
             isPlaying={isPlaying}
             getScheduler={getScheduler}
-            count={activeCount}
-            subdivision={pendulumSubdivision}
-            swing={pendulumSwing}
+            count={gatedPattern.count}
+            subdivision={gatedPattern.subdivision}
+            swing={gatedPattern.swing}
             beatBoxScale={beatBoxScale}
           />
         ) : animationKey === 'orbit' ? (
           <OrbitAnimation
             isPlaying={isPlaying}
             getScheduler={getScheduler}
-            count={activeCount}
-            subdivision={pendulumSubdivision}
-            swing={pendulumSwing}
+            count={gatedPattern.count}
+            subdivision={gatedPattern.subdivision}
+            swing={gatedPattern.swing}
           />
         ) : (
           <PendulumAnimation
@@ -274,8 +292,8 @@ export function MainScreen() {
             getScheduler={getScheduler}
             showArc={showPendulumArc}
             arcWidthFraction={pendulumArcWidth}
-            subdivision={pendulumSubdivision}
-            swing={pendulumSwing}
+            subdivision={gatedPattern.subdivision}
+            swing={gatedPattern.swing}
             stopFallbackThreshold={pendulumStopFallbackThreshold}
           />
         )}

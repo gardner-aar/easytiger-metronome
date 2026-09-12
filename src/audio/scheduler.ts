@@ -5,7 +5,7 @@ import {
   subdivisionVariant,
   type ClickSoundType,
 } from './clickSound';
-import { DRUM_GROOVES, type DrumGroove, type DrumGrooveKey } from './drumGrooves';
+import { DRUM_GROOVES, type DrumGrooveKey } from './drumGrooves';
 import { scheduleDrumHit } from './drumSounds';
 
 // How often the scheduling loop wakes up on the main thread to top up the
@@ -31,12 +31,44 @@ export interface ClickPattern {
 
 export const DEFAULT_CLICK_PATTERN: ClickPattern = { count: null, subdivision: null, swing: false };
 
+// Everything that together determines what's actually sounding: the mode
+// itself, plus both modes' own settings (only the active mode's side is
+// meaningful at any given moment, but keeping both means a pending change to
+// one doesn't clobber the other -- see stagePlayback).
+export interface PlaybackSpec {
+  soundMode: SoundMode;
+  pattern: ClickPattern;
+  grooveKey: DrumGrooveKey;
+}
+
+// A queued Count/Subdivision/Swing/Groove/Mode change, staged while playing
+// (see docs/spec-transitions.md) -- `from` is frozen at whatever was active
+// the moment the first change in this window was requested; `to` is the
+// latest requested spec, updated in place if the user changes their mind
+// again before it goes live. Exposed via getPending() for the queue toast.
+export interface PendingTransition {
+  from: PlaybackSpec;
+  to: PlaybackSpec;
+}
+
 export interface ScheduledBeat {
   time: number;
+  // 0-indexed position within the active cycle -- see advanceBeat for the
+  // Count-change transition rules that keep this correct (reset vs.
+  // continue) across a queued change taking effect.
   beatNumber: number;
   // 1-indexed position within the count cycle (e.g. 1..4), or null if
   // Count is off. For the Pendulum's count-number display (not wired yet).
   countPosition: number | null;
+  // The mode/count/subdivision/swing actually in effect for this beat --
+  // consumers (animations) read whichever beat is most recently sounded to
+  // find out what's really live right now, rather than trusting a React
+  // prop that might reflect a still-queued change (see
+  // docs/spec-transitions.md's "Animation Transitions").
+  soundMode: SoundMode;
+  count: CountValue;
+  subdivision: SubdivisionValue;
+  swing: boolean;
 }
 
 // Every scheduled slice (beat AND subdivision sub-ticks), for the Click
@@ -66,21 +98,30 @@ export interface ScheduledSlice {
 // (each groove has these baked in per docs/Features.md) rather than the
 // independently-configured Click pattern, and each slice's sound is
 // whatever instruments the groove's `hits()` function says fire there.
+//
+// Queueing (docs/spec-transitions.md): setPattern/setGroove/setSoundMode
+// apply immediately when stopped, but while playing they only ever stage a
+// PendingTransition -- the actual mode/pattern/groove fields driving
+// playback (activeSoundMode/activePattern/activeGrooveKey) only ever change
+// inside advanceBeat, at a beat boundary, which is also where the queued
+// change's Count-transition rules (reset vs. continue) get applied. This
+// means activePattern/activeGrooveKey are guaranteed stable for the full
+// duration of whichever beat is currently being scheduled -- no separate
+// per-slice snapshot is needed the way subdivision/swing briefly required
+// before this queueing existed.
 export class MetronomeScheduler {
   private readonly audioContext: AudioContext;
   private bpm: number;
   private volume: number;
-  private soundMode: SoundMode = 'click';
-  private pattern: ClickPattern = DEFAULT_CLICK_PATTERN;
+  private activeSoundMode: SoundMode = 'click';
+  private activePattern: ClickPattern = DEFAULT_CLICK_PATTERN;
+  private activeGrooveKey: DrumGrooveKey = 'popRock';
+  private pending: PendingTransition | null = null;
   private soundType: ClickSoundType = 'normal';
-  private groove: DrumGroove = DRUM_GROOVES.popRock;
   private nextNoteTime = 0;
-  private beatNumber = 0;
+  // 0-indexed position within the active cycle -- see advanceBeat.
+  private beatPosition = 0;
   private subIndex = 0;
-  // The subdivision/swing in effect for the beat currently being scheduled --
-  // see scheduleNextSlice's beat-boundary snapshot.
-  private activeSubCount = 1;
-  private activeSwing = false;
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private playing = false;
   private readonly recentBeats: ScheduledBeat[] = [];
@@ -116,20 +157,59 @@ export class MetronomeScheduler {
     this.volume = volume;
   }
 
-  setSoundMode(soundMode: SoundMode): void {
-    this.soundMode = soundMode;
-  }
-
-  setPattern(pattern: ClickPattern): void {
-    this.pattern = pattern;
-  }
-
+  // Click sound timbre (Mellow/Normal/Bright) is tone color, not rhythm --
+  // it isn't part of the transition queue and always applies immediately,
+  // even mid-beat.
   setSoundType(soundType: ClickSoundType): void {
     this.soundType = soundType;
   }
 
+  setSoundMode(soundMode: SoundMode): void {
+    this.stagePlayback({ soundMode });
+  }
+
+  setPattern(pattern: ClickPattern): void {
+    this.stagePlayback({ pattern });
+  }
+
   setGroove(grooveKey: DrumGrooveKey): void {
-    this.groove = DRUM_GROOVES[grooveKey];
+    this.stagePlayback({ grooveKey });
+  }
+
+  // The mode/pattern/groove actually queued to go live at the next beat, or
+  // null if nothing is queued -- for the queue toast (docs/spec-
+  // transitions.md's "UI to Signal Queue"). Read directly rather than
+  // gated to the audio clock: this is meant as immediate feedback that a
+  // change was received, not a statement about what's currently sounding.
+  getPending(): PendingTransition | null {
+    return this.pending;
+  }
+
+  private activeSpec(): PlaybackSpec {
+    return { soundMode: this.activeSoundMode, pattern: this.activePattern, grooveKey: this.activeGrooveKey };
+  }
+
+  private applyPlayback(spec: PlaybackSpec): void {
+    this.activeSoundMode = spec.soundMode;
+    this.activePattern = spec.pattern;
+    this.activeGrooveKey = spec.grooveKey;
+  }
+
+  // While stopped, per docs/spec-transitions.md's Goal, changes take effect
+  // immediately -- there's no live beat to defer to anyway. While playing,
+  // merge this change onto whatever's already queued (or onto the active
+  // spec, if nothing is queued yet) and stage it; `from` is only set once,
+  // the first time a window opens, so it always reflects what's genuinely
+  // still sounding rather than an already-superseded pending value.
+  private stagePlayback(patch: Partial<PlaybackSpec>): void {
+    if (!this.playing) {
+      this.applyPlayback({ ...this.activeSpec(), ...patch });
+      this.pending = null;
+      return;
+    }
+    const from = this.pending ? this.pending.from : this.activeSpec();
+    const base = this.pending ? this.pending.to : this.activeSpec();
+    this.pending = { from, to: { ...base, ...patch } };
   }
 
   getRecentBeats(): readonly ScheduledBeat[] {
@@ -143,8 +223,9 @@ export class MetronomeScheduler {
   start(): void {
     if (this.playing) return;
     this.playing = true;
-    this.beatNumber = 0;
+    this.beatPosition = 0;
     this.subIndex = 0;
+    this.pending = null;
     this.recentBeats.length = 0;
     this.recentSlices.length = 0;
     // Small head start so the first click has a moment to actually get
@@ -155,6 +236,13 @@ export class MetronomeScheduler {
 
   stop(): void {
     this.playing = false;
+    // "Not running" means changes take effect immediately (see
+    // docs/spec-transitions.md's Goal) -- if something was queued right as
+    // Stop was pressed, finalize it now rather than leaving it stranded.
+    if (this.pending) {
+      this.applyPlayback(this.pending.to);
+      this.pending = null;
+    }
     if (this.timerId !== null) {
       clearTimeout(this.timerId);
       this.timerId = null;
@@ -172,30 +260,18 @@ export class MetronomeScheduler {
   };
 
   private scheduleNextSlice(): void {
-    const isDrums = this.soundMode === 'drums';
-    const count = isDrums ? this.groove.count : this.pattern.count;
-
-    // Subdivision/swing are snapshotted once per beat (when subIndex resets
-    // to 0), not re-read on every slice. A Subdivision/Swing change made via
-    // setPattern() mid-beat now only takes effect starting with the NEXT
-    // beat -- re-reading them per-slice (the previous behavior) could pair
-    // an in-flight subIndex, assigned under the OLD subdivision's counting
-    // scheme, with the NEW subCount for both the wrap check below and
-    // sliceDurationSeconds's duration math, shifting the next beat boundary
-    // early or late by up to a slice's worth of time (an audible tempo
-    // hiccup for one beat) -- this is the audio-timing bug fixed here.
-    if (this.subIndex === 0) {
-      this.activeSubCount = (isDrums ? this.groove.subdivision : this.pattern.subdivision) ?? 1;
-      this.activeSwing = isDrums ? this.groove.swing : this.pattern.swing;
-    }
-    const subCount = this.activeSubCount;
-    const swing = this.activeSwing;
+    const isDrums = this.activeSoundMode === 'drums';
+    const groove = DRUM_GROOVES[this.activeGrooveKey];
+    const count = isDrums ? groove.count : this.activePattern.count;
+    const subdivision = isDrums ? groove.subdivision : this.activePattern.subdivision;
+    const swing = isDrums ? groove.swing : this.activePattern.swing;
+    const subCount = subdivision ?? 1;
 
     const isBeatStart = this.subIndex === 0;
-    const countPosition = count !== null ? this.beatNumber % count : null;
+    const countPosition = count !== null ? this.beatPosition : null;
 
     if (isDrums) {
-      for (const hit of this.groove.hits(countPosition ?? 0, this.subIndex)) {
+      for (const hit of groove.hits(countPosition ?? 0, this.subIndex)) {
         scheduleDrumHit(this.audioContext, this.nextNoteTime, hit.instrument, this.volume, hit.velocity);
       }
     } else {
@@ -208,22 +284,26 @@ export class MetronomeScheduler {
     if (isBeatStart) {
       this.recentBeats.push({
         time: this.nextNoteTime,
-        beatNumber: this.beatNumber,
+        beatNumber: this.beatPosition,
         countPosition: countPosition === null ? null : countPosition + 1,
+        soundMode: this.activeSoundMode,
+        count,
+        subdivision,
+        swing,
       });
       if (this.recentBeats.length > this.maxRecentBeats) {
         this.recentBeats.shift();
       }
     }
 
-    this.recentSlices.push({ time: this.nextNoteTime, beatNumber: this.beatNumber, subIndex: this.subIndex });
+    this.recentSlices.push({ time: this.nextNoteTime, beatNumber: this.beatPosition, subIndex: this.subIndex });
     if (this.recentSlices.length > this.maxRecentSlices) {
       this.recentSlices.shift();
     }
 
     if (import.meta.env?.DEV) {
       console.log(
-        `[scheduler] beat ${this.beatNumber} slice ${this.subIndex}/${subCount} @ ${this.nextNoteTime.toFixed(4)}s`,
+        `[scheduler] beat ${this.beatPosition} slice ${this.subIndex}/${subCount} @ ${this.nextNoteTime.toFixed(4)}s`,
       );
     }
 
@@ -233,8 +313,55 @@ export class MetronomeScheduler {
     this.subIndex += 1;
     if (this.subIndex >= subCount) {
       this.subIndex = 0;
-      this.beatNumber += 1;
+      this.advanceBeat(count);
     }
+  }
+
+  // Decides the position for the NEXT beat (about to start), applying any
+  // queued transition atomically -- called once per beat, right after that
+  // beat's last slice has been scheduled. `count` is whatever was active
+  // FOR THE BEAT JUST SCHEDULED (before any pending change applies here),
+  // i.e. the "current beat position"'s own cycle length, per
+  // docs/spec-transitions.md's Count transition rules.
+  private advanceBeat(count: CountValue): void {
+    if (this.pending === null) {
+      const vertexCount = count ?? 1;
+      this.beatPosition = (this.beatPosition + 1) % vertexCount;
+      return;
+    }
+
+    const { from, to } = this.pending;
+    this.pending = null;
+    this.applyPlayback(to);
+
+    // A Sound Mode switch or a new Drum Groove always restarts the pattern
+    // from its beginning, per docs/spec-transitions.md ("must always reset
+    // to beat 1... every time").
+    const isModeOrGrooveChange = to.soundMode !== from.soundMode || (to.soundMode === 'drums' && to.grooveKey !== from.grooveKey);
+    if (isModeOrGrooveChange) {
+      this.beatPosition = 0;
+      return;
+    }
+
+    if (to.soundMode === 'drums') {
+      // Groove unchanged (a stray Click-pattern update arrived while in
+      // Drums mode, which the UI doesn't actually allow) -- nothing about
+      // the active groove's cycle changed, so just continue it normally.
+      const vertexCount = DRUM_GROOVES[to.grooveKey].count;
+      this.beatPosition = (this.beatPosition + 1) % vertexCount;
+      return;
+    }
+
+    // Click-mode Count change: expansion (new Count > old) and
+    // "compression-under" (current beat position still fits the new Count)
+    // continue the cycle uninterrupted; "compression-over" (current
+    // position no longer fits, e.g. beat 3 of 4 -> new Count of 2) resets
+    // to beat 1 on this, the next beat.
+    const newCount = to.pattern.count;
+    const newVertexCount = newCount ?? 1;
+    const currentPos1Indexed = this.beatPosition + 1;
+    const isReset = count === null || newCount === null || currentPos1Indexed >= newVertexCount;
+    this.beatPosition = isReset ? 0 : currentPos1Indexed;
   }
 
   private sliceDurationSeconds(secondsPerBeat: number, subCount: number, subIndex: number, swing: boolean): number {
