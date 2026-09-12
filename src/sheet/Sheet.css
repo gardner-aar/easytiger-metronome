@@ -26,6 +26,13 @@
   left: 0;
   right: 0;
   bottom: 0;
+  /* Capped and centered to match .main-screen's own max-width -- otherwise
+     on a wide desktop browser window the sheet stretches edge-to-edge while
+     the app content above it stays narrow, which reads as broken. The
+     backdrop (above) intentionally stays full-bleed; only the sheet itself
+     is width-constrained. */
+  max-width: 480px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   transform: translateY(100%);
