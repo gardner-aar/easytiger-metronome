@@ -12,8 +12,9 @@ I've extended these from 208-240 going by 8s. Here is the full set of MM values 
 ## Main Screen
 Areas from top to bottom:
 - Animation area - Most of top-half of app height
-- Play Button Row - Also has button for Sound Mode - either Click or Drums. Shows mode name and summary of mode config and chevron to open Mode-specifric Config Sheet.
-- BPM Dial - Most of the bottom-half of app height
+- BPM Info and Sound Mode Row 
+- BPM Dial and Start/Stop - Most of the bottom-half of app height
+- Minus/Tap/Plus Button Row
 - Footer row - just App Settings (Gear Icon) button on right side
 
 ## Config Sheets 
@@ -24,9 +25,6 @@ Also the App BPM display number should move up from the center of the Dial to ab
 ### Click Config Sheet
 At the top is a mode selector: Click or Drums
 Allows user to select Count and Subdivision values, as well as a Swing mode toggle.
-Main UI is a grid/table. Beat Count is across the top. Values are "-" for null, 2, 3, 4
-Subdivision are the rows going down. Subdivision always uses "@" as a prefix: @- (null), @2, @3, @4 
-Cells show number of subdivisions as circles. Circle size is proportional: @4 is half the size of @2 circles.
 At bottom are row of selectable pills of pre-defined Click sound types, they can scroll left and right. To start just 3: Mellow, Normal, Bright.
 
 ### Drums Config Sheet
@@ -79,27 +77,22 @@ Animation 1: Pendulum. Styled like a VU meter from old stereo/mixing equipment: 
 
 Animation 2: Box-Dots. One rectangle ("beat box") per Count position, centered in the Animation Area, laid out left to right. The box for the beat currently in progress thickens its border (bright orange) and fills with a pale orange background for that beat's full duration; unlit box borders stay the same dark outline used elsewhere in the app. If Subdivision is 2+, dots are shown inside each beat box -- one per subdivision click, always visible at a mild orange even when not sounding -- and the dot for whichever click is currently sounding lights up bright orange with a halo ring (mild orange) around it that lingers briefly as it fades out. If Subdivision is off, a single thin, sharp-edged hyphen (75% of the box's width, no rounded ends) sits centered in the box instead, animating the same way (halo included) so there's still something to watch, but reads as clearly distinct from an actual subdivision dot. If Count is also off (a single box, no subdivision at all), the box and hyphen still flash on every beat even though neither the box index nor the subdivision index ever changes -- otherwise this specific combination would show no per-beat animation at all beyond the very first beat. If Swing is on (Subdivision 2 or 4), the dot pairs render as long-short dash/dot pairs instead of even dots, matching the 2:1 timing ratio. If Click Count is 2+, the count number is displayed above whichever beat box is currently active, in large text. Settings > Advanced > Beat Box Scale (0.0-2.0) grows the box (and its dots/dash) one step per Count level below the Count=4 baseline -- Count=3 is one step, Count=2 two steps, Count=Off three steps -- clamped so it can never grow a box, or a row of them, outside the Animation Area. Subdivision never affects box size, only what's drawn inside it.
 
-## Play Button Row
-Big circle Start/Stop toggle button on right side.
+## Play Button 
 It should have some 3D visual treatment so it is very obvious it is a primary button.
 Uses standard Play Triangle and Stop Square icon, not text labels.
 Stopping Metronome resets Count and Subvidision (if they are 2+) or Drum Groove, depending on Sound Mode.
 
-On the left there is a wide pill button that is the Sound Mode config (Click or Drums). It opens the appropriate config sheet, sliding up from bottom.
-
 ## BPM Dial
 This is a focal point of the app. UI element was inspired by physical and virtual thermostat dials.
-It is not a complete circle. There is a gap at the bottom. The main reason is so user doesn't have to drag their finger all the way around to reach all of the BPM values.
-BPM range is 40 (left side) up to 240. Tick marks are MM values. Text Label frequency and size will be based on what fits well for reading.
+It is not a complete circle. There is a gap at the bottom. 
+BPM range is 40 (left side) up to 240. Tick marks are MM values. 
 Tapping anywhere along the outter dial will set the App BPM to the nearest MM value.
 User can drag the Thumb along the Dial to any BPM value.
-The current BPM value is displayed in large type in the center of the Dial.
-Below that are 2 buttons: - (minus) and + (plus). These decrement and increment BPM respectively by 1.
-Below that in the gap between the dial end points is a "Tap" button for a standard metronome Tap Tempo feature. (spec below)
+The current BPM value is displayed in large type in BPM Info row 
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
 ## BPM Keypad Sheet
-See `docs/wireframe - bom keypad sheet.png`
+See `docs/wireframe - bpm keypad sheet.png`
 Numeric BPM entry keypad as a bottom sheet. Match behavior especially for pointer-event details — they are there to fix real bugs.
 
 BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
