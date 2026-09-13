@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
+import type { ClickSoundType } from '../audio/clickSound';
+import { CLICK_SOUND_TYPES } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -52,6 +54,8 @@ type SettingsPage = 'root' | 'theme' | 'color' | 'advanced';
 interface SettingsSheetProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
+  clickSoundType: ClickSoundType;
+  onClickSoundTypeChange: (soundType: ClickSoundType) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   hueTheme: HueTheme;
@@ -94,6 +98,8 @@ function hueLabel(hue: HueTheme): string {
 export function SettingsSheet({
   volume,
   onVolumeChange,
+  clickSoundType,
+  onClickSoundTypeChange,
   theme,
   onThemeChange,
   hueTheme,
@@ -417,6 +423,23 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="App volume"
           />
+        </li>
+        <li className="settings-row settings-row--sound">
+          <span className="settings-row__sound-label">Click Sound</span>
+          <div className="settings-sound-row">
+            {CLICK_SOUND_TYPES.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                className={
+                  clickSoundType === key ? 'settings-sound-pill settings-sound-pill--active' : 'settings-sound-pill'
+                }
+                onClick={() => onClickSoundTypeChange(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </li>
         <li className="settings-row">
           <span>Show Pendulum Arc &amp; Ticks</span>

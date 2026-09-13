@@ -68,6 +68,16 @@ const HISTORY_MAX_AGE_MS = 500;
 // would only make an otherwise-smooth drag feel broken.
 const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
 
+// The -/+ steppers sit just outside the tick ring, in the upper-right
+// quadrant, both at this same radius -- "equal distance from the center of
+// the dial" per docs/wireframe - main screen.png, so they read as following
+// the ring's own curve rather than floating at arbitrary spots. Angles
+// follow the same convention as everywhere else in this file (0deg = 3
+// o'clock, increasing clockwise), with minus sitting above/left of plus.
+const STEPPER_RADIUS = TRACK_RADIUS + 17;
+const STEPPER_MINUS_ANGLE = -60;
+const STEPPER_PLUS_ANGLE = -25;
+
 interface HistoryEntry {
   t: number;
   bpm: number;
@@ -121,6 +131,17 @@ export interface DialDebugInfo {
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
   const rad = (angleDeg * Math.PI) / 180;
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
+}
+
+// Positions a stepper button at STEPPER_RADIUS/angleDeg as a percentage of
+// the SIZExSIZE viewBox, matching bpm-dial__play-btn's centered-button
+// pattern -- these buttons are real DOM elements layered over the svg (not
+// svg content themselves), so percentages of the viewBox map directly onto
+// the ring's own box since it's rendered at width:100% from a square
+// viewBox.
+function stepperStyle(angleDeg: number) {
+  const p = polar(CENTER, CENTER, STEPPER_RADIUS, angleDeg);
+  return { left: `${(p.x / SIZE) * 100}%`, top: `${(p.y / SIZE) * 100}%` };
 }
 
 function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
@@ -496,12 +517,11 @@ export function BPMDial({
         >
           {isPlaying ? <StopIcon /> : <PlayIcon />}
         </button>
-      </div>
 
-      <div className="bpm-dial__bottom-row">
         <button
           type="button"
-          className="bpm-dial__step-btn"
+          className="bpm-dial__stepper-btn bpm-dial__stepper-btn--minus"
+          style={stepperStyle(STEPPER_MINUS_ANGLE)}
           onPointerDown={(e) => onStepPointerDown(e, -1)}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}
@@ -510,6 +530,20 @@ export function BPMDial({
           &minus;
         </button>
 
+        <button
+          type="button"
+          className="bpm-dial__stepper-btn bpm-dial__stepper-btn--plus"
+          style={stepperStyle(STEPPER_PLUS_ANGLE)}
+          onPointerDown={(e) => onStepPointerDown(e, 1)}
+          onPointerUp={clearHold}
+          onPointerCancel={clearHold}
+          aria-label="Increase tempo"
+        >
+          +
+        </button>
+      </div>
+
+      <div className="bpm-dial__bottom-row">
         <div className="bpm-dial__tap-wrap">
           {tapToast.status === 'active' && (
             <div className="bpm-dial__tap-toast" role="status">
@@ -535,17 +569,6 @@ export function BPMDial({
             Tap
           </button>
         </div>
-
-        <button
-          type="button"
-          className="bpm-dial__step-btn"
-          onPointerDown={(e) => onStepPointerDown(e, 1)}
-          onPointerUp={clearHold}
-          onPointerCancel={clearHold}
-          aria-label="Increase tempo"
-        >
-          +
-        </button>
       </div>
     </div>
   );

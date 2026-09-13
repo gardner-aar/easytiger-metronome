@@ -1,0 +1,24 @@
+.inline-picker {
+  position: relative;
+  display: flex;
+  width: 100%;
+}
+
+.inline-picker__trigger {
+  width: 100%;
+}
+
+.inline-picker__panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  min-width: max(100%, 160px);
+  z-index: 5;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28);
+  border-radius: 14px;
+  /* The list's own rows are the tap targets; nothing in this wrapper should
+     visually double up on that (no extra background/border) since
+     select-list.css already draws its own. */
+  background: transparent;
+}

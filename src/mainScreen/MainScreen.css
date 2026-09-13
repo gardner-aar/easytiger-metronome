@@ -38,6 +38,41 @@
   position: relative;
 }
 
+.main-screen__page-indicator {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+}
+
+.main-screen__dots {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.main-screen__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.main-screen__dot--active {
+  width: 8px;
+  height: 8px;
+  background: var(--text-secondary);
+}
+
+.main-screen__divider {
+  width: 100%;
+  max-width: 340px;
+  height: 1px;
+  background: var(--border);
+}
+
 .main-screen__dial-cluster {
   flex-shrink: 0;
   display: flex;

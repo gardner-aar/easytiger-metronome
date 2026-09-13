@@ -13,8 +13,7 @@ import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
-import { formatClickSummary } from '../clickConfig/types';
-import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
+import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
@@ -65,7 +64,6 @@ export function MainScreen() {
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
-  const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
 
@@ -247,8 +245,6 @@ export function MainScreen() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [handleTap]);
 
-  const soundModeLabel = soundMode === 'click' ? formatClickSummary(clickConfig) : `Drums - ${DRUM_GROOVES[drumGrooveKey].label}`;
-
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
   // Groove's are (see scheduler.ts). This is the "requested" pattern, not
@@ -312,13 +308,23 @@ export function MainScreen() {
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
 
+      <div className="main-screen__page-indicator">
+        <div className="main-screen__dots">
+          {ANIMATION_ORDER.map((key) => (
+            <span
+              key={key}
+              className={key === animationKey ? 'main-screen__dot main-screen__dot--active' : 'main-screen__dot'}
+            />
+          ))}
+        </div>
+        <div className="main-screen__divider" />
+      </div>
+
       <div className="main-screen__dial-cluster">
         <PlayButtonRow
           bpm={bpm}
           onOpenKeypad={() => setKeypadOpen(true)}
-          soundModeLabel={soundModeLabel}
-          onOpenSoundConfig={() => setSoundSheetOpen(true)}
-          isHidden={isSoundSheetOpen || isSettingsSheetOpen || isKeypadOpen}
+          isHidden={isSettingsSheetOpen || isKeypadOpen}
         />
 
         <BPMDial
@@ -338,25 +344,17 @@ export function MainScreen() {
         />
       </div>
 
-      <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
+      <PatternControlsRow
+        soundMode={soundMode}
+        onSoundModeChange={setSoundMode}
+        clickConfig={clickConfig}
+        onClickConfigChange={setClickConfig}
+        drumGrooveKey={drumGrooveKey}
+        onDrumGrooveChange={setDrumGrooveKey}
+        pending={pendingTransition}
+      />
 
-      <Sheet
-        isOpen={isSoundSheetOpen}
-        onClose={() => setSoundSheetOpen(false)}
-        bpm={bpm}
-        isPlaying={isPlaying}
-        onPlayStop={handlePlayStop}
-      >
-        <SoundConfigSheet
-          soundMode={soundMode}
-          onSoundModeChange={setSoundMode}
-          clickConfig={clickConfig}
-          onClickConfigChange={setClickConfig}
-          drumGrooveKey={drumGrooveKey}
-          onDrumGrooveChange={setDrumGrooveKey}
-          pending={pendingTransition}
-        />
-      </Sheet>
+      <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
 
       <Sheet
         isOpen={isSettingsSheetOpen}
@@ -368,6 +366,8 @@ export function MainScreen() {
         <SettingsSheet
           volume={volume}
           onVolumeChange={setVolume}
+          clickSoundType={clickConfig.soundType}
+          onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
           theme={theme}
           onThemeChange={setTheme}
           hueTheme={hueTheme}

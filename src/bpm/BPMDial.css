@@ -81,17 +81,12 @@
   pointer-events: none;
 }
 
-/* -, Tap, + in a row: with all three the same width, space-between
-   naturally centers Tap (equal gaps on both sides of an equal-width
-   middle item land its center at the row's midpoint) without needing to
-   pull anything out of flow via position: absolute. */
+/* Just Tap now (-/+ moved up onto the ring's own curve -- see
+   bpm-dial__stepper-btn below), centered in the ring's bottom cutout. */
 .bpm-dial__bottom-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  /* .bpm-dial has align-items: center for its children, so without an
-     explicit width this row would shrink to fit its content instead of
-     spanning the dial, pulling - and + in from the dial's actual edges. */
+  justify-content: center;
   width: 100%;
   /* Tucks the row up into the ring's own bottom cutout (the gap between
      START_ANGLE/END_ANGLE in BPMDial.tsx) instead of sitting fully below
@@ -106,21 +101,29 @@
   z-index: 1;
 }
 
-.bpm-dial__step-btn {
-  width: 52px;
-  height: 52px;
+/* -/+ steppers, positioned via inline left/top (see stepperStyle in
+   BPMDial.tsx) at STEPPER_RADIUS/angle -- both the same radius, so they sit
+   equidistant from the dial's center along its own curve, per
+   docs/wireframe - main screen.png. Layered the same way as
+   bpm-dial__play-btn: real DOM buttons over the svg, not svg content. */
+.bpm-dial__stepper-btn {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 26px;
+  font-size: 22px;
   line-height: 1;
   cursor: pointer;
+  z-index: 1;
 }
 
-.bpm-dial__step-btn:active {
-  transform: scale(0.94);
+.bpm-dial__stepper-btn:active {
+  transform: translate(-50%, -50%) scale(0.94);
 }
 
 .bpm-dial__tap-btn {
