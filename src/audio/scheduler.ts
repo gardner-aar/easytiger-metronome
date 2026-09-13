@@ -112,13 +112,20 @@ export interface ScheduledSlice {
 
 // What advanceBeat needs to (re)decide a beat-start's Count/Mode/Groove
 // transition rules -- captured at the moment a beat wraps into the next one
-// (see scheduleNextSlice), so a later-arriving change can redo that decision
-// against a beat that's already been committed to the audio clock (see
-// CommittedSlice/tryApplyEarly) instead of only being able to apply at the
-// beat after it.
+// (see scheduleNextSlice), so a later-arriving change can redo that same
+// decision for the beat it governs (`decidedForTime`) instead of only being
+// able to apply at the beat after it. Crucially, this wrap -- and the
+// decision it makes -- happens the instant the CURRENT beat's *last*
+// subdivision tick is committed, which for low Subdivision counts can be
+// well before the current beat is anywhere near over (e.g. Subdivision 2 at
+// a typical tempo: around the 30% mark, not the last SCHEDULE_AHEAD_SEC).
+// So `decidedForTime`'s beat may not have any audio node committed yet at
+// all -- there's nothing to cancel, only a decision to overwrite in place
+// (see tryApplyEarly).
 interface TransitionContext {
   precedingCount: CountValue;
   precedingBeatPosition: number;
+  decidedForTime: number;
 }
 
 // A slice that has been handed to scheduleClick/scheduleDrumHit (so it has a
@@ -131,10 +138,7 @@ interface TransitionContext {
 // canceled.
 interface CommittedSlice {
   time: number;
-  beatNumber: number;
-  isBeatStart: boolean;
   cancel: () => void;
-  transitionContext: TransitionContext | null;
 }
 
 // Lookahead scheduler per CLAUDE.md: runs on a setTimeout loop but schedules
@@ -327,49 +331,47 @@ export class MetronomeScheduler {
     this.tryApplyEarly();
   }
 
-  // The surgical cancel-and-replace path: if a beat-start slice has already
-  // been committed to the audio clock (inside SCHEDULE_AHEAD_SEC) under the
-  // *old* spec by the time this change arrives, advanceBeat won't get a
-  // chance to apply `pending` until that beat wraps -- landing the change a
-  // beat later than a tester would expect (see SCHEDULE_AHEAD_SEC's comment
-  // and QueueDebugPanel's "dead zone"). Instead of waiting for that, cancel
-  // the not-yet-sounded slice(s) (per AudioScheduledSourceNode.stop()'s
-  // "stop before start = never plays" rule) and redo the same Count/Mode/
-  // Groove transition decision advanceBeat would have made, right now,
-  // against the new pending spec -- then resume scheduling from that same
-  // clock time so the tempo grid never moves, only the content does.
+  // The surgical redo-in-place path. `lastTransitionContext` always names
+  // the beat the MOST RECENT wrap decided (`decidedForTime`) -- if that beat
+  // hasn't sounded yet, its fate isn't actually final even though the wrap
+  // that decided it already ran (using whatever `pending` existed at that
+  // moment, often null). So: redo that same decision right now against the
+  // current `pending`, cancel anything already committed to the audio clock
+  // for it (per AudioScheduledSourceNode.stop()'s "stop before start = never
+  // plays" rule -- a no-op if nothing's been committed for it yet, which is
+  // normal since the wrap can fire well before the beat is due), and resume
+  // scheduling from that same clock time so the tempo grid never moves, only
+  // the content does.
   //
-  // Only ever touches slices whose start time hasn't arrived yet -- a slice
-  // already sounding is left alone to finish naturally (canceling it would
-  // cut it off abruptly instead).
+  // Never touches a beat that's already sounding/sounded (decidedForTime <=
+  // now) -- that one is left alone to finish naturally; the change can only
+  // ever apply going forward from here.
   private tryApplyEarly(): void {
-    if (!this.pending) return;
+    if (!this.pending || !this.lastTransitionContext) return;
+    const { precedingCount, precedingBeatPosition, decidedForTime } = this.lastTransitionContext;
     const now = this.audioContext.currentTime;
-    const target = this.committed.find((slice) => slice.isBeatStart && slice.time > now);
-    if (!target || !target.transitionContext) return;
+    if (decidedForTime <= now) return;
 
-    const cutover = target.time;
     for (const slice of this.committed) {
-      if (slice.time >= cutover) slice.cancel();
+      if (slice.time >= decidedForTime) slice.cancel();
     }
-    this.evictAtOrAfter(this.committed, cutover);
-    this.evictAtOrAfter(this.recentBeats, cutover);
-    this.evictAtOrAfter(this.recentSlices, cutover);
+    this.evictAtOrAfter(this.committed, decidedForTime);
+    this.evictAtOrAfter(this.recentBeats, decidedForTime);
+    this.evictAtOrAfter(this.recentSlices, decidedForTime);
 
     const { from, to } = this.pending;
-    const { precedingCount, precedingBeatPosition } = target.transitionContext;
     this.pending = null;
     this.applyPlayback(to);
 
     if (this.pendingLogEntry) {
-      this.pendingLogEntry.appliedAt = cutover;
-      this.pendingLogEntry.appliedBeatsLater = this.computeAppliedBeatsLater(this.pendingLogEntry, cutover);
+      this.pendingLogEntry.appliedAt = decidedForTime;
+      this.pendingLogEntry.appliedBeatsLater = this.computeAppliedBeatsLater(this.pendingLogEntry, decidedForTime);
       this.pendingLogEntry = null;
     }
 
     this.beatPosition = this.resolveTransition(precedingCount, precedingBeatPosition, from, to);
     this.subIndex = 0;
-    this.nextNoteTime = cutover;
+    this.nextNoteTime = decidedForTime;
   }
 
   private evictAtOrAfter<T extends { time: number }>(arr: T[], cutover: number): void {
@@ -476,10 +478,7 @@ export class MetronomeScheduler {
 
     this.committed.push({
       time: this.nextNoteTime,
-      beatNumber: this.beatPosition,
-      isBeatStart,
       cancel: () => cancels.forEach((cancel) => cancel()),
-      transitionContext: isBeatStart ? this.lastTransitionContext : null,
     });
 
     if (isBeatStart) {
@@ -516,10 +515,12 @@ export class MetronomeScheduler {
       this.subIndex = 0;
       const precedingBeatPosition = this.beatPosition;
       this.advanceBeat(count);
-      // Snapshot for whatever beat-start gets committed next (see
-      // scheduleNextSlice's push to `committed`, above) -- lets a later
-      // change redo this exact decision via tryApplyEarly if it needs to.
-      this.lastTransitionContext = { precedingCount: count, precedingBeatPosition };
+      // nextNoteTime already holds the new beat's start time at this point
+      // (incremented above, before this wrap check) -- lets a later change
+      // redo this exact decision via tryApplyEarly if that beat hasn't
+      // sounded yet, regardless of whether it's been committed to the audio
+      // clock.
+      this.lastTransitionContext = { precedingCount: count, precedingBeatPosition, decidedForTime: this.nextNoteTime };
     }
   }
 
