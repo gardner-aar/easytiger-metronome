@@ -10,7 +10,7 @@ import {
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
 } from '../persistence/appState';
-import type { Theme } from './theme';
+import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
 import './SettingsSheet.css';
 
 const TAP_TEMPO_ALPHA_MIN = 0.1;
@@ -47,13 +47,15 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
-type SettingsPage = 'root' | 'theme' | 'advanced';
+type SettingsPage = 'root' | 'theme' | 'color' | 'advanced';
 
 interface SettingsSheetProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
+  hueTheme: HueTheme;
+  onHueThemeChange: (hue: HueTheme) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
@@ -85,11 +87,17 @@ function themeLabel(theme: Theme): string {
   return THEME_OPTIONS.find((o) => o.key === theme)?.label ?? 'System';
 }
 
+function hueLabel(hue: HueTheme): string {
+  return HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Apricot';
+}
+
 export function SettingsSheet({
   volume,
   onVolumeChange,
   theme,
   onThemeChange,
+  hueTheme,
+  onHueThemeChange,
   tapTempoAlpha,
   onTapTempoAlphaChange,
   dialTickSpacing,
@@ -156,6 +164,26 @@ export function SettingsSheet({
               <button type="button" className="settings-row" onClick={() => onThemeChange(key)}>
                 <span>{label}</span>
                 {theme === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'color') {
+    return (
+      <SettingsPageShell title="Color" onBack={() => setPage('root')}>
+        <ul className="settings-list">
+          {HUE_OPTIONS.map(({ key, label, swatch }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onHueThemeChange(key)}>
+                <span className="settings-row__leading">
+                  <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />
+                  {label}
+                </span>
+                {hueTheme === key && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
           ))}
@@ -423,6 +451,15 @@ export function SettingsSheet({
             <span>Theme</span>
             <span className="settings-row__trailing">
               <span className="settings-row__value">{themeLabel(theme)}</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="settings-row" onClick={() => setPage('color')}>
+            <span>Color</span>
+            <span className="settings-row__trailing">
+              <span className="settings-row__value">{hueLabel(hueTheme)}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
           </button>

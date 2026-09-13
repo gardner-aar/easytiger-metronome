@@ -71,6 +71,331 @@
   --accent-bright: #ff8a3d;
 }
 
+/* Color themes (Settings > Color), independent of the Light/Dark/System
+   Theme above -- see settings/theme.ts's HueTheme. 'apricot' is the
+   original palette above and has no rules of its own here: it's what
+   applies when data-hue isn't set (or is 'apricot'), so an existing
+   install with no persisted hueTheme yet sees no visual change. Each hue
+   below mirrors the exact 4-block structure apricot uses above (unscoped
+   default + dark-media-query + explicit [data-theme='light'/'dark']) so
+   Theme and Color compose independently regardless of which one the OS or
+   the user's explicit choice ends up controlling. --accent-pale/
+   --accent-bright (the Box-Dots/Orbit "VU-meter glow") are the same value
+   in both the light and dark block WITHIN a hue -- deliberately, matching
+   the original apricot comment's "glow doesn't change with room lighting"
+   -- but now differ ACROSS hues, so each color theme's glow still feels
+   native to it. */
+
+/* ---- forestGreen ---- */
+:root[data-hue='forestGreen'] {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #ebfdf3;
+  --text-primary: #1a2b22;
+  --text-secondary: #496a58;
+  --accent: #75e6aa;
+  --accent-muted: #d5f6e4;
+  --tick-major: rgba(26, 43, 34, 0.75);
+  --tick-minor: rgba(26, 43, 34, 0.35);
+  --border: #ccf0dd;
+  --accent-pale: #d0f1df;
+  --accent-bright: #2cba6e;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-hue='forestGreen'] {
+    --bg: #131916;
+    --surface: #1c2420;
+    --text-primary: #dfece5;
+    --text-secondary: #7a9a89;
+    --accent: #64ba8c;
+    --accent-muted: #1f4732;
+    --tick-major: rgba(223, 236, 229, 0.75);
+    --tick-minor: rgba(223, 236, 229, 0.35);
+    --border: #2c3f35;
+    --accent-pale: #d0f1df;
+    --accent-bright: #2cba6e;
+  }
+}
+
+:root[data-hue='forestGreen'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ebfdf3;
+  --text-primary: #1a2b22;
+  --text-secondary: #496a58;
+  --accent: #75e6aa;
+  --accent-muted: #d5f6e4;
+  --tick-major: rgba(26, 43, 34, 0.75);
+  --tick-minor: rgba(26, 43, 34, 0.35);
+  --border: #ccf0dd;
+  --accent-pale: #d0f1df;
+  --accent-bright: #2cba6e;
+}
+
+:root[data-hue='forestGreen'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131916;
+  --surface: #1c2420;
+  --text-primary: #dfece5;
+  --text-secondary: #7a9a89;
+  --accent: #64ba8c;
+  --accent-muted: #1f4732;
+  --tick-major: rgba(223, 236, 229, 0.75);
+  --tick-minor: rgba(223, 236, 229, 0.35);
+  --border: #2c3f35;
+  --accent-pale: #d0f1df;
+  --accent-bright: #2cba6e;
+}
+
+/* ---- deepIndigo ---- */
+:root[data-hue='deepIndigo'] {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #efebfd;
+  --text-primary: #1e1b2a;
+  --text-secondary: #504a69;
+  --accent: #8d78e3;
+  --accent-muted: #dcd6f5;
+  --tick-major: rgba(30, 27, 42, 0.75);
+  --tick-minor: rgba(30, 27, 42, 0.35);
+  --border: #d4cdef;
+  --accent-pale: #ddd7f4;
+  --accent-bright: #856edd;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-hue='deepIndigo'] {
+    --bg: #141319;
+    --surface: #1e1c23;
+    --text-primary: #e2e0eb;
+    --text-secondary: #817b99;
+    --accent: #7766b7;
+    --accent-muted: #282145;
+    --tick-major: rgba(226, 224, 235, 0.75);
+    --tick-minor: rgba(226, 224, 235, 0.35);
+    --border: #302d3e;
+    --accent-pale: #ddd7f4;
+    --accent-bright: #856edd;
+  }
+}
+
+:root[data-hue='deepIndigo'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #efebfd;
+  --text-primary: #1e1b2a;
+  --text-secondary: #504a69;
+  --accent: #8d78e3;
+  --accent-muted: #dcd6f5;
+  --tick-major: rgba(30, 27, 42, 0.75);
+  --tick-minor: rgba(30, 27, 42, 0.35);
+  --border: #d4cdef;
+  --accent-pale: #ddd7f4;
+  --accent-bright: #856edd;
+}
+
+:root[data-hue='deepIndigo'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #141319;
+  --surface: #1e1c23;
+  --text-primary: #e2e0eb;
+  --text-secondary: #817b99;
+  --accent: #7766b7;
+  --accent-muted: #282145;
+  --tick-major: rgba(226, 224, 235, 0.75);
+  --tick-minor: rgba(226, 224, 235, 0.35);
+  --border: #302d3e;
+  --accent-pale: #ddd7f4;
+  --accent-bright: #856edd;
+}
+
+/* ---- antiqueBrass ---- */
+:root[data-hue='antiqueBrass'] {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #fcf8ec;
+  --text-primary: #29261b;
+  --text-secondary: #67614b;
+  --accent: #dec77d;
+  --accent-muted: #f4edd7;
+  --tick-major: rgba(41, 38, 27, 0.75);
+  --tick-minor: rgba(41, 38, 27, 0.35);
+  --border: #ede6ce;
+  --accent-pale: #f1e9d0;
+  --accent-bright: #cea727;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-hue='antiqueBrass'] {
+    --bg: #181713;
+    --surface: #23221d;
+    --text-primary: #ebe8e0;
+    --text-secondary: #97917c;
+    --accent: #b3a26a;
+    --accent-muted: #443c22;
+    --tick-major: rgba(235, 232, 224, 0.75);
+    --tick-minor: rgba(235, 232, 224, 0.35);
+    --border: #3d3a2e;
+    --accent-pale: #f1e9d0;
+    --accent-bright: #cea727;
+  }
+}
+
+:root[data-hue='antiqueBrass'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #fcf8ec;
+  --text-primary: #29261b;
+  --text-secondary: #67614b;
+  --accent: #dec77d;
+  --accent-muted: #f4edd7;
+  --tick-major: rgba(41, 38, 27, 0.75);
+  --tick-minor: rgba(41, 38, 27, 0.35);
+  --border: #ede6ce;
+  --accent-pale: #f1e9d0;
+  --accent-bright: #cea727;
+}
+
+:root[data-hue='antiqueBrass'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #181713;
+  --surface: #23221d;
+  --text-primary: #ebe8e0;
+  --text-secondary: #97917c;
+  --accent: #b3a26a;
+  --accent-muted: #443c22;
+  --tick-major: rgba(235, 232, 224, 0.75);
+  --tick-minor: rgba(235, 232, 224, 0.35);
+  --border: #3d3a2e;
+  --accent-pale: #f1e9d0;
+  --accent-bright: #cea727;
+}
+
+/* ---- burgundy ---- */
+:root[data-hue='burgundy'] {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #fdebf0;
+  --text-primary: #2a1b1f;
+  --text-secondary: #694a51;
+  --accent: #e37893;
+  --accent-muted: #f5d6de;
+  --tick-major: rgba(42, 27, 31, 0.75);
+  --tick-minor: rgba(42, 27, 31, 0.35);
+  --border: #efcdd5;
+  --accent-pale: #f4d7de;
+  --accent-bright: #cf3058;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-hue='burgundy'] {
+    --bg: #191315;
+    --surface: #231c1e;
+    --text-primary: #ebe0e3;
+    --text-secondary: #997b82;
+    --accent: #b7667b;
+    --accent-muted: #45212a;
+    --tick-major: rgba(235, 224, 227, 0.75);
+    --tick-minor: rgba(235, 224, 227, 0.35);
+    --border: #3e2d31;
+    --accent-pale: #f4d7de;
+    --accent-bright: #cf3058;
+  }
+}
+
+:root[data-hue='burgundy'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #fdebf0;
+  --text-primary: #2a1b1f;
+  --text-secondary: #694a51;
+  --accent: #e37893;
+  --accent-muted: #f5d6de;
+  --tick-major: rgba(42, 27, 31, 0.75);
+  --tick-minor: rgba(42, 27, 31, 0.35);
+  --border: #efcdd5;
+  --accent-pale: #f4d7de;
+  --accent-bright: #cf3058;
+}
+
+:root[data-hue='burgundy'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #191315;
+  --surface: #231c1e;
+  --text-primary: #ebe0e3;
+  --text-secondary: #997b82;
+  --accent: #b7667b;
+  --accent-muted: #45212a;
+  --tick-major: rgba(235, 224, 227, 0.75);
+  --tick-minor: rgba(235, 224, 227, 0.35);
+  --border: #3e2d31;
+  --accent-pale: #f4d7de;
+  --accent-bright: #cf3058;
+}
+
+/* ---- teal ---- */
+:root[data-hue='teal'] {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #ebfcfd;
+  --text-primary: #1a292b;
+  --text-secondary: #49676a;
+  --accent: #75dde6;
+  --accent-muted: #d5f4f6;
+  --tick-major: rgba(26, 41, 43, 0.75);
+  --tick-minor: rgba(26, 41, 43, 0.35);
+  --border: #ccedf0;
+  --accent-pale: #d0eef1;
+  --accent-bright: #25a5b1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-hue='teal'] {
+    --bg: #131819;
+    --surface: #1c2324;
+    --text-primary: #dfebec;
+    --text-secondary: #7a979a;
+    --accent: #64b3ba;
+    --accent-muted: #1f4347;
+    --tick-major: rgba(223, 235, 236, 0.75);
+    --tick-minor: rgba(223, 235, 236, 0.35);
+    --border: #2c3d3f;
+    --accent-pale: #d0eef1;
+    --accent-bright: #25a5b1;
+  }
+}
+
+:root[data-hue='teal'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #ffffff;
+  --surface: #ebfcfd;
+  --text-primary: #1a292b;
+  --text-secondary: #49676a;
+  --accent: #75dde6;
+  --accent-muted: #d5f4f6;
+  --tick-major: rgba(26, 41, 43, 0.75);
+  --tick-minor: rgba(26, 41, 43, 0.35);
+  --border: #ccedf0;
+  --accent-pale: #d0eef1;
+  --accent-bright: #25a5b1;
+}
+
+:root[data-hue='teal'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #131819;
+  --surface: #1c2324;
+  --text-primary: #dfebec;
+  --text-secondary: #7a979a;
+  --accent: #64b3ba;
+  --accent-muted: #1f4347;
+  --tick-major: rgba(223, 235, 236, 0.75);
+  --tick-minor: rgba(223, 235, 236, 0.35);
+  --border: #2c3d3f;
+  --accent-pale: #d0eef1;
+  --accent-bright: #25a5b1;
+}
+
 * {
   box-sizing: border-box;
 }

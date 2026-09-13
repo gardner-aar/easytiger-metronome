@@ -16,7 +16,7 @@ import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { formatClickSummary } from '../clickConfig/types';
 import { SoundConfigSheet } from '../soundConfig/SoundConfigSheet';
 import { SettingsSheet } from '../settings/SettingsSheet';
-import { applyTheme, type Theme } from '../settings/theme';
+import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
@@ -47,6 +47,7 @@ export function MainScreen() {
   const [clickConfig, setClickConfig] = useState(persisted.clickConfig);
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
   const [theme, setTheme] = useState<Theme>(persisted.theme);
+  const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
@@ -106,6 +107,10 @@ export function MainScreen() {
     applyTheme(theme);
   }, [theme]);
 
+  useEffect(() => {
+    applyHue(hueTheme);
+  }, [hueTheme]);
+
   // Debounced so rapid changes (dragging the BPM dial, dragging a slider)
   // don't hit localStorage's synchronous write on every frame.
   const isFirstSave = useRef(true);
@@ -123,6 +128,7 @@ export function MainScreen() {
         clickConfig,
         drumGrooveKey,
         theme,
+        hueTheme,
         tapTempoAlpha,
         dialTickSpacing,
         mmLabelSpacing,
@@ -146,6 +152,7 @@ export function MainScreen() {
     clickConfig,
     drumGrooveKey,
     theme,
+    hueTheme,
     tapTempoAlpha,
     dialTickSpacing,
     mmLabelSpacing,
@@ -363,6 +370,8 @@ export function MainScreen() {
           onVolumeChange={setVolume}
           theme={theme}
           onThemeChange={setTheme}
+          hueTheme={hueTheme}
+          onHueThemeChange={setHueTheme}
           tapTempoAlpha={tapTempoAlpha}
           onTapTempoAlphaChange={setTapTempoAlpha}
           dialTickSpacing={dialTickSpacing}

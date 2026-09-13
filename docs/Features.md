@@ -143,11 +143,14 @@ A session is "live" from the first tap until roughly 1.5s pass with no further t
 This includes a standard Gear Icon that opens App Settings Sheet.
 
 ## Themes
-Dark and Light mode, and Auto/System. Themes should have small set of semantic color fields that be configured and swapped. Details TBD.
+Two independent axes: **Theme** (Dark, Light, or Auto/System) and **Color** (which hue palette is active -- Apricot, Forest Green, Deep Indigo, Antique Brass, Burgundy, or Teal). Each Color defines its own Light and Dark pair, so any Theme/Color combination works. Implemented as a small set of semantic CSS custom properties (`--bg`, `--surface`, `--text-primary`, `--text-secondary`, `--accent`, `--accent-muted`, `--tick-major`, `--tick-minor`, `--border`, `--accent-pale`, `--accent-bright`) that every component/animation reads from -- adding a Color only means defining new values for these, not touching component code. `--accent-pale`/`--accent-bright` (the Box-Dots/Orbit "active" glow) are fixed across Light/Dark within a Color, but differ across Colors, so each theme's glow still feels native to it.
+
+Currently whole-app only (one Color for the entire UI) -- a possible future direction is letting the Animation Area and the Dial/Controls area each run a different Color independently ("split zones"), not yet implemented.
 
 ## App Settings
 - App Volume: Slider. Use standard Speaker icon to the left. If volume set to 0 (Mute) Speaker icon should change to muted version.
 - Theme: Light, Dark, System/Auto
+- Color: Apricot, Forest Green, Deep Indigo, Antique Brass, Burgundy, Teal
 - Tap Click: Toggle. On by default -- plays the distinct tap click sound described under Tap Tempo Algorithm above.
 
 ### Advanced Sub-Section

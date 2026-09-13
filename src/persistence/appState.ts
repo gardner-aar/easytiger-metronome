@@ -4,7 +4,7 @@ import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
 import type { ClickSoundType } from '../audio/clickSound';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode, CountValue } from '../audio/scheduler';
-import type { Theme } from '../settings/theme';
+import type { HueTheme, Theme } from '../settings/theme';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -18,6 +18,7 @@ export interface PersistedAppState {
   clickConfig: ClickConfig;
   drumGrooveKey: DrumGrooveKey;
   theme: Theme;
+  hueTheme: HueTheme;
   tapTempoAlpha: number;
   dialTickSpacing: number;
   mmLabelSpacing: number;
@@ -48,6 +49,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   clickConfig: DEFAULT_CLICK_CONFIG,
   drumGrooveKey: 'popRock',
   theme: 'system',
+  // The original, already-shipped palette -- see settings/theme.ts's
+  // HueTheme comment for why this one specifically has no [data-hue=...]
+  // rules of its own in index.css.
+  hueTheme: 'apricot',
   tapTempoAlpha: 0.2,
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
@@ -125,6 +130,14 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
 ];
 const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
+const VALID_HUE_THEMES: readonly HueTheme[] = [
+  'apricot',
+  'forestGreen',
+  'deepIndigo',
+  'antiqueBrass',
+  'burgundy',
+  'teal',
+];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
 const VALID_SOUND_TYPES: readonly ClickSoundType[] = ['mellow', 'normal', 'bright'];
@@ -195,6 +208,7 @@ export function loadPersistedState(): PersistedAppState {
         ? (p.drumGrooveKey as DrumGrooveKey)
         : DEFAULT_APP_STATE.drumGrooveKey,
       theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
+      hueTheme: VALID_HUE_THEMES.includes(p.hueTheme as HueTheme) ? (p.hueTheme as HueTheme) : DEFAULT_APP_STATE.hueTheme,
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       mmLabelSpacing: isValidSpacing(p.mmLabelSpacing) ? p.mmLabelSpacing : DEFAULT_APP_STATE.mmLabelSpacing,
