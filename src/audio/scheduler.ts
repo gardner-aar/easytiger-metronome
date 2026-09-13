@@ -123,7 +123,6 @@ export interface ScheduledSlice {
 // all -- there's nothing to cancel, only a decision to overwrite in place
 // (see tryApplyEarly).
 interface TransitionContext {
-  precedingCount: CountValue;
   precedingBeatPosition: number;
   decidedForTime: number;
 }
@@ -348,7 +347,7 @@ export class MetronomeScheduler {
   // ever apply going forward from here.
   private tryApplyEarly(): void {
     if (!this.pending || !this.lastTransitionContext) return;
-    const { precedingCount, precedingBeatPosition, decidedForTime } = this.lastTransitionContext;
+    const { precedingBeatPosition, decidedForTime } = this.lastTransitionContext;
     const now = this.audioContext.currentTime;
     if (decidedForTime <= now) return;
 
@@ -369,7 +368,7 @@ export class MetronomeScheduler {
       this.pendingLogEntry = null;
     }
 
-    this.beatPosition = this.resolveTransition(precedingCount, precedingBeatPosition, from, to);
+    this.beatPosition = this.resolveTransition(precedingBeatPosition, from, to);
     this.subIndex = 0;
     this.nextNoteTime = decidedForTime;
   }
@@ -520,7 +519,7 @@ export class MetronomeScheduler {
       // redo this exact decision via tryApplyEarly if that beat hasn't
       // sounded yet, regardless of whether it's been committed to the audio
       // clock.
-      this.lastTransitionContext = { precedingCount: count, precedingBeatPosition, decidedForTime: this.nextNoteTime };
+      this.lastTransitionContext = { precedingBeatPosition, decidedForTime: this.nextNoteTime };
     }
   }
 
@@ -551,7 +550,7 @@ export class MetronomeScheduler {
       this.pendingLogEntry = null;
     }
 
-    this.beatPosition = this.resolveTransition(count, precedingBeatPosition, from, to);
+    this.beatPosition = this.resolveTransition(precedingBeatPosition, from, to);
   }
 
   // How many beat boundaries after the one in progress at request time did
@@ -576,12 +575,7 @@ export class MetronomeScheduler {
   // (the normal, on-time path) and tryApplyEarly (the surgical cancel path),
   // since both need to make exactly the same decision, just at different
   // moments relative to when the audio clock actually commits a slice.
-  private resolveTransition(
-    precedingCount: CountValue,
-    precedingBeatPosition: number,
-    from: PlaybackSpec,
-    to: PlaybackSpec,
-  ): number {
+  private resolveTransition(precedingBeatPosition: number, from: PlaybackSpec, to: PlaybackSpec): number {
     // A Sound Mode switch or a new Drum Groove always restarts the pattern
     // from its beginning, per docs/spec-transitions.md ("must always reset
     // to beat 1... every time").
@@ -597,16 +591,13 @@ export class MetronomeScheduler {
       return (precedingBeatPosition + 1) % vertexCount;
     }
 
-    // Click-mode Count change: expansion (new Count > old) and
-    // "compression-under" (current beat position still fits the new Count)
-    // continue the cycle uninterrupted; "compression-over" (current
-    // position no longer fits, e.g. beat 3 of 4 -> new Count of 2) resets
-    // to beat 1 on this, the next beat.
-    const newCount = to.pattern.count;
-    const newVertexCount = newCount ?? 1;
-    const currentPos1Indexed = precedingBeatPosition + 1;
-    const isReset = precedingCount === null || newCount === null || currentPos1Indexed >= newVertexCount;
-    return isReset ? 0 : currentPos1Indexed;
+    // A Count change (either direction) always resets to beat 1 too, for the
+    // same reason and consistency as the Mode/Groove rule above -- see
+    // docs/spec-transitions.md.
+    if (to.pattern.count !== from.pattern.count) return 0;
+
+    const vertexCount = to.pattern.count ?? 1;
+    return (precedingBeatPosition + 1) % vertexCount;
   }
 
   private sliceDurationSeconds(secondsPerBeat: number, subCount: number, subIndex: number, swing: boolean): number {

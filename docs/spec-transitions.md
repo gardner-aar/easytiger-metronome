@@ -11,11 +11,7 @@ When the Metronome is not running (sounding), then visual changes should take ef
 The timing of the audible Click or Drum Groove must always be accurate. Animations can lag a little occasionally, but audio must never get off.
 
 ### Click Sound Transitions 
-**Count** - When user changes Count, this should be queued and then go live on the next beat.
-- Count Expansion - this is when user select a Count value higher than current value.
-- Count Compression - this is when user selects Count value less than current value, there are 2 types:
-  - Next In Range - Current count (cursor) is under new Count (max) so it should continue in it's current cycle. Example: Count=4, cursor at beat 1 going to 2, user select Count=2. Continue as-is and this change will take effect at the next beat (when Count cursor hits beat 2).
-  - Next Too High - Current count (cursor) is at or above new Count (max). In this case the current count needs to be reset back to beat 1. Example: Count=4, cursor at beat 3, user selects count=2 so cursor should not continue on to beat 4, rather it should be reset to beat 1 at the next beat/click moment.
+**Count** - When user changes Count, this should be queued and go live on the next beat. Whenever Count actually changes (either direction, expansion or compression), the cycle always resets to beat 1 on that next beat -- matching the Drum Groove rule below, and consistent between both modes rather than having Click's Count follow separate continue-vs-reset rules depending on direction/cursor position.
 
 **Subdivision** - When user changes Subdivision, this should be queued and go live on the next beat, for click audio and animations. This mean that even if the user tries to hit the Subdivision button right on a beat but is late by a few milliseconds, their change will still be queued for the next beat, even though the first Subdivision sound within the current beat likely hasn't been trigged yet. This applies to Swing toggle as well because Swing changes the Subdivision timing/visuals.
 
