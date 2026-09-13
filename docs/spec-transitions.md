@@ -37,8 +37,11 @@ Shape (Count) and tick marks (Subdivision/Swing) will change on the next beat as
 
 
 ## UI to Signal Queue
-When Click/Drum Groove changes are queued up, display a toast at the top of the screen that says "{PREV} > {NEXT}". Toast should have brighter bg color during the queue time and then change to more muted bg color when it goes live and disappear afer X msec (whatever is a good duration to be readable). 
+(Superseded 12 Sep 2026 -- see revision below. Original approach: a single toast banner at the top of the screen reading "{PREV} > {NEXT}", bright while queued and muted once live. On-device testing found this visually confusing -- disconnected from the actual control the user just tapped, and not obviously tied to how long the wait would actually be.)
 
-PREV and NEXT labels are in the format "COUNT@SUB" that's used in the config sheet.
+Instead, feedback lives on the control itself, in the Config Sheet (Count/Subdivision list, Swing toggle, Drum Groove list, Sound Mode buttons):
+- The moment a control's new value becomes the scheduler's pending target, that control (its whole row/button, not just the checkmark) gets a slow pulsing ring, and a small "Queued" badge floats up and fades out over it once -- a quick acknowledgment of the tap.
+- The pulse keeps going for however long the wait actually takes (a fraction of a beat up to just over one, depending on BPM/Subdivision) and stops the instant the change actually goes live -- there's no separate "applied" flash, the pulse simply stopping *is* the "it's live now" signal.
+- If the user changes their mind again before the first change lands, the newly-tapped control becomes the one pulsing; the previous one just stops (see usePendingTransition.ts).
 
-If new queue is created before old Toast disappears, the new toast should replace the old one right away.
+Implementation: `usePendingTransition.ts` polls the scheduler's pending `{from, to}` each frame; `ClickConfigSheet`/`DrumsConfigSheet`/`SoundConfigSheet` each diff `from`/`to` on their own relevant field(s) to decide which control (if any) is the pending target, and pass that down to `SelectList`'s `pendingValue` prop or a plain `isPending` boolean. The pulse is `pendingPulse.css`'s shared `.pending-pulse` class; the floating badge is `QueuedBadge.tsx`.

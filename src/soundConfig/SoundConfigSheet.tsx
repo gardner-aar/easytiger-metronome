@@ -1,8 +1,10 @@
-import type { SoundMode } from '../audio/scheduler';
+import type { PendingTransition, SoundMode } from '../audio/scheduler';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { ClickConfigSheet } from '../clickConfig/ClickConfigSheet';
 import type { ClickConfig } from '../clickConfig/types';
 import { DrumsConfigSheet } from '../drumsConfig/DrumsConfigSheet';
+import { QueuedBadge } from '../components/QueuedBadge';
+import '../components/pendingPulse.css';
 import './SoundConfigSheet.css';
 
 interface SoundConfigSheetProps {
@@ -12,6 +14,10 @@ interface SoundConfigSheetProps {
   onClickConfigChange: (config: ClickConfig) => void;
   drumGrooveKey: DrumGrooveKey;
   onDrumGrooveChange: (key: DrumGrooveKey) => void;
+  // The scheduler's current queued change, if any -- passed straight through
+  // to ClickConfigSheet/DrumsConfigSheet too, which each derive their own
+  // relevant pending value from it. See usePendingTransition.ts.
+  pending: PendingTransition | null;
 }
 
 // Shared shell for both Config Sheets per docs/Features.md: the mode
@@ -25,27 +31,38 @@ export function SoundConfigSheet({
   onClickConfigChange,
   drumGrooveKey,
   onDrumGrooveChange,
+  pending,
 }: SoundConfigSheetProps) {
+  // A Mode switch is only ever "pending" (queued, not yet the button that's
+  // about to actually change) if it's genuinely a Mode change -- a Count/
+  // Subdivision/Swing/Groove-only change also produces a `pending` entry
+  // but from.soundMode === to.soundMode there, so this stays false for it.
+  const pendingMode = pending && pending.from.soundMode !== pending.to.soundMode ? pending.to.soundMode : null;
+
   return (
     <div className="sound-config">
       <div className="sound-config__mode-selector">
         <button
           type="button"
           className={
-            soundMode === 'click' ? 'sound-config__mode-btn sound-config__mode-btn--active' : 'sound-config__mode-btn'
+            (soundMode === 'click' ? 'sound-config__mode-btn sound-config__mode-btn--active' : 'sound-config__mode-btn') +
+            (pendingMode === 'click' ? ' pending-pulse' : '')
           }
           onClick={() => onSoundModeChange('click')}
         >
           Click
+          <QueuedBadge active={pendingMode === 'click'} />
         </button>
         <button
           type="button"
           className={
-            soundMode === 'drums' ? 'sound-config__mode-btn sound-config__mode-btn--active' : 'sound-config__mode-btn'
+            (soundMode === 'drums' ? 'sound-config__mode-btn sound-config__mode-btn--active' : 'sound-config__mode-btn') +
+            (pendingMode === 'drums' ? ' pending-pulse' : '')
           }
           onClick={() => onSoundModeChange('drums')}
         >
           Drums
+          <QueuedBadge active={pendingMode === 'drums'} />
         </button>
       </div>
 
@@ -57,10 +74,10 @@ export function SoundConfigSheet({
           height, and Drums (fewer rows) always matches Click's height. */}
       <div className="sound-config__body">
         <div className="sound-config__pane" data-hidden={soundMode !== 'click'} inert={soundMode !== 'click'}>
-          <ClickConfigSheet config={clickConfig} onChange={onClickConfigChange} />
+          <ClickConfigSheet config={clickConfig} onChange={onClickConfigChange} pending={pending} />
         </div>
         <div className="sound-config__pane" data-hidden={soundMode !== 'drums'} inert={soundMode !== 'drums'}>
-          <DrumsConfigSheet grooveKey={drumGrooveKey} onChange={onDrumGrooveChange} />
+          <DrumsConfigSheet grooveKey={drumGrooveKey} onChange={onDrumGrooveChange} pending={pending} />
         </div>
       </div>
     </div>

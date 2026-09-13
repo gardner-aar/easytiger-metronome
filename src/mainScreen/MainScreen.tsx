@@ -21,8 +21,7 @@ import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type Animati
 import { Sheet } from '../sheet/Sheet';
 import { PlayButtonRow } from './PlayButtonRow';
 import { FooterRow } from './FooterRow';
-import { QueueToast } from './QueueToast';
-import { useQueueToast } from './useQueueToast';
+import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
 import './MainScreen.css';
@@ -263,13 +262,11 @@ export function MainScreen() {
     swing: liveSwing,
   });
 
-  const queueToast = useQueueToast(getScheduler, isPlaying);
+  const pendingTransition = usePendingTransition(getScheduler, isPlaying);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
   return (
     <div className="main-screen">
-      <QueueToast toast={queueToast} />
-
       <div
         className="main-screen__animation"
         onPointerDown={onAnimationPointerDown}
@@ -350,6 +347,7 @@ export function MainScreen() {
           onClickConfigChange={setClickConfig}
           drumGrooveKey={drumGrooveKey}
           onDrumGrooveChange={setDrumGrooveKey}
+          pending={pendingTransition}
         />
       </Sheet>
 

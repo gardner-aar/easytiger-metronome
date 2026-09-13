@@ -32,12 +32,14 @@
 }
 
 .click-config__swing-toggle {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
   border: none;
+  border-radius: 10px;
   background: none;
-  padding: 4px;
+  padding: 4px 10px;
   cursor: pointer;
 }
 

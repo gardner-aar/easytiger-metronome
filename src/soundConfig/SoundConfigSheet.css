@@ -13,6 +13,7 @@
 }
 
 .sound-config__mode-btn {
+  position: relative;
   flex: 1;
   border: none;
   background: none;

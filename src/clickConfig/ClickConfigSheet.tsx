@@ -1,6 +1,8 @@
 import type { ClickSoundType } from '../audio/clickSound';
-import type { CountValue, SubdivisionValue } from '../audio/scheduler';
+import type { CountValue, PendingTransition, SubdivisionValue } from '../audio/scheduler';
 import { SelectList } from '../components/SelectList';
+import { QueuedBadge } from '../components/QueuedBadge';
+import '../components/pendingPulse.css';
 import type { ClickConfig } from './types';
 import './ClickConfigSheet.css';
 
@@ -25,14 +27,34 @@ function displaySubdivision(value: SubdivisionValue, swing: boolean): string {
 interface ClickConfigSheetProps {
   config: ClickConfig;
   onChange: (config: ClickConfig) => void;
+  // The scheduler's current queued change, if any -- see
+  // usePendingTransition.ts. Only relevant here while it targets Click mode;
+  // a pending Mode/Groove switch to Drums leaves this sheet's own fields
+  // alone (see pendingClick below).
+  pending: PendingTransition | null;
 }
 
-export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
+export function ClickConfigSheet({ config, onChange, pending }: ClickConfigSheetProps) {
   const countItems = COUNT_VALUES.map((value) => ({ value, label: displayCount(value) }));
   const subdivisionItems = SUBDIVISION_VALUES.map((value) => ({
     value,
     label: displaySubdivision(value, config.swing),
   }));
+
+  // Only meaningful once `to.soundMode` is actually 'click' -- while a
+  // pending change is switching TO Drums, `to.pattern` still just carries
+  // whatever Click pattern was last active, which isn't something the user
+  // is waiting on here.
+  const pendingClick = pending && pending.to.soundMode === 'click' ? pending : null;
+  const pendingCount =
+    pendingClick && pendingClick.from.pattern.count !== pendingClick.to.pattern.count
+      ? pendingClick.to.pattern.count
+      : undefined;
+  const pendingSubdivision =
+    pendingClick && pendingClick.from.pattern.subdivision !== pendingClick.to.pattern.subdivision
+      ? pendingClick.to.pattern.subdivision
+      : undefined;
+  const isSwingPending = pendingClick ? pendingClick.from.pattern.swing !== pendingClick.to.pattern.swing : false;
 
   function selectCount(count: CountValue) {
     onChange({ ...config, count });
@@ -55,17 +77,24 @@ export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
       <div className="click-config__lists">
         <div className="click-config__list-col">
           <span className="click-config__list-label">Count</span>
-          <SelectList items={countItems} selected={config.count} onSelect={selectCount} />
+          <SelectList items={countItems} selected={config.count} onSelect={selectCount} pendingValue={pendingCount} />
         </div>
         <div className="click-config__list-col">
           <span className="click-config__list-label">Subdivision</span>
-          <SelectList items={subdivisionItems} selected={config.subdivision} onSelect={selectSubdivision} />
+          <SelectList
+            items={subdivisionItems}
+            selected={config.subdivision}
+            onSelect={selectSubdivision}
+            pendingValue={pendingSubdivision}
+          />
 
           <div className="click-config__swing-row">
             <button
               type="button"
               className={
-                config.swing ? 'click-config__swing-toggle click-config__swing-toggle--on' : 'click-config__swing-toggle'
+                (config.swing
+                  ? 'click-config__swing-toggle click-config__swing-toggle--on'
+                  : 'click-config__swing-toggle') + (isSwingPending ? ' pending-pulse' : '')
               }
               onClick={toggleSwing}
               aria-pressed={config.swing}
@@ -74,6 +103,7 @@ export function ClickConfigSheet({ config, onChange }: ClickConfigSheetProps) {
               <span className="click-config__swing-pill">
                 <span className="click-config__swing-knob" />
               </span>
+              <QueuedBadge active={isSwingPending} />
             </button>
           </div>
         </div>
