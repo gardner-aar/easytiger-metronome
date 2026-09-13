@@ -23,8 +23,12 @@ function pct(fraction: number): string {
 // exactly why a Count/Subdivision/Groove/Mode change lands on the beat it
 // does -- see scheduler.ts's QueueLogEntry and the SCHEDULE_AHEAD_SEC
 // comment. A request arriving inside the last SCHEDULE_AHEAD_SEC of a beat
-// has already missed that beat's commit and lands one beat later than a
-// tester would expect ("+2 beats" below instead of "+1").
+// used to always miss that beat's commit and land one beat later than a
+// tester would expect ("+2 beats" below instead of "+1") -- tryApplyEarly
+// (scheduler.ts) now cancels that already-committed-but-unsounded beat and
+// redoes the transition against it instead, so a dead-zone request should
+// normally read "+1 beat (on time)" too. A genuine "+2 beats (LATE)" here is
+// now a real signal worth investigating, not the expected dead-zone outcome.
 export function QueueDebugPanel({ log, bpm }: QueueDebugPanelProps) {
   const secondsPerBeat = 60 / bpm;
   const deadZonePct = Math.round((SCHEDULE_AHEAD_SEC / secondsPerBeat) * 100);

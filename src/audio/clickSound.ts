@@ -32,6 +32,18 @@ export function subdivisionVariant(preset: ClickSoundPreset): ClickSoundPreset {
   };
 }
 
+// Returned by every schedule* function so a caller can cancel a sound before
+// it starts. Per AudioScheduledSourceNode.stop()'s spec (a stop time before
+// the node's start time means it never plays at all -- see
+// https://developer.mozilla.org/en-US/docs/Web/API/AudioScheduledSourceNode/stop),
+// calling cancel() any time before the sound's scheduled start is silent and
+// clean. Calling it on a sound that has already started sounding instead
+// cuts it off abruptly (an audible pop) -- only cancel sounds still ahead of
+// audioContext.currentTime.
+export interface CancelableSound {
+  cancel(): void;
+}
+
 // Schedules a short percussive click at an absolute AudioContext time. Safe
 // to call ahead of real time — the gain envelope and oscillator start/stop
 // are sample-accurate on the audio rendering thread regardless of when this
@@ -41,7 +53,7 @@ export function scheduleClick(
   time: number,
   preset: ClickSoundPreset,
   masterGain: number,
-): void {
+): CancelableSound {
   const osc = audioContext.createOscillator();
   const gain = audioContext.createGain();
   osc.type = 'sine';
@@ -57,6 +69,8 @@ export function scheduleClick(
 
   osc.start(time);
   osc.stop(time + preset.duration + 0.02);
+
+  return { cancel: () => osc.stop() };
 }
 
 // Tap Tempo's own click (Settings > Tap Click), distinct from the

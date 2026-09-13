@@ -1,3 +1,5 @@
+import type { CancelableSound } from './clickSound';
+
 export type DrumSoundType = 'kick' | 'snare' | 'hihat' | 'ride';
 
 // Web Audio has no built-in noise source, so synthesize one buffer per
@@ -24,25 +26,21 @@ export function scheduleDrumHit(
   instrument: DrumSoundType,
   masterGain: number,
   velocity = 1,
-): void {
+): CancelableSound {
   const gainAmount = masterGain * velocity;
   switch (instrument) {
     case 'kick':
-      scheduleKick(audioContext, time, gainAmount);
-      return;
+      return scheduleKick(audioContext, time, gainAmount);
     case 'snare':
-      scheduleSnare(audioContext, time, gainAmount);
-      return;
+      return scheduleSnare(audioContext, time, gainAmount);
     case 'hihat':
-      scheduleHiHat(audioContext, time, gainAmount);
-      return;
+      return scheduleHiHat(audioContext, time, gainAmount);
     case 'ride':
-      scheduleRide(audioContext, time, gainAmount);
-      return;
+      return scheduleRide(audioContext, time, gainAmount);
   }
 }
 
-function scheduleKick(ctx: AudioContext, time: number, gainAmount: number): void {
+function scheduleKick(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
   osc.type = 'sine';
@@ -58,9 +56,11 @@ function scheduleKick(ctx: AudioContext, time: number, gainAmount: number): void
   gain.connect(ctx.destination);
   osc.start(time);
   osc.stop(time + 0.2);
+
+  return { cancel: () => osc.stop() };
 }
 
-function scheduleSnare(ctx: AudioContext, time: number, gainAmount: number): void {
+function scheduleSnare(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
   const peak = Math.max(gainAmount, 0.0001);
 
   const noise = ctx.createBufferSource();
@@ -89,9 +89,11 @@ function scheduleSnare(ctx: AudioContext, time: number, gainAmount: number): voi
   oscGain.connect(ctx.destination);
   osc.start(time);
   osc.stop(time + 0.09);
+
+  return { cancel: () => { noise.stop(); osc.stop(); } };
 }
 
-function scheduleHiHat(ctx: AudioContext, time: number, gainAmount: number): void {
+function scheduleHiHat(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
   const noise = ctx.createBufferSource();
   noise.buffer = getNoiseBuffer(ctx);
   const filter = ctx.createBiquadFilter();
@@ -109,9 +111,11 @@ function scheduleHiHat(ctx: AudioContext, time: number, gainAmount: number): voi
   gain.connect(ctx.destination);
   noise.start(time);
   noise.stop(time + 0.04);
+
+  return { cancel: () => noise.stop() };
 }
 
-function scheduleRide(ctx: AudioContext, time: number, gainAmount: number): void {
+function scheduleRide(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
   const noise = ctx.createBufferSource();
   noise.buffer = getNoiseBuffer(ctx);
   const filter = ctx.createBiquadFilter();
@@ -130,4 +134,6 @@ function scheduleRide(ctx: AudioContext, time: number, gainAmount: number): void
   gain.connect(ctx.destination);
   noise.start(time);
   noise.stop(time + 0.26);
+
+  return { cancel: () => noise.stop() };
 }
