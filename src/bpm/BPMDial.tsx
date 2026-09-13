@@ -68,15 +68,24 @@ const HISTORY_MAX_AGE_MS = 500;
 // would only make an otherwise-smooth drag feel broken.
 const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
 
-// The -/+ steppers sit just outside the tick ring, in the upper-right
-// quadrant, both at this same radius -- "equal distance from the center of
-// the dial" per docs/wireframe - main screen.png, so they read as following
-// the ring's own curve rather than floating at arbitrary spots. Angles
-// follow the same convention as everywhere else in this file (0deg = 3
-// o'clock, increasing clockwise), with minus sitting above/left of plus.
-const STEPPER_RADIUS = TRACK_RADIUS + 17;
-const STEPPER_MINUS_ANGLE = -60;
-const STEPPER_PLUS_ANGLE = -25;
+// The -/+ steppers sit outside the tick ring, in the upper-right quadrant,
+// both at this same radius -- "equal distance from the center of the dial"
+// per docs/wireframe - main screen.png, so they read as following the
+// ring's own curve rather than floating at arbitrary spots. Angles follow
+// the same convention as everywhere else in this file (0deg = 3 o'clock,
+// increasing clockwise), with minus sitting above/left of plus.
+//
+// The ring's own visual outer edge is at TRACK_RADIUS + half its stroke
+// width (~133) -- STEPPER_RADIUS must clear that by more than half the
+// button's own width (24) plus a visible gap, or the buttons paint on top
+// of the ring instead of floating above it with whitespace between. Minus
+// sits at roughly the same height as the BPM number display (which dips
+// into the ring's top-left corner, just above/at its top edge -- see
+// .play-row's negative margin in PlayButtonRow.css), so it reads as "the
+// same row," per the wireframe.
+const STEPPER_RADIUS = TRACK_RADIUS + 44;
+const STEPPER_MINUS_ANGLE = -62;
+const STEPPER_PLUS_ANGLE = -28;
 
 interface HistoryEntry {
   t: number;

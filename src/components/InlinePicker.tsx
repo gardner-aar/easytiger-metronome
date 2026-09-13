@@ -61,7 +61,15 @@ export function InlinePicker({
       {isOpen && (
         <div
           className={panelClassName ? `inline-picker__panel ${panelClassName}` : 'inline-picker__panel'}
-          onClickCapture={closeOnSelect ? close : undefined}
+          // Bubble phase, not capture: capture would fire this ancestor's
+          // close() BEFORE the clicked row's own onClick, and on a real
+          // (trusted) click that unmounts the panel mid-dispatch -- the
+          // browser then drops the rest of the dispatch to the now-detached
+          // row, so its own onClick (the actual selection) never runs even
+          // though the panel still closes. Bubble fires only after the
+          // row's own handler has already run, so the selection is always
+          // applied before this closes anything.
+          onClick={closeOnSelect ? close : undefined}
         >
           {children}
         </div>

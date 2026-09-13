@@ -13,7 +13,6 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
 }
 
 .pattern-controls__col--mode {
@@ -57,11 +56,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.pattern-controls__caption {
-  font-size: 11px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
 }

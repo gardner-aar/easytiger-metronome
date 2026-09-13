@@ -95,7 +95,6 @@ export function PatternControlsRow({
             >
               <SelectList items={countItems} selected={clickConfig.count} onSelect={selectCount} pendingValue={pendingCount} />
             </InlinePicker>
-            <span className="pattern-controls__caption">Count</span>
           </div>
 
           <div className="pattern-controls__col">
@@ -117,7 +116,6 @@ export function PatternControlsRow({
                 pendingValue={pendingSubdivisionLabel}
               />
             </InlinePicker>
-            <span className="pattern-controls__caption">Subdiv</span>
           </div>
         </>
       ) : (
@@ -133,7 +131,6 @@ export function PatternControlsRow({
           >
             <SelectList items={grooveItems} selected={drumGrooveKey} onSelect={onDrumGrooveChange} pendingValue={pendingGrooveKey} />
           </InlinePicker>
-          <span className="pattern-controls__caption">Groove</span>
         </div>
       )}
     </div>
