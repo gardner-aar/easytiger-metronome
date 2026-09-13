@@ -49,6 +49,70 @@ interface Layout {
   vertexCount: number;
   vertexDots: DotEl[];
   vertexHalos: DotEl[];
+  // What this layout was actually built for -- lets ensureLayoutFor cheaply
+  // detect "still matches" vs. "needs a rebuild" without redoing the DOM
+  // work every frame.
+  count: CountValue;
+  subdivision: SubdivisionValue;
+  swing: boolean;
+}
+
+// Rebuilds the shape outline, subdivision ticks, and vertex dots for a given
+// Count/Subdivision/Swing. Pure DOM construction, no React/props involved --
+// callers decide what triple to build for for (see ensureLayoutFor).
+function buildLayout(
+  count: CountValue,
+  subdivision: SubdivisionValue,
+  swing: boolean,
+  shapePath: SVGPathElement,
+  vertexGroup: SVGGElement,
+  tickGroup: SVGGElement,
+  clearFlashTimeouts: () => void,
+): Layout {
+  shapePath.setAttribute('d', shapePathD(count));
+
+  vertexGroup.innerHTML = '';
+  tickGroup.innerHTML = '';
+  clearFlashTimeouts();
+
+  const vertexCount = getVertexCount(count);
+  const vertexDots: DotEl[] = [];
+  const vertexHalos: DotEl[] = [];
+  for (let k = 0; k < vertexCount; k++) {
+    const p = vertexPoint(count, k);
+
+    const halo = document.createElementNS(SVG_NS, 'circle');
+    halo.setAttribute('cx', String(p.x));
+    halo.setAttribute('cy', String(p.y));
+    halo.setAttribute('r', String(VERTEX_DOT_R));
+    halo.setAttribute('class', 'orbit__dot-halo');
+    vertexGroup.appendChild(halo);
+    vertexHalos.push(halo);
+
+    const dot = document.createElementNS(SVG_NS, 'circle');
+    dot.setAttribute('cx', String(p.x));
+    dot.setAttribute('cy', String(p.y));
+    dot.setAttribute('r', String(VERTEX_DOT_R));
+    dot.setAttribute('class', 'orbit__dot');
+    vertexGroup.appendChild(dot);
+    vertexDots.push(dot);
+  }
+
+  // Static reference marks only -- ticks never flash (unlike the vertex
+  // dots), so there's no paired halo element here.
+  const fractions = subdivisionFractions(subdivision, swing);
+  for (let e = 0; e < vertexCount; e++) {
+    for (let i = 0; i < fractions.length; i++) {
+      const len = getTickLength(i, subdivision);
+      const { p, nx, ny } = tickAt(count, e, fractions[i]);
+      const line = document.createElementNS(SVG_NS, 'line');
+      setTickLine(line, p, nx, ny, len);
+      line.setAttribute('class', 'orbit__tick');
+      tickGroup.appendChild(line);
+    }
+  }
+
+  return { vertexCount, vertexDots, vertexHalos, count, subdivision, swing };
 }
 
 interface OrbitAnimationProps {
@@ -60,24 +124,26 @@ interface OrbitAnimationProps {
 }
 
 // Reads the audio clock directly every frame per CLAUDE.md's animation-sync
-// rule. Mirrors PendulumAnimation.tsx/BoxDotsAnimation.tsx's split: a
-// "geometry" effect that rebuilds the static SVG (shape outline, subdivision
-// ticks -- static, never flash -- and vertex dots) whenever their shape
-// changes, and a separate rAF effect that only ever moves the cursor /
-// flashes the current vertex, driven by the scheduler's already-fired beats.
+// rule.
 //
-// The vertex the cursor sits on and the displayed beat number both read
-// `beat.beatNumber` directly (the same field BoxDotsAnimation.tsx already
-// uses for its own box index) -- the scheduler itself now applies the
-// Count-change transition rules (expansion/compression-under continue,
-// compression-over resets to beat 1; see scheduler.ts's advanceBeat and
-// docs/spec-transitions.md), so beatNumber is already a correct, reset-aware
-// 0-indexed position, not an ever-incrementing raw counter. `count`/
-// `subdivision`/`swing` themselves are also already gated to "whatever's
-// really sounding" upstream (see useActivePattern.ts) rather than the raw
-// selection, so this shape's geometry and the cursor's position change at
-// the same moment -- no separate parking/pending mechanism is needed here
-// the way an earlier version of this component required.
+// Geometry (shape outline, subdivision ticks, vertex dots) is rebuilt by
+// ensureLayoutFor, called from inside the rAF loop itself using whichever
+// beat the loop is *already* about to render -- not from a separate
+// React-prop-driven effect. That used to be two independently-clocked
+// mechanisms: a `useEffect([count, subdivision, swing])` rebuilding geometry
+// whenever those PROPS changed (routed through useActivePattern's own
+// separate rAF+state polling loop, gated to "whatever's really sounding"),
+// and this component's own rAF loop separately reading `getRecentBeats()`
+// directly to decide the cursor/count-number for whichever beat just
+// sounded. Both are gated to the same audio-clock instant in principle, but
+// the props path requires an extra React render round-trip that the direct
+// scheduler read doesn't -- so this loop could (and on-device, reliably did)
+// detect a transition beat and draw its count-number/cursor a frame before
+// React had re-rendered with the matching new shape/vertexCount, using the
+// still-stale prop. Since that draw only happens once per beat (gated on
+// `beat.time` changing), the wrong result stuck until the *next* beat's own
+// draw fixed it, not just for a frame. Deriving geometry from the same beat
+// object driving everything else removes the second clock entirely.
 export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, swing }: OrbitAnimationProps) {
   const shapePathRef = useRef<SVGPathElement | null>(null);
   const vertexGroupRef = useRef<SVGGElement | null>(null);
@@ -92,10 +158,18 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
+  // Live prop mirrors for the rAF loop -- only actually used as a fallback,
+  // for whenever no beat data is available yet to derive geometry from (not
+  // playing, or playing but not a single beat has sounded since mount): see
+  // ensureLayoutFor.
   const countRef = useRef(count);
+  const subdivisionRef = useRef(subdivision);
+  const swingRef = useRef(swing);
   useEffect(() => {
     countRef.current = count;
-  }, [count]);
+    subdivisionRef.current = subdivision;
+    swingRef.current = swing;
+  }, [count, subdivision, swing]);
 
   // Pending "just clicked" flash timeouts for vertex dots, keyed by vertex
   // index. Cleared (not just left to fire on detached elements) on every
@@ -105,6 +179,28 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   function clearFlashTimeouts() {
     for (const id of flashTimeoutsRef.current.values()) clearTimeout(id);
     flashTimeoutsRef.current.clear();
+  }
+
+  // The single place geometry gets (re)built, for either state: while
+  // playing, called every rAF frame with whatever beat is currently driving
+  // the display, so geometry and the beat it's drawn for can never disagree;
+  // while stopped, called with the live prop values instead (matching the
+  // Goal's "not running -> changes take effect immediately", and there's no
+  // beat to derive from anyway). Cheap to call every frame -- it only
+  // touches the DOM when the target triple actually differs from what's
+  // already built.
+  function ensureLayoutFor(targetCount: CountValue, targetSubdivision: SubdivisionValue, targetSwing: boolean): Layout | null {
+    const current = layoutRef.current;
+    if (current && current.count === targetCount && current.subdivision === targetSubdivision && current.swing === targetSwing) {
+      return current;
+    }
+    const shapePath = shapePathRef.current;
+    const vertexGroup = vertexGroupRef.current;
+    const tickGroup = tickGroupRef.current;
+    if (!shapePath || !vertexGroup || !tickGroup) return null;
+    const built = buildLayout(targetCount, targetSubdivision, targetSwing, shapePath, vertexGroup, tickGroup, clearFlashTimeouts);
+    layoutRef.current = built;
+    return built;
   }
 
   // Motion state -- refs, not React state, since they're mutated every frame
@@ -118,62 +214,15 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   const fadeStartRef = useRef<number | null>(null);
   const fadeXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
 
-  // Rebuild the shape outline, subdivision ticks, and vertex dots whenever
-  // their geometry changes. Never runs per frame -- these props change only
-  // on user action. Deliberately does NOT touch the count-number text --
-  // that's driven entirely by beat detection in the rAF effect below, so a
-  // Subdivision/Swing change (which also lands here) can't hide it.
+  // While stopped, keep geometry in sync with the live prop selections --
+  // matching the Goal's "not running -> changes take effect immediately".
+  // While playing, this is a no-op (checked via the ref, not a dependency,
+  // so Play/Stop toggling alone doesn't tear this down): the rAF loop below
+  // owns geometry then, rebuilding it from whichever beat is actually
+  // driving the display so the two can never disagree (see ensureLayoutFor).
   useEffect(() => {
-    const shapePath = shapePathRef.current;
-    const vertexGroup = vertexGroupRef.current;
-    const tickGroup = tickGroupRef.current;
-    if (!shapePath || !vertexGroup || !tickGroup) return;
-
-    shapePath.setAttribute('d', shapePathD(count));
-
-    vertexGroup.innerHTML = '';
-    tickGroup.innerHTML = '';
-    clearFlashTimeouts();
-
-    const vertexCount = getVertexCount(count);
-    const vertexDots: DotEl[] = [];
-    const vertexHalos: DotEl[] = [];
-    for (let k = 0; k < vertexCount; k++) {
-      const p = vertexPoint(count, k);
-
-      const halo = document.createElementNS(SVG_NS, 'circle');
-      halo.setAttribute('cx', String(p.x));
-      halo.setAttribute('cy', String(p.y));
-      halo.setAttribute('r', String(VERTEX_DOT_R));
-      halo.setAttribute('class', 'orbit__dot-halo');
-      vertexGroup.appendChild(halo);
-      vertexHalos.push(halo);
-
-      const dot = document.createElementNS(SVG_NS, 'circle');
-      dot.setAttribute('cx', String(p.x));
-      dot.setAttribute('cy', String(p.y));
-      dot.setAttribute('r', String(VERTEX_DOT_R));
-      dot.setAttribute('class', 'orbit__dot');
-      vertexGroup.appendChild(dot);
-      vertexDots.push(dot);
-    }
-
-    // Static reference marks only -- ticks never flash (unlike the vertex
-    // dots), so there's no paired halo element here.
-    const fractions = subdivisionFractions(subdivision, swing);
-    for (let e = 0; e < vertexCount; e++) {
-      for (let i = 0; i < fractions.length; i++) {
-        const len = getTickLength(i, subdivision);
-        const { p, nx, ny } = tickAt(count, e, fractions[i]);
-        const line = document.createElementNS(SVG_NS, 'line');
-        setTickLine(line, p, nx, ny, len);
-        line.setAttribute('class', 'orbit__tick');
-        tickGroup.appendChild(line);
-      }
-    }
-
-    layoutRef.current = { vertexCount, vertexDots, vertexHalos };
-
+    if (isPlayingRef.current) return;
+    ensureLayoutFor(count, subdivision, swing);
     return () => {
       layoutRef.current = null;
       clearFlashTimeouts();
@@ -213,7 +262,6 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     }
 
     function frame() {
-      const layout = layoutRef.current;
       const cursorEl = cursorRef.current;
       const playing = isPlayingRef.current;
       const wasPlaying = wasPlayingRef.current;
@@ -229,20 +277,23 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
         hideCountNum(countNumRef.current);
       }
 
-      if (!layout) {
-        rafId = requestAnimationFrame(frame);
-        return;
-      }
-
-      const scheduler = getScheduler();
       const now = getAudioContext().currentTime;
-      const count = countRef.current;
 
       if (!playing) {
         setCursorHidden(cursorEl);
       } else {
+        const scheduler = getScheduler();
         const beat = mostRecentBeat(getScheduler, now);
-        if (!beat) {
+        // Derive geometry from the SAME beat driving everything else below,
+        // not from the (possibly one-render-cycle-stale) count/subdivision/
+        // swing props -- see this component's header comment. Falls back to
+        // the live props only in the narrow window right after Play starts,
+        // before any beat has sounded yet at all.
+        const layout = beat
+          ? ensureLayoutFor(beat.count, beat.subdivision, beat.swing)
+          : ensureLayoutFor(countRef.current, subdivisionRef.current, swingRef.current);
+
+        if (!beat || !layout) {
           lastBeatTimeRef.current = null;
           setCursorHidden(cursorEl);
           hideCountNum(countNumRef.current);
@@ -256,8 +307,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           if (lastBeatTimeRef.current !== beat.time) {
             lastBeatTimeRef.current = beat.time;
             flashVertex(layout, edgeIndex);
-            if (count !== null) {
-              showCountNum(countNumRef.current, count, edgeIndex + 1);
+            if (beat.count !== null) {
+              showCountNum(countNumRef.current, beat.count, beat.countPosition ?? edgeIndex + 1);
             } else {
               hideCountNum(countNumRef.current);
             }
@@ -265,7 +316,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 
           const secondsPerBeat = 60 / scheduler.getBpm();
           const frac = Math.min(1, Math.max(0, (now - beat.time) / secondsPerBeat));
-          const p = cursorXY(count, edgeIndex, frac);
+          const p = cursorXY(beat.count, edgeIndex, frac);
           setCursorVisible(cursorEl, p.x, p.y);
         }
       }
