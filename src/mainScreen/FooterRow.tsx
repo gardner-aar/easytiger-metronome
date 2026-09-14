@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { GearIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import './FooterRow.css';
 
@@ -35,13 +36,16 @@ export function FooterRow({ volume, onVolumeChange, onOpenSettings }: FooterRowP
           onChange={(e) => onVolumeChange(Number(e.target.value))}
           className="footer-row__volume-slider"
           aria-label="App volume"
-          // Chrome/Safari fill -- see FooterRow.css's ::-webkit-slider-
-          // runnable-track (set transparent so this shows through).
-          // Firefox instead fills via ::-moz-range-progress in CSS and
-          // ignores this background on the input itself.
-          style={{
-            background: `linear-gradient(to right, var(--neutral) ${volumePercent}%, var(--border) ${volumePercent}%)`,
-          }}
+          // A custom property, not a direct background gradient on the
+          // input itself -- the input's own box is now much taller than
+          // the thin visible track (see FooterRow.css's own comment on
+          // ::-webkit-slider-runnable-track), so the fill has to be drawn
+          // by that pseudo-element instead, which only inline styles on
+          // the real element can't reach but a custom property can (it
+          // still cascades/inherits down into pseudo-element style
+          // resolution). Firefox instead fills via ::-moz-range-progress
+          // in CSS and never reads this.
+          style={{ '--volume-percent': `${volumePercent}%` } as CSSProperties}
         />
       </div>
       <button type="button" className="footer-row__settings-btn" onClick={onOpenSettings} aria-label="App settings">

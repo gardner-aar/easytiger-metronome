@@ -356,6 +356,7 @@ export function MainScreen() {
         drumGrooveKey={drumGrooveKey}
         onDrumGrooveChange={setDrumGrooveKey}
         pending={pendingTransition}
+        getScheduler={getScheduler}
       />
 
       <FooterRow volume={volume} onVolumeChange={setVolume} onOpenSettings={() => setSettingsSheetOpen(true)} />

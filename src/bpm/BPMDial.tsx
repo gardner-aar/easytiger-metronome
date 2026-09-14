@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
@@ -167,6 +167,42 @@ function polar(cx: number, cy: number, r: number, angleDeg: number) {
 function stepperStyle(angleDeg: number) {
   const p = polar(CENTER, CENTER, STEPPER_RADIUS, angleDeg);
   return { left: `${(p.x / SIZE) * 100}%`, top: `${(p.y / SIZE) * 100}%` };
+}
+
+// Plus's visible circle, same size as Minus's.
+const STEPPER_VISUAL_SIZE = 48;
+// How far the invisible tap target extends past the visible circle's own
+// right edge, per the original "25% up and to the right" wireframe
+// feedback -- kept as-is; only the *upward* extent (below) was asked to
+// change since, to reach a landmark that stays correct if either button's
+// angle/radius is ever retuned again.
+const PLUS_HIT_RIGHT_EXPAND = STEPPER_VISUAL_SIZE * 0.25;
+
+// Plus's real (clickable) hit box: a tall rectangle with the 48px visible
+// circle sitting in its bottom-left corner (unchanged in size/position from
+// Minus's own circle-only footprint) -- computed from Minus/Plus's actual
+// polar positions, per "top of the touch rectangle should be about [level
+// with] the top of the Minus button circle," rather than a hardcoded pixel
+// height that would silently drift out of sync if STEPPER_RADIUS or either
+// angle constant above is ever retuned again.
+function plusHitStyle(): CSSProperties {
+  const half = STEPPER_VISUAL_SIZE / 2;
+  const minusCenter = polar(CENTER, CENTER, STEPPER_RADIUS, STEPPER_MINUS_ANGLE);
+  const plusCenter = polar(CENTER, CENTER, STEPPER_RADIUS, STEPPER_PLUS_ANGLE);
+  const hitTop = minusCenter.y - half;
+  const hitBottom = plusCenter.y + half;
+  return {
+    left: `${(plusCenter.x / SIZE) * 100}%`,
+    top: `${(plusCenter.y / SIZE) * 100}%`,
+    width: `${STEPPER_VISUAL_SIZE + PLUS_HIT_RIGHT_EXPAND}px`,
+    height: `${hitBottom - hitTop}px`,
+    // The `left:p%; top:p%` above anchors this box's own top-left corner at
+    // Plus's circle center before any transform; this shifts it so the
+    // circle (flush to the box's bottom-left, see .bpm-dial__stepper-visual
+    // in BPMDial.css) ends up centered there instead, exactly like Minus's
+    // own translate(-50%,-50%) would for a plain centered circle.
+    transform: `translate(${-half}px, ${hitTop - plusCenter.y}px)`,
+  };
 }
 
 function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
@@ -571,7 +607,7 @@ export function BPMDial({
               ? 'bpm-dial__stepper-btn bpm-dial__stepper-btn--plus debug-hit-target'
               : 'bpm-dial__stepper-btn bpm-dial__stepper-btn--plus'
           }
-          style={stepperStyle(STEPPER_PLUS_ANGLE)}
+          style={plusHitStyle()}
           onPointerDown={(e) => onStepPointerDown(e, 1)}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}

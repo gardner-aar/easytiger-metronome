@@ -123,6 +123,15 @@
   width: 48px;
   height: 48px;
   flex-shrink: 0;
+  /* The browser's own default <button> padding (~1px 6px) is invisible on
+     Minus (symmetric, so text-align:center still looks centered either
+     way) but broke Plus's flex-start alignment below: it ate into the
+     flex content box symmetrically on both sides, making the visible
+     circle sit centered rather than flush to the bottom-left corner --
+     halving the intended rightward hit-area expansion in the process
+     (confirmed via getBoundingClientRect: 6px on each side instead of 0px
+     left / 12px right). */
+  padding: 0;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
@@ -131,38 +140,41 @@
   line-height: 1;
   cursor: pointer;
   z-index: 1;
+  /* Otherwise mobile browsers flash their own default tap-highlight
+     rectangle sized to this element's real hit box, not the visible
+     circle -- harmless-looking on Minus (same size as the circle, so the
+     flash and the circle coincide), but Plus's hit box is a bigger,
+     differently-shaped rectangle (see .bpm-dial__stepper-btn--plus below),
+     so its flash visibly showed that whole rectangle rather than just the
+     circle. The custom :active feedback below is the real press affordance
+     regardless. */
+  -webkit-tap-highlight-color: transparent;
 }
 
 .bpm-dial__stepper-btn:active {
   transform: translate(-50%, -50%) scale(0.94);
 }
 
-/* Plus's real (clickable) element is a bigger, invisible 60x60 box, not the
-   48px circle it looks like -- per the wireframe feedback ("touch area
-   should expand up and to the right about 25% beyond the visual button").
-   The 48px .bpm-dial__stepper-visual circle inside is flush to this box's
-   bottom-left corner, which (combined with the translate below, instead of
-   the base rule's centered -50%/-50%) keeps the *painted* circle at
-   exactly the same STEPPER_RADIUS/STEPPER_PLUS_ANGLE point Minus uses --
-   only the invisible hit area grows, up and to the right, never the visible
-   button. Growing the real button symmetrically instead would have grown
+/* Plus's real (clickable) element is a tall, invisible rectangle, not the
+   48px circle it looks like -- per the wireframe feedback: it should
+   extend right by 25% of the circle's own width, and up until level with
+   Minus's own circle (its own top edge), giving Plus a much larger target
+   without the visible circle changing size or position at all. Width/
+   height/transform come from plusHitStyle() in BPMDial.tsx (computed from
+   Minus/Plus's actual polar positions -- see its own comment) rather than
+   fixed values here, since "up to Minus's circle" has to stay correct if
+   either stepper's angle/radius constant is ever retuned again. The 48px
+   .bpm-dial__stepper-visual circle inside is flush to this box's
+   bottom-left corner, keeping the *painted* circle exactly where Minus's
+   own circle-only footprint would put it -- only the invisible hit area
+   grows. Growing the real button symmetrically instead would have grown
    the painted circle too, which isn't what was asked for. */
 .bpm-dial__stepper-btn--plus {
-  width: 60px;
-  height: 60px;
   background: transparent;
   border-radius: 0;
-  transform: translate(-24px, -36px);
   display: flex;
   align-items: flex-end;
   justify-content: flex-start;
-}
-
-.bpm-dial__stepper-btn--plus:active {
-  /* Overrides the base rule's translate(-50%,-50%) scale(0.94) -- this
-     button's own box is invisible, so nothing here should move; the
-     pressed feedback is on the inner visual circle instead, below. */
-  transform: translate(-24px, -36px);
 }
 
 .bpm-dial__stepper-btn--plus:active .bpm-dial__stepper-visual {

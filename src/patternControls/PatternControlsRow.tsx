@@ -1,12 +1,11 @@
 import { ChevronRightIcon } from '../components/icons';
 import { InlinePicker } from '../components/InlinePicker';
-import { QueuedBadge } from '../components/QueuedBadge';
-import '../components/pendingPulse.css';
+import { QueuedFill } from '../components/QueuedFill';
 import { SelectList } from '../components/SelectList';
 import { COUNT_VALUES, displayCount, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import type { ClickConfig } from '../clickConfig/types';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
-import type { PendingTransition, SoundMode } from '../audio/scheduler';
+import type { MetronomeScheduler, PendingTransition, SoundMode } from '../audio/scheduler';
 import './PatternControlsRow.css';
 
 interface PatternControlsRowProps {
@@ -20,6 +19,8 @@ interface PatternControlsRowProps {
   // usePendingTransition.ts. Same shape/derivations the old SoundConfigSheet/
   // ClickConfigSheet/DrumsConfigSheet used, ported here since those are gone.
   pending: PendingTransition | null;
+  // For QueuedFill's own eta polling (getPendingEta) -- see its comment.
+  getScheduler: () => MetronomeScheduler;
 }
 
 const countItems = COUNT_VALUES.map((value) => ({ value, label: displayCount(value) }));
@@ -34,6 +35,7 @@ export function PatternControlsRow({
   drumGrooveKey,
   onDrumGrooveChange,
   pending,
+  getScheduler,
 }: PatternControlsRowProps) {
   const pendingMode = pending && pending.from.soundMode !== pending.to.soundMode ? pending.to.soundMode : null;
 
@@ -70,14 +72,12 @@ export function PatternControlsRow({
       <div className="pattern-controls__col pattern-controls__col--mode">
         <button
           type="button"
-          className={
-            (pendingMode ? 'pattern-controls__btn pattern-controls__btn--mode pending-pulse' : 'pattern-controls__btn pattern-controls__btn--mode')
-          }
+          className="pattern-controls__btn pattern-controls__btn--mode"
           onClick={() => onSoundModeChange(soundMode === 'click' ? 'drums' : 'click')}
         >
+          <QueuedFill active={!!pendingMode} getScheduler={getScheduler} />
           <span className="pattern-controls__label">{soundMode === 'click' ? 'Click' : 'Drums'}</span>
           <ChevronRightIcon className="pattern-controls__mode-chevron" />
-          <QueuedBadge active={!!pendingMode} />
         </button>
       </div>
 
@@ -85,11 +85,11 @@ export function PatternControlsRow({
         <>
           <div className="pattern-controls__col">
             <InlinePicker
-              triggerClassName={pendingCount !== undefined ? 'pattern-controls__btn pending-pulse' : 'pattern-controls__btn'}
+              triggerClassName="pattern-controls__btn"
               triggerContent={
                 <>
+                  <QueuedFill active={pendingCount !== undefined} getScheduler={getScheduler} />
                   <span className="pattern-controls__label">{displayCount(clickConfig.count)}</span>
-                  <QueuedBadge active={pendingCount !== undefined} />
                 </>
               }
             >
@@ -99,13 +99,11 @@ export function PatternControlsRow({
 
           <div className="pattern-controls__col">
             <InlinePicker
-              triggerClassName={
-                pendingSubdivisionLabel !== undefined ? 'pattern-controls__btn pending-pulse' : 'pattern-controls__btn'
-              }
+              triggerClassName="pattern-controls__btn"
               triggerContent={
                 <>
+                  <QueuedFill active={pendingSubdivisionLabel !== undefined} getScheduler={getScheduler} />
                   <span className="pattern-controls__label">{currentSubdivisionLabel}</span>
-                  <QueuedBadge active={pendingSubdivisionLabel !== undefined} />
                 </>
               }
             >
@@ -121,11 +119,11 @@ export function PatternControlsRow({
       ) : (
         <div className="pattern-controls__col pattern-controls__col--wide">
           <InlinePicker
-            triggerClassName={pendingGrooveKey !== undefined ? 'pattern-controls__btn pending-pulse' : 'pattern-controls__btn'}
+            triggerClassName="pattern-controls__btn"
             triggerContent={
               <>
+                <QueuedFill active={pendingGrooveKey !== undefined} getScheduler={getScheduler} />
                 <span className="pattern-controls__label">{DRUM_GROOVES[drumGrooveKey].label}</span>
-                <QueuedBadge active={pendingGrooveKey !== undefined} />
               </>
             }
           >

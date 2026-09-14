@@ -264,6 +264,30 @@ export class MetronomeScheduler {
     return this.queueLog;
   }
 
+  // Best-effort estimate of the audio-clock time `pending` will actually
+  // apply -- for the Click/Drums row's queued-fill animation
+  // (PatternControlsRow.tsx/QueuedFill.tsx), not depended on for anything
+  // audio-critical. Prefers `lastTransitionContext.decidedForTime` when
+  // it's still ahead of now: that's the already-decided upcoming beat
+  // tryApplyEarly is about to (or just did) redo in place against, so it's
+  // exact, not a guess. Falls back to "one beat after whichever beat is
+  // currently sounding" when that decided beat has already passed --
+  // tryApplyEarly bails in exactly that case (see its own comment), so
+  // this pending change instead has to wait for the *next* natural
+  // advanceBeat wrap, which hasn't been decided yet; the true landing beat
+  // could rarely end up a beat later still (see computeAppliedBeatsLater),
+  // but this is a fill animation's pacing, not a scheduling guarantee.
+  getPendingEta(): number | null {
+    if (!this.pending) return null;
+    const now = this.audioContext.currentTime;
+    if (this.lastTransitionContext && this.lastTransitionContext.decidedForTime > now) {
+      return this.lastTransitionContext.decidedForTime;
+    }
+    const lastBeat = this.mostRecentSoundedBeat(now);
+    const secondsPerBeat = 60 / this.bpm;
+    return (lastBeat ? lastBeat.time : now) + secondsPerBeat;
+  }
+
   private mostRecentSoundedBeat(now: number): ScheduledBeat | null {
     let best: ScheduledBeat | null = null;
     for (const beat of this.recentBeats) {

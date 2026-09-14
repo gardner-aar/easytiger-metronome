@@ -22,9 +22,12 @@
 /* --accent2/--accent2-muted (index.css) -- the hue's Color Wheel Triad
    partner -- rather than --accent/--accent-muted, so the Click/Drums row
    reads as visually distinct from the BPM Dial's own accent color, per
-   docs/wireframe - main screen.png. */
+   docs/wireframe - main screen.png. overflow:hidden clips QueuedFill's
+   sweep to this button's own rounded corners rather than a hard rectangle
+   spilling past them. */
 .pattern-controls__btn {
   position: relative;
+  overflow: hidden;
   width: 100%;
   min-height: 44px;
   display: flex;
@@ -49,7 +52,11 @@
   padding: 10px 14px;
 }
 
+/* Both sit above QueuedFill's sweep (z-index:0 -- see QueuedFill.css),
+   which otherwise paints as this button's last child in DOM order. */
 .pattern-controls__mode-chevron {
+  position: relative;
+  z-index: 1;
   width: 16px;
   height: 16px;
   color: var(--accent2);
@@ -57,6 +64,8 @@
 }
 
 .pattern-controls__label {
+  position: relative;
+  z-index: 1;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;

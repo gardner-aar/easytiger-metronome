@@ -1,0 +1,10 @@
+.queued-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 0%;
+  z-index: 0;
+  background: color-mix(in srgb, var(--accent2) 45%, transparent);
+  pointer-events: none;
+}
