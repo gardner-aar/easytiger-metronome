@@ -23,7 +23,6 @@ interface QueuedFillProps {
 // per-frame React state/re-renders for a rAF-driven visual).
 export function QueuedFill({ active, getScheduler }: QueuedFillProps) {
   const fillRef = useRef<HTMLDivElement | null>(null);
-  const requestedAtRef = useRef<number | null>(null);
 
   useEffect(() => {
     const el = fillRef.current;
@@ -32,7 +31,6 @@ export function QueuedFill({ active, getScheduler }: QueuedFillProps) {
     if (!active) {
       // Finish: snap to full (in case the eta-based estimate undershot)
       // and fade out in place, then reset for the next rising edge.
-      requestedAtRef.current = null;
       el.style.transition = 'opacity 0.25s ease';
       el.style.width = '100%';
       el.style.opacity = '0';
@@ -43,23 +41,27 @@ export function QueuedFill({ active, getScheduler }: QueuedFillProps) {
       return () => clearTimeout(resetTimer);
     }
 
-    requestedAtRef.current = getAudioContext().currentTime;
+    // Snapshot both ends of the wait ONCE, right as it starts, rather than
+    // re-querying getPendingEta() on every frame -- decidedForTime (what it
+    // reads in the common case) already names a single, fixed future instant
+    // the moment this wait begins, so re-asking every frame bought nothing
+    // but a chance for the two ends of the calculation to disagree if
+    // anything about scheduler/React polling timing ever shifted between
+    // frames. A fixed target sampled once is simpler to reason about and
+    // guaranteed self-consistent for the animation's whole duration.
+    const requestedAt = getAudioContext().currentTime;
+    const eta = getScheduler().getPendingEta();
+    const total = eta !== null ? eta - requestedAt : 0;
+
     el.style.transition = 'none';
     el.style.opacity = '1';
     el.style.width = '0%';
 
     let rafId: number;
     function frame() {
-      const requestedAt = requestedAtRef.current;
-      if (requestedAt === null || !el) {
-        rafId = requestAnimationFrame(frame);
-        return;
-      }
       const now = getAudioContext().currentTime;
-      const eta = getScheduler().getPendingEta();
-      const total = eta !== null ? eta - requestedAt : 0;
       const fraction = total > 0 ? Math.min(1, (now - requestedAt) / total) : 1;
-      el.style.width = `${fraction * 100}%`;
+      if (el) el.style.width = `${fraction * 100}%`;
       rafId = requestAnimationFrame(frame);
     }
     rafId = requestAnimationFrame(frame);
