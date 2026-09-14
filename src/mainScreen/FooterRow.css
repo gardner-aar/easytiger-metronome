@@ -1,9 +1,32 @@
 .footer-row {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
+  justify-content: space-between;
+  gap: 14px;
   flex-shrink: 0;
   padding: 8px 20px calc(14px + env(safe-area-inset-bottom));
+}
+
+.footer-row__volume {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.footer-row__speaker-icon {
+  width: 18px;
+  height: 18px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
+.footer-row__volume-slider {
+  flex: 1;
+  min-width: 0;
+  /* Grey, not either accent -- see FooterRow.tsx's comment. */
+  accent-color: var(--neutral);
 }
 
 .footer-row__settings-btn {

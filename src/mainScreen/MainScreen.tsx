@@ -276,34 +276,36 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        {animationKey === 'boxDots' ? (
-          <BoxDotsAnimation
-            isPlaying={isPlaying}
-            getScheduler={getScheduler}
-            count={gatedPattern.count}
-            subdivision={gatedPattern.subdivision}
-            swing={gatedPattern.swing}
-            beatBoxScale={beatBoxScale}
-          />
-        ) : animationKey === 'orbit' ? (
-          <OrbitAnimation
-            isPlaying={isPlaying}
-            getScheduler={getScheduler}
-            count={gatedPattern.count}
-            subdivision={gatedPattern.subdivision}
-            swing={gatedPattern.swing}
-          />
-        ) : (
-          <PendulumAnimation
-            isPlaying={isPlaying}
-            getScheduler={getScheduler}
-            showArc={showPendulumArc}
-            arcWidthFraction={pendulumArcWidth}
-            subdivision={gatedPattern.subdivision}
-            swing={gatedPattern.swing}
-            stopFallbackThreshold={pendulumStopFallbackThreshold}
-          />
-        )}
+        <div className="main-screen__animation-frame">
+          {animationKey === 'boxDots' ? (
+            <BoxDotsAnimation
+              isPlaying={isPlaying}
+              getScheduler={getScheduler}
+              count={gatedPattern.count}
+              subdivision={gatedPattern.subdivision}
+              swing={gatedPattern.swing}
+              beatBoxScale={beatBoxScale}
+            />
+          ) : animationKey === 'orbit' ? (
+            <OrbitAnimation
+              isPlaying={isPlaying}
+              getScheduler={getScheduler}
+              count={gatedPattern.count}
+              subdivision={gatedPattern.subdivision}
+              swing={gatedPattern.swing}
+            />
+          ) : (
+            <PendulumAnimation
+              isPlaying={isPlaying}
+              getScheduler={getScheduler}
+              showArc={showPendulumArc}
+              arcWidthFraction={pendulumArcWidth}
+              subdivision={gatedPattern.subdivision}
+              swing={gatedPattern.swing}
+              stopFallbackThreshold={pendulumStopFallbackThreshold}
+            />
+          )}
+        </div>
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
@@ -354,7 +356,7 @@ export function MainScreen() {
         pending={pendingTransition}
       />
 
-      <FooterRow onOpenSettings={() => setSettingsSheetOpen(true)} />
+      <FooterRow volume={volume} onVolumeChange={setVolume} onOpenSettings={() => setSettingsSheetOpen(true)} />
 
       <Sheet
         isOpen={isSettingsSheetOpen}
@@ -364,8 +366,6 @@ export function MainScreen() {
         onPlayStop={handlePlayStop}
       >
         <SettingsSheet
-          volume={volume}
-          onVolumeChange={setVolume}
           clickSoundType={clickConfig.soundType}
           onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
           theme={theme}

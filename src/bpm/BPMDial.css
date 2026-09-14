@@ -126,11 +126,15 @@
   transform: translate(-50%, -50%) scale(0.94);
 }
 
+/* Rounded rectangle, not the full circle used elsewhere in this cluster --
+   per docs/wireframe - main screen.png -- and a little shorter (44px) than
+   the circle it replaces (52px) so it reads as a distinct shape rather
+   than just a stretched version of the -/+ steppers. */
 .bpm-dial__tap-btn {
-  width: 52px;
-  height: 52px;
+  width: 64px;
+  height: 44px;
   flex-shrink: 0;
-  border-radius: 50%;
+  border-radius: 14px;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);

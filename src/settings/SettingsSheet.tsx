@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
-import { BackArrowIcon, ChevronRightIcon, CheckIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
+import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
 import type { ClickSoundType } from '../audio/clickSound';
 import { CLICK_SOUND_TYPES } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
@@ -52,8 +52,6 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
 type SettingsPage = 'root' | 'theme' | 'color' | 'advanced';
 
 interface SettingsSheetProps {
-  volume: number;
-  onVolumeChange: (volume: number) => void;
   clickSoundType: ClickSoundType;
   onClickSoundTypeChange: (soundType: ClickSoundType) => void;
   theme: Theme;
@@ -96,8 +94,6 @@ function hueLabel(hue: HueTheme): string {
 }
 
 export function SettingsSheet({
-  volume,
-  onVolumeChange,
   clickSoundType,
   onClickSoundTypeChange,
   theme,
@@ -407,23 +403,6 @@ export function SettingsSheet({
   return (
     <div className="settings-page">
       <ul className="settings-list">
-        <li className="settings-row settings-row--volume">
-          {volume === 0 ? (
-            <SpeakerMutedIcon className="settings-row__speaker-icon" />
-          ) : (
-            <SpeakerIcon className="settings-row__speaker-icon" />
-          )}
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.01}
-            value={volume}
-            onChange={(e) => onVolumeChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="App volume"
-          />
-        </li>
         <li className="settings-row settings-row--sound">
           <span className="settings-row__sound-label">Click Sound</span>
           <div className="settings-sound-row">

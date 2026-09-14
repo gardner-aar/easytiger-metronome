@@ -85,7 +85,16 @@ const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
 // same row," per the wireframe.
 const STEPPER_RADIUS = TRACK_RADIUS + 44;
 const STEPPER_MINUS_ANGLE = -62;
-const STEPPER_PLUS_ANGLE = -28;
+// Pulled in from the original -28 toward Minus's -62, per docs/wireframe -
+// main screen.png ("move Plus up and to the left, closer to Minus, but with
+// enough space between the two to avoid an unintended press") -- moving
+// along the ring's own curve (same STEPPER_RADIUS as Minus, only the angle
+// changes) is what makes the motion read as "up and to the left" evenly,
+// rather than an arbitrary x/y nudge. The remaining 22deg gap is still
+// ~65px of arc between the two button centers at STEPPER_RADIUS -- roughly
+// 18px of clear space between their 48px-wide edges, comfortably more than
+// a fingertip's mis-tap radius.
+const STEPPER_PLUS_ANGLE = -40;
 
 interface HistoryEntry {
   t: number;

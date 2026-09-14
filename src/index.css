@@ -18,6 +18,22 @@
      doesn't change color with the room lighting. */
   --accent-pale: #fbe4cd;
   --accent-bright: #ff8a3d;
+  /* Secondary accent (Click/Drums row buttons -- see PatternControlsRow.css)
+     -- each hue's Color Wheel Triad partner, so the two accents read as
+     deliberately paired rather than arbitrary. Apricot <-> Teal, forestGreen
+     <-> burgundy, deepIndigo <-> antiqueBrass (see each hue block below).
+     Apricot itself has no [data-hue='apricot'] block (see the "Color
+     themes" comment further down), so its accent2 lives here alongside its
+     other tokens. */
+  --accent2: #75dde6;
+  --accent2-muted: #d5f4f6;
+  /* True neutral grey, deliberately independent of hue AND light/dark theme
+     (declared only here, on the bare :root, so no data-theme/data-hue block
+     below needs to repeat it) -- used for the Volume slider (FooterRow.css)
+     so it reads as visually distinct from both the Apricot-family accent
+     above and whichever accent2/hue the user has picked, per
+     docs/wireframe - main screen.png. */
+  --neutral: #9a9a9a;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -33,6 +49,8 @@
     --border: #3a332a;
     --accent-pale: #fbe4cd;
     --accent-bright: #ff8a3d;
+    --accent2: #64b3ba;
+    --accent2-muted: #1f4347;
   }
 }
 
@@ -54,6 +72,8 @@
   --border: #f6ddc4;
   --accent-pale: #fbe4cd;
   --accent-bright: #ff8a3d;
+  --accent2: #75dde6;
+  --accent2-muted: #d5f4f6;
 }
 
 :root[data-theme='dark'] {
@@ -69,6 +89,8 @@
   --border: #3a332a;
   --accent-pale: #fbe4cd;
   --accent-bright: #ff8a3d;
+  --accent2: #64b3ba;
+  --accent2-muted: #1f4347;
 }
 
 /* Color themes (Settings > Color), independent of the Light/Dark/System
@@ -84,7 +106,15 @@
    in both the light and dark block WITHIN a hue -- deliberately, matching
    the original apricot comment's "glow doesn't change with room lighting"
    -- but now differ ACROSS hues, so each color theme's glow still feels
-   native to it. */
+   native to it.
+
+   --accent2/--accent2-muted (Click/Drums row buttons -- see
+   PatternControlsRow.css) work the same way, but their value is always
+   borrowed from another hue's own --accent/--accent-muted rather than a
+   new color: each hue is paired with its Color Wheel Triad partner --
+   apricot <-> teal, forestGreen <-> burgundy, deepIndigo <-> antiqueBrass --
+   so the app always has exactly two colors in play at once (the picked hue
+   plus its fixed partner), never six. */
 
 /* ---- forestGreen ---- */
 :root[data-hue='forestGreen'] {
@@ -100,6 +130,8 @@
   --border: #ccf0dd;
   --accent-pale: #d0f1df;
   --accent-bright: #2cba6e;
+  --accent2: #e37893;
+  --accent2-muted: #f5d6de;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -115,6 +147,8 @@
     --border: #2c3f35;
     --accent-pale: #d0f1df;
     --accent-bright: #2cba6e;
+    --accent2: #b7667b;
+    --accent2-muted: #45212a;
   }
 }
 
@@ -131,6 +165,8 @@
   --border: #ccf0dd;
   --accent-pale: #d0f1df;
   --accent-bright: #2cba6e;
+  --accent2: #e37893;
+  --accent2-muted: #f5d6de;
 }
 
 :root[data-hue='forestGreen'][data-theme='dark'] {
@@ -146,6 +182,8 @@
   --border: #2c3f35;
   --accent-pale: #d0f1df;
   --accent-bright: #2cba6e;
+  --accent2: #b7667b;
+  --accent2-muted: #45212a;
 }
 
 /* ---- deepIndigo ---- */
@@ -162,6 +200,8 @@
   --border: #d4cdef;
   --accent-pale: #ddd7f4;
   --accent-bright: #856edd;
+  --accent2: #dec77d;
+  --accent2-muted: #f4edd7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -177,6 +217,8 @@
     --border: #302d3e;
     --accent-pale: #ddd7f4;
     --accent-bright: #856edd;
+    --accent2: #b3a26a;
+    --accent2-muted: #443c22;
   }
 }
 
@@ -193,6 +235,8 @@
   --border: #d4cdef;
   --accent-pale: #ddd7f4;
   --accent-bright: #856edd;
+  --accent2: #dec77d;
+  --accent2-muted: #f4edd7;
 }
 
 :root[data-hue='deepIndigo'][data-theme='dark'] {
@@ -208,6 +252,8 @@
   --border: #302d3e;
   --accent-pale: #ddd7f4;
   --accent-bright: #856edd;
+  --accent2: #b3a26a;
+  --accent2-muted: #443c22;
 }
 
 /* ---- antiqueBrass ---- */
@@ -224,6 +270,8 @@
   --border: #ede6ce;
   --accent-pale: #f1e9d0;
   --accent-bright: #cea727;
+  --accent2: #8d78e3;
+  --accent2-muted: #dcd6f5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -239,6 +287,8 @@
     --border: #3d3a2e;
     --accent-pale: #f1e9d0;
     --accent-bright: #cea727;
+    --accent2: #7766b7;
+    --accent2-muted: #282145;
   }
 }
 
@@ -255,6 +305,8 @@
   --border: #ede6ce;
   --accent-pale: #f1e9d0;
   --accent-bright: #cea727;
+  --accent2: #8d78e3;
+  --accent2-muted: #dcd6f5;
 }
 
 :root[data-hue='antiqueBrass'][data-theme='dark'] {
@@ -270,6 +322,8 @@
   --border: #3d3a2e;
   --accent-pale: #f1e9d0;
   --accent-bright: #cea727;
+  --accent2: #7766b7;
+  --accent2-muted: #282145;
 }
 
 /* ---- burgundy ---- */
@@ -286,6 +340,8 @@
   --border: #efcdd5;
   --accent-pale: #f4d7de;
   --accent-bright: #cf3058;
+  --accent2: #75e6aa;
+  --accent2-muted: #d5f6e4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -301,6 +357,8 @@
     --border: #3e2d31;
     --accent-pale: #f4d7de;
     --accent-bright: #cf3058;
+    --accent2: #64ba8c;
+    --accent2-muted: #1f4732;
   }
 }
 
@@ -317,6 +375,8 @@
   --border: #efcdd5;
   --accent-pale: #f4d7de;
   --accent-bright: #cf3058;
+  --accent2: #75e6aa;
+  --accent2-muted: #d5f6e4;
 }
 
 :root[data-hue='burgundy'][data-theme='dark'] {
@@ -332,6 +392,8 @@
   --border: #3e2d31;
   --accent-pale: #f4d7de;
   --accent-bright: #cf3058;
+  --accent2: #64ba8c;
+  --accent2-muted: #1f4732;
 }
 
 /* ---- teal ---- */
@@ -348,6 +410,8 @@
   --border: #ccedf0;
   --accent-pale: #d0eef1;
   --accent-bright: #25a5b1;
+  --accent2: #f4a361;
+  --accent2-muted: #fbe4cd;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -363,6 +427,8 @@
     --border: #2c3d3f;
     --accent-pale: #d0eef1;
     --accent-bright: #25a5b1;
+    --accent2: #c8934c;
+    --accent2-muted: #4a3a22;
   }
 }
 
@@ -379,6 +445,8 @@
   --border: #ccedf0;
   --accent-pale: #d0eef1;
   --accent-bright: #25a5b1;
+  --accent2: #f4a361;
+  --accent2-muted: #fbe4cd;
 }
 
 :root[data-hue='teal'][data-theme='dark'] {
@@ -394,6 +462,8 @@
   --border: #2c3d3f;
   --accent-pale: #d0eef1;
   --accent-bright: #25a5b1;
+  --accent2: #c8934c;
+  --accent2-muted: #4a3a22;
 }
 
 * {
