@@ -359,7 +359,12 @@ export function MainScreen() {
         getScheduler={getScheduler}
       />
 
-      <FooterRow volume={volume} onVolumeChange={setVolume} onOpenSettings={() => setSettingsSheetOpen(true)} />
+      <FooterRow
+        volume={volume}
+        onVolumeChange={setVolume}
+        onOpenSettings={() => setSettingsSheetOpen(true)}
+        debugOverlay={dialDebugOverlay}
+      />
 
       <Sheet
         isOpen={isSettingsSheetOpen}

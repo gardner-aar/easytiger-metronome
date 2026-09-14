@@ -1,0 +1,60 @@
+/* The element's own box (32px) is deliberately much taller than the thin
+   drawn line inside it (4px) -- see VolumeSlider.tsx's comment. touch-action
+   :none matches BPMDial.css's own svg -- no ambiguity with any page gesture
+   while actively dragging. */
+.volume-slider {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.volume-slider__track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+/* Grey, not either accent -- reads as neither "BPM Dial stuff" nor
+   "Click/Drums stuff". */
+.volume-slider__fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  background: var(--neutral);
+}
+
+/* A sibling of .volume-slider__track, not a child -- so the track's own
+   overflow:hidden (for its fill's rounded corners) never clips the thumb
+   as it overhangs the track's ends at the 0%/100% extremes. --accent2,
+   though: this row is still fundamentally a Sound control (like the
+   Click/Drums row it shares that accent with), so a plain grey thumb read
+   as low-contrast filler rather than "the thing you drag". */
+.volume-slider__thumb {
+  position: absolute;
+  top: 50%;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent2);
+  border: 2px solid var(--bg);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  transform: translate(-50%, -50%);
+  transition: transform 0.08s ease;
+  /* The outer .volume-slider owns all pointer handling across its own
+     full box -- this is purely visual. */
+  pointer-events: none;
+}
+
+.volume-slider__thumb--active {
+  transform: translate(-50%, -50%) scale(1.15);
+}
