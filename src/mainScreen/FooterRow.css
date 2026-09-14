@@ -22,11 +22,62 @@
   flex-shrink: 0;
 }
 
+/* Custom-styled rather than a plain accent-color range -- accent-color
+   paints the fill AND the thumb the same single color, but this slider
+   wants them different (grey fill, --accent2 thumb -- see FooterRow.tsx's
+   comment), which needs the track/thumb pseudo-elements styled by hand. */
 .footer-row__volume-slider {
   flex: 1;
   min-width: 0;
-  /* Grey, not either accent -- see FooterRow.tsx's comment. */
-  accent-color: var(--neutral);
+  -webkit-appearance: none;
+  appearance: none;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  cursor: pointer;
+}
+
+.footer-row__volume-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  /* Transparent so the input's own background (the fill gradient set
+     inline in FooterRow.tsx) shows through. */
+  background: transparent;
+}
+
+.footer-row__volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 18px;
+  height: 18px;
+  margin-top: -7px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--accent2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
+}
+
+.footer-row__volume-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+}
+
+.footer-row__volume-slider::-moz-range-progress {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--neutral);
+}
+
+.footer-row__volume-slider::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 2px solid var(--bg);
+  background: var(--accent2);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  cursor: pointer;
 }
 
 .footer-row__settings-btn {

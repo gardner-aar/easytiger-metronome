@@ -35,10 +35,11 @@
 }
 
 .play-row__bpm-display {
+  /* Positioning context for .play-row__bpm-unit, which hangs below this
+     box's own bottom edge rather than sitting in flow -- see the comment
+     in PlayButtonRow.tsx. */
+  position: relative;
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
   flex-shrink: 0;
   border: none;
   background: none;
@@ -65,8 +66,18 @@
 }
 
 .play-row__bpm-unit {
+  /* Hangs below the number rather than occupying its own row -- see
+     PlayButtonRow.tsx's comment. top:100% anchors it to the number's own
+     bottom edge (not the row's, which is what pointer-events:auto sizes
+     the tap target to), so it moves correctly if the number's own font
+     size/line-height ever changes. */
+  position: absolute;
+  top: 100%;
+  left: 6px;
+  margin-top: 1px;
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0.12em;
   color: var(--text-secondary);
+  white-space: nowrap;
 }

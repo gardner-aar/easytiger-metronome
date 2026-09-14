@@ -99,6 +99,17 @@
      a button here landed on the ring's drag handling instead). */
   position: relative;
   z-index: 1;
+  /* This row spans the ring's FULL WIDTH at this vertical band -- with a
+     small Dial Cutout (Settings > Advanced), the ring's own low/high-BPM
+     ends sweep down into that same band, well to either side of the Tap
+     button itself. Without this, the row's own box (not just the Tap
+     button) was winning the z-index battle above across its whole width,
+     silently swallowing taps meant for those ring ends before they ever
+     reached the svg beneath (reported: can't tap the dial's very low/high
+     range when Dial Cutout is small). Same pattern as .play-row/
+     .play-row__bpm-display in PlayButtonRow.css: only the actual
+     interactive children (tap-wrap, below) opt back into pointer-events. */
+  pointer-events: none;
 }
 
 /* -/+ steppers, positioned via inline left/top (see stepperStyle in
@@ -124,6 +135,48 @@
 
 .bpm-dial__stepper-btn:active {
   transform: translate(-50%, -50%) scale(0.94);
+}
+
+/* Plus's real (clickable) element is a bigger, invisible 60x60 box, not the
+   48px circle it looks like -- per the wireframe feedback ("touch area
+   should expand up and to the right about 25% beyond the visual button").
+   The 48px .bpm-dial__stepper-visual circle inside is flush to this box's
+   bottom-left corner, which (combined with the translate below, instead of
+   the base rule's centered -50%/-50%) keeps the *painted* circle at
+   exactly the same STEPPER_RADIUS/STEPPER_PLUS_ANGLE point Minus uses --
+   only the invisible hit area grows, up and to the right, never the visible
+   button. Growing the real button symmetrically instead would have grown
+   the painted circle too, which isn't what was asked for. */
+.bpm-dial__stepper-btn--plus {
+  width: 60px;
+  height: 60px;
+  background: transparent;
+  border-radius: 0;
+  transform: translate(-24px, -36px);
+  display: flex;
+  align-items: flex-end;
+  justify-content: flex-start;
+}
+
+.bpm-dial__stepper-btn--plus:active {
+  /* Overrides the base rule's translate(-50%,-50%) scale(0.94) -- this
+     button's own box is invisible, so nothing here should move; the
+     pressed feedback is on the inner visual circle instead, below. */
+  transform: translate(-24px, -36px);
+}
+
+.bpm-dial__stepper-btn--plus:active .bpm-dial__stepper-visual {
+  transform: scale(0.94);
+}
+
+.bpm-dial__stepper-visual {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--accent-muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Rounded rectangle, not the full circle used elsewhere in this cluster --
@@ -153,6 +206,9 @@
 .bpm-dial__tap-wrap {
   position: relative;
   flex-shrink: 0;
+  /* Opts back into receiving pointer events -- see .bpm-dial__bottom-row's
+     comment. */
+  pointer-events: auto;
 }
 
 /* "Keep tapping..." while a tap session is live, then "Tap is set. Undo to

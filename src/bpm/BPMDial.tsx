@@ -84,17 +84,24 @@ const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
 // .play-row's negative margin in PlayButtonRow.css), so it reads as "the
 // same row," per the wireframe.
 const STEPPER_RADIUS = TRACK_RADIUS + 44;
-const STEPPER_MINUS_ANGLE = -62;
-// Pulled in from the original -28 toward Minus's -62, per docs/wireframe -
-// main screen.png ("move Plus up and to the left, closer to Minus, but with
+// -68deg (not the visually-round -62) is what actually lines Minus's
+// vertical center up with the BPM number's (.play-row__bpm-value) -- tuned
+// empirically against real getBoundingClientRect() readings in Chrome
+// rather than guessed, since the two live in unrelated coordinate systems
+// (PlayButtonRow's own CSS flow vs. this dial's polar viewBox math) that
+// only agree via a constant like this one. Re-tune if the BPM number's own
+// font-size/line-height/weight ever changes.
+const STEPPER_MINUS_ANGLE = -68;
+// Pulled in from the original -28 toward Minus, per docs/wireframe - main
+// screen.png ("move Plus up and to the left, closer to Minus, but with
 // enough space between the two to avoid an unintended press") -- moving
 // along the ring's own curve (same STEPPER_RADIUS as Minus, only the angle
 // changes) is what makes the motion read as "up and to the left" evenly,
-// rather than an arbitrary x/y nudge. The remaining 22deg gap is still
-// ~65px of arc between the two button centers at STEPPER_RADIUS -- roughly
-// 18px of clear space between their 48px-wide edges, comfortably more than
-// a fingertip's mis-tap radius.
-const STEPPER_PLUS_ANGLE = -40;
+// rather than an arbitrary x/y nudge. Kept the same ~22deg gap off Minus's
+// own (re-tuned) angle above -- ~65px of arc between the two button
+// centers at STEPPER_RADIUS, roughly 18px of clear space between their
+// 48px-wide edges, comfortably more than a fingertip's mis-tap radius.
+const STEPPER_PLUS_ANGLE = -46;
 
 interface HistoryEntry {
   t: number;
@@ -538,7 +545,11 @@ export function BPMDial({
 
         <button
           type="button"
-          className="bpm-dial__stepper-btn bpm-dial__stepper-btn--minus"
+          className={
+            debugOverlay
+              ? 'bpm-dial__stepper-btn bpm-dial__stepper-btn--minus debug-hit-target'
+              : 'bpm-dial__stepper-btn bpm-dial__stepper-btn--minus'
+          }
           style={stepperStyle(STEPPER_MINUS_ANGLE)}
           onPointerDown={(e) => onStepPointerDown(e, -1)}
           onPointerUp={clearHold}
@@ -548,16 +559,25 @@ export function BPMDial({
           &minus;
         </button>
 
+        {/* The real (clickable) element here is deliberately bigger than
+            the visible circle -- see .bpm-dial__stepper-btn--plus's own
+            comment in BPMDial.css -- so debugOverlay's outline (below)
+            traces the actual expanded hit box, not just the painted
+            circle. */}
         <button
           type="button"
-          className="bpm-dial__stepper-btn bpm-dial__stepper-btn--plus"
+          className={
+            debugOverlay
+              ? 'bpm-dial__stepper-btn bpm-dial__stepper-btn--plus debug-hit-target'
+              : 'bpm-dial__stepper-btn bpm-dial__stepper-btn--plus'
+          }
           style={stepperStyle(STEPPER_PLUS_ANGLE)}
           onPointerDown={(e) => onStepPointerDown(e, 1)}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}
           aria-label="Increase tempo"
         >
-          +
+          <span className="bpm-dial__stepper-visual">+</span>
         </button>
       </div>
 
@@ -578,7 +598,7 @@ export function BPMDial({
           )}
           <button
             type="button"
-            className="bpm-dial__tap-btn"
+            className={debugOverlay ? 'bpm-dial__tap-btn debug-hit-target' : 'bpm-dial__tap-btn'}
             onPointerDown={(e) => {
               e.preventDefault();
               onTap();

@@ -305,21 +305,22 @@ export function MainScreen() {
               stopFallbackThreshold={pendulumStopFallbackThreshold}
             />
           )}
+
+          {/* Inside the frame, not a separate row above the dial cluster --
+              the conventional placement for carousel/swipe page dots is
+              overlaid on the content they're paging through, not floating
+              in a strip outside it. */}
+          <div className="main-screen__dots">
+            {ANIMATION_ORDER.map((key) => (
+              <span
+                key={key}
+                className={key === animationKey ? 'main-screen__dot main-screen__dot--active' : 'main-screen__dot'}
+              />
+            ))}
+          </div>
         </div>
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
-      </div>
-
-      <div className="main-screen__page-indicator">
-        <div className="main-screen__dots">
-          {ANIMATION_ORDER.map((key) => (
-            <span
-              key={key}
-              className={key === animationKey ? 'main-screen__dot main-screen__dot--active' : 'main-screen__dot'}
-            />
-          ))}
-        </div>
-        <div className="main-screen__divider" />
       </div>
 
       <div className="main-screen__dial-cluster">
@@ -327,6 +328,7 @@ export function MainScreen() {
           bpm={bpm}
           onOpenKeypad={() => setKeypadOpen(true)}
           isHidden={isSettingsSheetOpen || isKeypadOpen}
+          debugOverlay={dialDebugOverlay}
         />
 
         <BPMDial

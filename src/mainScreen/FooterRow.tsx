@@ -8,10 +8,16 @@ interface FooterRowProps {
 }
 
 // Volume moved here from App Settings, to the left of the Gear icon, per
-// docs/wireframe - main screen.png -- grey (--neutral, index.css) rather
-// than either accent color, so it reads as neither "BPM Dial stuff" nor
-// "Click/Drums stuff".
+// docs/wireframe - main screen.png -- track/fill grey (--neutral,
+// index.css) rather than either accent color, so it reads as neither "BPM
+// Dial stuff" nor "Click/Drums stuff". The thumb, though, uses --accent2 --
+// this row is still fundamentally a Sound control (like the Click/Drums
+// row it shares that accent with), so a plain white/grey thumb read as
+// low-contrast filler rather than "the thing you drag"; see
+// FooterRow.css's own comment for how the fill/thumb split is done (native
+// range styling can't color them differently via accent-color alone).
 export function FooterRow({ volume, onVolumeChange, onOpenSettings }: FooterRowProps) {
+  const volumePercent = Math.round(volume * 100);
   return (
     <div className="footer-row">
       <div className="footer-row__volume">
@@ -29,6 +35,13 @@ export function FooterRow({ volume, onVolumeChange, onOpenSettings }: FooterRowP
           onChange={(e) => onVolumeChange(Number(e.target.value))}
           className="footer-row__volume-slider"
           aria-label="App volume"
+          // Chrome/Safari fill -- see FooterRow.css's ::-webkit-slider-
+          // runnable-track (set transparent so this shows through).
+          // Firefox instead fills via ::-moz-range-progress in CSS and
+          // ignores this background on the input itself.
+          style={{
+            background: `linear-gradient(to right, var(--neutral) ${volumePercent}%, var(--border) ${volumePercent}%)`,
+          }}
         />
       </div>
       <button type="button" className="footer-row__settings-btn" onClick={onOpenSettings} aria-label="App settings">

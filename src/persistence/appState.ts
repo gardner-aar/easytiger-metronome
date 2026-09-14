@@ -35,11 +35,9 @@ export interface PersistedAppState {
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
 
-// The dial's gap has always been a fixed 70deg out of 360 (see BPMDial.tsx
-// history) -- expressed as a fraction of the circle so the default lines up
-// exactly with what the dial already looked like before this became
-// configurable.
-const DEFAULT_DIAL_CUTOUT_PERCENT = 70 / 360;
+// A narrower gap than the dial originally shipped with (was 70/360) --
+// tightened to 13% per product direction, for a fuller-looking ring.
+const DEFAULT_DIAL_CUTOUT_PERCENT = 0.13;
 
 export const DEFAULT_APP_STATE: PersistedAppState = {
   bpm: 120,
