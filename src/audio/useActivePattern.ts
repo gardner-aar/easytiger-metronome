@@ -26,7 +26,15 @@ function patternsEqual(a: ActivePattern, b: ActivePattern): boolean {
 // previous session may still be sitting in getRecentBeats() until the next
 // start()), so `live` -- the raw requested pattern -- passes straight
 // through, matching the Goal's "not running -> changes take effect
-// immediately".
+// immediately". This is returned directly (see the final `return` below)
+// rather than mirrored into `active` via a `!isPlaying` effect branch keyed
+// on [isPlaying, getScheduler] -- that branch only re-ran when isPlaying (or
+// getScheduler) itself changed, so a Count/Subdivision change made *while
+// already stopped* never re-triggered it and the animations kept rendering
+// the stale pattern from before the change (only a Play/Stop toggle would
+// pick it up). Returning `live` unconditionally while stopped means every
+// render already reflects the latest props, with no state/effect indirection
+// that could miss an update.
 export function useActivePattern(
   getScheduler: () => MetronomeScheduler,
   isPlaying: boolean,
@@ -39,10 +47,7 @@ export function useActivePattern(
   liveRef.current = live;
 
   useEffect(() => {
-    if (!isPlaying) {
-      setActive(liveRef.current);
-      return;
-    }
+    if (!isPlaying) return;
 
     let rafId: number;
 
@@ -68,5 +73,5 @@ export function useActivePattern(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, getScheduler]);
 
-  return active;
+  return isPlaying ? active : live;
 }
