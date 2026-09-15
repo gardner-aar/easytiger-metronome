@@ -1,3 +1,19 @@
+/* The ring is drawn inside a square SVG viewBox, but the near-full-circle
+   track (see BPMDial.tsx's own "Dial geometry" comment) doesn't reach that
+   square's actual edges: at the default dialCutoutPercent (0.13), the
+   track's own rendered bounding box (confirmed via getBBox() against the
+   live SVG, scaled to its rendered 320px size) leaves ~32px of blank space
+   above the ring and ~42px below it (the bottom cutout's two open ends sit
+   well short of the square's bottom edge) -- structural whitespace baked
+   into the circle's own geometry, not CSS padding, so it can't be trimmed
+   by removing padding/margin elsewhere. These negative margins pull that
+   blank space out of the flow so the ring reads at the same ~16px distance
+   from its neighbors (BpmStepperRow above, FooterRow below) as any other
+   pair of rows on this screen -- e.g. the animation area's own 10px bottom
+   padding plus PatternControlsRow's 6px top padding. Bottom blank does
+   shrink as dialCutoutPercent (Settings > Advanced) grows, so a much wider
+   cutout will show slightly more gap here than 16px -- re-tune against the
+   default if that constant ever changes. */
 .bpm-dial {
   position: relative;
   display: flex;
@@ -5,6 +21,8 @@
   align-items: center;
   width: 100%;
   max-width: min(320px, 84vw);
+  margin-top: -26px;
+  margin-bottom: -38px;
 }
 
 .bpm-dial__ring {
