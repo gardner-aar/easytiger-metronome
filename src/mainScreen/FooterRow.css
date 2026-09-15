@@ -7,11 +7,16 @@
   padding: 8px 20px calc(14px + env(safe-area-inset-bottom));
 }
 
+/* Capped to the same width as the BPM Dial above it (--dial-width, see
+   index.css), rather than stretching to fill the row's leftover space --
+   per docs/wireframe - main screen.png, the Gear icon stays pinned to this
+   screen's own bottom-right corner regardless of how wide the slider is. */
 .footer-row__volume {
   display: flex;
   align-items: center;
   gap: 10px;
-  flex: 1;
+  width: 100%;
+  max-width: var(--dial-width);
   min-width: 0;
 }
 

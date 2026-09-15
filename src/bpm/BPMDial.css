@@ -24,7 +24,7 @@
   flex-direction: column;
   align-items: center;
   width: 100%;
-  max-width: min(320px, 84vw);
+  max-width: var(--dial-width);
   margin-top: -26px;
   margin-bottom: -38px;
 }
@@ -113,15 +113,18 @@
   transform: translate(-50%, -50%);
 }
 
+/* Same diameter as BpmStepperRow's Minus/Plus circles (.bpm-row__step-btn)
+   -- a deliberate visual match between the dial's own circular control and
+   the row's, even though the two live in different components. */
 .bpm-dial__tap-btn {
-  width: 80px;
-  height: 80px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
   color: var(--text-primary);
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;

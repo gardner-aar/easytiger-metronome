@@ -16,14 +16,20 @@
    further than the Minus/Plus circles and reach the row's own bottom edge
    -- which margin-bottom then pulls down to meet the dial directly below,
    with no visible gap, per the wireframe. The Minus/Plus circles, being
-   shorter, end above that point instead of reaching all the way down. */
+   shorter, end above that point instead of reaching all the way down.
+
+   No horizontal padding here -- the number's left edge and the Play/Stop
+   circle's right edge line up with PatternControlsRow's own content edges
+   above, which come entirely from .main-screen__dial-cluster's 16px
+   padding (MainScreen.css); adding padding here on top of that would
+   double it up on one row but not the other. */
 .bpm-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: start;
   gap: 12px;
   width: 100%;
-  padding: 6px 20px 0;
+  padding: 6px 0 0;
   margin-bottom: -14px;
   opacity: 1;
   transition: opacity 0.2s ease;
@@ -81,7 +87,21 @@
   gap: 16px;
 }
 
+/* position+z-index: this circle's own bottom edge sits below the dial's
+   svg's own top edge (see .bpm-row's negative margin-bottom above, and
+   BPMDial.css's negative margin-top) -- both pull their elements toward
+   each other so the row visually touches the dial with no gap, which means
+   their DOM boxes actually overlap by a few px in that shared strip. The
+   dial's svg covers its *entire* square (including the transparent corners
+   above the ring) for its own hit-testing, and normally wins that overlap
+   simply by being later in the DOM -- silently swallowing presses on the
+   bottom sliver of this button as if the dial had been touched instead.
+   Raising this button into its own stacking context above the dial's
+   (which stays at the default z-index:auto) guarantees a press here always
+   resolves to the button, regardless of what's visually beneath it. */
 .bpm-row__step-btn {
+  position: relative;
+  z-index: 1;
   width: 48px;
   height: 48px;
   flex-shrink: 0;
@@ -110,9 +130,15 @@
    row (see .bpm-row's own comment on why) -- this is the primary
    transport control, moved up here from the dial's center (which now holds
    Tap instead, see BPMDial.css). Styling carried over unchanged from when
-   it lived there. */
+   it lived there. justify-self: center -- horizontally centered within its
+   own column (the 3rd of the row's 3), not flush against the row's own
+   right edge. position/z-index: see .bpm-row__step-btn's own comment --
+   same reasoning, since this button's bottom overlaps the dial's svg by
+   even more (it's the tallest column). */
 .bpm-row__play-btn {
-  justify-self: end;
+  position: relative;
+  z-index: 1;
+  justify-self: center;
   width: 68px;
   height: 68px;
   flex-shrink: 0;

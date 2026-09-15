@@ -34,6 +34,13 @@
      above and whichever accent2/hue the user has picked, per
      docs/wireframe - main screen.png. */
   --neutral: #9a9a9a;
+  /* The BPM Dial's own rendered width (BPMDial.css) -- also applied to the
+     Volume slider group (FooterRow.css) so it always matches the dial's
+     width exactly. vw, not a percentage of either one's own container: the
+     two live in differently-padded containers (.main-screen__dial-cluster
+     vs .footer-row), so only a viewport-relative unit guarantees the same
+     computed px value in both regardless of that difference. */
+  --dial-width: min(320px, 84vw);
 }
 
 @media (prefers-color-scheme: dark) {
