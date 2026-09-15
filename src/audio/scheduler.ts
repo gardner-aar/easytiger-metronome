@@ -176,6 +176,17 @@ export class MetronomeScheduler {
   private activePattern: ClickPattern = DEFAULT_CLICK_PATTERN;
   private activeGrooveKey: DrumGrooveKey = 'popRock';
   private pending: PendingTransition | null = null;
+  // A transition whose bookkeeping (activePattern etc.) has already been
+  // applied -- by tryApplyEarly or advanceBeat's own "apply" branch, both of
+  // which fire at the WRAP's decision point, not at the moment the change is
+  // actually audible -- but that isn't audible yet: everything already
+  // committed before `audibleAt` (including the rest of the OLD pattern's
+  // own remaining slices, for a subdivided beat) plays out unaffected until
+  // then. getPending()/getPendingEta() fall back to this so they keep
+  // reporting "still pending" for the UI until the change is genuinely
+  // audible, rather than the instant the internal decision was made --
+  // see those methods' own comments for why this matters.
+  private pendingAudible: { from: PlaybackSpec; to: PlaybackSpec; audibleAt: number } | null = null;
   // The QueueLogEntry tracking whichever request is currently staged in
   // `pending`, if any -- see stagePlayback/advanceBeat and getQueueLog.
   private pendingLogEntry: QueueLogEntry | null = null;
@@ -254,8 +265,21 @@ export class MetronomeScheduler {
   // transitions.md's "UI to Signal Queue"). Read directly rather than
   // gated to the audio clock: this is meant as immediate feedback that a
   // change was received, not a statement about what's currently sounding.
+  //
+  // Falls back to `pendingAudible` once `pending` itself clears: the
+  // internal apply (tryApplyEarly/advanceBeat) happens at the wrap's
+  // decision point, which can be well before the change is actually
+  // audible (e.g. partway through a subdivided beat, before its remaining
+  // old-pattern slices finish playing) -- see pendingAudible's own comment.
+  // Reported as a synthetic PendingTransition so callers (e.g.
+  // PatternControlsRow's pendingCount/pendingSubdivisionLabel diffing) don't
+  // need their own separate "is it audible yet" case.
   getPending(): PendingTransition | null {
-    return this.pending;
+    if (this.pending) return this.pending;
+    if (this.pendingAudible && this.pendingAudible.audibleAt > this.audioContext.currentTime) {
+      return { from: this.pendingAudible.from, to: this.pendingAudible.to };
+    }
+    return null;
   }
 
   // Recent request->applied history, most-recent-last, for the on-screen
@@ -278,8 +302,15 @@ export class MetronomeScheduler {
   // could rarely end up a beat later still (see computeAppliedBeatsLater),
   // but this is a fill animation's pacing, not a scheduling guarantee.
   getPendingEta(): number | null {
-    if (!this.pending) return null;
     const now = this.audioContext.currentTime;
+    if (!this.pending) {
+      // See pendingAudible's own comment -- once `pending` itself clears,
+      // its eta was already decided exactly (audibleAt), not estimated.
+      if (this.pendingAudible && this.pendingAudible.audibleAt > now) {
+        return this.pendingAudible.audibleAt;
+      }
+      return null;
+    }
     if (this.lastTransitionContext && this.lastTransitionContext.decidedForTime > now) {
       return this.lastTransitionContext.decidedForTime;
     }
@@ -384,6 +415,7 @@ export class MetronomeScheduler {
 
     const { from, to } = this.pending;
     this.pending = null;
+    this.pendingAudible = { from, to, audibleAt: decidedForTime };
     this.applyPlayback(to);
 
     if (this.pendingLogEntry) {
@@ -417,6 +449,7 @@ export class MetronomeScheduler {
     this.beatPosition = 0;
     this.subIndex = 0;
     this.pending = null;
+    this.pendingAudible = null;
     this.recentBeats.length = 0;
     this.recentSlices.length = 0;
     this.committed.length = 0;
@@ -436,6 +469,7 @@ export class MetronomeScheduler {
       this.applyPlayback(this.pending.to);
       this.pending = null;
     }
+    this.pendingAudible = null;
     // Cancel anything already committed but not yet sounded (see
     // CommittedSlice) so Stop silences immediately instead of letting up to
     // SCHEDULE_AHEAD_SEC of trailing clicks/hits play out.
@@ -563,12 +597,16 @@ export class MetronomeScheduler {
     const { from, to } = this.pending;
     const precedingBeatPosition = this.beatPosition;
     this.pending = null;
+    // nextNoteTime already holds the start time of the beat this transition
+    // is landing on -- see the increment right before the subIndex wrap
+    // check in scheduleNextSlice, above. That's also genuinely when it
+    // becomes audible: everything already committed before it (including
+    // this same beat's own remaining old-pattern slices, for a subdivided
+    // beat) plays out unaffected -- see pendingAudible's own comment.
+    this.pendingAudible = { from, to, audibleAt: this.nextNoteTime };
     this.applyPlayback(to);
 
     if (this.pendingLogEntry) {
-      // nextNoteTime already holds the start time of the beat this
-      // transition is landing on -- see the increment right before the
-      // subIndex wrap check in scheduleNextSlice, above.
       this.pendingLogEntry.appliedAt = this.nextNoteTime;
       this.pendingLogEntry.appliedBeatsLater = this.computeAppliedBeatsLater(this.pendingLogEntry, this.nextNoteTime);
       this.pendingLogEntry = null;
