@@ -323,6 +323,17 @@ export function MainScreen() {
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
 
+      <PatternControlsRow
+        soundMode={soundMode}
+        onSoundModeChange={setSoundMode}
+        clickConfig={clickConfig}
+        onClickConfigChange={setClickConfig}
+        drumGrooveKey={drumGrooveKey}
+        onDrumGrooveChange={setDrumGrooveKey}
+        pending={pendingTransition}
+        getScheduler={getScheduler}
+      />
+
       <div className="main-screen__dial-cluster">
         <PlayButtonRow
           bpm={bpm}
@@ -347,17 +358,6 @@ export function MainScreen() {
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         />
       </div>
-
-      <PatternControlsRow
-        soundMode={soundMode}
-        onSoundModeChange={setSoundMode}
-        clickConfig={clickConfig}
-        onClickConfigChange={setClickConfig}
-        drumGrooveKey={drumGrooveKey}
-        onDrumGrooveChange={setDrumGrooveKey}
-        pending={pendingTransition}
-        getScheduler={getScheduler}
-      />
 
       <FooterRow
         volume={volume}
