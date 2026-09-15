@@ -2,6 +2,59 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <!-- Not a module, not a bundled/hashed asset -- must run before ANY
+         other tag in this document can fail to load, most importantly the
+         module script Vite hoists into this <head> at build time (it is
+         NOT written here in source -- see the body below). Recovers from
+         the "blank white screen" failure seen on iOS Add-to-Home-Screen
+         installs: an installed PWA's cached shell can end up referencing a
+         JS/CSS build a newer deploy has since removed, so that script 404s
+         and nothing ever renders -- see docs/wireframe main-screen session,
+         2026-09-15. A `<script>`/`<link>` load failure fires a
+         capture-phase 'error' event on window with the failed element as
+         its target (unlike a runtime exception, which targets window
+         itself) -- that's the one-time signal to drop any service worker +
+         its caches (the likely stale source) and hard-reload.
+         sessionStorage, not localStorage: the guard only needs to survive
+         the one reload it triggers, not persist across future visits --
+         once that reload fetches a fresh index.html + assets, the failure
+         shouldn't recur. A plain (non-module, non-async, non-defer) script
+         runs synchronously as the parser reaches it, before it ever gets to
+         a later, deferred module script tag -- so source position here,
+         not a DOMContentLoaded/load listener, is what guarantees this
+         registers first. -->
+    <script>
+      (function () {
+        var RELOAD_GUARD_KEY = 'm4t-stale-asset-reload';
+        window.addEventListener(
+          'error',
+          function (event) {
+            var target = event.target;
+            if (!target || (target.tagName !== 'SCRIPT' && target.tagName !== 'LINK')) return;
+            if (sessionStorage.getItem(RELOAD_GUARD_KEY)) return;
+            sessionStorage.setItem(RELOAD_GUARD_KEY, '1');
+            Promise.resolve()
+              .then(function () {
+                if (!('serviceWorker' in navigator)) return;
+                return navigator.serviceWorker.getRegistrations().then(function (regs) {
+                  return Promise.all(regs.map(function (r) { return r.unregister(); }));
+                });
+              })
+              .then(function () {
+                if (!('caches' in window)) return;
+                return caches.keys().then(function (keys) {
+                  return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+                });
+              })
+              .catch(function () {})
+              .then(function () {
+                window.location.reload();
+              });
+          },
+          true,
+        );
+      })();
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta
