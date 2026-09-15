@@ -339,9 +339,8 @@ export function MainScreen() {
           bpm={bpm}
           onChange={setBpm}
           onOpenKeypad={() => setKeypadOpen(true)}
-          onTap={handleTap}
-          tapToast={tapToast}
-          onTapUndo={undoTap}
+          isPlaying={isPlaying}
+          onPlayStop={handlePlayStop}
           isHidden={isSettingsSheetOpen || isKeypadOpen}
           debugOverlay={dialDebugOverlay}
         />
@@ -349,8 +348,9 @@ export function MainScreen() {
         <BPMDial
           bpm={bpm}
           onChange={setBpm}
-          isPlaying={isPlaying}
-          onPlayStop={handlePlayStop}
+          onTap={handleTap}
+          tapToast={tapToast}
+          onTapUndo={undoTap}
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}

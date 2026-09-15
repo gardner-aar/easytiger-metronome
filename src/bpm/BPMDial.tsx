@@ -1,8 +1,8 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
+import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom, gauge-style,
@@ -53,8 +53,8 @@ const HISTORY_MAX_AGE_MS = 500;
 
 // The SVG's pointer handlers cover its whole square (see
 // .bpm-dial__debug-hit-area below), which extends well past the ring into
-// the corners and the Tap/-/+ row beneath it -- a mis-tap that misses one
-// of those buttons could otherwise still register as a dial touch. This
+// the corners and the BPM row above it -- a mis-tap that misses one of
+// those buttons could otherwise still register as a dial touch. This
 // only gates the *start* of a drag (see onPointerDown): a small, fixed
 // tolerance past the ring's actual visual edge (TRACK_RADIUS + half its
 // stroke width), not a tunable like noStartRadius, since it's just
@@ -130,13 +130,17 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
 interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
-  isPlaying: boolean;
-  onPlayStop: () => void;
+  onTap: () => void;
+  // Tap session status (see useTapTempo.ts) -- rendered as a small toast
+  // above the center Tap button: "Keep tapping..." while a session is live,
+  // then "Tap is set. Undo to X" for a few seconds once it ends.
+  tapToast: TapToastState;
+  onTapUndo: () => void;
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
   // Neither a tap nor a drag can start within this radius of center (a
-  // likely near-miss on the Play/Stop button) -- see onPointerDown. A drag
+  // likely near-miss on the Tap button) -- see onPointerDown. A drag
   // already under way is free to move through it regardless -- see
   // onPointerMove.
   noStartRadius: number;
@@ -147,8 +151,9 @@ interface BPMDialProps {
 export function BPMDial({
   bpm,
   onChange,
-  isPlaying,
-  onPlayStop,
+  onTap,
+  tapToast,
+  onTapUndo,
   dialTickSpacing,
   mmLabelSpacing,
   dialCutoutPercent,
@@ -159,18 +164,6 @@ export function BPMDial({
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
-
-  // Play/Stop reacts on pointerdown rather than waiting for click (which
-  // only fires after pointerup) -- for a metronome, the gap between a real
-  // touch landing and click firing is exactly the latency a musician feels
-  // when trying to tap Play in sync with a live performer or a track, so it
-  // needs to be as small as physically possible. onClick is kept as a
-  // fallback purely for keyboard activation (Enter/Space on a focused
-  // button dispatches click with no preceding pointerdown) -- this ref
-  // tracks whether pointerdown already handled the current interaction, so
-  // the click that follows a real pointer press doesn't toggle a second
-  // time.
-  const playPointerHandledRef = useRef(false);
 
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -231,17 +224,17 @@ export function BPMDial({
     (e: ReactPointerEvent<SVGSVGElement>) => {
       const v = pointerVector(e);
       const beyondRing = v.radius > OUTER_HIT_RADIUS;
-      // Too close to center -- likely a near-miss on the Play/Stop button
-      // (which sits there already) rather than an intentional dial touch.
-      // Don't start a drag OR a tap at all; the user can lift and retry
-      // closer to the ring. Doesn't affect an already-started drag moving
-      // back through here -- see onPointerMove.
+      // Too close to center -- likely a near-miss on the Tap button (which
+      // sits there already) rather than an intentional dial touch. Don't
+      // start a drag OR a tap at all; the user can lift and retry closer to
+      // the ring. Doesn't affect an already-started drag moving back
+      // through here -- see onPointerMove.
       if (v.radius < noStartRadius) {
         reportDebug('down', v, bpm, beyondRing);
         return;
       }
       // Past the ring's actual visual edge -- likely a mis-tap near the
-      // Tap/-/+ row (or the empty corners) that missed its target, not an
+      // BPM row above or the empty corners that missed its target, not an
       // intentional grab at the ring. See OUTER_HIT_RADIUS's own comment.
       if (beyondRing) {
         reportDebug('down', v, bpm, true);
@@ -432,31 +425,33 @@ export function BPMDial({
         {/* Sits on top of the ring's own drag/tap handling as a real DOM
             element layered above the svg, so it never triggers the ring's
             own pointer handlers the way the old in-svg hit-circle needed
-            stopPropagation to avoid. */}
-        <button
-          type="button"
-          className="bpm-dial__play-btn"
-          onPointerDown={(e) => {
-            // Only the primary button/touch/pen contact -- a secondary
-            // mouse button shouldn't trigger Play/Stop, and should still
-            // fall through to a normal click if the browser sends one.
-            if (e.button !== 0) return;
-            playPointerHandledRef.current = true;
-            onPlayStop();
-          }}
-          onClick={() => {
-            if (playPointerHandledRef.current) {
-              playPointerHandledRef.current = false;
-              return;
-            }
-            // No preceding pointerdown -- a keyboard activation (Enter/Space).
-            onPlayStop();
-          }}
-          aria-label={isPlaying ? 'Stop' : 'Play'}
-          aria-pressed={isPlaying}
-        >
-          {isPlaying ? <StopIcon /> : <PlayIcon />}
-        </button>
+            stopPropagation to avoid. Play/Stop used to live here; it moved
+            up into BpmStepperRow, leaving this center spot for Tap. */}
+        <div className="bpm-dial__tap-wrap">
+          {tapToast.status === 'active' && (
+            <div className="bpm-dial__tap-toast" role="status">
+              Keep tapping…
+            </div>
+          )}
+          {tapToast.status === 'done' && (
+            <div className="bpm-dial__tap-toast bpm-dial__tap-toast--done" role="status">
+              <span>Tap is set.</span>
+              <button type="button" className="bpm-dial__tap-toast-undo" onClick={onTapUndo}>
+                Undo to {tapToast.previousBpm}
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className="bpm-dial__tap-btn"
+            onPointerDown={(e) => {
+              e.preventDefault();
+              onTap();
+            }}
+          >
+            Tap
+          </button>
+        </div>
       </div>
     </div>
   );

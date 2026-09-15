@@ -7,13 +7,17 @@
    well short of the square's bottom edge) -- structural whitespace baked
    into the circle's own geometry, not CSS padding, so it can't be trimmed
    by removing padding/margin elsewhere. These negative margins pull that
-   blank space out of the flow so the ring reads at the same ~16px distance
-   from its neighbors (BpmStepperRow above, FooterRow below) as any other
-   pair of rows on this screen -- e.g. the animation area's own 10px bottom
-   padding plus PatternControlsRow's 6px top padding. Bottom blank does
-   shrink as dialCutoutPercent (Settings > Advanced) grows, so a much wider
-   cutout will show slightly more gap here than 16px -- re-tune against the
-   default if that constant ever changes. */
+   blank space out of the flow: margin-top all but zeroes the top gap, since
+   BpmStepperRow's own "BPM" label and the bottom of its Play/Stop circle
+   are deliberately built to reach all the way down to the dial (see
+   BpmStepperRow.css) -- no visible seam between that row and the ring.
+   margin-bottom instead keeps the ring at the same ~16px distance from
+   FooterRow below as any other pair of rows on this screen -- e.g. the
+   animation area's own 10px bottom padding plus PatternControlsRow's 6px
+   top padding. That bottom blank does shrink as dialCutoutPercent
+   (Settings > Advanced) grows, so a much wider cutout will show slightly
+   more gap here than 16px -- re-tune against the default if that constant
+   ever changes. */
 .bpm-dial {
   position: relative;
   display: flex;
@@ -100,48 +104,70 @@
 }
 
 /* Centered over the dial's svg (which sits above this in the DOM), in the
-   same spot the BPM digits used to occupy. */
-.bpm-dial__play-btn {
+   same spot the Play/Stop button used to occupy -- Play/Stop moved up into
+   BpmStepperRow (see its own comment), leaving this center spot for Tap. */
+.bpm-dial__tap-wrap {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
-  width: 84px;
-  height: 84px;
+}
+
+.bpm-dial__tap-btn {
+  width: 80px;
+  height: 80px;
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bpm-dial__tap-btn:active {
+  transform: scale(0.96);
+}
+
+/* "Keep tapping..." while a tap session is live, then "Tap is set. Undo to
+   X" for a few seconds once it ends (see useTapTempo.ts) -- floats above
+   the Tap button, centered on it, so it never shifts the dial's own layout
+   while appearing/disappearing. */
+.bpm-dial__tap-toast {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
-  justify-content: center;
-  cursor: pointer;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--text-primary);
   color: var(--bg);
-  background: var(--accent);
-  /* A near-straight-down view instead of a side-lit keycap: no hard offset
-     "wall" shadow underneath -- just a soft ambient shadow that wraps the
-     whole circle (small offset, wide blur) so it reads as gently domed
-     from every angle, with a second, tighter shadow adding extra weight
-     directly below for grounding. The inset highlight/shade pair fake the
-     dome's own curvature -- lighter near the top where it'd catch light,
-     darker near the bottom edge. */
-  box-shadow:
-    0 3px 10px rgba(0, 0, 0, 0.3),
-    0 8px 20px rgba(0, 0, 0, 0.22),
-    inset 0 3px 4px rgba(255, 255, 255, 0.35),
-    inset 0 -4px 6px rgba(0, 0, 0, 0.18);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 2;
 }
 
-.bpm-dial__play-btn:active {
-  transform: translate(-50%, calc(-50% + 2px));
-  box-shadow:
-    0 1px 4px rgba(0, 0, 0, 0.3),
-    0 3px 8px rgba(0, 0, 0, 0.2),
-    inset 0 3px 4px rgba(255, 255, 255, 0.3),
-    inset 0 -3px 5px rgba(0, 0, 0, 0.18);
+.bpm-dial__tap-toast--done {
+  /* The Undo button inside needs real clicks, unlike the plain status
+     toast above. */
+  pointer-events: auto;
 }
 
-.bpm-dial__play-btn svg {
-  width: 36px;
-  height: 36px;
+.bpm-dial__tap-toast-undo {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
 }

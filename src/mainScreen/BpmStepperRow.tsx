@@ -1,38 +1,34 @@
-import { useCallback } from 'react';
+import { useCallback, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { ChevronRightIcon } from '../components/icons';
+import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
-import type { TapToastState } from '../bpm/useTapTempo';
 import './BpmStepperRow.css';
 
 interface BpmStepperRowProps {
   bpm: number;
   onChange: (bpm: number) => void;
   onOpenKeypad: () => void;
-  onTap: () => void;
-  // Tap session status (see useTapTempo.ts) -- rendered as a small toast
-  // right above the Tap button: "Keep tapping..." while a session is live,
-  // then "Tap is set. Undo to X" for a few seconds once it ends.
-  tapToast: TapToastState;
-  onTapUndo: () => void;
+  isPlaying: boolean;
+  onPlayStop: () => void;
   isHidden?: boolean;
   debugOverlay?: boolean;
 }
 
-// BPM label + Stepper (-/number/+) + Tap, all in one vertically-centered row
-// above the round Dial, per docs/wireframe - main screen.png. Replaces the
-// old floating BPM readout (which dipped into the dial's own corner) and
-// absorbs the -/+ steppers and Tap button that used to live on/under the
-// dial's ring itself -- now that this row exists, the ring only needs to
-// hold the Play/Stop button and the tick track.
+// BPM number + "BPM" label (left), Minus/Plus circles (centered), and the
+// Play/Stop circle (right) -- three columns, all top-aligned, per
+// docs/wireframe - main screen.png. The label and the Play/Stop button are
+// deliberately the tallest content in the row (see BpmStepperRow.css) so
+// they naturally extend down to meet the dial below, the way the old
+// floating BPM readout used to dip into the dial's corner. Tap-tempo lives
+// on the dial itself now (see BPMDial.tsx) -- the Play/Stop button that used
+// to sit there moved up into this row instead.
 export function BpmStepperRow({
   bpm,
   onChange,
   onOpenKeypad,
-  onTap,
-  tapToast,
-  onTapUndo,
+  isPlaying,
+  onPlayStop,
   isHidden = false,
   debugOverlay = false,
 }: BpmStepperRowProps) {
@@ -63,9 +59,31 @@ export function BpmStepperRow({
     [bpm, onChange, startHold],
   );
 
+  // Play/Stop reacts on pointerdown rather than waiting for click (which
+  // only fires after pointerup) -- for a metronome, the gap between a real
+  // touch landing and click firing is exactly the latency a musician feels
+  // when trying to tap Play in sync with a live performer or a track, so it
+  // needs to be as small as physically possible. onClick is kept as a
+  // fallback purely for keyboard activation (Enter/Space on a focused
+  // button dispatches click with no preceding pointerdown) -- this ref
+  // tracks whether pointerdown already handled the current interaction, so
+  // the click that follows a real pointer press doesn't toggle a second
+  // time. Carried over unchanged from when this button lived on the dial.
+  const playPointerHandledRef = useRef(false);
+
   return (
     <div className={isHidden ? 'bpm-row bpm-row--hidden' : 'bpm-row'} aria-hidden={isHidden}>
-      <span className="bpm-row__label">BPM</span>
+      <div className="bpm-row__number-col">
+        <button
+          type="button"
+          className={debugOverlay ? 'bpm-row__value-btn debug-hit-target' : 'bpm-row__value-btn'}
+          onClick={onOpenKeypad}
+          aria-label="Enter BPM"
+        >
+          <span className="bpm-row__value">{bpm}</span>
+        </button>
+        <span className="bpm-row__label">BPM</span>
+      </div>
 
       <div className="bpm-row__stepper">
         <button
@@ -76,18 +94,7 @@ export function BpmStepperRow({
           onPointerCancel={clearHold}
           aria-label="Decrease tempo"
         >
-          <ChevronRightIcon className="bpm-row__chevron bpm-row__chevron--left" />
-        </button>
-
-        {/* Tap-to-open-Keypad behavior carried over unchanged from the old
-            floating readout. */}
-        <button
-          type="button"
-          className={debugOverlay ? 'bpm-row__value-btn debug-hit-target' : 'bpm-row__value-btn'}
-          onClick={onOpenKeypad}
-          aria-label="Enter BPM"
-        >
-          <span className="bpm-row__value">{bpm}</span>
+          <MinusIcon className="bpm-row__step-icon" />
         </button>
 
         <button
@@ -98,35 +105,30 @@ export function BpmStepperRow({
           onPointerCancel={clearHold}
           aria-label="Increase tempo"
         >
-          <ChevronRightIcon className="bpm-row__chevron" />
+          <PlusIcon className="bpm-row__step-icon" />
         </button>
       </div>
 
-      <div className="bpm-row__tap-wrap">
-        {tapToast.status === 'active' && (
-          <div className="bpm-row__tap-toast" role="status">
-            Keep tapping…
-          </div>
-        )}
-        {tapToast.status === 'done' && (
-          <div className="bpm-row__tap-toast bpm-row__tap-toast--done" role="status">
-            <span>Tap is set.</span>
-            <button type="button" className="bpm-row__tap-toast-undo" onClick={onTapUndo}>
-              Undo to {tapToast.previousBpm}
-            </button>
-          </div>
-        )}
-        <button
-          type="button"
-          className={debugOverlay ? 'bpm-row__tap-btn debug-hit-target' : 'bpm-row__tap-btn'}
-          onPointerDown={(e) => {
-            e.preventDefault();
-            onTap();
-          }}
-        >
-          Tap
-        </button>
-      </div>
+      <button
+        type="button"
+        className={debugOverlay ? 'bpm-row__play-btn debug-hit-target' : 'bpm-row__play-btn'}
+        onPointerDown={(e) => {
+          if (e.button !== 0) return;
+          playPointerHandledRef.current = true;
+          onPlayStop();
+        }}
+        onClick={() => {
+          if (playPointerHandledRef.current) {
+            playPointerHandledRef.current = false;
+            return;
+          }
+          onPlayStop();
+        }}
+        aria-label={isPlaying ? 'Stop' : 'Play'}
+        aria-pressed={isPlaying}
+      >
+        {isPlaying ? <StopIcon /> : <PlayIcon />}
+      </button>
     </div>
   );
 }

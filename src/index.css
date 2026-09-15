@@ -516,8 +516,8 @@ button {
 
 /* Settings > Advanced > Debug Drag Overlay: toggled onto the DOM buttons
    whose real tap target isn't otherwise visible (BPM keypad display,
-   Minus/Plus steppers, Tap -- see BpmStepperRow.tsx), alongside BPMDial's
-   own SVG-based ring overlay (.bpm-dial__debug-*). Outlines the REAL
+   Minus/Plus steppers, Play/Stop -- see BpmStepperRow.tsx), alongside
+   BPMDial's own SVG-based ring overlay (.bpm-dial__debug-*). Outlines the REAL
    element being tapped (not a separately-drawn approximation of it), so
    this can never drift out of sync with the geometry it's showing. A
    magenta dashed outline, distinct from the ring overlay's own cyan

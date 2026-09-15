@@ -1,27 +1,30 @@
-/* BPM label + Stepper box + Tap, all vertically centered in one row, per
-   docs/wireframe - main screen.png. Sits above the round Dial in normal
-   flow (no negative-margin overlap trick like the old floating readout
-   needed -- this row has real visible content across its full width, not
-   just a small tap target in one corner).
+/* Number+label (left), Minus/Plus (centered), Play/Stop (right) -- three
+   columns, all top-aligned, per docs/wireframe - main screen.png.
 
-   Grid, not flex: the Stepper must stay centered on the row as a whole
-   (not just centered in whatever space Label/Tap happen to leave), and
-   Label/Tap must each center within *equal* leftover space either side of
-   it. A flex row with the Stepper as the only flex:1 item can't express
-   that -- it'd center the Stepper in the middle of ITS OWN box, but Label
-   and Tap's own widths (which differ) would then throw off how much space
-   is actually left on each side. grid-template-columns: 1fr auto 1fr
-   guarantees the outer two columns stay equal regardless of their
-   content's width, with the Stepper's own natural width sized by its
-   content (see .bpm-row__stepper) sitting exactly in the middle. */
+   Grid, not flex: the Minus/Plus pair must stay centered on the row as a
+   whole (not just centered in whatever space the other two columns happen
+   to leave), while the number/label column hugs the row's own left edge and
+   Play/Stop hugs its right edge. grid-template-columns: 1fr auto 1fr keeps
+   the outer two columns equal width regardless of their own content's
+   width, with justify-self on each column picking start/center/end within
+   that grid -- a plain flex row can't express "centered in the total row"
+   and "flush to each edge" at the same time.
+
+   align-items: start (not center): the "BPM" label and the lower half of
+   the Play/Stop circle are deliberately the tallest content here (see
+   .bpm-row__number-col and .bpm-row__play-btn below) so they hang down
+   further than the Minus/Plus circles and reach the row's own bottom edge
+   -- which margin-bottom then pulls down to meet the dial directly below,
+   with no visible gap, per the wireframe. The Minus/Plus circles, being
+   shorter, end above that point instead of reaching all the way down. */
 .bpm-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  justify-items: center;
+  align-items: start;
   gap: 12px;
   width: 100%;
-  padding: 4px 20px 10px;
+  padding: 6px 20px 0;
+  margin-bottom: -14px;
   opacity: 1;
   transition: opacity 0.2s ease;
 }
@@ -31,38 +34,60 @@
   pointer-events: none;
 }
 
+.bpm-row__number-col {
+  justify-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.bpm-row__value-btn {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bpm-row__value-btn:active {
+  transform: scale(0.98);
+}
+
+.bpm-row__value {
+  font-size: 40px;
+  font-weight: 800;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1;
+  /* Tabular figures: this font's digits are proportionally spaced by
+     default (a "1" is narrower than an "8"), so the value's rendered width
+     visibly shifted as the number changed, even between two values with the
+     same digit count. */
+  font-variant-numeric: tabular-nums;
+}
+
 .bpm-row__label {
-  font-size: 15px;
+  margin-top: 3px;
+  font-size: 13px;
   font-weight: 700;
+  letter-spacing: 0.04em;
   color: var(--text-secondary);
 }
 
-/* The bordered Stepper box -- accent-themed (the Dial's own color), not
-   accent2 (the Click/Drums row's color, see PatternControlsRow.css), since
-   this is a BPM/Dial control. Square corners (no border-radius), unlike
-   every other pill/rounded control on this screen -- deliberately, so this
-   box (the single most important piece of information on screen) reads as
-   visually distinct rather than blending in with the rest. Sized to its
-   own content only (no flex:1/width here) -- exactly the two 48px Stepper
-   buttons plus the Value button's own width (see .bpm-row__value's
-   min-width: 3ch, sized for the widest -- 3-digit -- BPM value), not
-   stretched to fill the row. */
 .bpm-row__stepper {
-  position: relative;
+  justify-self: center;
   display: flex;
-  align-items: center;
-  height: 56px;
-  border: 1px solid var(--accent);
-  background: var(--accent-muted);
-  overflow: hidden;
+  align-items: flex-start;
+  gap: 16px;
 }
 
 .bpm-row__step-btn {
-  flex-shrink: 0;
   width: 48px;
-  height: 100%;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 50%;
   border: none;
-  background: none;
+  background: var(--accent-muted);
   color: var(--accent);
   display: flex;
   align-items: center;
@@ -76,125 +101,54 @@
   transform: scale(0.92);
 }
 
-/* Bigger and bolder than a typical icon glyph -- this is a primary control,
-   not a secondary affordance -- without growing .bpm-row__step-btn's own
-   48px hit target to fit it. stroke-width on the icon's own <path> (set
-   inline via ChevronRightIcon's strokeWidth prop) is a presentation
-   attribute, which CSS always outranks regardless of selector specificity,
-   so this still overrides it. */
-.bpm-row__chevron {
-  width: 28px;
-  height: 28px;
+.bpm-row__step-icon {
+  width: 22px;
+  height: 22px;
 }
 
-.bpm-row__chevron path {
-  stroke-width: 3;
-}
-
-.bpm-row__chevron--left {
-  transform: rotate(180deg);
-}
-
-/* Fixed to its own content width (the 3ch value span below plus this
-   padding), not flex:1 -- see .bpm-row__stepper's own comment on why the
-   whole box is sized this way rather than stretched. */
-.bpm-row__value-btn {
-  flex: 0 0 auto;
-  height: 100%;
+/* Larger than the Minus/Plus circles above, and the tallest element in the
+   row (see .bpm-row's own comment on why) -- this is the primary
+   transport control, moved up here from the dial's center (which now holds
+   Tap instead, see BPMDial.css). Styling carried over unchanged from when
+   it lived there. */
+.bpm-row__play-btn {
+  justify-self: end;
+  width: 68px;
+  height: 68px;
+  flex-shrink: 0;
+  border-radius: 50%;
   border: none;
-  background: none;
-  color: var(--text-primary);
-  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 8px;
-}
-
-.bpm-row__value-btn:active {
-  transform: scale(0.98);
-}
-
-.bpm-row__value {
-  /* 3ch: exactly wide enough for the widest (3-digit) BPM value, per
-     .bpm-row__stepper's own comment -- min- not a fixed width, so a 1- or
-     2-digit value doesn't shrink the button and cause the Stepper's own
-     width (and therefore its centering) to shift as BPM changes.
-     text-align:center keeps a shorter value centered within that reserved
-     width instead of hugging one edge. */
-  min-width: 3ch;
-  text-align: center;
-  font-size: 32px;
-  font-weight: 800;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  line-height: 1;
-  /* Tabular figures: this font's digits are proportionally spaced by
-     default (a "1" is narrower than an "8"), so the value's rendered width
-     visibly shifted as the number changed, even between two values with the
-     same digit count. Forces every digit to the same width, same fix
-     already used for SettingsSheet's numeric slider values. */
-  font-variant-numeric: tabular-nums;
-}
-
-/* Positioning context for the tap-session toast below, which needs to sit
-   just above the Tap button specifically -- see bpm-row__tap-toast. */
-.bpm-row__tap-wrap {
-  position: relative;
-}
-
-.bpm-row__tap-btn {
-  width: 64px;
-  height: 44px;
-  flex-shrink: 0;
-  border-radius: 14px;
-  border: none;
-  background: var(--accent-muted);
-  color: var(--text-primary);
-  font-size: 12px;
-  font-weight: 700;
   cursor: pointer;
-}
-
-.bpm-row__tap-btn:active {
-  transform: scale(0.96);
-}
-
-/* "Keep tapping..." while a tap session is live, then "Tap is set. Undo to
-   X" for a few seconds once it ends (see useTapTempo.ts) -- floats above
-   the Tap button so it never shifts this row's layout while
-   appearing/disappearing. */
-.bpm-row__tap-toast {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  right: 0;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  white-space: nowrap;
-  background: var(--text-primary);
   color: var(--bg);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-  z-index: 2;
+  background: var(--accent);
+  /* A near-straight-down view instead of a side-lit keycap: no hard offset
+     "wall" shadow underneath -- just a soft ambient shadow that wraps the
+     whole circle (small offset, wide blur) so it reads as gently domed
+     from every angle, with a second, tighter shadow adding extra weight
+     directly below for grounding. The inset highlight/shade pair fake the
+     dome's own curvature -- lighter near the top where it'd catch light,
+     darker near the bottom edge. */
+  box-shadow:
+    0 3px 10px rgba(0, 0, 0, 0.3),
+    0 8px 20px rgba(0, 0, 0, 0.22),
+    inset 0 3px 4px rgba(255, 255, 255, 0.35),
+    inset 0 -4px 6px rgba(0, 0, 0, 0.18);
+  transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-.bpm-row__tap-toast--done {
-  /* The Undo button inside needs real clicks, unlike the plain status
-     toast above. */
-  pointer-events: auto;
+.bpm-row__play-btn:active {
+  transform: translateY(2px);
+  box-shadow:
+    0 1px 4px rgba(0, 0, 0, 0.3),
+    0 3px 8px rgba(0, 0, 0, 0.2),
+    inset 0 3px 4px rgba(255, 255, 255, 0.3),
+    inset 0 -3px 5px rgba(0, 0, 0, 0.18);
 }
 
-.bpm-row__tap-toast-undo {
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--accent);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
+.bpm-row__play-btn svg {
+  width: 28px;
+  height: 28px;
 }
