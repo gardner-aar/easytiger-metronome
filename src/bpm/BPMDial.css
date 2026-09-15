@@ -113,9 +113,10 @@
   transform: translate(-50%, -50%);
 }
 
-/* Same diameter as BpmStepperRow's Minus/Plus circles (.bpm-row__step-btn)
-   -- a deliberate visual match between the dial's own circular control and
-   the row's, even though the two live in different components. */
+/* Same height as BpmStepperRow's Minus/Plus buttons (.bpm-row__step-btn)
+   -- a deliberate size match between the dial's own circular control and
+   the row's, even though the two live in different components and the
+   row's own buttons are rounded rectangles rather than full circles. */
 .bpm-dial__tap-btn {
   width: 48px;
   height: 48px;

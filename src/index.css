@@ -34,13 +34,24 @@
      above and whichever accent2/hue the user has picked, per
      docs/wireframe - main screen.png. */
   --neutral: #9a9a9a;
-  /* The BPM Dial's own rendered width (BPMDial.css) -- also applied to the
-     Volume slider group (FooterRow.css) so it always matches the dial's
-     width exactly. vw, not a percentage of either one's own container: the
-     two live in differently-padded containers (.main-screen__dial-cluster
-     vs .footer-row), so only a viewport-relative unit guarantees the same
-     computed px value in both regardless of that difference. */
+  /* The BPM Dial's own OUTER (SVG viewBox) width (BPMDial.css). vw, not a
+     percentage of either one's own container: --dial-ring-width below is
+     shared with the Volume slider group (FooterRow.css), which lives in a
+     differently-padded container (.footer-row vs
+     .main-screen__dial-cluster) -- only a viewport-relative unit guarantees
+     the same computed px value in both regardless of that difference. */
   --dial-width: min(320px, 84vw);
+  /* The dial ring's own VISUAL width -- narrower than --dial-width above,
+     since the ring (and its tick marks) don't reach the SVG viewBox's own
+     square edges (see BPMDial.css's own negative-margin comment for the
+     vertical version of this same gap). Measured via getBBox() against the
+     live SVG: at BPMDial.tsx's SIZE=320 viewBox, the ring's outer edge
+     (TRACK_RADIUS=128 plus half its 10px stroke-width) sits at radius 133,
+     so its visual diameter is 266 of the viewBox's 320 units -- a fixed
+     266/320 ratio of --dial-width, independent of viewport size. Used by
+     the Volume slider group (FooterRow.css) so it reads as close to the
+     ring's own width rather than the wider, whitespace-padded SVG box. */
+  --dial-ring-width: calc(var(--dial-width) * 0.83125);
 }
 
 @media (prefers-color-scheme: dark) {
