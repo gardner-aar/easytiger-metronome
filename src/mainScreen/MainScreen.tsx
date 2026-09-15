@@ -18,7 +18,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { Sheet } from '../sheet/Sheet';
-import { PlayButtonRow } from './PlayButtonRow';
+import { BpmStepperRow } from './BpmStepperRow';
 import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
@@ -335,9 +335,13 @@ export function MainScreen() {
       />
 
       <div className="main-screen__dial-cluster">
-        <PlayButtonRow
+        <BpmStepperRow
           bpm={bpm}
+          onChange={setBpm}
           onOpenKeypad={() => setKeypadOpen(true)}
+          onTap={handleTap}
+          tapToast={tapToast}
+          onTapUndo={undoTap}
           isHidden={isSettingsSheetOpen || isKeypadOpen}
           debugOverlay={dialDebugOverlay}
         />
@@ -347,9 +351,6 @@ export function MainScreen() {
           onChange={setBpm}
           isPlaying={isPlaying}
           onPlayStop={handlePlayStop}
-          onTap={handleTap}
-          tapToast={tapToast}
-          onTapUndo={undoTap}
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           dialCutoutPercent={dialCutoutPercent}

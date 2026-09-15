@@ -9,19 +9,11 @@ interface FooterRowProps {
   debugOverlay?: boolean;
 }
 
-// Volume moved here from App Settings, to the left of the Gear icon, per
+// Volume moved here from App Settings, to the right of the Gear icon, per
 // docs/wireframe - main screen.png.
 export function FooterRow({ volume, onVolumeChange, onOpenSettings, debugOverlay = false }: FooterRowProps) {
   return (
     <div className="footer-row">
-      <div className="footer-row__volume">
-        {volume === 0 ? (
-          <SpeakerMutedIcon className="footer-row__speaker-icon" />
-        ) : (
-          <SpeakerIcon className="footer-row__speaker-icon" />
-        )}
-        <VolumeSlider volume={volume} onChange={onVolumeChange} debugOverlay={debugOverlay} />
-      </div>
       <button
         type="button"
         className={debugOverlay ? 'footer-row__settings-btn debug-hit-target' : 'footer-row__settings-btn'}
@@ -30,6 +22,14 @@ export function FooterRow({ volume, onVolumeChange, onOpenSettings, debugOverlay
       >
         <GearIcon className="footer-row__icon" />
       </button>
+      <div className="footer-row__volume">
+        {volume === 0 ? (
+          <SpeakerMutedIcon className="footer-row__speaker-icon" />
+        ) : (
+          <SpeakerIcon className="footer-row__speaker-icon" />
+        )}
+        <VolumeSlider volume={volume} onChange={onVolumeChange} debugOverlay={debugOverlay} />
+      </div>
     </div>
   );
 }

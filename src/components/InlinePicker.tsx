@@ -15,7 +15,7 @@ interface InlinePickerProps {
   closeOnSelect?: boolean;
 }
 
-// A button that opens a small panel anchored directly above itself --
+// A button that opens a small panel anchored directly below itself --
 // independent of any other InlinePicker on the screen (no shared open-state
 // registry): opening one has no effect on any other that's already open.
 // Dismisses on an outside pointerdown, Escape, or (if closeOnSelect) a click

@@ -1,19 +1,16 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
+import type { PointerEvent as ReactPointerEvent } from 'react';
 import { PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
-import { useHoldToSkipMM } from './useHoldToSkipMM';
-import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
-// Dial geometry: a near-full circle with a gap at the bottom for the
-// stepper/tap controls, so a user never has to drag all the way around.
-// 0deg = 3 o'clock, 90deg = 6 o'clock, increasing clockwise. The gap's size
-// (dialCutoutPercent, a fraction of the full circle) is configurable via
-// Settings > Advanced; it's centered on 90deg (6 o'clock) either way, so
-// growing or shrinking it never shifts where the gap sits, just how wide it
-// is.
+// Dial geometry: a near-full circle with a gap at the bottom, gauge-style,
+// so a user never has to drag all the way around. 0deg = 3 o'clock, 90deg =
+// 6 o'clock, increasing clockwise. The gap's size (dialCutoutPercent, a
+// fraction of the full circle) is configurable via Settings > Advanced;
+// it's centered on 90deg (6 o'clock) either way, so growing or shrinking it
+// never shifts where the gap sits, just how wide it is.
 const SIZE = 320;
 const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
@@ -67,41 +64,6 @@ const HISTORY_MAX_AGE_MS = 500;
 // this radius (unlike near the center), so freezing or rejecting it there
 // would only make an otherwise-smooth drag feel broken.
 const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
-
-// The -/+ steppers sit outside the tick ring, in the upper-right quadrant,
-// both at this same radius -- "equal distance from the center of the dial"
-// per docs/wireframe - main screen.png, so they read as following the
-// ring's own curve rather than floating at arbitrary spots. Angles follow
-// the same convention as everywhere else in this file (0deg = 3 o'clock,
-// increasing clockwise), with minus sitting above/left of plus.
-//
-// The ring's own visual outer edge is at TRACK_RADIUS + half its stroke
-// width (~133) -- STEPPER_RADIUS must clear that by more than half the
-// button's own width (24) plus a visible gap, or the buttons paint on top
-// of the ring instead of floating above it with whitespace between. Minus
-// sits at roughly the same height as the BPM number display (which dips
-// into the ring's top-left corner, just above/at its top edge -- see
-// .play-row's negative margin in PlayButtonRow.css), so it reads as "the
-// same row," per the wireframe.
-const STEPPER_RADIUS = TRACK_RADIUS + 44;
-// -68deg (not the visually-round -62) is what actually lines Minus's
-// vertical center up with the BPM number's (.play-row__bpm-value) -- tuned
-// empirically against real getBoundingClientRect() readings in Chrome
-// rather than guessed, since the two live in unrelated coordinate systems
-// (PlayButtonRow's own CSS flow vs. this dial's polar viewBox math) that
-// only agree via a constant like this one. Re-tune if the BPM number's own
-// font-size/line-height/weight ever changes.
-const STEPPER_MINUS_ANGLE = -68;
-// Pulled in from the original -28 toward Minus, per docs/wireframe - main
-// screen.png ("move Plus up and to the left, closer to Minus, but with
-// enough space between the two to avoid an unintended press") -- moving
-// along the ring's own curve (same STEPPER_RADIUS as Minus, only the angle
-// changes) is what makes the motion read as "up and to the left" evenly,
-// rather than an arbitrary x/y nudge. Kept the same ~22deg gap off Minus's
-// own (re-tuned) angle above -- ~65px of arc between the two button
-// centers at STEPPER_RADIUS, roughly 18px of clear space between their
-// 48px-wide edges, comfortably more than a fingertip's mis-tap radius.
-const STEPPER_PLUS_ANGLE = -46;
 
 interface HistoryEntry {
   t: number;
@@ -158,53 +120,6 @@ function polar(cx: number, cy: number, r: number, angleDeg: number) {
   return { x: cx + r * Math.cos(rad), y: cy + r * Math.sin(rad) };
 }
 
-// Positions a stepper button at STEPPER_RADIUS/angleDeg as a percentage of
-// the SIZExSIZE viewBox, matching bpm-dial__play-btn's centered-button
-// pattern -- these buttons are real DOM elements layered over the svg (not
-// svg content themselves), so percentages of the viewBox map directly onto
-// the ring's own box since it's rendered at width:100% from a square
-// viewBox.
-function stepperStyle(angleDeg: number) {
-  const p = polar(CENTER, CENTER, STEPPER_RADIUS, angleDeg);
-  return { left: `${(p.x / SIZE) * 100}%`, top: `${(p.y / SIZE) * 100}%` };
-}
-
-// Plus's visible circle, same size as Minus's.
-const STEPPER_VISUAL_SIZE = 48;
-// How far the invisible tap target extends past the visible circle's own
-// right edge, per the original "25% up and to the right" wireframe
-// feedback -- kept as-is; only the *upward* extent (below) was asked to
-// change since, to reach a landmark that stays correct if either button's
-// angle/radius is ever retuned again.
-const PLUS_HIT_RIGHT_EXPAND = STEPPER_VISUAL_SIZE * 0.25;
-
-// Plus's real (clickable) hit box: a tall rectangle with the 48px visible
-// circle sitting in its bottom-left corner (unchanged in size/position from
-// Minus's own circle-only footprint) -- computed from Minus/Plus's actual
-// polar positions, per "top of the touch rectangle should be about [level
-// with] the top of the Minus button circle," rather than a hardcoded pixel
-// height that would silently drift out of sync if STEPPER_RADIUS or either
-// angle constant above is ever retuned again.
-function plusHitStyle(): CSSProperties {
-  const half = STEPPER_VISUAL_SIZE / 2;
-  const minusCenter = polar(CENTER, CENTER, STEPPER_RADIUS, STEPPER_MINUS_ANGLE);
-  const plusCenter = polar(CENTER, CENTER, STEPPER_RADIUS, STEPPER_PLUS_ANGLE);
-  const hitTop = minusCenter.y - half;
-  const hitBottom = plusCenter.y + half;
-  return {
-    left: `${(plusCenter.x / SIZE) * 100}%`,
-    top: `${(plusCenter.y / SIZE) * 100}%`,
-    width: `${STEPPER_VISUAL_SIZE + PLUS_HIT_RIGHT_EXPAND}px`,
-    height: `${hitBottom - hitTop}px`,
-    // The `left:p%; top:p%` above anchors this box's own top-left corner at
-    // Plus's circle center before any transform; this shifts it so the
-    // circle (flush to the box's bottom-left, see .bpm-dial__stepper-visual
-    // in BPMDial.css) ends up centered there instead, exactly like Minus's
-    // own translate(-50%,-50%) would for a plain centered circle.
-    transform: `translate(${-half}px, ${hitTop - plusCenter.y}px)`,
-  };
-}
-
 function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): string {
   const p0 = polar(cx, cy, r, a0);
   const p1 = polar(cx, cy, r, a1);
@@ -217,12 +132,6 @@ interface BPMDialProps {
   onChange: (bpm: number) => void;
   isPlaying: boolean;
   onPlayStop: () => void;
-  onTap: () => void;
-  // Tap session status (see useTapTempo.ts) -- rendered as a small toast
-  // right above the Tap button: "Keep tapping..." while a session is live,
-  // then "Tap is set. Undo to X" for a few seconds once it ends.
-  tapToast: TapToastState;
-  onTapUndo: () => void;
   dialTickSpacing: number;
   mmLabelSpacing: number;
   dialCutoutPercent: number;
@@ -240,9 +149,6 @@ export function BPMDial({
   onChange,
   isPlaying,
   onPlayStop,
-  onTap,
-  tapToast,
-  onTapUndo,
   dialTickSpacing,
   mmLabelSpacing,
   dialCutoutPercent,
@@ -346,7 +252,7 @@ export function BPMDial({
         // before releasing. Guarded: setPointerCapture can throw
         // NotFoundError if there's no active pointer session at this
         // exact instant -- confirmed reproducible even for an otherwise
-        // valid on-ring touchdown (see PlayButtonRow's stepper buttons,
+        // valid on-ring touchdown (see BpmStepperRow's stepper buttons,
         // which hit the same thing) -- letting that abort the rest of
         // this handler would make an entirely legitimate touch on the
         // ring silently do nothing.
@@ -436,33 +342,6 @@ export function BPMDial({
       setDragging(false);
     },
     [pointerVector, reportDebug, bpm],
-  );
-
-  const { startHold, clearHold } = useHoldToSkipMM(bpm, onChange);
-
-  // Fires on pointerdown (not click, which only resolves on pointerup) so
-  // rapid repeated taps register immediately instead of each one waiting
-  // for a full press-release cycle -- same pattern as BPMKeypadSheet. A
-  // hold past useHoldToSkipMM's delay layers a repeating MM-tick skip on
-  // top, without changing this instant first step at all.
-  const onStepPointerDown = useCallback(
-    (e: ReactPointerEvent<HTMLButtonElement>, direction: 1 | -1) => {
-      e.preventDefault();
-      try {
-        // Keeps the hold tracked even if the finger drifts off the button
-        // before releasing. Guarded: setPointerCapture can throw if
-        // there's no active pointer session at this exact instant (e.g. a
-        // very fast repeated tap) -- rare, but letting that abort the
-        // rest of this handler would silently break the button's basic
-        // step entirely, not just the long-press.
-        e.currentTarget.setPointerCapture(e.pointerId);
-      } catch {
-        // Ignored -- the step below still applies either way.
-      }
-      onChange(clampBpm(bpm + direction));
-      startHold(direction);
-    },
-    [bpm, onChange, startHold],
   );
 
   const currentAngle = bpmToAngle(bpm, anchors);
@@ -578,71 +457,6 @@ export function BPMDial({
         >
           {isPlaying ? <StopIcon /> : <PlayIcon />}
         </button>
-
-        <button
-          type="button"
-          className={
-            debugOverlay
-              ? 'bpm-dial__stepper-btn bpm-dial__stepper-btn--minus debug-hit-target'
-              : 'bpm-dial__stepper-btn bpm-dial__stepper-btn--minus'
-          }
-          style={stepperStyle(STEPPER_MINUS_ANGLE)}
-          onPointerDown={(e) => onStepPointerDown(e, -1)}
-          onPointerUp={clearHold}
-          onPointerCancel={clearHold}
-          aria-label="Decrease tempo"
-        >
-          &minus;
-        </button>
-
-        {/* The real (clickable) element here is deliberately bigger than
-            the visible circle -- see .bpm-dial__stepper-btn--plus's own
-            comment in BPMDial.css -- so debugOverlay's outline (below)
-            traces the actual expanded hit box, not just the painted
-            circle. */}
-        <button
-          type="button"
-          className={
-            debugOverlay
-              ? 'bpm-dial__stepper-btn bpm-dial__stepper-btn--plus debug-hit-target'
-              : 'bpm-dial__stepper-btn bpm-dial__stepper-btn--plus'
-          }
-          style={plusHitStyle()}
-          onPointerDown={(e) => onStepPointerDown(e, 1)}
-          onPointerUp={clearHold}
-          onPointerCancel={clearHold}
-          aria-label="Increase tempo"
-        >
-          <span className="bpm-dial__stepper-visual">+</span>
-        </button>
-      </div>
-
-      <div className="bpm-dial__bottom-row">
-        <div className="bpm-dial__tap-wrap">
-          {tapToast.status === 'active' && (
-            <div className="bpm-dial__tap-toast" role="status">
-              Keep tapping…
-            </div>
-          )}
-          {tapToast.status === 'done' && (
-            <div className="bpm-dial__tap-toast bpm-dial__tap-toast--done" role="status">
-              <span>Tap is set.</span>
-              <button type="button" className="bpm-dial__tap-toast-undo" onClick={onTapUndo}>
-                Undo to {tapToast.previousBpm}
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            className={debugOverlay ? 'bpm-dial__tap-btn debug-hit-target' : 'bpm-dial__tap-btn'}
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onTap();
-            }}
-          >
-            Tap
-          </button>
-        </div>
       </div>
     </div>
   );

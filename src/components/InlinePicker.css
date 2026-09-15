@@ -8,9 +8,13 @@
   width: 100%;
 }
 
+/* Opens downward, not upward: this trigger row (Click/Drums, per
+   PatternControlsRow.css) sits high on screen, directly under the
+   Animation Area -- an upward-opening panel had little headroom before
+   running into it. Downward has the rest of the screen to work with. */
 .inline-picker__panel {
   position: absolute;
-  bottom: calc(100% + 10px);
+  top: calc(100% + 10px);
   left: 50%;
   transform: translateX(-50%);
   min-width: max(100%, 160px);

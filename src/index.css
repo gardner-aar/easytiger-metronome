@@ -516,14 +516,12 @@ button {
 
 /* Settings > Advanced > Debug Drag Overlay: toggled onto the DOM buttons
    whose real tap target isn't otherwise visible (BPM keypad display,
-   Minus/Plus steppers, Tap -- see BPMDial.tsx/PlayButtonRow.tsx), alongside
-   BPMDial's own SVG-based ring overlay (.bpm-dial__debug-*). Outlines the
-   REAL element being tapped (not a separately-drawn approximation of it),
-   so this can never drift out of sync with the geometry it's showing --
-   e.g. Plus's hit box is actually bigger than its visible circle (see
-   .bpm-dial__stepper-btn--plus), and this outline traces that real,
-   bigger box. A magenta dashed outline, distinct from the ring overlay's
-   own cyan (no-start zone) and yellow (outer hit bound). */
+   Minus/Plus steppers, Tap -- see BpmStepperRow.tsx), alongside BPMDial's
+   own SVG-based ring overlay (.bpm-dial__debug-*). Outlines the REAL
+   element being tapped (not a separately-drawn approximation of it), so
+   this can never drift out of sync with the geometry it's showing. A
+   magenta dashed outline, distinct from the ring overlay's own cyan
+   (no-start zone) and yellow (outer hit bound). */
 .debug-hit-target {
   outline: 2px dashed #ff00aa;
   outline-offset: -1px;

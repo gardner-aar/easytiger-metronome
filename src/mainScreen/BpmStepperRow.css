@@ -1,0 +1,165 @@
+/* BPM label + Stepper box + Tap, all vertically centered in one row, per
+   docs/wireframe - main screen.png. Sits above the round Dial in normal
+   flow (no negative-margin overlap trick like the old floating readout
+   needed -- this row has real visible content across its full width, not
+   just a small tap target in one corner). */
+.bpm-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 4px 20px 10px;
+  flex-shrink: 0;
+  opacity: 1;
+  transition: opacity 0.2s ease;
+}
+
+.bpm-row--hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.bpm-row__label {
+  flex-shrink: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+/* The bordered Stepper box -- accent-themed (the Dial's own color), not
+   accent2 (the Click/Drums row's color, see PatternControlsRow.css), since
+   this is a BPM/Dial control. */
+.bpm-row__stepper {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  height: 56px;
+  border: 1px solid var(--accent);
+  border-radius: 18px;
+  background: var(--accent-muted);
+  overflow: hidden;
+}
+
+.bpm-row__step-btn {
+  flex-shrink: 0;
+  width: 48px;
+  height: 100%;
+  border: none;
+  background: none;
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bpm-row__step-btn:active {
+  transform: scale(0.92);
+}
+
+.bpm-row__chevron {
+  width: 22px;
+  height: 22px;
+}
+
+.bpm-row__chevron--left {
+  transform: rotate(180deg);
+}
+
+.bpm-row__value-btn {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bpm-row__value-btn:active {
+  transform: scale(0.98);
+}
+
+.bpm-row__value {
+  font-size: 32px;
+  font-weight: 800;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  line-height: 1;
+  /* Tabular figures: this font's digits are proportionally spaced by
+     default (a "1" is narrower than an "8"), so the value's rendered width
+     visibly shifted as the number changed, even between two values with the
+     same digit count. Forces every digit to the same width, same fix
+     already used for SettingsSheet's numeric slider values. */
+  font-variant-numeric: tabular-nums;
+}
+
+/* Positioning context for the tap-session toast below, which needs to sit
+   just above the Tap button specifically -- see bpm-row__tap-toast. */
+.bpm-row__tap-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.bpm-row__tap-btn {
+  width: 64px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  border: none;
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.bpm-row__tap-btn:active {
+  transform: scale(0.96);
+}
+
+/* "Keep tapping..." while a tap session is live, then "Tap is set. Undo to
+   X" for a few seconds once it ends (see useTapTempo.ts) -- floats above
+   the Tap button so it never shifts this row's layout while
+   appearing/disappearing. */
+.bpm-row__tap-toast {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  background: var(--text-primary);
+  color: var(--bg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.bpm-row__tap-toast--done {
+  /* The Undo button inside needs real clicks, unlike the plain status
+     toast above. */
+  pointer-events: auto;
+}
+
+.bpm-row__tap-toast-undo {
+  border: none;
+  background: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  cursor: pointer;
+}
