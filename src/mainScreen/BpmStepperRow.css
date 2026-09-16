@@ -71,10 +71,13 @@
 
 .bpm-row__value {
   /* ~25% bigger than the row's other text/icons -- this is the single
-     most important number on screen. */
-  font-size: 50px;
+     most important number on screen. --bpm-font-family (set from
+     MainScreen.tsx, Settings > Advanced > BPM Font) defaults to this same
+     system stack -- see testFonts.ts for why this is a temporary testing
+     tool, not a permanent feature. */
+  font-size: 48px;
   font-weight: 800;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   line-height: 1;
   /* Tabular figures: this font's digits are proportionally spaced by
      default (a "1" is narrower than an "8"), so the value's rendered width
@@ -89,6 +92,11 @@
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--text-secondary);
+  /* Same font-testing hook as .bpm-row__value above -- inherit (not the
+     system stack) since most fonts read fine here at this small a size and
+     this label isn't itself part of what's being tested; --bpm-font-family
+     only actually changes anything once a test font is picked. */
+  font-family: var(--bpm-font-family, inherit);
 }
 
 /* One unified "rocker" pill (pale fill, bright outline) rather than two
@@ -124,7 +132,7 @@
 .bpm-row__step-btn {
   position: relative;
   z-index: 1;
-  width: 48px;
+  width: 56px;
   height: 38px;
   flex-shrink: 0;
   border: none;

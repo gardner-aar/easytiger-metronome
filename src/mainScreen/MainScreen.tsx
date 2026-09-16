@@ -17,6 +17,7 @@ import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
+import { ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { Sheet } from '../sheet/Sheet';
 import { BpmStepperRow } from './BpmStepperRow';
 import { FooterRow } from './FooterRow';
@@ -60,6 +61,7 @@ export function MainScreen() {
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
   const [tapClickEnabled, setTapClickEnabled] = useState(persisted.tapClickEnabled);
+  const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -108,6 +110,16 @@ export function MainScreen() {
     applyHue(hueTheme);
   }, [hueTheme]);
 
+  // Font-testing tool (Settings > Advanced > BPM Font) -- see testFonts.ts.
+  // Sets a CSS custom property directly rather than threading a prop down
+  // into BpmStepperRow, since this is a temporary dev tool, not a permanent
+  // part of the component's own API.
+  useEffect(() => {
+    const font = testFontByKey(bpmFontKey);
+    ensureTestFontLoaded(font);
+    document.documentElement.style.setProperty('--bpm-font-family', font.cssFamily);
+  }, [bpmFontKey]);
+
   // Debounced so rapid changes (dragging the BPM dial, dragging a slider)
   // don't hit localStorage's synchronous write on every frame.
   const isFirstSave = useRef(true);
@@ -137,6 +149,7 @@ export function MainScreen() {
         pendulumStopFallbackThreshold,
         beatBoxScale,
         tapClickEnabled,
+        bpmFontKey,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -160,6 +173,7 @@ export function MainScreen() {
     pendulumStopFallbackThreshold,
     beatBoxScale,
     tapClickEnabled,
+    bpmFontKey,
   ]);
 
   async function handlePlayStop() {
@@ -181,6 +195,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
+    setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -400,6 +415,8 @@ export function MainScreen() {
           onBeatBoxScaleChange={setBeatBoxScale}
           tapClickEnabled={tapClickEnabled}
           onTapClickEnabledChange={setTapClickEnabled}
+          bpmFontKey={bpmFontKey}
+          onBpmFontKeyChange={setBpmFontKey}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

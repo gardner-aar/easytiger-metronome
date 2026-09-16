@@ -5,6 +5,7 @@ import type { ClickSoundType } from '../audio/clickSound';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { HueTheme, Theme } from '../settings/theme';
+import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -30,6 +31,9 @@ export interface PersistedAppState {
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
   tapClickEnabled: boolean;
+  // Settings > Advanced > BPM Font -- see testFonts.ts's own comment on why
+  // this is a temporary testing tool, not a permanent feature.
+  bpmFontKey: string;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -86,6 +90,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // audio, so hearing your own tap over it is the common case, not an
   // opt-in extra.
   tapClickEnabled: true,
+  bpmFontKey: DEFAULT_TEST_FONT_KEY,
 };
 
 export const BEAT_BOX_SCALE_MIN = 0;
@@ -111,6 +116,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
+  bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -218,6 +224,7 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
       beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
       tapClickEnabled: typeof p.tapClickEnabled === 'boolean' ? p.tapClickEnabled : DEFAULT_APP_STATE.tapClickEnabled,
+      bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
     };
   } catch {
     return DEFAULT_APP_STATE;

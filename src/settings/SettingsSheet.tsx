@@ -13,6 +13,7 @@ import {
   NO_START_RADIUS_MIN,
 } from '../persistence/appState';
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
+import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import './SettingsSheet.css';
 
 const TAP_TEMPO_ALPHA_MIN = 0.1;
@@ -49,7 +50,7 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
-type SettingsPage = 'root' | 'theme' | 'color' | 'advanced';
+type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont';
 
 interface SettingsSheetProps {
   clickSoundType: ClickSoundType;
@@ -80,6 +81,8 @@ interface SettingsSheetProps {
   onBeatBoxScaleChange: (scale: number) => void;
   tapClickEnabled: boolean;
   onTapClickEnabledChange: (enabled: boolean) => void;
+  bpmFontKey: string;
+  onBpmFontKeyChange: (key: string) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -120,6 +123,8 @@ export function SettingsSheet({
   onBeatBoxScaleChange,
   tapClickEnabled,
   onTapClickEnabledChange,
+  bpmFontKey,
+  onBpmFontKeyChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -182,6 +187,28 @@ export function SettingsSheet({
                   {label}
                 </span>
                 {hueTheme === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'bpmFont') {
+    return (
+      <SettingsPageShell title="BPM Font" onBack={() => setPage('advanced')}>
+        <ul className="settings-list">
+          {TEST_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className="settings-row"
+                style={{ fontFamily: cssFamily }}
+                onClick={() => onBpmFontKeyChange(key)}
+              >
+                <span>{label}</span>
+                {bpmFontKey === key && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
           ))}
@@ -355,6 +382,21 @@ export function SettingsSheet({
             aria-label="Box-Dots beat box scale"
           />
         </div>
+
+        {/* Font-testing tool -- see testFonts.ts's own comment on why this
+            row (and the whole picker) is meant to go away once a final
+            font is chosen. */}
+        <ul className="settings-list">
+          <li>
+            <button type="button" className="settings-row" onClick={() => setPage('bpmFont')}>
+              <span>BPM Font</span>
+              <span className="settings-row__trailing">
+                <span className="settings-row__value">{testFontByKey(bpmFontKey).label}</span>
+                <ChevronRightIcon className="settings-row__chevron" />
+              </span>
+            </button>
+          </li>
+        </ul>
 
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Debug Drag Overlay</span>
