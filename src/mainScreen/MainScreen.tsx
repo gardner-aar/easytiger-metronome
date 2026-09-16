@@ -54,7 +54,6 @@ export function MainScreen() {
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
-  const [showPendulumArc, setShowPendulumArc] = useState(persisted.showPendulumArc);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
@@ -134,7 +133,6 @@ export function MainScreen() {
         noStartRadius,
         dialDebugOverlay,
         queueDebugOverlay,
-        showPendulumArc,
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
         beatBoxScale,
@@ -158,7 +156,6 @@ export function MainScreen() {
     noStartRadius,
     dialDebugOverlay,
     queueDebugOverlay,
-    showPendulumArc,
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
     beatBoxScale,
@@ -298,7 +295,7 @@ export function MainScreen() {
             <PendulumAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
-              showArc={showPendulumArc}
+              showArc
               arcWidthFraction={pendulumArcWidth}
               subdivision={gatedPattern.subdivision}
               swing={gatedPattern.swing}
@@ -401,8 +398,6 @@ export function MainScreen() {
           onDialDebugOverlayChange={setDialDebugOverlay}
           queueDebugOverlay={queueDebugOverlay}
           onQueueDebugOverlayChange={setQueueDebugOverlay}
-          showPendulumArc={showPendulumArc}
-          onShowPendulumArcChange={setShowPendulumArc}
           pendulumArcWidth={pendulumArcWidth}
           onPendulumArcWidthChange={setPendulumArcWidth}
           pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}

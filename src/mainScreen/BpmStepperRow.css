@@ -109,17 +109,19 @@
    Raising this button into its own stacking context above the dial's
    (which stays at the default z-index:auto) guarantees a press here always
    resolves to the button, regardless of what's visually beneath it. */
-/* ~20% smaller than the original 56x48/22px icon, per feedback. */
+/* Same accent fill as the Play/Stop button (.bpm-row__play-btn), with a
+   black icon color per product direction rather than the lighter
+   --accent-muted/--accent pairing used elsewhere. */
 .bpm-row__step-btn {
   position: relative;
   z-index: 1;
-  width: 45px;
-  height: 38px;
+  width: 60px;
+  height: 40px;
   flex-shrink: 0;
-  border-radius: 11px;
+  border-radius: 8px;
   border: none;
-  background: var(--accent-muted);
-  color: var(--accent);
+  background: var(--accent);
+  color: #000000;
   display: flex;
   align-items: center;
   justify-content: center;

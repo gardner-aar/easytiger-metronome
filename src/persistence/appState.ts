@@ -26,7 +26,6 @@ export interface PersistedAppState {
   noStartRadius: number;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
-  showPendulumArc: boolean;
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
@@ -36,8 +35,8 @@ export interface PersistedAppState {
 const STORAGE_KEY = 'm4teachers.appState.v1';
 
 // A narrower gap than the dial originally shipped with (was 70/360) --
-// tightened to 13% per product direction, for a fuller-looking ring.
-const DEFAULT_DIAL_CUTOUT_PERCENT = 0.13;
+// tightened to 9% per product direction, for a fuller-looking ring.
+const DEFAULT_DIAL_CUTOUT_PERCENT = 0.09;
 
 export const DEFAULT_APP_STATE: PersistedAppState = {
   bpm: 120,
@@ -63,16 +62,12 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // only rejected taps (letting drags start there freely); this replaces
   // both; sized bigger than the Play/Stop button but well short of the MM
   // tick labels.
-  noStartRadius: 80,
+  noStartRadius: 50,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
   // dev-only aid, same rationale as dialDebugOverlay.
   queueDebugOverlay: false,
-  // Pedagogical value (shows the swing extremes/subdivisions students are
-  // counting) outweighs the extra visual clutter, so this defaults on --
-  // unlike dialDebugOverlay, which is a dev-only aid.
-  showPendulumArc: true,
   // 0..1, mapped to a degree range in PendulumAnimation.tsx -- defaults to
   // fully wide (1.0) for the VU-meter look, which reads best with a wide
   // sweep across the visible meter area.
@@ -217,7 +212,6 @@ export function loadPersistedState(): PersistedAppState {
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
-      showPendulumArc: typeof p.showPendulumArc === 'boolean' ? p.showPendulumArc : DEFAULT_APP_STATE.showPendulumArc,
       pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
       pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
         ? p.pendulumStopFallbackThreshold

@@ -72,8 +72,6 @@ interface SettingsSheetProps {
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
   onQueueDebugOverlayChange: (enabled: boolean) => void;
-  showPendulumArc: boolean;
-  onShowPendulumArcChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
   onPendulumArcWidthChange: (width: number) => void;
   pendulumStopFallbackThreshold: number;
@@ -114,8 +112,6 @@ export function SettingsSheet({
   onDialDebugOverlayChange,
   queueDebugOverlay,
   onQueueDebugOverlayChange,
-  showPendulumArc,
-  onShowPendulumArcChange,
   pendulumArcWidth,
   onPendulumArcWidthChange,
   pendulumStopFallbackThreshold,
@@ -419,20 +415,6 @@ export function SettingsSheet({
               </button>
             ))}
           </div>
-        </li>
-        <li className="settings-row">
-          <span>Show Pendulum Arc &amp; Ticks</span>
-          <button
-            type="button"
-            className={
-              showPendulumArc ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onShowPendulumArcChange(!showPendulumArc)}
-            aria-pressed={showPendulumArc}
-            aria-label="Toggle pendulum arc and tick marks"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
         </li>
         <li className="settings-row">
           <span>Tap Click</span>
