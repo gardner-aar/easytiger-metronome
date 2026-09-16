@@ -89,7 +89,9 @@ export function PatternControlsRow({
               triggerContent={
                 <>
                   <QueuedFill active={pendingCount !== undefined} getScheduler={getScheduler} />
-                  <span className="pattern-controls__label">{displayCount(clickConfig.count)}</span>
+                  {/* "Count " prefix on the button only -- the dropdown's own
+                      entries (countItems below) stay unprefixed. */}
+                  <span className="pattern-controls__label">{`Count ${displayCount(clickConfig.count)}`}</span>
                 </>
               }
             >
@@ -103,7 +105,9 @@ export function PatternControlsRow({
               triggerContent={
                 <>
                   <QueuedFill active={pendingSubdivisionLabel !== undefined} getScheduler={getScheduler} />
-                  <span className="pattern-controls__label">{currentSubdivisionLabel}</span>
+                  {/* "Sub " prefix on the button only -- the dropdown's own
+                      entries (subdivisionItems below) stay unprefixed. */}
+                  <span className="pattern-controls__label">{`Sub ${currentSubdivisionLabel}`}</span>
                 </>
               }
             >
