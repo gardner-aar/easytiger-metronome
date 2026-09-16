@@ -38,19 +38,20 @@
   position: relative;
 }
 
-/* Bottom-only edge under the animation area itself, matching the look of
-   .main-screen__divider (same 2px weight, same --neutral color) rather than
-   framing the whole area on all sides. --neutral (index.css) rather than
-   --border: a plain medium grey that reads as neutral regardless of the
-   picked Color theme, instead of --border's own hue-tinted value.
-   position:relative is the positioning context for .main-screen__dots
-   below, which overlays this area rather than sitting in its own row
-   outside it (the conventional placement for carousel/swipe page dots). */
+/* Thin, subtle frame around the animation area itself (inset from the
+   swipe/padding region above), per docs/wireframe-mainscreen.png.
+   --neutral (index.css) rather than --border: a plain medium grey that
+   reads as neutral framing regardless of the picked Color theme, instead
+   of --border's own hue-tinted value. position:relative is the positioning
+   context for .main-screen__dots below, which overlays this frame rather
+   than sitting in its own row outside it (the conventional placement for
+   carousel/swipe page dots). */
 .main-screen__animation-frame {
   width: 100%;
   height: 100%;
   min-height: 0;
-  border-bottom: 2px solid var(--neutral);
+  border: 1px solid var(--neutral);
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -82,25 +83,17 @@
   background: var(--text-secondary);
 }
 
-/* 2px line between the Click/Drum pattern buttons and the BPM display row,
-   with the same ~12px gap on both sides that used to separate those two
-   rows on its own (PatternControlsRow's 6px bottom padding + BpmStepperRow's
-   6px top padding -- see their own CSS) -- both zeroed out below so this
-   margin is the only source of that spacing, rather than stacking on top
-   of it. --neutral (not --border): same theme-agnostic medium-grey used for
-   .main-screen__animation-frame's own border, so the line reads as a plain
-   dark divider regardless of the picked Color theme. */
-.main-screen__divider {
-  height: 2px;
-  margin: 12px 16px;
-  background: var(--neutral);
-  flex-shrink: 0;
-}
-
+/* Space between the Click/Drum pattern buttons and the BPM display row,
+   now that there's no divider line between them to supply it (removed per
+   product direction -- see the wireframe). 26px matches the old divider's
+   own 12px+2px+12px margin+height total, so the gap reads the same as
+   before, just without a visible rule. PatternControlsRow's own bottom
+   padding and BpmStepperRow's own top padding stay zeroed out (see their
+   own CSS) so this is still the only source of that spacing. */
 .main-screen__dial-cluster {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 0 16px 4px;
+  padding: 26px 16px 4px;
 }

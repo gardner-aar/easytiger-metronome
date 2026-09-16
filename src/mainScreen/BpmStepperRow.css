@@ -31,8 +31,9 @@
    double it up on one row but not the other.
 
    No top padding either -- the gap up to PatternControlsRow above is now
-   entirely .main-screen__divider's own margin (MainScreen.css), so this
-   row starts flush with .main-screen__dial-cluster's own top edge. */
+   entirely .main-screen__dial-cluster's own top padding (MainScreen.css),
+   so this row starts flush with .main-screen__dial-cluster's own top
+   padding edge. */
 .bpm-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
@@ -90,11 +91,19 @@
   color: var(--text-secondary);
 }
 
+/* One unified "rocker" pill (pale fill, bright outline) rather than two
+   separate circles -- overflow:hidden clips the two buttons' square
+   corners to the pill's own border-radius, so the shape reads as a single
+   control even though .bpm-row__step-btn below is still two independent
+   buttons underneath. */
 .bpm-row__stepper {
   justify-self: center;
   display: flex;
-  align-items: flex-start;
-  gap: 16px;
+  align-items: stretch;
+  border: 1px solid var(--accent);
+  border-radius: 14px;
+  background: var(--accent-muted);
+  overflow: hidden;
 }
 
 /* position+z-index: this circle's own bottom edge sits below the dial's
@@ -109,18 +118,17 @@
    Raising this button into its own stacking context above the dial's
    (which stays at the default z-index:auto) guarantees a press here always
    resolves to the button, regardless of what's visually beneath it. */
-/* Same accent fill as the Play/Stop button (.bpm-row__play-btn), with a
-   black icon color per product direction rather than the lighter
-   --accent-muted/--accent pairing used elsewhere. */
+/* Transparent -- the pale fill/bright outline both live on the shared
+   .bpm-row__stepper pill above, not on each button individually -- with a
+   black icon color per product direction. */
 .bpm-row__step-btn {
   position: relative;
   z-index: 1;
   width: 48px;
   height: 38px;
   flex-shrink: 0;
-  border-radius: 14px;
   border: none;
-  background: var(--accent);
+  background: transparent;
   color: #000000;
   display: flex;
   align-items: center;
@@ -128,6 +136,11 @@
   cursor: pointer;
   padding: 0;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* The rocker's own center seam, matching the pill's outline color/weight. */
+.bpm-row__step-btn:first-child {
+  border-right: 1px solid var(--accent);
 }
 
 .bpm-row__step-btn:active {

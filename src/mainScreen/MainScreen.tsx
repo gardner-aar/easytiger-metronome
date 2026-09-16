@@ -331,12 +331,6 @@ export function MainScreen() {
         getScheduler={getScheduler}
       />
 
-      {/* Separates the Click/Drum pattern buttons from the BPM display
-          below -- see .main-screen__divider (MainScreen.css) for why its
-          own margin, not PatternControlsRow/BpmStepperRow's padding, is
-          what spaces it out. */}
-      <div className="main-screen__divider" />
-
       <div className="main-screen__dial-cluster">
         <BpmStepperRow
           bpm={bpm}

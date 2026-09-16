@@ -103,6 +103,24 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
+// "Tap to see option list" affordance on PatternControlsRow's select-box
+// buttons (Mode/Count/Sub/Groove) -- ChevronRightIcon above is reused for
+// Settings' own navigate-into-subpage rows, a different affordance.
+export function ChevronDownIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M6 9l6 6 6-6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 export function SoundWaveIcon({ className }: IconProps) {
   return (
     <svg

@@ -1,24 +1,28 @@
+/* Grid, not flex: 3 evenly-spaced columns (Mode/Count/Sub in Click mode),
+   with the single Groove button in Drums mode spanning columns 2+3 as one
+   wide column (.pattern-controls__col--wide below) -- a plain flex row
+   can't express "this item is exactly 2 of the row's 3 equal tracks" the
+   way grid-column: span can. */
 .pattern-controls {
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   width: 100%;
   /* No bottom padding -- the gap to the row below now comes entirely from
-     .main-screen__divider's own margin (MainScreen.css). */
+     .main-screen__dial-cluster's own top padding (MainScreen.css). */
   padding: 6px 16px 0;
   flex-shrink: 0;
 }
 
 .pattern-controls__col {
-  flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
 }
 
-.pattern-controls__col--mode {
-  flex: 0 0 auto;
+.pattern-controls__col--wide {
+  grid-column: span 2;
 }
 
 /* --accent-muted (index.css) -- the same pale fill as the dial's Tap
@@ -52,13 +56,15 @@
   padding: 10px 14px;
 }
 
-/* Both sit above QueuedFill's sweep (z-index:0 -- see QueuedFill.css),
-   which otherwise paints as this button's last child in DOM order. */
-.pattern-controls__mode-chevron {
+/* "Tap to see option list" affordance, on all four of this row's
+   select-box buttons (Mode/Count/Sub/Groove). Sits above QueuedFill's
+   sweep (z-index:0 -- see QueuedFill.css), which otherwise paints as this
+   button's last child in DOM order. */
+.pattern-controls__chevron {
   position: relative;
   z-index: 1;
-  width: 16px;
-  height: 16px;
+  width: 14px;
+  height: 14px;
   color: var(--accent);
   flex-shrink: 0;
 }

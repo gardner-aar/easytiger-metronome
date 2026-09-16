@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from '../components/icons';
+import { ChevronDownIcon } from '../components/icons';
 import { InlinePicker } from '../components/InlinePicker';
 import { QueuedFill } from '../components/QueuedFill';
 import { SelectList } from '../components/SelectList';
@@ -87,7 +87,7 @@ export function PatternControlsRow({
             <>
               <QueuedFill active={!!pendingMode} getScheduler={getScheduler} />
               <span className="pattern-controls__label">{soundMode === 'click' ? 'Click' : 'Drums'}</span>
-              <ChevronRightIcon className="pattern-controls__mode-chevron" />
+              <ChevronDownIcon className="pattern-controls__chevron" />
             </>
           }
         >
@@ -106,6 +106,7 @@ export function PatternControlsRow({
                   {/* "Count " prefix on the button only -- the dropdown's own
                       entries (countItems below) stay unprefixed. */}
                   <span className="pattern-controls__label">{`Count ${displayCount(clickConfig.count)}`}</span>
+                  <ChevronDownIcon className="pattern-controls__chevron" />
                 </>
               }
             >
@@ -122,6 +123,7 @@ export function PatternControlsRow({
                   {/* "Sub " prefix on the button only -- the dropdown's own
                       entries (subdivisionItems below) stay unprefixed. */}
                   <span className="pattern-controls__label">{`Sub ${currentSubdivisionLabel}`}</span>
+                  <ChevronDownIcon className="pattern-controls__chevron" />
                 </>
               }
             >
@@ -142,6 +144,7 @@ export function PatternControlsRow({
               <>
                 <QueuedFill active={pendingGrooveKey !== undefined} getScheduler={getScheduler} />
                 <span className="pattern-controls__label">{DRUM_GROOVES[drumGrooveKey].label}</span>
+                <ChevronDownIcon className="pattern-controls__chevron" />
               </>
             }
           >
