@@ -3,7 +3,9 @@
   align-items: flex-start;
   gap: 10px;
   width: 100%;
-  padding: 6px 16px;
+  /* No bottom padding -- the gap to the row below now comes entirely from
+     .main-screen__divider's own margin (MainScreen.css). */
+  padding: 6px 16px 0;
   flex-shrink: 0;
 }
 

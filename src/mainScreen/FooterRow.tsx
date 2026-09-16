@@ -9,8 +9,8 @@ interface FooterRowProps {
   debugOverlay?: boolean;
 }
 
-// Volume on the left, Gear icon on the far right, per
-// docs/wireframe - main screen.png.
+// Volume+Slider and Gear icon grouped together and centered as a unit
+// (see FooterRow.css), Volume first then Gear.
 export function FooterRow({ volume, onVolumeChange, onOpenSettings, debugOverlay = false }: FooterRowProps) {
   return (
     <div className="footer-row">

@@ -28,14 +28,17 @@
    circle's right edge line up with PatternControlsRow's own content edges
    above, which come entirely from .main-screen__dial-cluster's 16px
    padding (MainScreen.css); adding padding here on top of that would
-   double it up on one row but not the other. */
+   double it up on one row but not the other.
+
+   No top padding either -- the gap up to PatternControlsRow above is now
+   entirely .main-screen__divider's own margin (MainScreen.css), so this
+   row starts flush with .main-screen__dial-cluster's own top edge. */
 .bpm-row {
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: start;
   gap: 12px;
   width: 100%;
-  padding: 6px 0 0;
   margin-bottom: -14px;
   opacity: 1;
   transition: opacity 0.2s ease;
@@ -106,13 +109,14 @@
    Raising this button into its own stacking context above the dial's
    (which stays at the default z-index:auto) guarantees a press here always
    resolves to the button, regardless of what's visually beneath it. */
+/* ~20% smaller than the original 56x48/22px icon, per feedback. */
 .bpm-row__step-btn {
   position: relative;
   z-index: 1;
-  width: 56px;
-  height: 48px;
+  width: 45px;
+  height: 38px;
   flex-shrink: 0;
-  border-radius: 14px;
+  border-radius: 11px;
   border: none;
   background: var(--accent-muted);
   color: var(--accent);
@@ -129,8 +133,8 @@
 }
 
 .bpm-row__step-icon {
-  width: 22px;
-  height: 22px;
+  width: 18px;
+  height: 18px;
 }
 
 /* Larger than the Minus/Plus buttons above, and the tallest element in the

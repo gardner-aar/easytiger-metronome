@@ -83,6 +83,21 @@
   background: var(--text-secondary);
 }
 
+/* 2px line between the Click/Drum pattern buttons and the BPM display row,
+   with the same ~12px gap on both sides that used to separate those two
+   rows on its own (PatternControlsRow's 6px bottom padding + BpmStepperRow's
+   6px top padding -- see their own CSS) -- both zeroed out below so this
+   margin is the only source of that spacing, rather than stacking on top
+   of it. --neutral (not --border): same theme-agnostic medium-grey used for
+   .main-screen__animation-frame's own border, so the line reads as a plain
+   dark divider regardless of the picked Color theme. */
+.main-screen__divider {
+  height: 2px;
+  margin: 12px 16px;
+  background: var(--neutral);
+  flex-shrink: 0;
+}
+
 .main-screen__dial-cluster {
   flex-shrink: 0;
   display: flex;

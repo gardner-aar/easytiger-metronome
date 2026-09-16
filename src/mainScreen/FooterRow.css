@@ -1,8 +1,15 @@
+/* Volume+Slider and Gear grouped together and centered as a unit, rather
+   than pinned to opposite corners -- per feedback. justify-content: center
+   (not space-between) means the row's own `gap` now actually applies
+   between them instead of being swallowed as leftover space; it's bumped
+   up from a plain row gap to a deliberate buffer, so a finger sliding to
+   the end of the Volume slider (or tapping near its right edge) doesn't
+   also land on the Gear button. */
 .footer-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 14px;
+  justify-content: center;
+  gap: 28px;
   flex-shrink: 0;
   padding: 8px 20px calc(14px + env(safe-area-inset-bottom));
 }
@@ -10,9 +17,7 @@
 /* Capped to --dial-ring-width (index.css) -- close to the BPM Dial's own
    visual ring width above, rather than its wider outer SVG box or the
    row's full leftover space -- per user feedback that matching the dial's
-   whitespace-padded bounding box read as too wide. The Gear icon stays
-   pinned to this screen's own bottom-right corner regardless of how wide
-   the slider is. */
+   whitespace-padded bounding box read as too wide. */
 .footer-row__volume {
   display: flex;
   align-items: center;
