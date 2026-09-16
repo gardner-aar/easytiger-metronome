@@ -28,13 +28,27 @@
 }
 
 .footer-row__speaker-icon {
-  width: 18px;
-  height: 18px;
+  width: 22px;
+  height: 22px;
   color: var(--text-secondary);
   flex-shrink: 0;
 }
 
+/* position+z-index: BPMDial's own wrap (.bpm-dial) is a positioned element
+   (position:relative, for its own child stacking), which the CSS painting
+   order promotes above ordinary static-flow boxes regardless of DOM order
+   -- see BpmStepperRow.css's own comment on the same issue for
+   .bpm-row__step-btn/.bpm-row__play-btn above the dial. .bpm-dial's
+   negative margin-bottom (BPMDial.css) pulls its own square SVG (which
+   extends into transparent corner space well past the visible ring, per
+   that file's "Dial geometry" comment) down far enough to overlap this
+   button's own left/center portion, even though FooterRow sits below the
+   dial in the DOM. Without this, the dial's SVG silently wins pointer
+   events over most of this button's circle -- only the sliver of it that
+   falls outside the dial's own square (its rightmost edge) still worked. */
 .footer-row__settings-btn {
+  position: relative;
+  z-index: 1;
   width: 40px;
   height: 40px;
   flex-shrink: 0;
@@ -49,6 +63,6 @@
 }
 
 .footer-row__icon {
-  width: 20px;
-  height: 20px;
+  width: 30px;
+  height: 30px;
 }

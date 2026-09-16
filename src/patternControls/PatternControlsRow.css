@@ -21,12 +21,10 @@
   flex: 0 0 auto;
 }
 
-/* --accent2/--accent2-muted (index.css) -- the hue's Color Wheel Triad
-   partner -- rather than --accent/--accent-muted, so the Click/Drums row
-   reads as visually distinct from the BPM Dial's own accent color, per
-   docs/wireframe - main screen.png. overflow:hidden clips QueuedFill's
-   sweep to this button's own rounded corners rather than a hard rectangle
-   spilling past them. */
+/* --accent-muted (index.css) -- the same pale fill as the dial's Tap
+   button -- rather than --accent2-muted, per product direction.
+   overflow:hidden clips QueuedFill's sweep to this button's own rounded
+   corners rather than a hard rectangle spilling past them. */
 .pattern-controls__btn {
   position: relative;
   overflow: hidden;
@@ -38,7 +36,7 @@
   gap: 4px;
   border: none;
   border-radius: 14px;
-  background: var(--accent2-muted);
+  background: var(--accent-muted);
   color: var(--text-primary);
   padding: 10px 16px;
   font-size: 15px;
@@ -61,7 +59,7 @@
   z-index: 1;
   width: 16px;
   height: 16px;
-  color: var(--accent2);
+  color: var(--accent);
   flex-shrink: 0;
 }
 

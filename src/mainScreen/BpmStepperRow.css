@@ -115,10 +115,10 @@
 .bpm-row__step-btn {
   position: relative;
   z-index: 1;
-  width: 60px;
-  height: 40px;
+  width: 48px;
+  height: 38px;
   flex-shrink: 0;
-  border-radius: 8px;
+  border-radius: 14px;
   border: none;
   background: var(--accent);
   color: #000000;
