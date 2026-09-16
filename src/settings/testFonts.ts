@@ -88,6 +88,66 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap',
     digitBoxEm: 0.44,
   },
+  {
+    key: 'dmSans',
+    label: 'DM Sans',
+    cssFamily: '"DM Sans", sans-serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@700;800&display=swap',
+    digitBoxEm: 0.73,
+  },
+  {
+    key: 'lexend',
+    label: 'Lexend',
+    cssFamily: '"Lexend", sans-serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Lexend:wght@700;800&display=swap',
+    digitBoxEm: 0.73,
+  },
+  {
+    key: 'montserrat',
+    label: 'Montserrat',
+    cssFamily: '"Montserrat", sans-serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap',
+    digitBoxEm: 0.73,
+  },
+  {
+    key: 'openSans',
+    label: 'Open Sans',
+    cssFamily: '"Open Sans", sans-serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=swap',
+    // Already genuinely tabular by default (measured all 10 digits at
+    // exactly 28.13px, 48px/weight 800) -- this box just needs to fit that
+    // one width, no proportional-width slack to cover.
+    digitBoxEm: 0.61,
+  },
+  {
+    key: 'spectral',
+    label: 'Spectral',
+    cssFamily: '"Spectral", serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Spectral:wght@700;800&display=swap',
+    // Same as Open Sans -- already tabular by default (all 10 digits
+    // measured at exactly 28.81px, 48px/weight 800).
+    digitBoxEm: 0.63,
+  },
+  {
+    key: 'lora',
+    label: 'Lora',
+    // Variable font tops out at weight 700 (no 800) -- .bpm-row__value's
+    // font-weight: 800 will fall back to the nearest available real face
+    // plus the browser's own synthetic "faux bold" for the difference.
+    cssFamily: '"Lora", serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Lora:wght@700&display=swap',
+    digitBoxEm: 0.66,
+  },
+  {
+    key: 'breeSerif',
+    label: 'Bree Serif',
+    // Ships only a single (regular, ~400) weight -- .bpm-row__value's
+    // font-weight: 800 renders as the browser's synthetic "faux bold" over
+    // that one real face, not a true bold design.
+    cssFamily: '"Bree Serif", serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap',
+    digitBoxEm: 0.56,
+  },
 ] as const;
 
 export function digitBoxEm(font: TestFontOption): number {
