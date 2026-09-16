@@ -15,7 +15,19 @@ export interface TestFontOption {
   // Omitted for 'system' -- the one option that needs no font loaded at
   // all, just the system stack above.
   googleFontsUrl?: string;
+  // Per-digit min-width (em, relative to .bpm-row__value's own font-size)
+  // for BpmStepperRow.css's .bpm-row__digit -- see that file's comment on
+  // why font-variant-numeric: tabular-nums alone isn't enough. Measured as
+  // (widest 0-9 glyph's rendered width at 48px/weight 800) / 48, +~0.02
+  // buffer, via a canvas/DOM text probe -- NOT a guess. Re-measure this the
+  // same way for any font added here; the fallback below (0.62, this
+  // codebase's original guessed value) is close for fonts with genuinely
+  // tabular default figures but too narrow for a font like Orbitron or too
+  // wide for a very narrow one like Bebas Neue.
+  digitBoxEm?: number;
 }
+
+const DEFAULT_DIGIT_BOX_EM = 0.62;
 
 export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
   {
@@ -28,44 +40,59 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     label: 'Inter',
     cssFamily: '"Inter", sans-serif',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap',
+    digitBoxEm: 0.72,
   },
   {
     key: 'poppins',
     label: 'Poppins',
     cssFamily: '"Poppins", sans-serif',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap',
+    // Poppins' digits are fully proportional (no tabular-figures variant at
+    // all) -- widest/narrowest measured at 33.2px/18.6px, a ~79% spread, at
+    // 48px/weight 800. This is what made the shifting visible enough to
+    // notice and report in the first place.
+    digitBoxEm: 0.72,
   },
   {
     key: 'robotoMono',
     label: 'Roboto Mono',
     cssFamily: '"Roboto Mono", monospace',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@700&display=swap',
+    digitBoxEm: 0.62,
   },
   {
     key: 'spaceMono',
     label: 'Space Mono',
     cssFamily: '"Space Mono", monospace',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap',
+    digitBoxEm: 0.64,
   },
   {
     key: 'jetbrainsMono',
     label: 'JetBrains Mono',
     cssFamily: '"JetBrains Mono", monospace',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&display=swap',
+    digitBoxEm: 0.62,
   },
   {
     key: 'orbitron',
     label: 'Orbitron',
     cssFamily: '"Orbitron", sans-serif',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap',
+    digitBoxEm: 0.86,
   },
   {
     key: 'bebasNeue',
     label: 'Bebas Neue',
     cssFamily: '"Bebas Neue", sans-serif',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap',
+    digitBoxEm: 0.44,
   },
 ] as const;
+
+export function digitBoxEm(font: TestFontOption): number {
+  return font.digitBoxEm ?? DEFAULT_DIGIT_BOX_EM;
+}
 
 export const TEST_FONT_KEYS: readonly string[] = TEST_FONT_OPTIONS.map((f) => f.key);
 

@@ -80,7 +80,23 @@ export function BpmStepperRow({
           onClick={onOpenKeypad}
           aria-label="Enter BPM"
         >
-          <span className="bpm-row__value">{bpm}</span>
+          <span className="bpm-row__value">
+            {/* Each digit gets its own fixed-width box (BpmStepperRow.css)
+                rather than relying on font-variant-numeric: tabular-nums
+                alone -- that CSS property only works if the font itself
+                ships a tabular-figures variant, which not every test font
+                in testFonts.ts does (Poppins, notably, doesn't), so a
+                proportional font's digits still visibly shift left/right as
+                the value changes even with tabular-nums set. Fixed-width
+                boxes work regardless of the font's own metrics. */}
+            {String(bpm)
+              .split('')
+              .map((digit, i) => (
+                <span key={i} className="bpm-row__digit">
+                  {digit}
+                </span>
+              ))}
+          </span>
         </button>
         <span className="bpm-row__label">BPM</span>
       </div>

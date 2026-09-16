@@ -17,7 +17,7 @@ import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
-import { ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
+import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { Sheet } from '../sheet/Sheet';
 import { BpmStepperRow } from './BpmStepperRow';
 import { FooterRow } from './FooterRow';
@@ -111,13 +111,16 @@ export function MainScreen() {
   }, [hueTheme]);
 
   // Font-testing tool (Settings > Advanced > BPM Font) -- see testFonts.ts.
-  // Sets a CSS custom property directly rather than threading a prop down
+  // Sets CSS custom properties directly rather than threading props down
   // into BpmStepperRow, since this is a temporary dev tool, not a permanent
-  // part of the component's own API.
+  // part of the component's own API. --bpm-digit-min-width fixes each
+  // digit's on-screen width regardless of the font's own (often
+  // proportional) numeral metrics -- see BpmStepperRow.css's own comment.
   useEffect(() => {
     const font = testFontByKey(bpmFontKey);
     ensureTestFontLoaded(font);
     document.documentElement.style.setProperty('--bpm-font-family', font.cssFamily);
+    document.documentElement.style.setProperty('--bpm-digit-min-width', `${digitBoxEm(font)}em`);
   }, [bpmFontKey]);
 
   // Debounced so rapid changes (dragging the BPM dial, dragging a slider)

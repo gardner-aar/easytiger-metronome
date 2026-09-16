@@ -79,11 +79,26 @@
   font-weight: 800;
   font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   line-height: 1;
-  /* Tabular figures: this font's digits are proportionally spaced by
-     default (a "1" is narrower than an "8"), so the value's rendered width
-     visibly shifted as the number changed, even between two values with the
-     same digit count. */
+  /* Belt-and-suspenders with .bpm-row__digit below: helps for a font that
+     does ship real tabular figures, a no-op for one that doesn't. */
   font-variant-numeric: tabular-nums;
+}
+
+/* Fixed-width box per digit -- see BpmStepperRow.tsx's own comment on why
+   font-variant-numeric: tabular-nums above isn't enough by itself.
+   --bpm-digit-min-width (MainScreen.tsx, from testFonts.ts's per-font
+   digitBoxEm) is measured against the selected font's own widest digit, so
+   this stays correct across fonts with very different digit proportions
+   (Bebas Neue's condensed digits vs. Orbitron's wide ones) instead of one
+   guessed constant either clipping a wide font's digits or leaving visibly
+   loose spacing on a narrow one. min-width (not width): if some digit is
+   ever wider than this anyway, its own box just grows to fit rather than
+   clipping/overlapping its neighbors -- worst case is the same
+   proportional-width shifting this is meant to fix, not visual breakage. */
+.bpm-row__digit {
+  display: inline-block;
+  min-width: var(--bpm-digit-min-width, 0.62em);
+  text-align: center;
 }
 
 .bpm-row__label {
