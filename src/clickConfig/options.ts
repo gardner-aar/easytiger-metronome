@@ -19,15 +19,15 @@ export interface SubdivisionOption {
 export const SUBDIVISION_OPTIONS: readonly SubdivisionOption[] = [
   { subdivision: null, swing: false, label: '@-' },
   { subdivision: 2, swing: false, label: '@2' },
-  { subdivision: 2, swing: true, label: '@2 Swing' },
+  { subdivision: 2, swing: true, label: '@2s' },
   { subdivision: 3, swing: false, label: '@3' },
   { subdivision: 4, swing: false, label: '@4' },
-  { subdivision: 4, swing: true, label: '@4 Swing' },
+  { subdivision: 4, swing: true, label: '@4s' },
 ];
 
 export function subdivisionLabel(subdivision: SubdivisionValue, swing: boolean): string {
   const swung = swing && (subdivision === 2 || subdivision === 4);
-  return `@${subdivision === null ? '-' : subdivision}${swung ? ' Swing' : ''}`;
+  return `@${subdivision === null ? '-' : subdivision}${swung ? 's' : ''}`;
 }
 
 export const CLICK_SOUND_TYPES: readonly { key: ClickSoundType; label: string }[] = [

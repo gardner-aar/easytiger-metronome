@@ -72,3 +72,15 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* InlinePicker's default panel is centered under its trigger (left: 50%;
+   transform: translateX(-50%)) -- fine for the wider Count/Sub/Groove
+   triggers, but the Mode column is the row's leftmost and narrowest
+   trigger (just "Click"/"Drums" + a chevron), so a panel centered under it
+   spills past the screen's own left edge and gets clipped by
+   .main-screen's overflow:hidden. Anchoring to the trigger's own left edge
+   instead lets the panel grow rightward, where this row has room. */
+.pattern-controls__mode-panel {
+  left: 0;
+  transform: none;
+}

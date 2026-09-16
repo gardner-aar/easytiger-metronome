@@ -23,6 +23,16 @@ interface PatternControlsRowProps {
   getScheduler: () => MetronomeScheduler;
 }
 
+// Only 2 entries today, but this uses the same InlinePicker+SelectList
+// pattern as Count/Subdivision/Groove below rather than a direct toggle --
+// a plain onClick toggle here (the previous behavior) read as inconsistent
+// with the rest of this row during testing, since every other button in it
+// opens a list instead of immediately applying a change on tap.
+const modeItems: { value: SoundMode; label: string }[] = [
+  { value: 'click', label: 'Click' },
+  { value: 'drums', label: 'Drums' },
+];
+
 const countItems = COUNT_VALUES.map((value) => ({ value, label: displayCount(value) }));
 const subdivisionItems = SUBDIVISION_OPTIONS.map((o) => ({ value: o.label, label: o.label }));
 const grooveItems = DRUM_GROOVE_ORDER.map((key) => ({ value: key, label: DRUM_GROOVES[key].label }));
@@ -70,15 +80,19 @@ export function PatternControlsRow({
   return (
     <div className="pattern-controls">
       <div className="pattern-controls__col pattern-controls__col--mode">
-        <button
-          type="button"
-          className="pattern-controls__btn pattern-controls__btn--mode"
-          onClick={() => onSoundModeChange(soundMode === 'click' ? 'drums' : 'click')}
+        <InlinePicker
+          triggerClassName="pattern-controls__btn pattern-controls__btn--mode"
+          panelClassName="pattern-controls__mode-panel"
+          triggerContent={
+            <>
+              <QueuedFill active={!!pendingMode} getScheduler={getScheduler} />
+              <span className="pattern-controls__label">{soundMode === 'click' ? 'Click' : 'Drums'}</span>
+              <ChevronRightIcon className="pattern-controls__mode-chevron" />
+            </>
+          }
         >
-          <QueuedFill active={!!pendingMode} getScheduler={getScheduler} />
-          <span className="pattern-controls__label">{soundMode === 'click' ? 'Click' : 'Drums'}</span>
-          <ChevronRightIcon className="pattern-controls__mode-chevron" />
-        </button>
+          <SelectList items={modeItems} selected={soundMode} onSelect={onSoundModeChange} pendingValue={pendingMode ?? undefined} />
+        </InlinePicker>
       </div>
 
       {soundMode === 'click' ? (
