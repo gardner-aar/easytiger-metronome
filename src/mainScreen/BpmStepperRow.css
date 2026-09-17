@@ -124,7 +124,9 @@
   display: flex;
   align-items: stretch;
   border: 1px solid var(--accent);
-  border-radius: 14px;
+  /* Half the pill's own height (38px) -- fully round ends, true pill
+     shape rather than a rounded rectangle. */
+  border-radius: 19px;
   background: var(--accent-muted);
   overflow: hidden;
 }
