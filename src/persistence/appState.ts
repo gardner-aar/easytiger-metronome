@@ -34,6 +34,9 @@ export interface PersistedAppState {
   // Settings > Advanced > BPM Font -- see testFonts.ts's own comment on why
   // this is a temporary testing tool, not a permanent feature.
   bpmFontKey: string;
+  // Settings > Advanced > BPM Dial Font Size -- px size of the dial's tick
+  // labels, same temporary-tool rationale as bpmFontKey above.
+  bpmDialFontSize: number;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -91,6 +94,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // opt-in extra.
   tapClickEnabled: true,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
+  // The dial's tick labels' original hardcoded font-size (BPMDial.css) --
+  // this default keeps them unchanged size-wise from before this slider
+  // existed.
+  bpmDialFontSize: 13,
 };
 
 export const BEAT_BOX_SCALE_MIN = 0;
@@ -101,6 +108,9 @@ export const DIAL_CUTOUT_MAX = 0.5;
 
 export const NO_START_RADIUS_MIN = 0;
 export const NO_START_RADIUS_MAX = 100;
+
+export const BPM_DIAL_FONT_SIZE_MIN = 8;
+export const BPM_DIAL_FONT_SIZE_MAX = 24;
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
@@ -117,6 +127,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
+  bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -167,6 +178,10 @@ function isValidNoStartRadius(v: unknown): v is number {
 
 function isValidBeatBoxScale(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BEAT_BOX_SCALE_MIN && v <= BEAT_BOX_SCALE_MAX;
+}
+
+function isValidBpmDialFontSize(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= BPM_DIAL_FONT_SIZE_MIN && v <= BPM_DIAL_FONT_SIZE_MAX;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -225,6 +240,9 @@ export function loadPersistedState(): PersistedAppState {
       beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
       tapClickEnabled: typeof p.tapClickEnabled === 'boolean' ? p.tapClickEnabled : DEFAULT_APP_STATE.tapClickEnabled,
       bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
+      bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
+        ? p.bpmDialFontSize
+        : DEFAULT_APP_STATE.bpmDialFontSize,
     };
   } catch {
     return DEFAULT_APP_STATE;

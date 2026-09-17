@@ -7,6 +7,8 @@ import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
   BEAT_BOX_SCALE_MIN,
+  BPM_DIAL_FONT_SIZE_MAX,
+  BPM_DIAL_FONT_SIZE_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
   NO_START_RADIUS_MAX,
@@ -29,6 +31,8 @@ const CUTOUT_STEP = 0.01;
 const NO_START_RADIUS_STEP = 1;
 
 const BEAT_BOX_SCALE_STEP = 0.1;
+
+const BPM_DIAL_FONT_SIZE_STEP = 1;
 
 function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -83,6 +87,8 @@ interface SettingsSheetProps {
   onTapClickEnabledChange: (enabled: boolean) => void;
   bpmFontKey: string;
   onBpmFontKeyChange: (key: string) => void;
+  bpmDialFontSize: number;
+  onBpmDialFontSizeChange: (size: number) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -125,6 +131,8 @@ export function SettingsSheet({
   onTapClickEnabledChange,
   bpmFontKey,
   onBpmFontKeyChange,
+  bpmDialFontSize,
+  onBpmDialFontSizeChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -397,6 +405,23 @@ export function SettingsSheet({
             </button>
           </li>
         </ul>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>BPM Dial Font Size</span>
+            <span className="settings-slider-row__value">{bpmDialFontSize}px</span>
+          </div>
+          <input
+            type="range"
+            min={BPM_DIAL_FONT_SIZE_MIN}
+            max={BPM_DIAL_FONT_SIZE_MAX}
+            step={BPM_DIAL_FONT_SIZE_STEP}
+            value={bpmDialFontSize}
+            onChange={(e) => onBpmDialFontSizeChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="BPM dial tick label font size"
+          />
+        </div>
 
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Debug Drag Overlay</span>

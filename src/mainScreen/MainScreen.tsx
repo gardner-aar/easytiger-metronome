@@ -62,6 +62,7 @@ export function MainScreen() {
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
   const [tapClickEnabled, setTapClickEnabled] = useState(persisted.tapClickEnabled);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
+  const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -123,6 +124,13 @@ export function MainScreen() {
     document.documentElement.style.setProperty('--bpm-digit-min-width', `${digitBoxEm(font)}em`);
   }, [bpmFontKey]);
 
+  // Settings > Advanced > BPM Dial Font Size -- the dial's own tick labels
+  // (BPMDial.css) pick up --bpm-font-family above too, so both settings
+  // together let the dial's numbers match the BPM display's font/size.
+  useEffect(() => {
+    document.documentElement.style.setProperty('--bpm-dial-font-size', `${bpmDialFontSize}px`);
+  }, [bpmDialFontSize]);
+
   // Debounced so rapid changes (dragging the BPM dial, dragging a slider)
   // don't hit localStorage's synchronous write on every frame.
   const isFirstSave = useRef(true);
@@ -153,6 +161,7 @@ export function MainScreen() {
         beatBoxScale,
         tapClickEnabled,
         bpmFontKey,
+        bpmDialFontSize,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -177,6 +186,7 @@ export function MainScreen() {
     beatBoxScale,
     tapClickEnabled,
     bpmFontKey,
+    bpmDialFontSize,
   ]);
 
   async function handlePlayStop() {
@@ -199,6 +209,7 @@ export function MainScreen() {
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
+    setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -420,6 +431,8 @@ export function MainScreen() {
           onTapClickEnabledChange={setTapClickEnabled}
           bpmFontKey={bpmFontKey}
           onBpmFontKeyChange={setBpmFontKey}
+          bpmDialFontSize={bpmDialFontSize}
+          onBpmDialFontSizeChange={setBpmDialFontSize}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

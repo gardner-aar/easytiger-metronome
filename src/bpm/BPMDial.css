@@ -70,10 +70,15 @@
   stroke-width: 2.5;
 }
 
+/* --bpm-font-family/--bpm-dial-font-size (MainScreen.tsx, Settings >
+   Advanced > BPM Font / BPM Dial Font Size) match these tick labels to
+   whatever's picked for the BPM display -- see testFonts.ts for why this
+   is a temporary testing tool, not a permanent feature. Fallbacks are this
+   rule's original hardcoded values. */
 .bpm-dial__tick-label {
-  font-size: 13px;
+  font-size: var(--bpm-dial-font-size, 13px);
   fill: var(--text-secondary);
-  font-family: ui-serif, Georgia, serif;
+  font-family: var(--bpm-font-family, ui-serif, Georgia, serif);
 }
 
 .bpm-dial__thumb {
