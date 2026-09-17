@@ -13,6 +13,7 @@ import {
   DIAL_CUTOUT_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
+  type StartStopSide,
 } from '../persistence/appState';
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
@@ -54,6 +55,14 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
+// Right first, left second -- matches the setting's default ('right') so
+// the resting/unpicked order reads the same as everywhere else the app
+// lists an enum's default option first (see THEME_OPTIONS above).
+const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] = [
+  { key: 'right', label: 'Right' },
+  { key: 'left', label: 'Left' },
+];
+
 type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont';
 
 interface SettingsSheetProps {
@@ -85,6 +94,8 @@ interface SettingsSheetProps {
   onBeatBoxScaleChange: (scale: number) => void;
   tapClickEnabled: boolean;
   onTapClickEnabledChange: (enabled: boolean) => void;
+  startStopSide: StartStopSide;
+  onStartStopSideChange: (side: StartStopSide) => void;
   bpmFontKey: string;
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
@@ -129,6 +140,8 @@ export function SettingsSheet({
   onBeatBoxScaleChange,
   tapClickEnabled,
   onTapClickEnabledChange,
+  startStopSide,
+  onStartStopSideChange,
   bpmFontKey,
   onBpmFontKeyChange,
   bpmDialFontSize,
@@ -496,6 +509,23 @@ export function SettingsSheet({
           >
             <span className="settings-toggle-knob" />
           </button>
+        </li>
+        <li className="settings-row settings-row--sound">
+          <span className="settings-row__sound-label">Start/Stop Location</span>
+          <div className="settings-sound-row">
+            {START_STOP_SIDE_OPTIONS.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                className={
+                  startStopSide === key ? 'settings-sound-pill settings-sound-pill--active' : 'settings-sound-pill'
+                }
+                onClick={() => onStartStopSideChange(key)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         </li>
         <li>
           <button type="button" className="settings-row" onClick={() => setPage('theme')}>

@@ -63,6 +63,7 @@ export function MainScreen() {
   const [tapClickEnabled, setTapClickEnabled] = useState(persisted.tapClickEnabled);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
+  const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -162,6 +163,7 @@ export function MainScreen() {
         tapClickEnabled,
         bpmFontKey,
         bpmDialFontSize,
+        startStopSide,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -187,6 +189,7 @@ export function MainScreen() {
     tapClickEnabled,
     bpmFontKey,
     bpmDialFontSize,
+    startStopSide,
   ]);
 
   async function handlePlayStop() {
@@ -369,6 +372,7 @@ export function MainScreen() {
           onPlayStop={handlePlayStop}
           isHidden={isSettingsSheetOpen || isKeypadOpen}
           debugOverlay={dialDebugOverlay}
+          startStopSide={startStopSide}
         />
 
         <BPMDial
@@ -429,6 +433,8 @@ export function MainScreen() {
           onBeatBoxScaleChange={setBeatBoxScale}
           tapClickEnabled={tapClickEnabled}
           onTapClickEnabledChange={setTapClickEnabled}
+          startStopSide={startStopSide}
+          onStartStopSideChange={setStartStopSide}
           bpmFontKey={bpmFontKey}
           onBpmFontKeyChange={setBpmFontKey}
           bpmDialFontSize={bpmDialFontSize}

@@ -3,6 +3,7 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
+import type { StartStopSide } from '../persistence/appState';
 import './BpmStepperRow.css';
 
 interface BpmStepperRowProps {
@@ -13,6 +14,11 @@ interface BpmStepperRowProps {
   onPlayStop: () => void;
   isHidden?: boolean;
   debugOverlay?: boolean;
+  // Settings > Start/Stop Location -- 'right' is the original layout;
+  // 'left' swaps the BPM number and Play/Stop columns (see
+  // .bpm-row--start-left in BpmStepperRow.css) for easier one-handed use by
+  // left-handed players. The Minus/Plus pair stays centered either way.
+  startStopSide?: StartStopSide;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -32,6 +38,7 @@ export function BpmStepperRow({
   onPlayStop,
   isHidden = false,
   debugOverlay = false,
+  startStopSide = 'right',
 }: BpmStepperRowProps) {
   const { startHold, clearHold } = useHoldToSkipMM(bpm, onChange);
 
@@ -72,8 +79,16 @@ export function BpmStepperRow({
   // time. Carried over unchanged from when this button lived on the dial.
   const playPointerHandledRef = useRef(false);
 
+  const rowClassName = [
+    'bpm-row',
+    isHidden && 'bpm-row--hidden',
+    startStopSide === 'left' && 'bpm-row--start-left',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div className={isHidden ? 'bpm-row bpm-row--hidden' : 'bpm-row'} aria-hidden={isHidden}>
+    <div className={rowClassName} aria-hidden={isHidden}>
       <div className="bpm-row__number-col">
         <button
           type="button"

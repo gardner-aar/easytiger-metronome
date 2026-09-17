@@ -11,6 +11,12 @@ import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 // MainScreen.tsx).
 export type AnimationKey = 'pendulum' | 'boxDots' | 'orbit';
 
+// Settings > Start/Stop Location -- which side of the BPM row the Play/Stop
+// button sits on (the BPM number takes the other side). 'right' is the
+// original, already-shipped layout; 'left' is for left-handed one-handed
+// holding, per BACKLOG's FEAT-006.
+export type StartStopSide = 'left' | 'right';
+
 export interface PersistedAppState {
   bpm: number;
   animationKey: AnimationKey;
@@ -37,6 +43,7 @@ export interface PersistedAppState {
   // Settings > Advanced > BPM Dial Font Size -- px size of the dial's tick
   // labels, same temporary-tool rationale as bpmFontKey above.
   bpmDialFontSize: number;
+  startStopSide: StartStopSide;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -97,6 +104,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
+  // Right -- the original, already-shipped layout (Play/Stop on the right,
+  // BPM number on the left).
+  startStopSide: 'right',
 };
 
 export const BEAT_BOX_SCALE_MIN = 0;
@@ -148,6 +158,7 @@ const VALID_HUE_THEMES: readonly HueTheme[] = [
   'teal',
 ];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
+const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
 const VALID_SOUND_TYPES: readonly ClickSoundType[] = ['mellow', 'normal', 'bright'];
 
@@ -242,6 +253,9 @@ export function loadPersistedState(): PersistedAppState {
       bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
         ? p.bpmDialFontSize
         : DEFAULT_APP_STATE.bpmDialFontSize,
+      startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
+        ? (p.startStopSide as StartStopSide)
+        : DEFAULT_APP_STATE.startStopSide,
     };
   } catch {
     return DEFAULT_APP_STATE;
