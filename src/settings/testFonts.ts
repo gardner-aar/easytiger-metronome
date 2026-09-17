@@ -54,27 +54,6 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     digitBoxEm: 0.72,
   },
   {
-    key: 'robotoMono',
-    label: 'Roboto Mono',
-    cssFamily: '"Roboto Mono", monospace',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@700&display=swap',
-    digitBoxEm: 0.62,
-  },
-  {
-    key: 'spaceMono',
-    label: 'Space Mono',
-    cssFamily: '"Space Mono", monospace',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Space+Mono:wght@700&display=swap',
-    digitBoxEm: 0.64,
-  },
-  {
-    key: 'jetbrainsMono',
-    label: 'JetBrains Mono',
-    cssFamily: '"JetBrains Mono", monospace',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@700;800&display=swap',
-    digitBoxEm: 0.62,
-  },
-  {
     key: 'orbitron',
     label: 'Orbitron',
     cssFamily: '"Orbitron", sans-serif',
@@ -87,6 +66,15 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     cssFamily: '"Bebas Neue", sans-serif',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap',
     digitBoxEm: 0.44,
+  },
+  {
+    key: 'firaSans',
+    label: 'Fira Sans',
+    cssFamily: '"Fira Sans", sans-serif',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Fira+Sans:wght@700;800&display=swap',
+    // Widest digit ("0") measured 28.52px at 48px/weight 800 (a true 800
+    // face, no synthetic bold).
+    digitBoxEm: 0.62,
   },
   {
     key: 'dmSans',
