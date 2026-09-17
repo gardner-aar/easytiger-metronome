@@ -55,12 +55,11 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
-// Right first, left second -- matches the setting's default ('right') so
-// the resting/unpicked order reads the same as everywhere else the app
-// lists an enum's default option first (see THEME_OPTIONS above).
+// Left first, right second -- matches physical left-to-right reading order
+// (and the pills' own screen position), not the setting's default value.
 const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] = [
-  { key: 'right', label: 'Right' },
   { key: 'left', label: 'Left' },
+  { key: 'right', label: 'Right' },
 ];
 
 type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont';
