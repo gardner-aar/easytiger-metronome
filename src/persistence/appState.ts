@@ -94,10 +94,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // opt-in extra.
   tapClickEnabled: true,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
-  // The dial's tick labels' original hardcoded font-size (BPMDial.css) --
-  // this default keeps them unchanged size-wise from before this slider
-  // existed.
-  bpmDialFontSize: 13,
+  // The dial's tick labels' font-size -- 18px per product direction (up
+  // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
+  bpmDialFontSize: 18,
 };
 
 export const BEAT_BOX_SCALE_MIN = 0;

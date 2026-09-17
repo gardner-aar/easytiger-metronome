@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Tabular Number Font Specimen</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&family=Roboto:wght@400;500;600&family=Open+Sans:wght@400;500;600&family=Nunito+Sans:wght@400;500;600&family=Work+Sans:wght@400;500;600&family=DM+Sans:wght@400;500;600&family=Manrope:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Fira+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  body {
+    margin: 0;
+    padding: 48px;
+    background: white;
+    color: #000;
+    font-family: system-ui, sans-serif;
+  }
+
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 32px;
+  }
+
+  .font {
+    margin-bottom: 36px;
+  }
+
+  .name {
+    font-family: system-ui, sans-serif;
+    font-size: 13px;
+    color: #666;
+    margin-bottom: 8px;
+  }
+
+  .numbers {
+    font-size: 56px;
+    line-height: 1;
+    font-weight: 500;
+
+    /* The important bit */
+    font-variant-numeric: tabular-nums;
+
+    /* Equivalent OpenType instruction */
+    font-feature-settings: "tnum";
+  }
+
+  .small {
+    margin-top: 12px;
+    font-size: 24px;
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+  }
+
+  .inter        { font-family: "Inter", sans-serif; }
+  .plex         { font-family: "IBM Plex Sans", sans-serif; }
+  .source       { font-family: "Source Sans 3", sans-serif; }
+  .roboto       { font-family: "Roboto", sans-serif; }
+  .opensans     { font-family: "Open Sans", sans-serif; }
+  .nunito       { font-family: "Nunito Sans", sans-serif; }
+  .work         { font-family: "Work Sans", sans-serif; }
+  .dm           { font-family: "DM Sans", sans-serif; }
+  .manrope      { font-family: "Manrope", sans-serif; }
+  .jakarta      { font-family: "Plus Jakarta Sans", sans-serif; }
+  .fira         { font-family: "Fira Sans", sans-serif; }
+</style>
+</head>
+
+<body>
+
+<h1>Tabular numeral specimen</h1>
+
+<div class="font">
+  <div class="name">Inter</div>
+  <div class="numbers inter">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small inter">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">IBM Plex Sans</div>
+  <div class="numbers plex">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small plex">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Source Sans 3</div>
+  <div class="numbers source">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small source">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Roboto</div>
+  <div class="numbers roboto">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small roboto">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Open Sans</div>
+  <div class="numbers opensans">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small opensans">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Nunito Sans</div>
+  <div class="numbers nunito">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small nunito">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Work Sans</div>
+  <div class="numbers work">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small work">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">DM Sans</div>
+  <div class="numbers dm">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small dm">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Manrope</div>
+  <div class="numbers manrope">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small manrope">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Plus Jakarta Sans</div>
+  <div class="numbers jakarta">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small jakarta">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+<div class="font">
+  <div class="name">Fira Sans</div>
+  <div class="numbers fira">40&nbsp;&nbsp;60&nbsp;&nbsp;90&nbsp;&nbsp;120&nbsp;&nbsp;180&nbsp;&nbsp;200&nbsp;&nbsp;240</div>
+  <div class="small fira">0123456789&nbsp;&nbsp;98 76 54 32 10</div>
+</div>
+
+</body>
+</html>

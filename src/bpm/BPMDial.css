@@ -108,6 +108,28 @@
   pointer-events: none;
 }
 
+/* Radius 57 (of the SVG's 320-unit viewBox, center at 160,160) straight up
+   from center -- the Tap button's own radius is 24 (48px/2) and the ring's
+   labeled tick numbers sit at radius 90 (TICK_OUTER_RADIUS - 32, see
+   BPMDial.tsx), so 57 is the midpoint between them: 160 - 57 = 103,
+   103 / 320 = ~32%. Positioned as a % of .bpm-dial__ring's own box (not a
+   fixed px value) so it scales together with the dial's own responsive
+   width. Carried over from BpmStepperRow's old "BPM" label styling --
+   --bpm-font-family only actually changes anything once a test font is
+   picked (Settings > Advanced > BPM Font, see testFonts.ts). */
+.bpm-dial__bpm-label {
+  position: absolute;
+  top: 32%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--text-secondary);
+  font-family: var(--bpm-font-family, inherit);
+  pointer-events: none;
+}
+
 /* Centered over the dial's svg (which sits above this in the DOM), in the
    same spot the Play/Stop button used to occupy -- Play/Stop moved up into
    BpmStepperRow (see its own comment), leaving this center spot for Tap. */

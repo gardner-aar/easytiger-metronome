@@ -22,8 +22,8 @@ export interface TestFontOption {
   // buffer, via a canvas/DOM text probe -- NOT a guess. Re-measure this the
   // same way for any font added here; the fallback below (0.62, this
   // codebase's original guessed value) is close for fonts with genuinely
-  // tabular default figures but too narrow for a font like Orbitron or too
-  // wide for a very narrow one like Bebas Neue.
+  // tabular default figures but may not fit a font with unusually wide or
+  // narrow proportional digits.
   digitBoxEm?: number;
 }
 
@@ -41,47 +41,6 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     cssFamily: '"Inter", sans-serif',
     googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap',
     digitBoxEm: 0.72,
-  },
-  {
-    key: 'poppins',
-    label: 'Poppins',
-    cssFamily: '"Poppins", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Poppins:wght@700;800&display=swap',
-    // Poppins' digits are fully proportional (no tabular-figures variant at
-    // all) -- widest/narrowest measured at 33.2px/18.6px, a ~79% spread, at
-    // 48px/weight 800. This is what made the shifting visible enough to
-    // notice and report in the first place.
-    digitBoxEm: 0.72,
-  },
-  {
-    key: 'orbitron',
-    label: 'Orbitron',
-    cssFamily: '"Orbitron", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800&display=swap',
-    digitBoxEm: 0.86,
-  },
-  {
-    key: 'bebasNeue',
-    label: 'Bebas Neue',
-    cssFamily: '"Bebas Neue", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Bebas+Neue&display=swap',
-    digitBoxEm: 0.44,
-  },
-  {
-    key: 'firaSans',
-    label: 'Fira Sans',
-    cssFamily: '"Fira Sans", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Fira+Sans:wght@700;800&display=swap',
-    // Widest digit ("0") measured 28.52px at 48px/weight 800 (a true 800
-    // face, no synthetic bold).
-    digitBoxEm: 0.62,
-  },
-  {
-    key: 'dmSans',
-    label: 'DM Sans',
-    cssFamily: '"DM Sans", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=DM+Sans:wght@700;800&display=swap',
-    digitBoxEm: 0.73,
   },
   {
     key: 'lexend',
@@ -116,26 +75,6 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     // measured at exactly 28.81px, 48px/weight 800).
     digitBoxEm: 0.63,
   },
-  {
-    key: 'lora',
-    label: 'Lora',
-    // Variable font tops out at weight 700 (no 800) -- .bpm-row__value's
-    // font-weight: 800 will fall back to the nearest available real face
-    // plus the browser's own synthetic "faux bold" for the difference.
-    cssFamily: '"Lora", serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Lora:wght@700&display=swap',
-    digitBoxEm: 0.66,
-  },
-  {
-    key: 'breeSerif',
-    label: 'Bree Serif',
-    // Ships only a single (regular, ~400) weight -- .bpm-row__value's
-    // font-weight: 800 renders as the browser's synthetic "faux bold" over
-    // that one real face, not a true bold design.
-    cssFamily: '"Bree Serif", serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Bree+Serif&display=swap',
-    digitBoxEm: 0.56,
-  },
 ] as const;
 
 export function digitBoxEm(font: TestFontOption): number {
@@ -144,13 +83,18 @@ export function digitBoxEm(font: TestFontOption): number {
 
 export const TEST_FONT_KEYS: readonly string[] = TEST_FONT_OPTIONS.map((f) => f.key);
 
-export const DEFAULT_TEST_FONT_KEY = 'system';
+export const DEFAULT_TEST_FONT_KEY = 'spectral';
 
 export function testFontByKey(key: string): TestFontOption {
   return TEST_FONT_OPTIONS.find((f) => f.key === key) ?? TEST_FONT_OPTIONS[0];
 }
 
-const loadedKeys = new Set<string>([DEFAULT_TEST_FONT_KEY]);
+// Empty, not pre-seeded with DEFAULT_TEST_FONT_KEY -- ensureTestFontLoaded's
+// own `!font.googleFontsUrl` check already skips 'system' (the one option
+// with nothing to fetch); pre-seeding the default here would wrongly mark
+// any *other* default (e.g. a Google Fonts entry like 'spectral') as
+// already loaded and silently skip fetching it on first run.
+const loadedKeys = new Set<string>();
 
 // Fetches the Google Fonts CSS as text and injects it as an inline <style>,
 // rather than a <link rel="stylesheet">. Deliberate: index.html installs a

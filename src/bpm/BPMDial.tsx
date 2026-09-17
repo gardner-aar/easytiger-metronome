@@ -422,6 +422,17 @@ export function BPMDial({
           )}
         </svg>
 
+        {/* Centered above the Tap button, roughly midway between it and the
+            ring's labeled tick numbers (which all sit at a fixed radius --
+            see the "- 32" in the labeled-tick <text> block above -- so this
+            fixed position stays clear of them regardless of dialTickSpacing/
+            mmLabelSpacing, even when one of those labels lands right at the
+            top). Moved here from BpmStepperRow, which used to carry it next
+            to the BPM number itself. */}
+        <div className="bpm-dial__bpm-label" aria-hidden="true">
+          BPM
+        </div>
+
         {/* Sits on top of the ring's own drag/tap handling as a real DOM
             element layered above the svg, so it never triggers the ring's
             own pointer handlers the way the old in-svg hit-circle needed

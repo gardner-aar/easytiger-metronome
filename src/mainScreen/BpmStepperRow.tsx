@@ -15,9 +15,10 @@ interface BpmStepperRowProps {
   debugOverlay?: boolean;
 }
 
-// BPM number + "BPM" label (left), Minus/Plus circles (centered), and the
-// Play/Stop circle (right) -- three columns, all top-aligned, per
-// docs/wireframe - main screen.png. The label and the Play/Stop button are
+// BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
+// (right) -- three columns, all top-aligned, per docs/wireframe - main
+// screen.png. The "BPM" label itself now lives inside the dial (see
+// BPMDial.tsx), not here. The number and the Play/Stop button are
 // deliberately the tallest content in the row (see BpmStepperRow.css) so
 // they naturally extend down to meet the dial below, the way the old
 // floating BPM readout used to dip into the dial's corner. Tap-tempo lives
@@ -98,7 +99,6 @@ export function BpmStepperRow({
               ))}
           </span>
         </button>
-        <span className="bpm-row__label">BPM</span>
       </div>
 
       <div className="bpm-row__stepper">
