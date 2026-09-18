@@ -37,37 +37,12 @@ export function buildTickAnchors(startAngle: number, sweep: number, spacing: num
   });
 }
 
-// Settings > Advanced > "MM Labels (Inner)" -- chooses which MM ticks get a
-// text label: 40 and 240 (anchors[0] and anchors[last]) always do, plus
-// innerCount more picked so the *visual* (angle) spacing across all of them
-// is as even as possible. Takes the dial's current anchors (not just
-// MM_TICKS) so the picks track wherever dialTickSpacing has actually placed
-// each tick, not their raw BPM value -- two ticks a teacher sees positioned
-// close together on the ring should get their labels chosen accordingly.
-// A target angle can round to the same nearest tick as a neighboring target
-// (ticks are far sparser than 20+ inner labels could ask for); the Set
-// naturally dedupes, so the result may come back smaller than innerCount + 2.
-export function chooseLabeledTicks(anchors: readonly TickAnchor[], innerCount: number): ReadonlySet<number> {
-  const total = innerCount + 2;
-  const chosen = new Set<number>();
-  const startAngle = anchors[0].angle;
-  const endAngle = anchors[anchors.length - 1].angle;
-  for (let i = 0; i < total; i++) {
-    const frac = total === 1 ? 0 : i / (total - 1);
-    const targetAngle = startAngle + frac * (endAngle - startAngle);
-    let best = anchors[0];
-    let bestDist = Infinity;
-    for (const a of anchors) {
-      const d = Math.abs(a.angle - targetAngle);
-      if (d < bestDist) {
-        bestDist = d;
-        best = a;
-      }
-    }
-    chosen.add(best.bpm);
-  }
-  return chosen;
-}
+// Which MM ticks get a text label -- every 3rd value in MM_TICKS' own list
+// order, starting at 40 (so 40, 46, 52, 58, 69, 76, ...). Hardcoded per
+// product direction after manual on-device readability testing of the
+// tunable slider this replaced; 43 MM_TICKS - 1 is divisible by 3, so this
+// lands on 240 too without needing to special-case the top endpoint.
+export const LABELED_MM_TICKS: ReadonlySet<number> = new Set(MM_TICKS.filter((_, i) => i % 3 === 0));
 
 // Piecewise-linear interpolation over the anchor table.
 export function bpmToAngle(bpm: number, anchors: readonly TickAnchor[]): number {

@@ -28,10 +28,6 @@ export interface PersistedAppState {
   hueTheme: HueTheme;
   tapTempoAlpha: number;
   dialTickSpacing: number;
-  // Settings > Advanced > "MM Labels (Inner)" -- how many MM ticks besides
-  // the always-labeled 40/240 endpoints get a text label; see
-  // dialGeometry.ts's chooseLabeledTicks.
-  mmLabelInnerCount: number;
   // Settings > Advanced > "BPM Subticks (76-240)".
   bpmSubticksEnabled: boolean;
   dialCutoutPercent: number;
@@ -71,9 +67,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   hueTheme: 'apricot',
   tapTempoAlpha: 0.2,
   dialTickSpacing: 0.6,
-  // 7 inner labels (plus the always-on 40/240 endpoints) -- a readable
-  // density without crowding the ring at the default dial size.
-  mmLabelInnerCount: 7,
   // On by default -- the whole range gets the finer texture unless a
   // teacher turns it off.
   bpmSubticksEnabled: true,
@@ -131,16 +124,12 @@ export const NO_START_RADIUS_MAX = 100;
 export const BPM_DIAL_FONT_SIZE_MIN = 8;
 export const BPM_DIAL_FONT_SIZE_MAX = 24;
 
-export const MM_LABEL_INNER_COUNT_MIN = 0;
-export const MM_LABEL_INNER_COUNT_MAX = 20;
-
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
 // theme, etc, which that button intentionally leaves untouched).
 export const ADVANCED_DEFAULTS = {
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
-  mmLabelInnerCount: DEFAULT_APP_STATE.mmLabelInnerCount,
   bpmSubticksEnabled: DEFAULT_APP_STATE.bpmSubticksEnabled,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
@@ -208,15 +197,6 @@ function isValidBpmDialFontSize(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BPM_DIAL_FONT_SIZE_MIN && v <= BPM_DIAL_FONT_SIZE_MAX;
 }
 
-function isValidMmLabelInnerCount(v: unknown): v is number {
-  return (
-    typeof v === 'number' &&
-    Number.isInteger(v) &&
-    v >= MM_LABEL_INNER_COUNT_MIN &&
-    v <= MM_LABEL_INNER_COUNT_MAX
-  );
-}
-
 function isValidClickConfig(v: unknown): v is ClickConfig {
   if (typeof v !== 'object' || v === null) return false;
   const c = v as Record<string, unknown>;
@@ -258,9 +238,6 @@ export function loadPersistedState(): PersistedAppState {
       hueTheme: VALID_HUE_THEMES.includes(p.hueTheme as HueTheme) ? (p.hueTheme as HueTheme) : DEFAULT_APP_STATE.hueTheme,
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
-      mmLabelInnerCount: isValidMmLabelInnerCount(p.mmLabelInnerCount)
-        ? p.mmLabelInnerCount
-        : DEFAULT_APP_STATE.mmLabelInnerCount,
       bpmSubticksEnabled:
         typeof p.bpmSubticksEnabled === 'boolean' ? p.bpmSubticksEnabled : DEFAULT_APP_STATE.bpmSubticksEnabled,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)

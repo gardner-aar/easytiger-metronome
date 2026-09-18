@@ -50,7 +50,6 @@ export function MainScreen() {
   const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
-  const [mmLabelInnerCount, setMmLabelInnerCount] = useState(persisted.mmLabelInnerCount);
   const [bpmSubticksEnabled, setBpmSubticksEnabled] = useState(persisted.bpmSubticksEnabled);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
@@ -153,7 +152,6 @@ export function MainScreen() {
         hueTheme,
         tapTempoAlpha,
         dialTickSpacing,
-        mmLabelInnerCount,
         bpmSubticksEnabled,
         dialCutoutPercent,
         noStartRadius,
@@ -180,7 +178,6 @@ export function MainScreen() {
     hueTheme,
     tapTempoAlpha,
     dialTickSpacing,
-    mmLabelInnerCount,
     bpmSubticksEnabled,
     dialCutoutPercent,
     noStartRadius,
@@ -206,7 +203,6 @@ export function MainScreen() {
   function handleRestoreAdvancedDefaults() {
     setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
-    setMmLabelInnerCount(ADVANCED_DEFAULTS.mmLabelInnerCount);
     setBpmSubticksEnabled(ADVANCED_DEFAULTS.bpmSubticksEnabled);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
@@ -386,7 +382,6 @@ export function MainScreen() {
           tapToast={tapToast}
           onTapUndo={undoTap}
           dialTickSpacing={dialTickSpacing}
-          mmLabelInnerCount={mmLabelInnerCount}
           bpmSubticksEnabled={bpmSubticksEnabled}
           dialCutoutPercent={dialCutoutPercent}
           noStartRadius={noStartRadius}
@@ -420,8 +415,6 @@ export function MainScreen() {
           onTapTempoAlphaChange={setTapTempoAlpha}
           dialTickSpacing={dialTickSpacing}
           onDialTickSpacingChange={setDialTickSpacing}
-          mmLabelInnerCount={mmLabelInnerCount}
-          onMmLabelInnerCountChange={setMmLabelInnerCount}
           bpmSubticksEnabled={bpmSubticksEnabled}
           onBpmSubticksEnabledChange={setBpmSubticksEnabled}
           dialCutoutPercent={dialCutoutPercent}

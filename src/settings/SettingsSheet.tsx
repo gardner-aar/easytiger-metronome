@@ -11,8 +11,6 @@ import {
   BPM_DIAL_FONT_SIZE_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
-  MM_LABEL_INNER_COUNT_MAX,
-  MM_LABEL_INNER_COUNT_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
   type StartStopSide,
@@ -36,8 +34,6 @@ const NO_START_RADIUS_STEP = 1;
 const BEAT_BOX_SCALE_STEP = 0.1;
 
 const BPM_DIAL_FONT_SIZE_STEP = 1;
-
-const MM_LABEL_INNER_COUNT_STEP = 1;
 
 function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -79,8 +75,6 @@ interface SettingsSheetProps {
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
-  mmLabelInnerCount: number;
-  onMmLabelInnerCountChange: (count: number) => void;
   bpmSubticksEnabled: boolean;
   onBpmSubticksEnabledChange: (enabled: boolean) => void;
   dialCutoutPercent: number;
@@ -127,8 +121,6 @@ export function SettingsSheet({
   onTapTempoAlphaChange,
   dialTickSpacing,
   onDialTickSpacingChange,
-  mmLabelInnerCount,
-  onMmLabelInnerCountChange,
   bpmSubticksEnabled,
   onBpmSubticksEnabledChange,
   dialCutoutPercent,
@@ -319,27 +311,6 @@ export function SettingsSheet({
           >
             <span className="settings-toggle-knob" />
           </button>
-        </div>
-
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>MM Labels (Inner)</span>
-            <span className="settings-slider-row__value">{mmLabelInnerCount}</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Fewer</span>
-            <span>More</span>
-          </div>
-          <input
-            type="range"
-            min={MM_LABEL_INNER_COUNT_MIN}
-            max={MM_LABEL_INNER_COUNT_MAX}
-            step={MM_LABEL_INNER_COUNT_STEP}
-            value={mmLabelInnerCount}
-            onChange={(e) => onMmLabelInnerCountChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="MM labels, inner count"
-          />
         </div>
 
         <div className="settings-slider-row">

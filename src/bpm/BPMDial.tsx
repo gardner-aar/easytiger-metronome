@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { clampBpm } from './constants';
-import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks, SUBTICK_BPMS } from './dialGeometry';
+import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
 import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
@@ -137,10 +137,6 @@ interface BPMDialProps {
   tapToast: TapToastState;
   onTapUndo: () => void;
   dialTickSpacing: number;
-  // Settings > Advanced > "MM Labels (Inner)" -- how many MM ticks besides
-  // the always-labeled 40/240 endpoints get a text label; see
-  // dialGeometry.ts's chooseLabeledTicks.
-  mmLabelInnerCount: number;
   // Settings > Advanced > "BPM Subticks (76-240)" -- adds a small,
   // unlabeled tick mark every other BPM across that range (see
   // dialGeometry.ts's SUBTICK_BPMS).
@@ -162,7 +158,6 @@ export function BPMDial({
   tapToast,
   onTapUndo,
   dialTickSpacing,
-  mmLabelInnerCount,
   bpmSubticksEnabled,
   dialCutoutPercent,
   noStartRadius,
@@ -182,10 +177,7 @@ export function BPMDial({
     () => buildTickAnchors(startAngle, sweep, dialTickSpacing),
     [startAngle, sweep, dialTickSpacing],
   );
-  const labeledTicks = useMemo(
-    () => chooseLabeledTicks(anchors, mmLabelInnerCount),
-    [anchors, mmLabelInnerCount],
-  );
+  const labeledTicks = LABELED_MM_TICKS;
   const subtickAnchors = useMemo(
     () => (bpmSubticksEnabled ? SUBTICK_BPMS.map((bpm) => ({ bpm, angle: bpmToAngle(bpm, anchors) })) : []),
     [bpmSubticksEnabled, anchors],
@@ -455,10 +447,10 @@ export function BPMDial({
         {/* Centered above the Tap button, roughly midway between it and the
             ring's labeled tick numbers (which all sit at a fixed radius --
             see the "- 32" in the labeled-tick <text> block above -- so this
-            fixed position stays clear of them regardless of dialTickSpacing/
-            mmLabelInnerCount, even when one of those labels lands right at
-            the top). Moved here from BpmStepperRow, which used to carry it next
-            to the BPM number itself. */}
+            fixed position stays clear of them regardless of dialTickSpacing,
+            even when a label lands right at the top). Moved here from
+            BpmStepperRow, which used to carry it next to the BPM number
+            itself. */}
         <div className="bpm-dial__bpm-label" aria-hidden="true">
           BPM
         </div>
