@@ -30,8 +30,12 @@
    BPM Font) rather than any fixed value, so the two stay in sync if that
    picker's selection changes. */
 .main-screen__header-row {
+  display: block;
+  width: 100%;
   flex-shrink: 0;
   padding: 6px 16px 0;
+  border: none;
+  background: none;
   font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   font-size: 15px;
   font-weight: 600;
@@ -40,6 +44,13 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  /* A button now (tap cycles through Settings > Advanced > App Name
+     Candidates, see MainScreen.tsx/appHeaderNames.ts) rather than static
+     text -- no visible "button" styling of its own, just the same look the
+     old div had, with a pointer cursor and no tap-flash to show it's
+     interactive. */
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .main-screen__animation {

@@ -201,37 +201,6 @@
   color: var(--text-secondary);
 }
 
-.settings-text-row {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 16px 18px;
-}
-
-.settings-text-row__label {
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.settings-text-input {
-  width: 100%;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg);
-  color: var(--text-primary);
-  font-size: 15px;
-  padding: 10px 12px;
-  box-sizing: border-box;
-}
-
-.settings-text-input:focus {
-  outline: none;
-  border-color: var(--accent);
-}
-
 .settings-toggle-row {
   display: flex;
   align-items: center;

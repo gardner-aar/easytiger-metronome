@@ -6,6 +6,11 @@ import type { DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { HueTheme, Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
+import {
+  APP_HEADER_NAME_KEYS,
+  DEFAULT_APP_HEADER_NAME_KEY,
+  DEFAULT_ENABLED_APP_HEADER_NAMES,
+} from '../settings/appHeaderNames';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -45,10 +50,13 @@ export interface PersistedAppState {
   // labels, same temporary-tool rationale as bpmFontKey above.
   bpmDialFontSize: number;
   startStopSide: StartStopSide;
-  // Settings > Advanced > "App Header Text" -- short label shown in a row
-  // above the Animation Area (see MainScreen.tsx/.css), in the BPM Font
-  // picker's font (--bpm-font-family) and the BPM display's own text color.
-  appHeaderText: string;
+  // Settings > Advanced > "App Name Candidates" (see appHeaderNames.ts) --
+  // which name is currently showing in the header row above the Animation
+  // Area (see MainScreen.tsx/.css, in the BPM Font picker's font and the BPM
+  // display's own text color), and which candidates tapping that row is
+  // allowed to cycle through. Both dev/test-only, per that module's comment.
+  appHeaderNameKey: string;
+  enabledAppHeaderNames: string[];
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -114,10 +122,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
-  appHeaderText: 'Metronome for Teachers',
+  appHeaderNameKey: DEFAULT_APP_HEADER_NAME_KEY,
+  enabledAppHeaderNames: [...DEFAULT_ENABLED_APP_HEADER_NAMES],
 };
-
-export const APP_HEADER_TEXT_MAX_LENGTH = 60;
 
 export const BEAT_BOX_SCALE_MIN = 0;
 export const BEAT_BOX_SCALE_MAX = 2;
@@ -147,7 +154,8 @@ export const ADVANCED_DEFAULTS = {
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
-  appHeaderText: DEFAULT_APP_STATE.appHeaderText,
+  appHeaderNameKey: DEFAULT_APP_STATE.appHeaderNameKey,
+  enabledAppHeaderNames: [...DEFAULT_APP_STATE.enabledAppHeaderNames],
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -205,8 +213,12 @@ function isValidBpmDialFontSize(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BPM_DIAL_FONT_SIZE_MIN && v <= BPM_DIAL_FONT_SIZE_MAX;
 }
 
-function isValidAppHeaderText(v: unknown): v is string {
-  return typeof v === 'string' && v.length <= APP_HEADER_TEXT_MAX_LENGTH;
+function isValidAppHeaderNameKey(v: unknown): v is string {
+  return typeof v === 'string' && APP_HEADER_NAME_KEYS.includes(v);
+}
+
+function isValidEnabledAppHeaderNames(v: unknown): v is string[] {
+  return Array.isArray(v) && v.every((key) => typeof key === 'string' && APP_HEADER_NAME_KEYS.includes(key));
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -272,7 +284,12 @@ export function loadPersistedState(): PersistedAppState {
       startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
         ? (p.startStopSide as StartStopSide)
         : DEFAULT_APP_STATE.startStopSide,
-      appHeaderText: isValidAppHeaderText(p.appHeaderText) ? p.appHeaderText : DEFAULT_APP_STATE.appHeaderText,
+      appHeaderNameKey: isValidAppHeaderNameKey(p.appHeaderNameKey)
+        ? p.appHeaderNameKey
+        : DEFAULT_APP_STATE.appHeaderNameKey,
+      enabledAppHeaderNames: isValidEnabledAppHeaderNames(p.enabledAppHeaderNames)
+        ? p.enabledAppHeaderNames
+        : DEFAULT_APP_STATE.enabledAppHeaderNames,
     };
   } catch {
     return DEFAULT_APP_STATE;

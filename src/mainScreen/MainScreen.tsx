@@ -19,6 +19,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
+import { appHeaderNameLabel, nextEnabledAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
 import { BpmStepperRow } from './BpmStepperRow';
 import { FooterRow } from './FooterRow';
@@ -65,7 +66,8 @@ export function MainScreen() {
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
-  const [appHeaderText, setAppHeaderText] = useState(persisted.appHeaderText);
+  const [appHeaderNameKey, setAppHeaderNameKey] = useState(persisted.appHeaderNameKey);
+  const [enabledAppHeaderNames, setEnabledAppHeaderNames] = useState(persisted.enabledAppHeaderNames);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -166,7 +168,8 @@ export function MainScreen() {
         bpmFontKey,
         bpmDialFontSize,
         startStopSide,
-        appHeaderText,
+        appHeaderNameKey,
+        enabledAppHeaderNames,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -193,7 +196,8 @@ export function MainScreen() {
     bpmFontKey,
     bpmDialFontSize,
     startStopSide,
-    appHeaderText,
+    appHeaderNameKey,
+    enabledAppHeaderNames,
   ]);
 
   async function handlePlayStop() {
@@ -217,7 +221,29 @@ export function MainScreen() {
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
-    setAppHeaderText(ADVANCED_DEFAULTS.appHeaderText);
+    setAppHeaderNameKey(ADVANCED_DEFAULTS.appHeaderNameKey);
+    setEnabledAppHeaderNames([...ADVANCED_DEFAULTS.enabledAppHeaderNames]);
+  }
+
+  // Tapping the header row (App Name Candidates, Settings > Advanced) steps
+  // to the next name the user has enabled, wrapping around -- see
+  // appHeaderNames.ts's own comment on ordering/fallback rules.
+  function handleHeaderTap() {
+    setAppHeaderNameKey((prev) => nextEnabledAppHeaderName(prev, enabledAppHeaderNames));
+  }
+
+  function handleToggleAppHeaderName(key: string) {
+    setEnabledAppHeaderNames((prev) => {
+      if (prev.includes(key)) {
+        // Never let the last enabled candidate be unchecked -- an empty set
+        // would leave the header with nothing to cycle to (see
+        // nextEnabledAppHeaderName's own no-op fallback for that case),
+        // which reads as broken rather than like a deliberate choice.
+        if (prev.length <= 1) return prev;
+        return prev.filter((k) => k !== key);
+      }
+      return [...prev, key];
+    });
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -313,8 +339,12 @@ export function MainScreen() {
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
           picker's font and the BPM display's own text color -- see
-          MainScreen.css. */}
-      <div className="main-screen__header-row">{appHeaderText}</div>
+          MainScreen.css. A button, not static text: tapping it cycles
+          through whichever App Name Candidates (Settings > Advanced) are
+          currently enabled -- see appHeaderNames.ts. */}
+      <button type="button" className="main-screen__header-row" onClick={handleHeaderTap} aria-label="Cycle app name">
+        {appHeaderNameLabel(appHeaderNameKey)}
+      </button>
 
       <div
         className="main-screen__animation"
@@ -486,8 +516,8 @@ export function MainScreen() {
             onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
-            appHeaderText={appHeaderText}
-            onAppHeaderTextChange={setAppHeaderText}
+            enabledAppHeaderNames={enabledAppHeaderNames}
+            onToggleAppHeaderName={handleToggleAppHeaderName}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
           />
         )}

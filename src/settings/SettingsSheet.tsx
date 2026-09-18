@@ -8,7 +8,6 @@ import { playClickPreview, type ClickPreviewPattern } from '../audio/clickPrevie
 import { CLICK_SOUND_TYPES } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
-  APP_HEADER_TEXT_MAX_LENGTH,
   BEAT_BOX_SCALE_MAX,
   BEAT_BOX_SCALE_MIN,
   BPM_DIAL_FONT_SIZE_MAX,
@@ -21,6 +20,7 @@ import {
 } from '../persistence/appState';
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
+import { APP_HEADER_NAME_OPTIONS } from './appHeaderNames';
 import './SettingsSheet.css';
 
 const TAP_TEMPO_ALPHA_MIN = 0.1;
@@ -66,7 +66,7 @@ const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] 
   { key: 'right', label: 'Right-handed' },
 ];
 
-type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont' | 'clickSounds' | 'buttonLayout';
+type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont' | 'clickSounds' | 'buttonLayout' | 'appNames';
 
 interface SettingsSheetProps {
   onClose: () => void;
@@ -126,8 +126,12 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  appHeaderText: string;
-  onAppHeaderTextChange: (text: string) => void;
+  // Settings > Advanced > "App Name Candidates" (appHeaderNames.ts) -- which
+  // candidate names the header row is allowed to cycle through when tapped.
+  // The currently-*showing* name isn't needed here -- this page only ever
+  // edits the enabled set, not which one is active.
+  enabledAppHeaderNames: string[];
+  onToggleAppHeaderName: (key: string) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -189,8 +193,8 @@ export function SettingsSheet({
   onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
-  appHeaderText,
-  onAppHeaderTextChange,
+  enabledAppHeaderNames,
+  onToggleAppHeaderName,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -349,6 +353,28 @@ export function SettingsSheet({
               <button type="button" className="settings-row" onClick={() => onStartStopSideChange(key)}>
                 <span>{label}</span>
                 {startStopSide === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'appNames') {
+    return (
+      <SettingsPageShell
+        title="App Name Candidates"
+        onBack={() => setPage('advanced')}
+        onDone={onClose}
+        headerSlot={headerSlot}
+      >
+        <ul className="settings-list">
+          {APP_HEADER_NAME_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onToggleAppHeaderName(key)}>
+                <span>{label}</span>
+                {enabledAppHeaderNames.includes(key) && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
           ))}
@@ -549,23 +575,17 @@ export function SettingsSheet({
           />
         </div>
 
-        <div className="settings-text-row">
-          <span className="settings-text-row__label">App Header Text</span>
-          {/* type="text" (never "number"/"tel") + explicit inputMode="text"
-              -- this must bring up iOS Safari's full QWERTY keyboard, not a
-              numeric pad, even though the app is otherwise BPM-number-heavy
-              enough that a numeric type might seem tempting here. */}
-          <input
-            type="text"
-            inputMode="text"
-            value={appHeaderText}
-            onChange={(e) => onAppHeaderTextChange(e.target.value)}
-            maxLength={APP_HEADER_TEXT_MAX_LENGTH}
-            placeholder="Metronome for Teachers"
-            className="settings-text-input"
-            aria-label="App header text"
-          />
-        </div>
+        <ul className="settings-list">
+          <li>
+            <button type="button" className="settings-row" onClick={() => setPage('appNames')}>
+              <span>App Name Candidates</span>
+              <span className="settings-row__trailing">
+                <span className="settings-row__value">{enabledAppHeaderNames.length} selected</span>
+                <ChevronRightIcon className="settings-row__chevron" />
+              </span>
+            </button>
+          </li>
+        </ul>
 
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Debug Drag Overlay</span>
