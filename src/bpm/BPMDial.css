@@ -169,7 +169,11 @@
   height: 48px;
   flex-shrink: 0;
   border-radius: 50%;
-  border: none;
+  /* Same outline color as the Minus/Plus rocker pill (.bpm-row__stepper in
+     BpmStepperRow.css), per product direction -- ties the two BPM-control
+     circles/pills together visually even though they live in different
+     components. */
+  border: 1px solid var(--accent);
   background: var(--accent-muted);
   color: #000000;
   font-size: 13px;
