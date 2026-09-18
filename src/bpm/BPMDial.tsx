@@ -1,14 +1,7 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { clampBpm } from './constants';
-import {
-  angleToBpm,
-  bpmToAngle,
-  buildTickAnchors,
-  chooseLabeledTicks,
-  parseMmLabelOverride,
-  SUBTICK_BPMS,
-} from './dialGeometry';
+import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks, SUBTICK_BPMS } from './dialGeometry';
 import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
@@ -144,10 +137,10 @@ interface BPMDialProps {
   tapToast: TapToastState;
   onTapUndo: () => void;
   dialTickSpacing: number;
-  mmLabelSpacing: number;
-  // Non-empty -> use exactly these MM ticks for labels instead of
-  // mmLabelSpacing's blend -- see dialGeometry.ts's parseMmLabelOverride.
-  mmLabelOverride: string;
+  // Settings > Advanced > "MM Labels (Inner)" -- how many MM ticks besides
+  // the always-labeled 40/240 endpoints get a text label; see
+  // dialGeometry.ts's chooseLabeledTicks.
+  mmLabelInnerCount: number;
   // Settings > Advanced > "BPM Subticks (76-240)" -- adds a small,
   // unlabeled tick mark every other BPM across that range (see
   // dialGeometry.ts's SUBTICK_BPMS).
@@ -169,8 +162,7 @@ export function BPMDial({
   tapToast,
   onTapUndo,
   dialTickSpacing,
-  mmLabelSpacing,
-  mmLabelOverride,
+  mmLabelInnerCount,
   bpmSubticksEnabled,
   dialCutoutPercent,
   noStartRadius,
@@ -190,10 +182,10 @@ export function BPMDial({
     () => buildTickAnchors(startAngle, sweep, dialTickSpacing),
     [startAngle, sweep, dialTickSpacing],
   );
-  const labeledTicks = useMemo(() => {
-    const overrideBpms = parseMmLabelOverride(mmLabelOverride);
-    return overrideBpms.length > 0 ? new Set(overrideBpms) : chooseLabeledTicks(mmLabelSpacing);
-  }, [mmLabelOverride, mmLabelSpacing]);
+  const labeledTicks = useMemo(
+    () => chooseLabeledTicks(anchors, mmLabelInnerCount),
+    [anchors, mmLabelInnerCount],
+  );
   const subtickAnchors = useMemo(
     () => (bpmSubticksEnabled ? SUBTICK_BPMS.map((bpm) => ({ bpm, angle: bpmToAngle(bpm, anchors) })) : []),
     [bpmSubticksEnabled, anchors],
@@ -464,8 +456,8 @@ export function BPMDial({
             ring's labeled tick numbers (which all sit at a fixed radius --
             see the "- 32" in the labeled-tick <text> block above -- so this
             fixed position stays clear of them regardless of dialTickSpacing/
-            mmLabelSpacing, even when one of those labels lands right at the
-            top). Moved here from BpmStepperRow, which used to carry it next
+            mmLabelInnerCount, even when one of those labels lands right at
+            the top). Moved here from BpmStepperRow, which used to carry it next
             to the BPM number itself. */}
         <div className="bpm-dial__bpm-label" aria-hidden="true">
           BPM

@@ -11,6 +11,8 @@ import {
   BPM_DIAL_FONT_SIZE_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
+  MM_LABEL_INNER_COUNT_MAX,
+  MM_LABEL_INNER_COUNT_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
   type StartStopSide,
@@ -34,6 +36,8 @@ const NO_START_RADIUS_STEP = 1;
 const BEAT_BOX_SCALE_STEP = 0.1;
 
 const BPM_DIAL_FONT_SIZE_STEP = 1;
+
+const MM_LABEL_INNER_COUNT_STEP = 1;
 
 function formatPercent(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
@@ -75,10 +79,8 @@ interface SettingsSheetProps {
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
-  mmLabelSpacing: number;
-  onMmLabelSpacingChange: (spacing: number) => void;
-  mmLabelOverride: string;
-  onMmLabelOverrideChange: (value: string) => void;
+  mmLabelInnerCount: number;
+  onMmLabelInnerCountChange: (count: number) => void;
   bpmSubticksEnabled: boolean;
   onBpmSubticksEnabledChange: (enabled: boolean) => void;
   dialCutoutPercent: number;
@@ -125,10 +127,8 @@ export function SettingsSheet({
   onTapTempoAlphaChange,
   dialTickSpacing,
   onDialTickSpacingChange,
-  mmLabelSpacing,
-  onMmLabelSpacingChange,
-  mmLabelOverride,
-  onMmLabelOverrideChange,
+  mmLabelInnerCount,
+  onMmLabelInnerCountChange,
   bpmSubticksEnabled,
   onBpmSubticksEnabledChange,
   dialCutoutPercent,
@@ -323,39 +323,23 @@ export function SettingsSheet({
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
-            <span>MM Label Spacing</span>
-            <span className="settings-slider-row__value">{mmLabelSpacing.toFixed(2)}</span>
+            <span>MM Labels (Inner)</span>
+            <span className="settings-slider-row__value">{mmLabelInnerCount}</span>
           </div>
           <div className="settings-slider-row__scale">
-            <span>Even BPM</span>
-            <span>Even MM</span>
+            <span>Fewer</span>
+            <span>More</span>
           </div>
           <input
             type="range"
-            min={SPACING_MIN}
-            max={SPACING_MAX}
-            step={SPACING_STEP}
-            value={mmLabelSpacing}
-            onChange={(e) => onMmLabelSpacingChange(Number(e.target.value))}
+            min={MM_LABEL_INNER_COUNT_MIN}
+            max={MM_LABEL_INNER_COUNT_MAX}
+            step={MM_LABEL_INNER_COUNT_STEP}
+            value={mmLabelInnerCount}
+            onChange={(e) => onMmLabelInnerCountChange(Number(e.target.value))}
             className="settings-slider"
-            aria-label="MM label spacing"
+            aria-label="MM labels, inner count"
           />
-        </div>
-
-        <div className="settings-text-row">
-          <span className="settings-text-row__label">MM Label Override</span>
-          <input
-            type="text"
-            inputMode="numeric"
-            placeholder="e.g. 60, 90, 120"
-            value={mmLabelOverride}
-            onChange={(e) => onMmLabelOverrideChange(e.target.value)}
-            className="settings-text-input"
-            aria-label="MM label override, comma-separated MM values"
-          />
-          <div className="settings-slider-row__scale">
-            <span>Empty uses MM Label Spacing above</span>
-          </div>
         </div>
 
         <div className="settings-slider-row">

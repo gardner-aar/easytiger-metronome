@@ -1,9 +1,5 @@
 import { MAX_BPM, MIN_BPM, MM_TICKS } from './constants';
 
-// How many MM ticks get a text label -- independent of how many ticks exist
-// on the dial (MM_TICKS.length), which is much denser.
-export const NUM_MM_LABELS = 10;
-
 // Settings > Advanced > "BPM Subticks (76-240)" -- extra, always-unlabeled
 // tick marks at every other BPM value across this range, layered in among
 // the existing MM ticks for finer visual granularity when the toggle is on.
@@ -41,46 +37,36 @@ export function buildTickAnchors(startAngle: number, sweep: number, spacing: num
   });
 }
 
-// Chooses which MM ticks get a text label, blending between "evenly spaced
-// by BPM value" (spacing=0) and "evenly spaced by tick index" (spacing=1).
-// Independent of the tick/thumb spacing above -- callers position the chosen
-// labels using whatever anchors are current so they always sit on their tick.
-export function chooseLabeledTicks(spacing: number): ReadonlySet<number> {
-  const n = MM_TICKS.length;
+// Settings > Advanced > "MM Labels (Inner)" -- chooses which MM ticks get a
+// text label: 40 and 240 (anchors[0] and anchors[last]) always do, plus
+// innerCount more picked so the *visual* (angle) spacing across all of them
+// is as even as possible. Takes the dial's current anchors (not just
+// MM_TICKS) so the picks track wherever dialTickSpacing has actually placed
+// each tick, not their raw BPM value -- two ticks a teacher sees positioned
+// close together on the ring should get their labels chosen accordingly.
+// A target angle can round to the same nearest tick as a neighboring target
+// (ticks are far sparser than 20+ inner labels could ask for); the Set
+// naturally dedupes, so the result may come back smaller than innerCount + 2.
+export function chooseLabeledTicks(anchors: readonly TickAnchor[], innerCount: number): ReadonlySet<number> {
+  const total = innerCount + 2;
   const chosen = new Set<number>();
-  for (let i = 0; i < NUM_MM_LABELS; i++) {
-    const frac = i / (NUM_MM_LABELS - 1);
-    const targetByBpm = MIN_BPM + frac * (MAX_BPM - MIN_BPM);
-    const targetByIndex = MM_TICKS[Math.round(frac * (n - 1))];
-    const blended = targetByBpm * (1 - spacing) + targetByIndex * spacing;
-    let best = MM_TICKS[0];
+  const startAngle = anchors[0].angle;
+  const endAngle = anchors[anchors.length - 1].angle;
+  for (let i = 0; i < total; i++) {
+    const frac = total === 1 ? 0 : i / (total - 1);
+    const targetAngle = startAngle + frac * (endAngle - startAngle);
+    let best = anchors[0];
     let bestDist = Infinity;
-    for (const t of MM_TICKS) {
-      const d = Math.abs(t - blended);
+    for (const a of anchors) {
+      const d = Math.abs(a.angle - targetAngle);
       if (d < bestDist) {
         bestDist = d;
-        best = t;
+        best = a;
       }
     }
-    chosen.add(best);
+    chosen.add(best.bpm);
   }
   return chosen;
-}
-
-// Settings > Advanced > "MM Label Override" -- parses the free-text field
-// into the MM ticks it names, for chooseLabeledTicks' caller to use instead
-// of the spacing-based selection above when the result is non-empty. CSV,
-// with whitespace ignored entirely (not treated as a delimiter of its own)
-// and any entry that isn't a valid MM value silently dropped rather than
-// erroring the whole field.
-export function parseMmLabelOverride(raw: string): number[] {
-  const stripped = raw.replace(/\s+/g, '');
-  if (!stripped) return [];
-  return stripped
-    .split(',')
-    .filter((s) => s.length > 0)
-    .map(Number)
-    .filter((n) => MM_TICKS.includes(n));
 }
 
 // Piecewise-linear interpolation over the anchor table.
