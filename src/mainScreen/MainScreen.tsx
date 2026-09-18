@@ -62,7 +62,6 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
-  const [tapClickEnabled, setTapClickEnabled] = useState(persisted.tapClickEnabled);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
@@ -164,7 +163,6 @@ export function MainScreen() {
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
         beatBoxScale,
-        tapClickEnabled,
         bpmFontKey,
         bpmDialFontSize,
         startStopSide,
@@ -192,7 +190,6 @@ export function MainScreen() {
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
     beatBoxScale,
-    tapClickEnabled,
     bpmFontKey,
     bpmDialFontSize,
     startStopSide,
@@ -292,10 +289,13 @@ export function MainScreen() {
 
   // Plays immediately (not through the scheduler -- see playTapClick) so it
   // feels instant regardless of whether the metronome itself is playing.
+  // Always on -- the former Settings > Tap Click toggle is gone; hearing
+  // your own tap is the whole point of Tap Tempo, so there's no case for
+  // silencing it.
   const handleTap = useCallback(() => {
-    if (tapClickEnabled) playTapClick(getAudioContext(), volume);
+    playTapClick(getAudioContext(), volume);
     tap();
-  }, [tap, tapClickEnabled, volume]);
+  }, [tap, volume]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
@@ -508,8 +508,6 @@ export function MainScreen() {
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             beatBoxScale={beatBoxScale}
             onBeatBoxScaleChange={setBeatBoxScale}
-            tapClickEnabled={tapClickEnabled}
-            onTapClickEnabledChange={setTapClickEnabled}
             startStopSide={startStopSide}
             onStartStopSideChange={setStartStopSide}
             bpmFontKey={bpmFontKey}

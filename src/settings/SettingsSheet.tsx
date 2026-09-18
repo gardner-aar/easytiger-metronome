@@ -118,8 +118,6 @@ interface SettingsSheetProps {
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   beatBoxScale: number;
   onBeatBoxScaleChange: (scale: number) => void;
-  tapClickEnabled: boolean;
-  onTapClickEnabledChange: (enabled: boolean) => void;
   startStopSide: StartStopSide;
   onStartStopSideChange: (side: StartStopSide) => void;
   bpmFontKey: string;
@@ -185,8 +183,6 @@ export function SettingsSheet({
   onPendulumStopFallbackThresholdChange,
   beatBoxScale,
   onBeatBoxScaleChange,
-  tapClickEnabled,
-  onTapClickEnabledChange,
   startStopSide,
   onStartStopSideChange,
   bpmFontKey,
@@ -637,20 +633,6 @@ export function SettingsSheet({
               <span className="settings-row__value">{clickSoundLabel(clickSoundType)}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
-          </button>
-        </li>
-        <li className="settings-row">
-          <span>Tap Click</span>
-          <button
-            type="button"
-            className={
-              tapClickEnabled ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onTapClickEnabledChange(!tapClickEnabled)}
-            aria-pressed={tapClickEnabled}
-            aria-label="Toggle tap tempo click sound"
-          >
-            <span className="settings-toggle-knob" />
           </button>
         </li>
         <li>

@@ -42,7 +42,6 @@ export interface PersistedAppState {
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
-  tapClickEnabled: boolean;
   // Settings > Advanced > BPM Font -- see testFonts.ts's own comment on why
   // this is a temporary testing tool, not a permanent feature.
   bpmFontKey: string;
@@ -111,10 +110,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
   // effect is visible without Count=Off's single box getting enormous.
   beatBoxScale: 0.5,
-  // On by default -- the whole point of Tap Tempo is matching external
-  // audio, so hearing your own tap over it is the common case, not an
-  // opt-in extra.
-  tapClickEnabled: true,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
@@ -276,7 +271,6 @@ export function loadPersistedState(): PersistedAppState {
         ? p.pendulumStopFallbackThreshold
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
       beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
-      tapClickEnabled: typeof p.tapClickEnabled === 'boolean' ? p.tapClickEnabled : DEFAULT_APP_STATE.tapClickEnabled,
       bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
       bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
         ? p.bpmDialFontSize
