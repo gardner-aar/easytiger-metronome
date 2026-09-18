@@ -123,19 +123,26 @@
    BPMDial.tsx), so 57 is the midpoint between them: 160 - 57 = 103,
    103 / 320 = ~32%. Positioned as a % of .bpm-dial__ring's own box (not a
    fixed px value) so it scales together with the dial's own responsive
-   width. Carried over from BpmStepperRow's old "BPM" label styling --
-   --bpm-font-family only actually changes anything once a test font is
-   picked (Settings > Advanced > BPM Font, see testFonts.ts). */
+   width. The translate()'s extra +16px (roughly this label's own 13px
+   font-size/line-height) nudges it down from that 32% point by about one
+   text-height, re-centering it between the bottom of the ring's MM labels
+   and the Tap button below -- a fixed px shift rather than another % value,
+   since the text's own height doesn't scale with the dial's responsive
+   width the way the % position does. font-family is hardcoded to the
+   system stack (not --bpm-font-family, which only drives the BPM number/
+   dial tick labels) and color matches the Play/Stop button's own accent
+   color, per product direction -- both deliberately independent of the
+   BPM Font picker (Settings > Advanced > BPM Font, see testFonts.ts). */
 .bpm-dial__bpm-label {
   position: absolute;
   top: 32%;
   left: 50%;
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% + 16px));
   font-size: 13px;
   font-weight: 700;
   letter-spacing: 0.04em;
-  color: var(--text-secondary);
-  font-family: var(--bpm-font-family, inherit);
+  color: var(--accent);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   pointer-events: none;
 }
 
@@ -152,7 +159,11 @@
 /* Same height as BpmStepperRow's Minus/Plus buttons (.bpm-row__step-btn)
    -- a deliberate size match between the dial's own circular control and
    the row's, even though the two live in different components and the
-   row's own buttons are rounded rectangles rather than full circles. */
+   row's own buttons are rounded rectangles rather than full circles.
+   color/font-weight deliberately match .bpm-row__step-btn's own black,
+   non-bold Minus/Plus glyphs (BpmStepperRow.css) per product direction --
+   the pale/accent fill stays for the pill shape itself, just not the
+   label text sitting on it. */
 .bpm-dial__tap-btn {
   width: 48px;
   height: 48px;
@@ -160,9 +171,9 @@
   border-radius: 50%;
   border: none;
   background: var(--accent-muted);
-  color: var(--accent);
+  color: #000000;
   font-size: 13px;
-  font-weight: 700;
+  font-weight: 400;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

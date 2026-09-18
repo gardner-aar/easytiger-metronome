@@ -5,6 +5,7 @@ import type { ClickSoundType } from '../audio/clickSound';
 import { CLICK_SOUND_TYPES } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
+  APP_HEADER_TEXT_MAX_LENGTH,
   BEAT_BOX_SCALE_MAX,
   BEAT_BOX_SCALE_MIN,
   BPM_DIAL_FONT_SIZE_MAX,
@@ -99,6 +100,8 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
+  appHeaderText: string;
+  onAppHeaderTextChange: (text: string) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -145,6 +148,8 @@ export function SettingsSheet({
   onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
+  appHeaderText,
+  onAppHeaderTextChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -426,6 +431,24 @@ export function SettingsSheet({
             onChange={(e) => onBpmDialFontSizeChange(Number(e.target.value))}
             className="settings-slider"
             aria-label="BPM dial tick label font size"
+          />
+        </div>
+
+        <div className="settings-text-row">
+          <span className="settings-text-row__label">App Header Text</span>
+          {/* type="text" (never "number"/"tel") + explicit inputMode="text"
+              -- this must bring up iOS Safari's full QWERTY keyboard, not a
+              numeric pad, even though the app is otherwise BPM-number-heavy
+              enough that a numeric type might seem tempting here. */}
+          <input
+            type="text"
+            inputMode="text"
+            value={appHeaderText}
+            onChange={(e) => onAppHeaderTextChange(e.target.value)}
+            maxLength={APP_HEADER_TEXT_MAX_LENGTH}
+            placeholder="Metronome for Teachers"
+            className="settings-text-input"
+            aria-label="App header text"
           />
         </div>
 

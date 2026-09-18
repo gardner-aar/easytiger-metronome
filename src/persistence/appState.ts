@@ -45,6 +45,10 @@ export interface PersistedAppState {
   // labels, same temporary-tool rationale as bpmFontKey above.
   bpmDialFontSize: number;
   startStopSide: StartStopSide;
+  // Settings > Advanced > "App Header Text" -- short label shown in a row
+  // above the Animation Area (see MainScreen.tsx/.css), in the BPM Font
+  // picker's font (--bpm-font-family) and the BPM display's own text color.
+  appHeaderText: string;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -110,7 +114,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
+  appHeaderText: 'Metronome for Teachers',
 };
+
+export const APP_HEADER_TEXT_MAX_LENGTH = 60;
 
 export const BEAT_BOX_SCALE_MIN = 0;
 export const BEAT_BOX_SCALE_MAX = 2;
@@ -140,6 +147,7 @@ export const ADVANCED_DEFAULTS = {
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
+  appHeaderText: DEFAULT_APP_STATE.appHeaderText,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -195,6 +203,10 @@ function isValidBeatBoxScale(v: unknown): v is number {
 
 function isValidBpmDialFontSize(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BPM_DIAL_FONT_SIZE_MIN && v <= BPM_DIAL_FONT_SIZE_MAX;
+}
+
+function isValidAppHeaderText(v: unknown): v is string {
+  return typeof v === 'string' && v.length <= APP_HEADER_TEXT_MAX_LENGTH;
 }
 
 function isValidClickConfig(v: unknown): v is ClickConfig {
@@ -260,6 +272,7 @@ export function loadPersistedState(): PersistedAppState {
       startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
         ? (p.startStopSide as StartStopSide)
         : DEFAULT_APP_STATE.startStopSide,
+      appHeaderText: isValidAppHeaderText(p.appHeaderText) ? p.appHeaderText : DEFAULT_APP_STATE.appHeaderText,
     };
   } catch {
     return DEFAULT_APP_STATE;

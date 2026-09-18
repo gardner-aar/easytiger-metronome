@@ -7,6 +7,7 @@ import { playTapClick } from '../audio/clickSound';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
+import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
@@ -64,6 +65,7 @@ export function MainScreen() {
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
+  const [appHeaderText, setAppHeaderText] = useState(persisted.appHeaderText);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -164,6 +166,7 @@ export function MainScreen() {
         bpmFontKey,
         bpmDialFontSize,
         startStopSide,
+        appHeaderText,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -190,6 +193,7 @@ export function MainScreen() {
     bpmFontKey,
     bpmDialFontSize,
     startStopSide,
+    appHeaderText,
   ]);
 
   async function handlePlayStop() {
@@ -213,6 +217,7 @@ export function MainScreen() {
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
+    setAppHeaderText(ADVANCED_DEFAULTS.appHeaderText);
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -221,6 +226,17 @@ export function MainScreen() {
   // loop unmounts and the new one mounts on the same frame, with the two
   // never running -- or being drawn -- at once.
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  // Shared by the swipe gesture below and the stopped-state chevron nav
+  // buttons (see main-screen__nav-btn) -- same wraparound stepping either
+  // way.
+  function stepAnimation(direction: 1 | -1) {
+    setAnimationKey((prev) => {
+      const currentIndex = ANIMATION_ORDER.indexOf(prev);
+      const nextIndex = (currentIndex + direction + ANIMATION_ORDER.length) % ANIMATION_ORDER.length;
+      return ANIMATION_ORDER[nextIndex];
+    });
+  }
 
   function onAnimationPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     swipeStartRef.current = { x: e.clientX, y: e.clientY };
@@ -239,12 +255,7 @@ export function MainScreen() {
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
     if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
-    const direction = dx < 0 ? 1 : -1;
-    setAnimationKey((prev) => {
-      const currentIndex = ANIMATION_ORDER.indexOf(prev);
-      const nextIndex = (currentIndex + direction + ANIMATION_ORDER.length) % ANIMATION_ORDER.length;
-      return ANIMATION_ORDER[nextIndex];
-    });
+    stepAnimation(dx < 0 ? 1 : -1);
   }
 
   function onAnimationPointerCancel() {
@@ -299,6 +310,12 @@ export function MainScreen() {
 
   return (
     <div className="main-screen">
+      {/* Left-aligned so its own left edge lines up with the frame's left
+          border below (both come from this same 16px), in the BPM Font
+          picker's font and the BPM display's own text color -- see
+          MainScreen.css. */}
+      <div className="main-screen__header-row">{appHeaderText}</div>
+
       <div
         className="main-screen__animation"
         onPointerDown={onAnimationPointerDown}
@@ -306,6 +323,34 @@ export function MainScreen() {
         onPointerCancel={onAnimationPointerCancel}
       >
         <div className="main-screen__animation-frame">
+          {/* Only while stopped -- while playing, the animation itself is
+              the point of focus and swiping is still the way to switch (see
+              onAnimationPointerUp); these are a discoverable, tap-friendly
+              alternative for a teacher who hasn't found the swipe gesture
+              yet. Plain chevrons in a muted, low-opacity ghost circle --
+              deliberately not a filled accent circle like the Play button
+              (BpmStepperRow.css), so they don't read as another transport
+              control. */}
+          {!isPlaying && (
+            <>
+              <button
+                type="button"
+                className="main-screen__nav-btn main-screen__nav-btn--left"
+                onClick={() => stepAnimation(-1)}
+                aria-label="Previous animation"
+              >
+                <ChevronLeftIcon className="main-screen__nav-icon" />
+              </button>
+              <button
+                type="button"
+                className="main-screen__nav-btn main-screen__nav-btn--right"
+                onClick={() => stepAnimation(1)}
+                aria-label="Next animation"
+              >
+                <ChevronRightIcon className="main-screen__nav-icon" />
+              </button>
+            </>
+          )}
           {animationKey === 'boxDots' ? (
             <BoxDotsAnimation
               isPlaying={isPlaying}
@@ -439,6 +484,8 @@ export function MainScreen() {
           onBpmFontKeyChange={setBpmFontKey}
           bpmDialFontSize={bpmDialFontSize}
           onBpmDialFontSizeChange={setBpmDialFontSize}
+          appHeaderText={appHeaderText}
+          onAppHeaderTextChange={setAppHeaderText}
           onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
         />
       </Sheet>

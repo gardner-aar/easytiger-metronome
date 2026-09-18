@@ -103,6 +103,25 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
+// Animation Area's stopped-state nav buttons (MainScreen.tsx) -- a plain
+// chevron, not an arrow-with-stem like BackArrowIcon, so it doesn't read as
+// a "go back" affordance, and deliberately not a triangle so it can't be
+// mistaken for the Play button's icon.
+export function ChevronLeftIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M15 6l-6 6 6 6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 // "Tap to see option list" affordance on PatternControlsRow's select-box
 // buttons (Mode/Count/Sub/Groove) -- ChevronRightIcon above is reused for
 // Settings' own navigate-into-subpage rows, a different affordance.

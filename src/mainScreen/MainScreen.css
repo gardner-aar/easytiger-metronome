@@ -22,6 +22,26 @@
   padding-top: env(safe-area-inset-top);
 }
 
+/* Short label above the Animation Area -- left padding matches
+   .main-screen__animation's own 16px so this row's text lines up with the
+   frame's left border directly below (see .main-screen__animation-frame).
+   --bpm-font-family/color: var(--text-primary) intentionally mirror the
+   BPM display's own font/color (BpmStepperRow.css, Settings > Advanced >
+   BPM Font) rather than any fixed value, so the two stay in sync if that
+   picker's selection changes. */
+.main-screen__header-row {
+  flex-shrink: 0;
+  padding: 6px 16px 0;
+  font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-primary);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .main-screen__animation {
   /* Absorbs all the leftover vertical space, so it shrinks automatically
      to whatever room the fixed-size rows below it don't need -- important
@@ -81,6 +101,48 @@
   width: 8px;
   height: 8px;
   background: var(--text-secondary);
+}
+
+/* Stopped-state animation nav (MainScreen.tsx) -- a subtle, low-opacity
+   ghost circle with a muted (--text-secondary, not --accent) chevron, so it
+   reads as a secondary, discoverable affordance rather than competing with
+   the Play/Stop button's own solid accent-filled circle + triangle/square
+   icon (BpmStepperRow.css). Only rendered while !isPlaying. */
+.main-screen__nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: color-mix(in srgb, var(--neutral) 35%, transparent);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0.6;
+  -webkit-tap-highlight-color: transparent;
+  transition: opacity 0.15s ease;
+}
+
+.main-screen__nav-btn:active {
+  opacity: 0.9;
+}
+
+.main-screen__nav-btn--left {
+  left: 10px;
+}
+
+.main-screen__nav-btn--right {
+  right: 10px;
+}
+
+.main-screen__nav-icon {
+  width: 18px;
+  height: 18px;
 }
 
 /* Space between the Click/Drum pattern buttons and the BPM display row,

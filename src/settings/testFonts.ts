@@ -83,7 +83,7 @@ export function digitBoxEm(font: TestFontOption): number {
 
 export const TEST_FONT_KEYS: readonly string[] = TEST_FONT_OPTIONS.map((f) => f.key);
 
-export const DEFAULT_TEST_FONT_KEY = 'spectral';
+export const DEFAULT_TEST_FONT_KEY = 'montserrat';
 
 export function testFontByKey(key: string): TestFontOption {
   return TEST_FONT_OPTIONS.find((f) => f.key === key) ?? TEST_FONT_OPTIONS[0];
