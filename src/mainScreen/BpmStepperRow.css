@@ -71,6 +71,15 @@
   display: flex;
   flex-direction: column;
   align-items: center;
+  /* Query container for .bpm-row__value's fluid font-size below -- this is
+     the actual grid track the number has to fit in (stretched to it, see
+     this file's top comment), which on a narrow phone (iPhone SE and
+     similar, ~320-375px wide) is only ~75-105px once the stepper pill and
+     Play/Stop column have taken their share. A fixed 58px font-size doesn't
+     know that and just overflows -- since .bpm-row__value-btn isn't
+     stretched (align-items: center above), the browser's only way to keep
+     it in bounds is to wrap the digits onto a second line. */
+  container-type: inline-size;
 }
 
 .bpm-row__value-btn {
@@ -87,17 +96,39 @@
 }
 
 .bpm-row__value {
-  /* This is the single most important number on screen -- sized so its own
-     line box (line-height below) is roughly as tall as .bpm-row__play-btn
-     (68px), instead of the font-size alone trying to hit that height, which
-     would make the glyphs themselves comically oversized. --bpm-font-family
-     (set from MainScreen.tsx, Settings > Advanced > BPM Font) defaults to
-     this same system stack -- see testFonts.ts for why this is a temporary
-     testing tool, not a permanent feature. */
+  /* This is the single most important number on screen -- 58px is the
+     size product direction actually wants (sized so its own line box,
+     see line-height below, is roughly as tall as .bpm-row__play-btn's
+     68px), but that assumes the number column is wide enough for a
+     3-digit value (BPM goes up to 240) at that size, which it isn't on
+     a narrow phone. clamp() with a cqw value (relative to
+     .bpm-row__number-col's own width -- see container-type there) grows
+     the font up to the full 58px wherever there's room, and shrinks it
+     just enough to keep 3 digits on one line wherever there isn't,
+     rather than wrapping. The 44cqw multiplier is a worst-case bound:
+     testFonts.ts's widest digitBoxEm among the current test fonts is
+     0.73em/digit, so 3 digits need up to ~2.19em of width -- solving
+     2.19 * fontSize <= containerWidth for fontSize gives a ~45.6cqw
+     ceiling; 44cqw leaves a small margin. A font with narrower digits
+     (e.g. Spectral, the default, at 0.63em) won't strictly need to
+     shrink this much, but staying on the safe side for every option in
+     the picker is simpler than re-deriving this per font. The plain
+     58px above it is a fallback for a browser without container query
+     unit support -- ignored (leaving the fixed size in the rule below)
+     wherever cqw isn't recognized, since an unsupported value invalidates
+     only its own declaration. --bpm-font-family (set from MainScreen.tsx,
+     Settings > Advanced > BPM Font) defaults to this same system stack --
+     see testFonts.ts for why this is a temporary testing tool, not a
+     permanent feature. */
   font-size: 58px;
+  font-size: clamp(32px, 44cqw, 58px);
   font-weight: 800;
   font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  line-height: 68px;
+  /* Unitless, not a fixed px matching 58px's old 68px line box -- scales
+     down along with font-size above instead of leaving a tall, mostly
+     empty line box once the font has shrunk. 1.17 reproduces the original
+     68/58 ratio at the full 58px size. */
+  line-height: 1.17;
   /* Belt-and-suspenders with .bpm-row__digit below: helps for a font that
      does ship real tabular figures, a no-op for one that doesn't. */
   font-variant-numeric: tabular-nums;
