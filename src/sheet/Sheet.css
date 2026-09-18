@@ -69,7 +69,17 @@
   background: var(--border);
 }
 
+/* padding-top: 0 (not 4px like the sides/bottom) is deliberate --
+   SettingsSheet.css's sticky header relies on sticking flush to this
+   container's own top edge with no ambiguity. A nonzero top padding here,
+   canceled via a matching negative margin on the header, looked right in
+   the browser but bled a few rows of scrolled content through above the
+   header on a real iOS Safari device (confirmed 2026-09-18) -- some
+   combination of sticky's own offset math and margin collapsing that
+   doesn't reproduce in desktop Chrome. Zero top padding removes the need
+   for that cancellation entirely: the sticky header's own padding
+   (SettingsSheet.css) supplies its internal spacing instead. */
 .sheet-overlay__content {
   overflow-y: auto;
-  padding: 4px 20px calc(20px + env(safe-area-inset-bottom));
+  padding: 0 20px calc(20px + env(safe-area-inset-bottom));
 }
