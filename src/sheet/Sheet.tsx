@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import './Sheet.css';
 
@@ -8,18 +8,35 @@ const TAP_MOVEMENT_THRESHOLD_PX = 6;
 interface SheetProps {
   isOpen: boolean;
   onClose: () => void;
-  children: ReactNode;
+  // Either plain content (BPMKeypadSheet -- no fixed header, just its own
+  // in-flow layout), or a render function that receives the header slot DOM
+  // node below so a caller with its own header (SettingsSheet's
+  // SettingsPageShell) can React-portal into it. That slot is a sibling of
+  // .sheet-overlay__content, NOT inside it -- see this file's own header
+  // comment for why it can't just be a sticky child of the scrollable area.
+  children: ReactNode | ((headerSlot: HTMLDivElement | null) => ReactNode);
 }
 
 // Generic bottom sheet per docs/Features.md: slides up from the bottom,
 // swipe-down or tap-backdrop to dismiss. Used to float a floating BPM/Play
 // bar above the panel too (removed once Click/Drums config moved onto the
-// main screen and Settings grew its own sticky header/Done button instead
-// -- see SettingsSheet.tsx's SettingsPageShell) -- if a future sheet needs
-// that back, it's in git history at the commit removing it.
+// main screen and Settings grew its own header/Done button instead -- see
+// SettingsSheet.tsx's SettingsPageShell) -- if a future sheet needs that
+// back, it's in git history at the commit removing it.
 export function Sheet({ isOpen, onClose, children }: SheetProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dragStartY = useRef<number | null>(null);
+  // Exposed to children-as-a-function so a caller (SettingsPageShell) can
+  // portal its own header markup here -- a real DOM sibling of
+  // .sheet-overlay__content, not a child of it. A sticky child inside that
+  // scrollable element looked right in the browser and even survived a
+  // normal scroll, but on a real iOS Safari device, pulling past the top
+  // (the native rubber-band overscroll bounce) dragged the sticky header
+  // down with it before snapping back -- because it's still part of the
+  // same scrolling layer being bounced, sticky or not. A native-style fixed
+  // header bar has to live outside the scrolling content entirely, the way
+  // .sheet-overlay__handle already does, to stay put through that bounce.
+  const [headerSlot, setHeaderSlot] = useState<HTMLDivElement | null>(null);
 
   useEffect(() => {
     if (panelRef.current) panelRef.current.style.transform = '';
@@ -69,7 +86,10 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
           >
             <span className="sheet-overlay__grabber" />
           </div>
-          <div className="sheet-overlay__content">{children}</div>
+          <div ref={setHeaderSlot} className="sheet-overlay__header-slot" />
+          <div className="sheet-overlay__content">
+            {typeof children === 'function' ? children(headerSlot) : children}
+          </div>
         </div>
       </div>
     </div>

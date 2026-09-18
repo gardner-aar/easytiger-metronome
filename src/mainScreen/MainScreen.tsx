@@ -443,46 +443,49 @@ export function MainScreen() {
       />
 
       <Sheet isOpen={isSettingsSheetOpen} onClose={() => setSettingsSheetOpen(false)}>
-        <SettingsSheet
-          onClose={() => setSettingsSheetOpen(false)}
-          clickSoundType={clickConfig.soundType}
-          onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
-          theme={theme}
-          onThemeChange={setTheme}
-          hueTheme={hueTheme}
-          onHueThemeChange={setHueTheme}
-          tapTempoAlpha={tapTempoAlpha}
-          onTapTempoAlphaChange={setTapTempoAlpha}
-          dialTickSpacing={dialTickSpacing}
-          onDialTickSpacingChange={setDialTickSpacing}
-          bpmSubticksEnabled={bpmSubticksEnabled}
-          onBpmSubticksEnabledChange={setBpmSubticksEnabled}
-          dialCutoutPercent={dialCutoutPercent}
-          onDialCutoutPercentChange={setDialCutoutPercent}
-          noStartRadius={noStartRadius}
-          onNoStartRadiusChange={setNoStartRadius}
-          dialDebugOverlay={dialDebugOverlay}
-          onDialDebugOverlayChange={setDialDebugOverlay}
-          queueDebugOverlay={queueDebugOverlay}
-          onQueueDebugOverlayChange={setQueueDebugOverlay}
-          pendulumArcWidth={pendulumArcWidth}
-          onPendulumArcWidthChange={setPendulumArcWidth}
-          pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
-          onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
-          beatBoxScale={beatBoxScale}
-          onBeatBoxScaleChange={setBeatBoxScale}
-          tapClickEnabled={tapClickEnabled}
-          onTapClickEnabledChange={setTapClickEnabled}
-          startStopSide={startStopSide}
-          onStartStopSideChange={setStartStopSide}
-          bpmFontKey={bpmFontKey}
-          onBpmFontKeyChange={setBpmFontKey}
-          bpmDialFontSize={bpmDialFontSize}
-          onBpmDialFontSizeChange={setBpmDialFontSize}
-          appHeaderText={appHeaderText}
-          onAppHeaderTextChange={setAppHeaderText}
-          onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-        />
+        {(headerSlot) => (
+          <SettingsSheet
+            onClose={() => setSettingsSheetOpen(false)}
+            headerSlot={headerSlot}
+            clickSoundType={clickConfig.soundType}
+            onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
+            theme={theme}
+            onThemeChange={setTheme}
+            hueTheme={hueTheme}
+            onHueThemeChange={setHueTheme}
+            tapTempoAlpha={tapTempoAlpha}
+            onTapTempoAlphaChange={setTapTempoAlpha}
+            dialTickSpacing={dialTickSpacing}
+            onDialTickSpacingChange={setDialTickSpacing}
+            bpmSubticksEnabled={bpmSubticksEnabled}
+            onBpmSubticksEnabledChange={setBpmSubticksEnabled}
+            dialCutoutPercent={dialCutoutPercent}
+            onDialCutoutPercentChange={setDialCutoutPercent}
+            noStartRadius={noStartRadius}
+            onNoStartRadiusChange={setNoStartRadius}
+            dialDebugOverlay={dialDebugOverlay}
+            onDialDebugOverlayChange={setDialDebugOverlay}
+            queueDebugOverlay={queueDebugOverlay}
+            onQueueDebugOverlayChange={setQueueDebugOverlay}
+            pendulumArcWidth={pendulumArcWidth}
+            onPendulumArcWidthChange={setPendulumArcWidth}
+            pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
+            onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
+            beatBoxScale={beatBoxScale}
+            onBeatBoxScaleChange={setBeatBoxScale}
+            tapClickEnabled={tapClickEnabled}
+            onTapClickEnabledChange={setTapClickEnabled}
+            startStopSide={startStopSide}
+            onStartStopSideChange={setStartStopSide}
+            bpmFontKey={bpmFontKey}
+            onBpmFontKeyChange={setBpmFontKey}
+            bpmDialFontSize={bpmDialFontSize}
+            onBpmDialFontSizeChange={setBpmDialFontSize}
+            appHeaderText={appHeaderText}
+            onAppHeaderTextChange={setAppHeaderText}
+            onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
+          />
+        )}
       </Sheet>
 
       <BPMKeypadSheet isOpen={isKeypadOpen} onClose={() => setKeypadOpen(false)} onCommit={setBpm} />

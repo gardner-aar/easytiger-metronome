@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
 import type { ClickSoundType } from '../audio/clickSound';
 import { CLICK_SOUND_TYPES } from '../clickConfig/options';
@@ -67,6 +68,11 @@ type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont';
 
 interface SettingsSheetProps {
   onClose: () => void;
+  // Sheet.tsx's header slot -- a real DOM node outside the sheet's own
+  // scrollable content, that SettingsPageShell portals its header markup
+  // into. See Sheet.tsx's own comment for why the header can't just live
+  // in-flow (or sticky) inside the scrollable area.
+  headerSlot: HTMLDivElement | null;
   clickSoundType: ClickSoundType;
   onClickSoundTypeChange: (soundType: ClickSoundType) => void;
   theme: Theme;
@@ -116,6 +122,7 @@ function hueLabel(hue: HueTheme): string {
 
 export function SettingsSheet({
   onClose,
+  headerSlot,
   clickSoundType,
   onClickSoundTypeChange,
   theme,
@@ -187,7 +194,7 @@ export function SettingsSheet({
 
   if (page === 'theme') {
     return (
-      <SettingsPageShell title="Theme" onBack={() => setPage('root')} onDone={onClose}>
+      <SettingsPageShell title="Theme" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
           {THEME_OPTIONS.map(({ key, label }) => (
             <li key={key}>
@@ -204,7 +211,7 @@ export function SettingsSheet({
 
   if (page === 'color') {
     return (
-      <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose}>
+      <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
           {HUE_OPTIONS.map(({ key, label, swatch }) => (
             <li key={key}>
@@ -224,7 +231,7 @@ export function SettingsSheet({
 
   if (page === 'bpmFont') {
     return (
-      <SettingsPageShell title="BPM Font" onBack={() => setPage('advanced')} onDone={onClose}>
+      <SettingsPageShell title="BPM Font" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
           {TEST_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
             <li key={key}>
@@ -246,7 +253,7 @@ export function SettingsSheet({
 
   if (page === 'advanced') {
     return (
-      <SettingsPageShell title="Advanced" onBack={() => setPage('root')} onDone={onClose}>
+      <SettingsPageShell title="Advanced" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Tap Tempo Alpha</span>
@@ -495,7 +502,7 @@ export function SettingsSheet({
   }
 
   return (
-    <SettingsPageShell title="Settings" onDone={onClose}>
+    <SettingsPageShell title="Settings" onDone={onClose} headerSlot={headerSlot}>
       <ul className="settings-list">
         <li className="settings-row settings-row--sound">
           <span className="settings-row__sound-label">Click Sound</span>
@@ -603,29 +610,34 @@ interface SettingsPageShellProps {
   // MainScreen.tsx's own debounced-save effect) closes the whole sheet
   // from any page, not just back to the previous one.
   onDone: () => void;
+  // Sheet.tsx's header slot DOM node -- see SettingsSheetProps' own comment.
+  // Portaled into rather than rendered in-flow here so the header sits
+  // outside the sheet's scrollable area entirely, immune to both normal
+  // scroll and iOS Safari's rubber-band overscroll bounce.
+  headerSlot: HTMLDivElement | null;
   children: ReactNode;
 }
 
-function SettingsPageShell({ title, onBack, onDone, children }: SettingsPageShellProps) {
+function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
   return (
     <div className="settings-page">
-      {/* position: sticky (SettingsSheet.css) -- stays pinned to the top of
-          the sheet's own scrollable content area (Sheet.css's
-          .sheet-overlay__content) regardless of how far the page below it
-          scrolls, rather than scrolling away with the rest of the list. */}
-      <div className="settings-page__header">
-        {onBack ? (
-          <button type="button" className="settings-page__back" onClick={onBack} aria-label="Back">
-            <BackArrowIcon className="settings-page__back-icon" />
-          </button>
-        ) : (
-          <span />
+      {headerSlot &&
+        createPortal(
+          <div className="settings-page__header">
+            {onBack ? (
+              <button type="button" className="settings-page__back" onClick={onBack} aria-label="Back">
+                <BackArrowIcon className="settings-page__back-icon" />
+              </button>
+            ) : (
+              <span />
+            )}
+            <span className="settings-page__title">{title}</span>
+            <button type="button" className="settings-page__done" onClick={onDone} aria-label="Done">
+              <CheckIcon className="settings-page__done-icon" />
+            </button>
+          </div>,
+          headerSlot,
         )}
-        <span className="settings-page__title">{title}</span>
-        <button type="button" className="settings-page__done" onClick={onDone} aria-label="Done">
-          <CheckIcon className="settings-page__done-icon" />
-        </button>
-      </div>
       {children}
     </div>
   );

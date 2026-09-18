@@ -69,17 +69,23 @@
   background: var(--border);
 }
 
-/* padding-top: 0 (not 4px like the sides/bottom) is deliberate --
-   SettingsSheet.css's sticky header relies on sticking flush to this
-   container's own top edge with no ambiguity. A nonzero top padding here,
-   canceled via a matching negative margin on the header, looked right in
-   the browser but bled a few rows of scrolled content through above the
-   header on a real iOS Safari device (confirmed 2026-09-18) -- some
-   combination of sticky's own offset math and margin collapsing that
-   doesn't reproduce in desktop Chrome. Zero top padding removes the need
-   for that cancellation entirely: the sticky header's own padding
-   (SettingsSheet.css) supplies its internal spacing instead. */
+/* Empty unless a caller (SettingsSheet's SettingsPageShell) portals header
+   markup into it via Sheet.tsx's children-as-a-function form -- a real DOM
+   sibling of .sheet-overlay__content below, sitting outside the scrollable
+   area entirely like .sheet-overlay__handle above it. This replaced an
+   earlier attempt at a `position: sticky` header living INSIDE
+   .sheet-overlay__content: that stayed put through an ordinary scroll, but
+   on a real iOS Safari device, pulling past the top (the native rubber-band
+   overscroll bounce) dragged the sticky header down with the bounce before
+   snapping back, since it's still part of the same scrolling layer being
+   bounced regardless of its sticky offset. flex-shrink: 0, same as
+   .sheet-overlay__handle above it, so it always renders at its natural
+   height instead of being compressed. */
+.sheet-overlay__header-slot {
+  flex-shrink: 0;
+}
+
 .sheet-overlay__content {
   overflow-y: auto;
-  padding: 0 20px calc(20px + env(safe-area-inset-bottom));
+  padding: 4px 20px calc(20px + env(safe-area-inset-bottom));
 }
