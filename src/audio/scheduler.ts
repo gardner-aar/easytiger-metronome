@@ -565,7 +565,7 @@ export class MetronomeScheduler {
     }
 
     const secondsPerBeat = 60 / this.bpm;
-    this.nextNoteTime += this.sliceDurationSeconds(secondsPerBeat, subCount, this.subIndex, swing);
+    this.nextNoteTime += sliceDurationSeconds(secondsPerBeat, subCount, this.subIndex, swing);
 
     this.subIndex += 1;
     if (this.subIndex >= subCount) {
@@ -662,15 +662,21 @@ export class MetronomeScheduler {
     return (precedingBeatPosition + 1) % vertexCount;
   }
 
-  private sliceDurationSeconds(secondsPerBeat: number, subCount: number, subIndex: number, swing: boolean): number {
-    if (subCount === 1) return secondsPerBeat;
+}
 
-    const useSwing = swing && (subCount === 2 || subCount === 4);
-    if (!useSwing) return secondsPerBeat / subCount;
+// Standalone (not just a private method) so the Click Sounds picker's audio
+// preview (clickPreview.ts) can lay out its own one-shot slice timeline
+// using the exact same swing/subdivision math as live playback, without
+// needing a whole MetronomeScheduler instance for what's just a fixed,
+// non-interactive run of scheduled clicks.
+export function sliceDurationSeconds(secondsPerBeat: number, subCount: number, subIndex: number, swing: boolean): number {
+  if (subCount === 1) return secondsPerBeat;
 
-    // Long-short pairs (2:1 ratio), one pair per swung beat-pair-of-slices.
-    const pairDuration = secondsPerBeat / (subCount / 2);
-    const isLong = subIndex % 2 === 0;
-    return isLong ? (pairDuration * 2) / 3 : pairDuration / 3;
-  }
+  const useSwing = swing && (subCount === 2 || subCount === 4);
+  if (!useSwing) return secondsPerBeat / subCount;
+
+  // Long-short pairs (2:1 ratio), one pair per swung beat-pair-of-slices.
+  const pairDuration = secondsPerBeat / (subCount / 2);
+  const isLong = subIndex % 2 === 0;
+  return isLong ? (pairDuration * 2) / 3 : pairDuration / 3;
 }

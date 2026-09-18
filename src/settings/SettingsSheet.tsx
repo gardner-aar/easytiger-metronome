@@ -1,8 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
 import type { ClickSoundType } from '../audio/clickSound';
+import { getAudioContext } from '../audio/audioEngine';
+import { playClickPreview, type ClickPreviewPattern } from '../audio/clickPreview';
 import { CLICK_SOUND_TYPES } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
@@ -60,11 +62,11 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
 // Left first, right second -- matches physical left-to-right reading order
 // (and the pills' own screen position), not the setting's default value.
 const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] = [
-  { key: 'left', label: 'Left' },
-  { key: 'right', label: 'Right' },
+  { key: 'left', label: 'Left-handed' },
+  { key: 'right', label: 'Right-handed' },
 ];
 
-type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont';
+type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont' | 'clickSounds' | 'buttonLayout';
 
 interface SettingsSheetProps {
   onClose: () => void;
@@ -73,8 +75,25 @@ interface SettingsSheetProps {
   // into. See Sheet.tsx's own comment for why the header can't just live
   // in-flow (or sticky) inside the scrollable area.
   headerSlot: HTMLDivElement | null;
+  // Whether the Sheet is actually open right now -- used only to cancel a
+  // running Click Sounds preview (see clickPreview.ts) the instant the sheet
+  // is dismissed by any route that doesn't pass through this component's own
+  // Back/Done handlers, e.g. Sheet.tsx's swipe-down-to-dismiss or backdrop
+  // tap, both of which call onClose directly.
+  isOpen: boolean;
+  // Gates the Click Sounds picker's audio preview -- per its own page's
+  // comment, a preview only ever plays while the metronome itself is
+  // stopped.
+  isPlaying: boolean;
+  bpm: number;
+  volume: number;
   clickSoundType: ClickSoundType;
   onClickSoundTypeChange: (soundType: ClickSoundType) => void;
+  // The Click pattern's rhythm shape (Count/Subdivision/Swing), independent
+  // of which sound is selected -- the Click Sounds preview plays this exact
+  // pattern in the candidate sound, even while Drums mode is the metronome's
+  // active sound mode (see that page's own comment).
+  clickPattern: ClickPreviewPattern;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   hueTheme: HueTheme;
@@ -120,11 +139,24 @@ function hueLabel(hue: HueTheme): string {
   return HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Apricot';
 }
 
+function clickSoundLabel(soundType: ClickSoundType): string {
+  return CLICK_SOUND_TYPES.find((o) => o.key === soundType)?.label ?? 'Normal';
+}
+
+function startStopSideLabel(side: StartStopSide): string {
+  return START_STOP_SIDE_OPTIONS.find((o) => o.key === side)?.label ?? 'Right-handed';
+}
+
 export function SettingsSheet({
   onClose,
   headerSlot,
+  isOpen,
+  isPlaying,
+  bpm,
+  volume,
   clickSoundType,
   onClickSoundTypeChange,
+  clickPattern,
   theme,
   onThemeChange,
   hueTheme,
@@ -164,6 +196,46 @@ export function SettingsSheet({
   const [page, setPage] = useState<SettingsPage>('root');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
+
+  // The Click Sounds picker's in-flight audio preview, if any -- see
+  // clickPreview.ts. Held as a ref, not state: starting/canceling it is a
+  // side effect triggered by a click handler, never something that should
+  // itself cause a re-render.
+  const previewCancelRef = useRef<(() => void) | null>(null);
+  function stopClickPreview() {
+    previewCancelRef.current?.();
+    previewCancelRef.current = null;
+  }
+
+  // Covers every way the Click Sounds page can go away mid-preview: Back
+  // (page changes, this effect's cleanup fires before the next one runs),
+  // Done (isOpen flips false, see the effect below), and Sheet.tsx's own
+  // swipe-down/backdrop dismissal (also just isOpen flipping false, since
+  // that route calls onClose directly without this component ever knowing
+  // which page was showing).
+  useEffect(() => {
+    return () => stopClickPreview();
+  }, [page]);
+
+  useEffect(() => {
+    if (!isOpen) stopClickPreview();
+  }, [isOpen]);
+
+  // Selecting a sound always applies it immediately (already-live behavior:
+  // while the metronome is running in Click mode, MainScreen's own effect
+  // pushes soundType straight to the scheduler with no queueing -- see
+  // scheduler.ts's setSoundType). The audio preview on top of that is
+  // deliberately gated to "stopped only": while playing in Click mode the
+  // real click already just changed sound, so a preview would be redundant;
+  // while playing in Drums mode, soundType has no live effect at all, and
+  // previewing it under a still-sounding groove would be confusing rather
+  // than helpful.
+  function handleClickSoundSelect(soundType: ClickSoundType) {
+    onClickSoundTypeChange(soundType);
+    if (isPlaying) return;
+    stopClickPreview();
+    previewCancelRef.current = playClickPreview(getAudioContext(), clickPattern, soundType, bpm, volume).cancel;
+  }
 
   useEffect(() => {
     if (updateCheckStatus !== 'checked' && updateCheckStatus !== 'error') return;
@@ -243,6 +315,40 @@ export function SettingsSheet({
               >
                 <span>{label}</span>
                 {bpmFontKey === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'clickSounds') {
+    return (
+      <SettingsPageShell title="Click Sounds" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+        <ul className="settings-list">
+          {CLICK_SOUND_TYPES.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => handleClickSoundSelect(key)}>
+                <span>{label}</span>
+                {clickSoundType === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'buttonLayout') {
+    return (
+      <SettingsPageShell title="Button Layout" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+        <ul className="settings-list">
+          {START_STOP_SIDE_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onStartStopSideChange(key)}>
+                <span>{label}</span>
+                {startStopSide === key && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
           ))}
@@ -504,22 +610,14 @@ export function SettingsSheet({
   return (
     <SettingsPageShell title="Settings" onDone={onClose} headerSlot={headerSlot}>
       <ul className="settings-list">
-        <li className="settings-row settings-row--sound">
-          <span className="settings-row__sound-label">Click Sound</span>
-          <div className="settings-sound-row">
-            {CLICK_SOUND_TYPES.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                className={
-                  clickSoundType === key ? 'settings-sound-pill settings-sound-pill--active' : 'settings-sound-pill'
-                }
-                onClick={() => onClickSoundTypeChange(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <li>
+          <button type="button" className="settings-row" onClick={() => setPage('clickSounds')}>
+            <span>Click Sounds</span>
+            <span className="settings-row__trailing">
+              <span className="settings-row__value">{clickSoundLabel(clickSoundType)}</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </span>
+          </button>
         </li>
         <li className="settings-row">
           <span>Tap Click</span>
@@ -535,22 +633,14 @@ export function SettingsSheet({
             <span className="settings-toggle-knob" />
           </button>
         </li>
-        <li className="settings-row settings-row--sound">
-          <span className="settings-row__sound-label">Start/Stop Location</span>
-          <div className="settings-sound-row">
-            {START_STOP_SIDE_OPTIONS.map(({ key, label }) => (
-              <button
-                key={key}
-                type="button"
-                className={
-                  startStopSide === key ? 'settings-sound-pill settings-sound-pill--active' : 'settings-sound-pill'
-                }
-                onClick={() => onStartStopSideChange(key)}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <li>
+          <button type="button" className="settings-row" onClick={() => setPage('buttonLayout')}>
+            <span>Button Layout</span>
+            <span className="settings-row__trailing">
+              <span className="settings-row__value">{startStopSideLabel(startStopSide)}</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </span>
+          </button>
         </li>
         <li>
           <button type="button" className="settings-row" onClick={() => setPage('theme')}>

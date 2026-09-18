@@ -447,8 +447,13 @@ export function MainScreen() {
           <SettingsSheet
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
+            isOpen={isSettingsSheetOpen}
+            isPlaying={isPlaying}
+            bpm={bpm}
+            volume={volume}
             clickSoundType={clickConfig.soundType}
             onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
+            clickPattern={{ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing }}
             theme={theme}
             onThemeChange={setTheme}
             hueTheme={hueTheme}
