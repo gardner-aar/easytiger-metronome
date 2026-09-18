@@ -16,13 +16,33 @@
   animation: settingsPageIn 0.18s ease;
 }
 
+/* Sticky within the sheet's own scroll container (.sheet-overlay__content,
+   Sheet.css) -- stays visible at the top while the settings list beneath it
+   scrolls. margin/padding cancel that container's own 20px side padding and
+   4px top padding (Sheet.css) so this bar reaches the container's true top
+   and full width, the standard "sticky header spans its scroll parent"
+   trick, rather than floating inset with a sliver of scrolling content
+   visible above/beside it. Fixed 34px outer columns (matching
+   .settings-page__back/__done's own size) keep the title perfectly
+   centered whether or not a Back button is present (root page has none --
+   see SettingsPageShell). background+border-bottom give it a solid edge
+   against the content scrolling underneath. */
 .settings-page__header {
-  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
   align-items: center;
   gap: 8px;
+  margin: -4px -20px 0;
+  padding: 10px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
 }
 
-.settings-page__back {
+.settings-page__back,
+.settings-page__done {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -36,7 +56,8 @@
   flex-shrink: 0;
 }
 
-.settings-page__back-icon {
+.settings-page__back-icon,
+.settings-page__done-icon {
   width: 18px;
   height: 18px;
 }
@@ -45,6 +66,7 @@
   font-size: 17px;
   font-weight: 700;
   color: var(--text-primary);
+  text-align: center;
 }
 
 .settings-list {

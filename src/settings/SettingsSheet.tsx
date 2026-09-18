@@ -66,6 +66,7 @@ const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] 
 type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont';
 
 interface SettingsSheetProps {
+  onClose: () => void;
   clickSoundType: ClickSoundType;
   onClickSoundTypeChange: (soundType: ClickSoundType) => void;
   theme: Theme;
@@ -114,6 +115,7 @@ function hueLabel(hue: HueTheme): string {
 }
 
 export function SettingsSheet({
+  onClose,
   clickSoundType,
   onClickSoundTypeChange,
   theme,
@@ -185,7 +187,7 @@ export function SettingsSheet({
 
   if (page === 'theme') {
     return (
-      <SettingsPageShell title="Theme" onBack={() => setPage('root')}>
+      <SettingsPageShell title="Theme" onBack={() => setPage('root')} onDone={onClose}>
         <ul className="settings-list">
           {THEME_OPTIONS.map(({ key, label }) => (
             <li key={key}>
@@ -202,7 +204,7 @@ export function SettingsSheet({
 
   if (page === 'color') {
     return (
-      <SettingsPageShell title="Color" onBack={() => setPage('root')}>
+      <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose}>
         <ul className="settings-list">
           {HUE_OPTIONS.map(({ key, label, swatch }) => (
             <li key={key}>
@@ -222,7 +224,7 @@ export function SettingsSheet({
 
   if (page === 'bpmFont') {
     return (
-      <SettingsPageShell title="BPM Font" onBack={() => setPage('advanced')}>
+      <SettingsPageShell title="BPM Font" onBack={() => setPage('advanced')} onDone={onClose}>
         <ul className="settings-list">
           {TEST_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
             <li key={key}>
@@ -244,7 +246,7 @@ export function SettingsSheet({
 
   if (page === 'advanced') {
     return (
-      <SettingsPageShell title="Advanced" onBack={() => setPage('root')}>
+      <SettingsPageShell title="Advanced" onBack={() => setPage('root')} onDone={onClose}>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Tap Tempo Alpha</span>
@@ -493,7 +495,7 @@ export function SettingsSheet({
   }
 
   return (
-    <div className="settings-page">
+    <SettingsPageShell title="Settings" onDone={onClose}>
       <ul className="settings-list">
         <li className="settings-row settings-row--sound">
           <span className="settings-row__sound-label">Click Sound</span>
@@ -585,24 +587,44 @@ export function SettingsSheet({
       </div>
 
       <p className="settings-version">Build {__BUILD_SHA__}</p>
-    </div>
+    </SettingsPageShell>
   );
 }
 
 interface SettingsPageShellProps {
   title: string;
-  onBack: () => void;
+  // Omitted on the root page -- nothing to go back to there, so the header
+  // just leaves that grid cell empty (see .settings-page__header's own
+  // fixed-width columns in SettingsSheet.css) rather than rendering a
+  // disabled/dead button.
+  onBack?: () => void;
+  // Always present -- "Done" (a checkmark, not a Save button: every
+  // setting here already applies and persists in real time, see
+  // MainScreen.tsx's own debounced-save effect) closes the whole sheet
+  // from any page, not just back to the previous one.
+  onDone: () => void;
   children: ReactNode;
 }
 
-function SettingsPageShell({ title, onBack, children }: SettingsPageShellProps) {
+function SettingsPageShell({ title, onBack, onDone, children }: SettingsPageShellProps) {
   return (
     <div className="settings-page">
+      {/* position: sticky (SettingsSheet.css) -- stays pinned to the top of
+          the sheet's own scrollable content area (Sheet.css's
+          .sheet-overlay__content) regardless of how far the page below it
+          scrolls, rather than scrolling away with the rest of the list. */}
       <div className="settings-page__header">
-        <button type="button" className="settings-page__back" onClick={onBack} aria-label="Back">
-          <BackArrowIcon className="settings-page__back-icon" />
-        </button>
+        {onBack ? (
+          <button type="button" className="settings-page__back" onClick={onBack} aria-label="Back">
+            <BackArrowIcon className="settings-page__back-icon" />
+          </button>
+        ) : (
+          <span />
+        )}
         <span className="settings-page__title">{title}</span>
+        <button type="button" className="settings-page__done" onClick={onDone} aria-label="Done">
+          <CheckIcon className="settings-page__done-icon" />
+        </button>
       </div>
       {children}
     </div>

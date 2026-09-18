@@ -81,7 +81,7 @@ export function BPMKeypadSheet({ isOpen, onClose, onCommit }: BPMKeypadSheetProp
   }
 
   return (
-    <Sheet isOpen={isOpen} onClose={onClose} showControls={false}>
+    <Sheet isOpen={isOpen} onClose={onClose}>
       <div className="bpm-keypad">
         <div className="bpm-keypad__label-row">
           <span className="bpm-keypad__label">BPM</span>

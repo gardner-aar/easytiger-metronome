@@ -442,14 +442,9 @@ export function MainScreen() {
         debugOverlay={dialDebugOverlay}
       />
 
-      <Sheet
-        isOpen={isSettingsSheetOpen}
-        onClose={() => setSettingsSheetOpen(false)}
-        bpm={bpm}
-        isPlaying={isPlaying}
-        onPlayStop={handlePlayStop}
-      >
+      <Sheet isOpen={isSettingsSheetOpen} onClose={() => setSettingsSheetOpen(false)}>
         <SettingsSheet
+          onClose={() => setSettingsSheetOpen(false)}
           clickSoundType={clickConfig.soundType}
           onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
           theme={theme}
