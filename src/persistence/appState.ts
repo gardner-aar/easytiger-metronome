@@ -29,6 +29,12 @@ export interface PersistedAppState {
   tapTempoAlpha: number;
   dialTickSpacing: number;
   mmLabelSpacing: number;
+  // Settings > Advanced > "MM Label Override" -- non-empty overrides
+  // mmLabelSpacing entirely with an explicit CSV list of MM values to
+  // label; see dialGeometry.ts's parseMmLabelOverride.
+  mmLabelOverride: string;
+  // Settings > Advanced > "BPM Subticks (76-240)".
+  bpmSubticksEnabled: boolean;
   dialCutoutPercent: number;
   noStartRadius: number;
   dialDebugOverlay: boolean;
@@ -67,6 +73,12 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   tapTempoAlpha: 0.2,
   dialTickSpacing: 0.6,
   mmLabelSpacing: 0.2,
+  // Empty -- mmLabelSpacing above decides until a teacher opts into an
+  // explicit list.
+  mmLabelOverride: '',
+  // On by default -- the whole range gets the finer texture unless a
+  // teacher turns it off.
+  bpmSubticksEnabled: true,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
   // Neither a tap nor a drag can START within this radius of center (a
   // likely near-miss on the Play/Stop button), but a drag already under
@@ -128,6 +140,8 @@ export const ADVANCED_DEFAULTS = {
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   mmLabelSpacing: DEFAULT_APP_STATE.mmLabelSpacing,
+  mmLabelOverride: DEFAULT_APP_STATE.mmLabelOverride,
+  bpmSubticksEnabled: DEFAULT_APP_STATE.bpmSubticksEnabled,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
@@ -236,6 +250,9 @@ export function loadPersistedState(): PersistedAppState {
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       mmLabelSpacing: isValidSpacing(p.mmLabelSpacing) ? p.mmLabelSpacing : DEFAULT_APP_STATE.mmLabelSpacing,
+      mmLabelOverride: typeof p.mmLabelOverride === 'string' ? p.mmLabelOverride : DEFAULT_APP_STATE.mmLabelOverride,
+      bpmSubticksEnabled:
+        typeof p.bpmSubticksEnabled === 'boolean' ? p.bpmSubticksEnabled : DEFAULT_APP_STATE.bpmSubticksEnabled,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,

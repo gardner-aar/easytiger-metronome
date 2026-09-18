@@ -1,7 +1,14 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { clampBpm } from './constants';
-import { angleToBpm, bpmToAngle, buildTickAnchors, chooseLabeledTicks } from './dialGeometry';
+import {
+  angleToBpm,
+  bpmToAngle,
+  buildTickAnchors,
+  chooseLabeledTicks,
+  parseMmLabelOverride,
+  SUBTICK_BPMS,
+} from './dialGeometry';
 import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
@@ -138,6 +145,13 @@ interface BPMDialProps {
   onTapUndo: () => void;
   dialTickSpacing: number;
   mmLabelSpacing: number;
+  // Non-empty -> use exactly these MM ticks for labels instead of
+  // mmLabelSpacing's blend -- see dialGeometry.ts's parseMmLabelOverride.
+  mmLabelOverride: string;
+  // Settings > Advanced > "BPM Subticks (76-240)" -- adds a small,
+  // unlabeled tick mark every other BPM across that range (see
+  // dialGeometry.ts's SUBTICK_BPMS).
+  bpmSubticksEnabled: boolean;
   dialCutoutPercent: number;
   // Neither a tap nor a drag can start within this radius of center (a
   // likely near-miss on the Tap button) -- see onPointerDown. A drag
@@ -156,6 +170,8 @@ export function BPMDial({
   onTapUndo,
   dialTickSpacing,
   mmLabelSpacing,
+  mmLabelOverride,
+  bpmSubticksEnabled,
   dialCutoutPercent,
   noStartRadius,
   debugOverlay = false,
@@ -174,7 +190,14 @@ export function BPMDial({
     () => buildTickAnchors(startAngle, sweep, dialTickSpacing),
     [startAngle, sweep, dialTickSpacing],
   );
-  const labeledTicks = useMemo(() => chooseLabeledTicks(mmLabelSpacing), [mmLabelSpacing]);
+  const labeledTicks = useMemo(() => {
+    const overrideBpms = parseMmLabelOverride(mmLabelOverride);
+    return overrideBpms.length > 0 ? new Set(overrideBpms) : chooseLabeledTicks(mmLabelSpacing);
+  }, [mmLabelOverride, mmLabelSpacing]);
+  const subtickAnchors = useMemo(
+    () => (bpmSubticksEnabled ? SUBTICK_BPMS.map((bpm) => ({ bpm, angle: bpmToAngle(bpm, anchors) })) : []),
+    [bpmSubticksEnabled, anchors],
+  );
 
   const pointerVector = useCallback((e: ReactPointerEvent<SVGSVGElement>): PointerVector => {
     const rect = svgRef.current!.getBoundingClientRect();
@@ -371,6 +394,21 @@ export function BPMDial({
                 x2={p1.x}
                 y2={p1.y}
                 className={isLabeled ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
+              />
+            );
+          })}
+
+          {subtickAnchors.map(({ bpm: tick, angle }) => {
+            const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
+            const p1 = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 5, angle);
+            return (
+              <line
+                key={`sub-${tick}`}
+                x1={p0.x}
+                y1={p0.y}
+                x2={p1.x}
+                y2={p1.y}
+                className="bpm-dial__tick bpm-dial__tick--sub"
               />
             );
           })}

@@ -4,6 +4,24 @@ import { MAX_BPM, MIN_BPM, MM_TICKS } from './constants';
 // on the dial (MM_TICKS.length), which is much denser.
 export const NUM_MM_LABELS = 10;
 
+// Settings > Advanced > "BPM Subticks (76-240)" -- extra, always-unlabeled
+// tick marks at every other BPM value across this range, layered in among
+// the existing MM ticks for finer visual granularity when the toggle is on.
+// A value that already coincides with an MM tick (76, 80, 84, ...) is
+// skipped so a spot never ends up with two overlapping tick marks.
+export const SUBTICK_MIN_BPM = 76;
+export const SUBTICK_STEP = 2;
+
+const MM_TICK_SET = new Set(MM_TICKS);
+
+export const SUBTICK_BPMS: readonly number[] = (() => {
+  const result: number[] = [];
+  for (let bpm = SUBTICK_MIN_BPM; bpm <= MAX_BPM; bpm += SUBTICK_STEP) {
+    if (!MM_TICK_SET.has(bpm)) result.push(bpm);
+  }
+  return result;
+})();
+
 export interface TickAnchor {
   bpm: number;
   angle: number;
@@ -47,6 +65,22 @@ export function chooseLabeledTicks(spacing: number): ReadonlySet<number> {
     chosen.add(best);
   }
   return chosen;
+}
+
+// Settings > Advanced > "MM Label Override" -- parses the free-text field
+// into the MM ticks it names, for chooseLabeledTicks' caller to use instead
+// of the spacing-based selection above when the result is non-empty. CSV,
+// with whitespace ignored entirely (not treated as a delimiter of its own)
+// and any entry that isn't a valid MM value silently dropped rather than
+// erroring the whole field.
+export function parseMmLabelOverride(raw: string): number[] {
+  const stripped = raw.replace(/\s+/g, '');
+  if (!stripped) return [];
+  return stripped
+    .split(',')
+    .filter((s) => s.length > 0)
+    .map(Number)
+    .filter((n) => MM_TICKS.includes(n));
 }
 
 // Piecewise-linear interpolation over the anchor table.

@@ -77,6 +77,10 @@ interface SettingsSheetProps {
   onDialTickSpacingChange: (spacing: number) => void;
   mmLabelSpacing: number;
   onMmLabelSpacingChange: (spacing: number) => void;
+  mmLabelOverride: string;
+  onMmLabelOverrideChange: (value: string) => void;
+  bpmSubticksEnabled: boolean;
+  onBpmSubticksEnabledChange: (enabled: boolean) => void;
   dialCutoutPercent: number;
   onDialCutoutPercentChange: (percent: number) => void;
   noStartRadius: number;
@@ -123,6 +127,10 @@ export function SettingsSheet({
   onDialTickSpacingChange,
   mmLabelSpacing,
   onMmLabelSpacingChange,
+  mmLabelOverride,
+  onMmLabelOverrideChange,
+  bpmSubticksEnabled,
+  onBpmSubticksEnabledChange,
   dialCutoutPercent,
   onDialCutoutPercentChange,
   noStartRadius,
@@ -298,6 +306,21 @@ export function SettingsSheet({
           />
         </div>
 
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">BPM Subticks (76-240)</span>
+          <button
+            type="button"
+            className={
+              bpmSubticksEnabled ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onBpmSubticksEnabledChange(!bpmSubticksEnabled)}
+            aria-pressed={bpmSubticksEnabled}
+            aria-label="Toggle BPM subticks"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>MM Label Spacing</span>
@@ -317,6 +340,22 @@ export function SettingsSheet({
             className="settings-slider"
             aria-label="MM label spacing"
           />
+        </div>
+
+        <div className="settings-text-row">
+          <span className="settings-text-row__label">MM Label Override</span>
+          <input
+            type="text"
+            inputMode="numeric"
+            placeholder="e.g. 60, 90, 120"
+            value={mmLabelOverride}
+            onChange={(e) => onMmLabelOverrideChange(e.target.value)}
+            className="settings-text-input"
+            aria-label="MM label override, comma-separated MM values"
+          />
+          <div className="settings-slider-row__scale">
+            <span>Empty uses MM Label Spacing above</span>
+          </div>
         </div>
 
         <div className="settings-slider-row">

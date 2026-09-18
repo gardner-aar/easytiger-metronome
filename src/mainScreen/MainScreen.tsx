@@ -51,6 +51,8 @@ export function MainScreen() {
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [mmLabelSpacing, setMmLabelSpacing] = useState(persisted.mmLabelSpacing);
+  const [mmLabelOverride, setMmLabelOverride] = useState(persisted.mmLabelOverride);
+  const [bpmSubticksEnabled, setBpmSubticksEnabled] = useState(persisted.bpmSubticksEnabled);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
@@ -153,6 +155,8 @@ export function MainScreen() {
         tapTempoAlpha,
         dialTickSpacing,
         mmLabelSpacing,
+        mmLabelOverride,
+        bpmSubticksEnabled,
         dialCutoutPercent,
         noStartRadius,
         dialDebugOverlay,
@@ -179,6 +183,8 @@ export function MainScreen() {
     tapTempoAlpha,
     dialTickSpacing,
     mmLabelSpacing,
+    mmLabelOverride,
+    bpmSubticksEnabled,
     dialCutoutPercent,
     noStartRadius,
     dialDebugOverlay,
@@ -204,6 +210,8 @@ export function MainScreen() {
     setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setMmLabelSpacing(ADVANCED_DEFAULTS.mmLabelSpacing);
+    setMmLabelOverride(ADVANCED_DEFAULTS.mmLabelOverride);
+    setBpmSubticksEnabled(ADVANCED_DEFAULTS.bpmSubticksEnabled);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
@@ -383,6 +391,8 @@ export function MainScreen() {
           onTapUndo={undoTap}
           dialTickSpacing={dialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
+          mmLabelOverride={mmLabelOverride}
+          bpmSubticksEnabled={bpmSubticksEnabled}
           dialCutoutPercent={dialCutoutPercent}
           noStartRadius={noStartRadius}
           debugOverlay={dialDebugOverlay}
@@ -417,6 +427,10 @@ export function MainScreen() {
           onDialTickSpacingChange={setDialTickSpacing}
           mmLabelSpacing={mmLabelSpacing}
           onMmLabelSpacingChange={setMmLabelSpacing}
+          mmLabelOverride={mmLabelOverride}
+          onMmLabelOverrideChange={setMmLabelOverride}
+          bpmSubticksEnabled={bpmSubticksEnabled}
+          onBpmSubticksEnabledChange={setBpmSubticksEnabled}
           dialCutoutPercent={dialCutoutPercent}
           onDialCutoutPercentChange={setDialCutoutPercent}
           noStartRadius={noStartRadius}
