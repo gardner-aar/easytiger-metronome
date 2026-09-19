@@ -1,5 +1,6 @@
 import { useCallback, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { resumeAudioContext } from '../audio/audioEngine';
 import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
@@ -149,6 +150,30 @@ export function BpmStepperRow({
           onPlayStop();
         }}
         onClick={() => {
+          // Bug report (2026-09): on real iPhone Safari, the FIRST tap on
+          // this button never actually starts audio -- resumeAudioContext()
+          // called from onPointerDown above (as directly/synchronously
+          // gesture-tied as it can be) still doesn't resolve until a
+          // SECOND, separate tap happens, sometimes seconds later. Removing
+          // a separate proactive "unlock on first touch anywhere" listener
+          // didn't change this at all, which rules out that being about
+          // trust in a generic/indirect caller.
+          //
+          // Next theory, well-documented for iOS Safari specifically:
+          // WebKit's autoplay-unlock heuristic has historically keyed off
+          // discrete "gesture completed" events (click/touchend), not
+          // touchstart/pointerdown -- unlike Chrome, which is lenient about
+          // pointerdown. This call is an additional, independent resume()
+          // attempt tied specifically to this same tap's click phase
+          // (fires microseconds after the pointerdown above, same
+          // physical touch) to test that theory -- if it's right, the
+          // pointerdown-triggered play() above (still awaiting its own
+          // resumeAudioContext() call) should unblock almost immediately
+          // once THIS call satisfies Safari's gate, rather than needing an
+          // entirely separate second tap. Deliberately NOT calling
+          // onPlayStop() again here -- only resuming, never touching the
+          // play/stop toggle itself, so this can't cause a double-toggle.
+          void resumeAudioContext();
           if (playPointerHandledRef.current) {
             playPointerHandledRef.current = false;
             return;
