@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { getLogBuffer, type LogEntry } from '../debug/log';
 
 // Not tied to real-time precision -- just needs to be responsive enough for
-// a human watching the Debug Logs page live.
+// a human watching the Info Logs page live.
 const POLL_MS = 500;
 
-// Polls the module-level log ring buffer (src/debug/log.ts) for the Debug
+// Polls the module-level log ring buffer (src/debug/log.ts) for the Info
 // Logs settings page. Plain setInterval, not requestAnimationFrame -- same
 // rationale as useQueueLog.ts: this needs to keep updating even if the
 // screen dims or the tab loses focus, which rAF doesn't reliably do (see

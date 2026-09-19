@@ -24,7 +24,7 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
   // on the first press, reliably working on the second -- matched Chrome's
   // autoplay-block console warning on a real device. These info()/error()
   // calls (always captured, see src/debug/log.ts) exist to make the next
-  // occurrence diagnosable from Settings > Advanced > Debug Logs without
+  // occurrence diagnosable from Settings > Advanced > Info Logs without
   // needing DevTools open at the moment it happens.
   const play = useCallback(async () => {
     const stateBefore = getAudioContext().state;

@@ -217,7 +217,7 @@ export function MainScreen() {
       // rejection: no visible sign to the user beyond the button doing
       // nothing, and nothing in the console unless DevTools happened to
       // already be open. Logging it here turns that into a captured,
-      // exportable Debug Logs entry instead.
+      // exportable Info Logs entry instead.
       try {
         await play();
       } catch (err) {

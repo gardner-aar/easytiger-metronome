@@ -279,13 +279,13 @@
   margin: -4px 0 0;
 }
 
-.settings-debug-logs__hint {
+.settings-info-logs__hint {
   font-size: 12px;
   color: var(--text-secondary);
   margin: 0;
 }
 
-.settings-debug-logs__textarea {
+.settings-info-logs__textarea {
   width: 100%;
   min-height: 220px;
   border: 1px solid var(--border);
@@ -300,7 +300,7 @@
   resize: vertical;
 }
 
-.settings-debug-logs__actions {
+.settings-info-logs__actions {
   display: flex;
   gap: 10px;
   justify-content: center;

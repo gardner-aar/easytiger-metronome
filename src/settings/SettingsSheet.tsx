@@ -77,7 +77,7 @@ type SettingsPage =
   | 'clickSounds'
   | 'buttonLayout'
   | 'appNames'
-  | 'debugLogs';
+  | 'infoLogs';
 
 interface SettingsSheetProps {
   onClose: () => void;
@@ -283,9 +283,12 @@ export function SettingsSheet({
     setRestoredJustNow(true);
   }
 
-  // Only polls while the Debug Logs page is actually open -- same
-  // enabled-gated pattern as useQueueLog.ts's Queue Debug Overlay.
-  const logEntries = useLogBuffer(page === 'debugLogs');
+  // Only polls while the Info Logs page is actually open -- same
+  // enabled-gated pattern as useQueueLog.ts's Queue Debug Overlay. Named
+  // "Info Logs" (not "Debug Logs") because it only ever shows info/error
+  // entries -- debug-level tracing is console-only, never captured here
+  // (see src/debug/log.ts).
+  const logEntries = useLogBuffer(page === 'infoLogs');
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   useEffect(() => {
@@ -421,20 +424,20 @@ export function SettingsSheet({
     );
   }
 
-  if (page === 'debugLogs') {
+  if (page === 'infoLogs') {
     return (
-      <SettingsPageShell title="Debug Logs" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <p className="settings-debug-logs__hint">
+      <SettingsPageShell title="Info Logs" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <p className="settings-info-logs__hint">
           Captures meaningful app events automatically, even with Console Debug Logging off. Copy and paste into an
           email or message when reporting a problem.
         </p>
         <textarea
           readOnly
-          className="settings-debug-logs__textarea"
+          className="settings-info-logs__textarea"
           value={logEntries.length > 0 ? formatLogBufferForExport() : 'No log entries captured yet.'}
-          aria-label="Captured debug log entries"
+          aria-label="Captured info log entries"
         />
-        <div className="settings-debug-logs__actions">
+        <div className="settings-info-logs__actions">
           <button type="button" className="settings-restore__btn" onClick={handleCopyLogs}>
             Copy to Clipboard
           </button>
@@ -701,8 +704,8 @@ export function SettingsSheet({
 
         <ul className="settings-list">
           <li>
-            <button type="button" className="settings-row" onClick={() => setPage('debugLogs')}>
-              <span>Debug Logs</span>
+            <button type="button" className="settings-row" onClick={() => setPage('infoLogs')}>
+              <span>Info Logs</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </button>
           </li>

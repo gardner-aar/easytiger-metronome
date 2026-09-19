@@ -116,7 +116,7 @@ function safeStringify(data: unknown): string {
   }
 }
 
-// Plain-text export for the Debug Logs page's Copy button -- includes the
+// Plain-text export for the Info Logs page's Copy button -- includes the
 // build SHA and user agent per CLAUDE.md's own logging guidance ("include an
 // app version/build identifier in every log or report"), so a pasted report
 // is self-contained without the developer needing to ask follow-up
