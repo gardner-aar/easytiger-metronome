@@ -40,56 +40,66 @@ export function getAudioContext(): AudioContext {
 // warning ("AudioContext was not allowed to start... must be resumed after
 // a user gesture") on a real device: pressing Play sometimes did nothing
 // (no click, no animation) on the first press, reliably working on the
-// second. The suspect: this function used to call `ctx.resume()`
-// unconditionally whenever state wasn't 'running', with NO coordination
-// between callers -- and there are two independent callers that can both
-// fire for the exact same tap (the module-level pointerdown/keydown
-// "unlock" listener below, capture phase, and this same function called
-// again from play() in the bubble phase for that same event). That meant a
-// single tap could issue two concurrent, independent `ctx.resume()` calls
-// against a still-suspended context -- a non-standard pattern relative to
-// "one resume() call per gesture" that browsers are best-tested against.
-// Coalescing into one shared in-flight promise means only ONE actual
-// `ctx.resume()` call is ever outstanding at a time; a second caller
-// racing the first just awaits the same result instead of issuing its own
-// competing call. This is a strict improvement regardless of whether it
-// turns out to be the full explanation -- see the info() log below, which
-// will make it obvious if resume() ever resolves without actually reaching
-// 'running'.
-let resumePromise: Promise<void> | null = null;
+// second. First attempted fix: coalesce concurrent resume() calls into one
+// shared in-flight promise, on the theory that two independent callers
+// racing for the same gesture (the module-level "unlock" listener below,
+// and this function's own call from play()) was the problem.
+//
+// REGRESSION, reverted: real iPhone Safari logs proved that theory
+// backwards. Safari's FIRST resume() call (triggered by the generic
+// page-wide "unlock" listener, not overtly tied to an obvious
+// "play audio" intent) can simply never resolve -- staying permanently
+// pending, not rejecting, no error, nothing -- while a LATER, independent
+// resume() call from a fresh, direct gesture (a second Play press) can
+// still succeed entirely on its own. The old "usually works on the second
+// press" behavior depended entirely on that second press getting its own
+// independent ctx.resume() attempt; coalescing threw that away, so once
+// the first attempt got stuck, EVERY later press just awaited the same
+// dead promise forever and Play stopped working at all, permanently, for
+// the rest of the session. Back to independent calls: every call to
+// resumeAudioContext() gets its own ctx.resume() attempt whenever state
+// isn't 'running', regardless of whether an earlier attempt is still
+// (possibly permanently) pending. Not a real fix for the underlying
+// Safari behavior -- just restores the known "eventually works on retry"
+// path instead of a hard permanent failure, with better observability via
+// the info()/error() calls below (see Settings > Advanced > Info Logs)
+// than the original, unlogged version of this function had.
+let inFlightCount = 0;
 
 export async function resumeAudioContext(): Promise<void> {
   const ctx = getAudioContext();
   if (ctx.state === 'running') return;
 
-  if (!resumePromise) {
-    const start = performance.now();
-    // info, not debug: this is a rare (roughly once-per-session), meaningful
-    // event -- exactly the resume() timing this bug report needs to be
-    // captured even when Console Debug Logging was never turned on.
-    info('[audioEngine] resume() requested, state=', ctx.state);
-    resumePromise = ctx
-      .resume()
-      .then(() => {
-        info(`[audioEngine] resume() completed in ${(performance.now() - start).toFixed(1)}ms`);
-        if (ctx.state !== 'running') {
-          // resume() resolved per spec (it only resolves once running), but
-          // logging this anyway as a canary in case a browser quirk ever
-          // resolves without actually transitioning state -- exactly the
-          // kind of silent-failure mode this whole investigation is about.
-          error('[audioEngine] resume() resolved but state is still', ctx.state);
-        }
-      })
-      .catch((err: unknown) => {
-        error('[audioEngine] resume() rejected', err);
-        throw err;
-      })
-      .finally(() => {
-        resumePromise = null;
-      });
+  inFlightCount += 1;
+  if (inFlightCount > 1) {
+    info(`[audioEngine] resume() called with ${inFlightCount - 1} earlier attempt(s) still pending -- issuing an independent attempt anyway`);
   }
-
-  await resumePromise;
+  const start = performance.now();
+  // info, not debug: this is a rare (roughly once-per-session), meaningful
+  // event -- exactly the resume() timing this bug report needs to be
+  // captured even when Console Debug Logging was never turned on.
+  info('[audioEngine] resume() requested, state=', ctx.state);
+  try {
+    await ctx.resume();
+    info(`[audioEngine] resume() completed in ${(performance.now() - start).toFixed(1)}ms`);
+    // TS narrows ctx.state's type from the early-return guard above and
+    // (incorrectly, since a real AudioContextState value can change
+    // asynchronously across the await) treats that narrowing as still
+    // valid here -- the cast tells it to re-read the live value instead of
+    // trusting the stale narrowing.
+    if ((ctx.state as AudioContextState) !== 'running') {
+      // resume() resolved per spec (it only resolves once running), but
+      // logging this anyway as a canary in case a browser quirk ever
+      // resolves without actually transitioning state -- exactly the kind
+      // of silent-failure mode this whole investigation is about.
+      error('[audioEngine] resume() resolved but state is still', ctx.state);
+    }
+  } catch (err) {
+    error('[audioEngine] resume() rejected', err);
+    throw err;
+  } finally {
+    inFlightCount -= 1;
+  }
 }
 
 // Web Audio only leaves 'suspended' in response to a user gesture. If Play
@@ -99,11 +109,11 @@ export async function resumeAudioContext(): Promise<void> {
 // time Play is pressed and resumeAudioContext() there has nothing left to
 // await. That removes the async resume() latency from the moment that
 // matters most for syncing the click to a live performer or a track.
-// Harmless if Play really is the first touch -- resumeAudioContext()'s own
-// in-flight-promise coalescing (above) means this listener's call and
-// Play's own call for that same tap safely share one resume() rather than
-// racing two independent ones, and this listener has detached itself by
-// the time any later tap happens either way.
+// Harmless if Play really is the first touch -- resumeAudioContext() calls
+// are independent (see its own comment on why), so this listener's call
+// and Play's own call for that same tap don't interfere with each other
+// either way, and this listener has detached itself by the time any later
+// tap happens regardless.
 if (typeof window !== 'undefined') {
   let unlocked = false;
   const unlock = (e: Event) => {
