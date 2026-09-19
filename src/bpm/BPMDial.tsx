@@ -1,5 +1,6 @@
 import { useCallback, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
+import { resumeAudioContext } from '../audio/audioEngine';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
 import type { TapToastState } from './useTapTempo';
@@ -480,6 +481,23 @@ export function BPMDial({
             onPointerDown={(e) => {
               e.preventDefault();
               onTap();
+            }}
+            onClick={() => {
+              // Same fix as the Play button (BpmStepperRow.tsx), same
+              // reasoning: this button's real work happens on onPointerDown
+              // above for minimum tap-timing latency, but a real bug report
+              // (2026-09, force-quit + relaunch, tap tempo as the very
+              // first interaction of a fresh session) confirmed the same
+              // iOS Safari gate applies here too -- no resumeAudioContext()
+              // call existed on this path at all before this fix, so the
+              // click sound could stay silent (tap timing itself is
+              // unaffected either way, see handleTap's own comment) for the
+              // entire session until something else happened to unlock
+              // audio. This click-tied call (same physical tap,
+              // microseconds after the pointerdown above) is deliberately
+              // independent of onTap() -- it only attempts to resume audio,
+              // never re-registers the tap itself.
+              void resumeAudioContext();
             }}
           >
             Tap

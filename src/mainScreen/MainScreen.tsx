@@ -26,7 +26,7 @@ import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
-import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -321,8 +321,16 @@ export function MainScreen() {
   // feels instant regardless of whether the metronome itself is playing.
   // Always on -- the former Settings > Tap Click toggle is gone; hearing
   // your own tap is the whole point of Tap Tempo, so there's no case for
-  // silencing it.
+  // silencing it. Deliberately never awaits/depends on audio being unlocked
+  // -- tap() (the actual BPM-estimation timing) must stay instant regardless
+  // of AudioContext state; the click sound is best-effort feedback on top
+  // (see BPMDial.tsx's own Tap button for the click-tied resumeAudioContext()
+  // attempt that fixes the click going silent on a first-ever tap).
   const handleTap = useCallback(() => {
+    const state = getAudioContext().state;
+    if (state !== 'running') {
+      info('[MainScreen] tap pressed while AudioContext not running, state=', state);
+    }
     playTapClick(getAudioContext(), volume);
     tap();
   }, [tap, volume]);
