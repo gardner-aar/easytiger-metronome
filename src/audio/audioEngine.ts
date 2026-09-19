@@ -40,30 +40,43 @@ export function getAudioContext(): AudioContext {
 // warning ("AudioContext was not allowed to start... must be resumed after
 // a user gesture") on a real device: pressing Play sometimes did nothing
 // (no click, no animation) on the first press, reliably working on the
-// second. First attempted fix: coalesce concurrent resume() calls into one
-// shared in-flight promise, on the theory that two independent callers
-// racing for the same gesture (the module-level "unlock" listener below,
-// and this function's own call from play()) was the problem.
+// second.
 //
-// REGRESSION, reverted: real iPhone Safari logs proved that theory
-// backwards. Safari's FIRST resume() call (triggered by the generic
-// page-wide "unlock" listener, not overtly tied to an obvious
-// "play audio" intent) can simply never resolve -- staying permanently
-// pending, not rejecting, no error, nothing -- while a LATER, independent
-// resume() call from a fresh, direct gesture (a second Play press) can
-// still succeed entirely on its own. The old "usually works on the second
-// press" behavior depended entirely on that second press getting its own
-// independent ctx.resume() attempt; coalescing threw that away, so once
-// the first attempt got stuck, EVERY later press just awaited the same
-// dead promise forever and Play stopped working at all, permanently, for
-// the rest of the session. Back to independent calls: every call to
-// resumeAudioContext() gets its own ctx.resume() attempt whenever state
-// isn't 'running', regardless of whether an earlier attempt is still
-// (possibly permanently) pending. Not a real fix for the underlying
-// Safari behavior -- just restores the known "eventually works on retry"
-// path instead of a hard permanent failure, with better observability via
-// the info()/error() calls below (see Settings > Advanced > Info Logs)
-// than the original, unlogged version of this function had.
+// First attempted fix: coalesce concurrent resume() calls into one shared
+// in-flight promise, on the theory that two independent callers racing for
+// the same gesture (a since-removed module-level "unlock" listener, and
+// this function's own call from play()) was the problem. REGRESSION,
+// reverted: real iPhone Safari logs proved that theory backwards --
+// Safari's first resume() call could simply never resolve (staying
+// permanently pending, not rejecting), while a later, independent call
+// from a fresh gesture could still succeed on its own. Coalescing threw
+// away every later chance to be that independent call, so once the first
+// attempt got stuck, Play stopped working at all, permanently.
+//
+// Second finding, per MDN's Web Audio API best practices
+// (https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API/Best_practices#autoplay_policy):
+// resume() should only ever be called directly in response to an
+// intentional user action on the specific control being activated, not
+// proactively/generically. The module-level "unlock" listener this file
+// used to have -- a page-wide pointerdown/keydown capture listener that
+// called resumeAudioContext() on literally the first touch anywhere, to
+// "pre-warm" audio before Play was ever pressed -- was exactly the
+// generic, indirect pattern that guidance warns against. In the trace that
+// caught the coalescing regression, that listener's own resume() call was
+// the FIRST one issued and the SLOWEST to resolve (2129ms) despite having
+// a head start, while calls made directly inside Play's own handler
+// resolved faster -- consistent with the generic call not being trusted
+// the same way. Removed entirely: resumeAudioContext() is now only ever
+// called from play() itself, directly inside the Play button's own
+// gesture handler, which is as close to "in direct response to a user
+// click" as this app gets. This does mean audio is no longer pre-warmed
+// if the user's first touch is something other than Play (dragging the
+// BPM dial, opening Settings) -- acceptable tradeoff to test against the
+// documented guidance, and easy to reintroduce in a more targeted, per
+// -control form later if that pre-warming turns out to matter in practice.
+//
+// Independent (non-coalesced) calls are kept regardless of the above,
+// since that part of the fix is orthogonal and already proven necessary.
 let inFlightCount = 0;
 
 export async function resumeAudioContext(): Promise<void> {
@@ -100,34 +113,4 @@ export async function resumeAudioContext(): Promise<void> {
   } finally {
     inFlightCount -= 1;
   }
-}
-
-// Web Audio only leaves 'suspended' in response to a user gesture. If Play
-// isn't literally the user's first touch on the page (e.g. they drag the
-// BPM dial first, or open Settings), this fires on whichever gesture
-// actually comes first instead, so the context is already 'running' by the
-// time Play is pressed and resumeAudioContext() there has nothing left to
-// await. That removes the async resume() latency from the moment that
-// matters most for syncing the click to a live performer or a track.
-// Harmless if Play really is the first touch -- resumeAudioContext() calls
-// are independent (see its own comment on why), so this listener's call
-// and Play's own call for that same tap don't interfere with each other
-// either way, and this listener has detached itself by the time any later
-// tap happens regardless.
-if (typeof window !== 'undefined') {
-  let unlocked = false;
-  const unlock = (e: Event) => {
-    if (unlocked) return;
-    unlocked = true;
-    window.removeEventListener('pointerdown', unlock, true);
-    window.removeEventListener('keydown', unlock, true);
-    // info, not debug -- fires at most once per page load, and whether/when
-    // this fired before Play's own tap is central to diagnosing the
-    // "first Play press does nothing" bug this file's resumeAudioContext()
-    // comment describes.
-    info(`[audioEngine] unlocked via "${e.type}" at ${performance.now().toFixed(1)}ms`);
-    void resumeAudioContext();
-  };
-  window.addEventListener('pointerdown', unlock, { capture: true, passive: true });
-  window.addEventListener('keydown', unlock, { capture: true });
 }
