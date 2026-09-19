@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
+import { debug } from '../debug/log';
 import './OrbitAnimation.css';
+
+// See PendulumAnimation.tsx's own comment on this constant/pattern -- same
+// stale-closure risk applies here (`useEffect(..., [getScheduler])`).
+const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
 // Ported from docs/animations/metronome-orbit-prototype-v19.html (a standalone
@@ -232,6 +237,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 
   useEffect(() => {
     let rafId: number;
+    let lastHeartbeatAt = 0;
 
     function setCursorVisible(el: SVGCircleElement | null, x: number, y: number) {
       if (!el) return;
@@ -262,6 +268,12 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     }
 
     function frame() {
+      const nowMs = performance.now();
+      if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+        lastHeartbeatAt = nowMs;
+        debug('[orbit] frame loop alive, playing=', isPlayingRef.current);
+      }
+
       const cursorEl = cursorRef.current;
       const playing = isPlayingRef.current;
       const wasPlaying = wasPlayingRef.current;

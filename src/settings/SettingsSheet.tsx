@@ -21,6 +21,8 @@ import {
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { APP_HEADER_NAME_OPTIONS } from './appHeaderNames';
+import { clearLogBuffer, formatLogBufferForExport } from '../debug/log';
+import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import './SettingsSheet.css';
 
 const TAP_TEMPO_ALPHA_MIN = 0.1;
@@ -66,7 +68,16 @@ const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] 
   { key: 'right', label: 'Right-handed' },
 ];
 
-type SettingsPage = 'root' | 'theme' | 'color' | 'advanced' | 'bpmFont' | 'clickSounds' | 'buttonLayout' | 'appNames';
+type SettingsPage =
+  | 'root'
+  | 'theme'
+  | 'color'
+  | 'advanced'
+  | 'bpmFont'
+  | 'clickSounds'
+  | 'buttonLayout'
+  | 'appNames'
+  | 'debugLogs';
 
 interface SettingsSheetProps {
   onClose: () => void;
@@ -130,6 +141,12 @@ interface SettingsSheetProps {
   // edits the enabled set, not which one is active.
   enabledAppHeaderNames: string[];
   onToggleAppHeaderName: (key: string) => void;
+  // Settings > Advanced > "Console Debug Logging" (src/debug/log.ts) --
+  // gates live console output for debug/info-level logs; info/error entries
+  // are captured into the log buffer regardless of this flag (see Debug
+  // Logs page below).
+  consoleLoggingEnabled: boolean;
+  onConsoleLoggingEnabledChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
 }
 
@@ -191,6 +208,8 @@ export function SettingsSheet({
   onBpmDialFontSizeChange,
   enabledAppHeaderNames,
   onToggleAppHeaderName,
+  consoleLoggingEnabled,
+  onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
@@ -262,6 +281,29 @@ export function SettingsSheet({
   function handleRestoreDefaults() {
     onRestoreAdvancedDefaults();
     setRestoredJustNow(true);
+  }
+
+  // Only polls while the Debug Logs page is actually open -- same
+  // enabled-gated pattern as useQueueLog.ts's Queue Debug Overlay.
+  const logEntries = useLogBuffer(page === 'debugLogs');
+  const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
+
+  useEffect(() => {
+    if (copyStatus === 'idle') return;
+    const timer = setTimeout(() => setCopyStatus('idle'), RESTORE_STATUS_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [copyStatus]);
+
+  async function handleCopyLogs() {
+    try {
+      await navigator.clipboard.writeText(formatLogBufferForExport());
+      setCopyStatus('copied');
+    } catch {
+      // Clipboard API can fail (permissions, insecure context) -- the
+      // read-only textarea itself is still manually selectable/copyable,
+      // so this isn't a dead end, just a worse one.
+      setCopyStatus('error');
+    }
   }
 
   if (page === 'theme') {
@@ -375,6 +417,35 @@ export function SettingsSheet({
             </li>
           ))}
         </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'debugLogs') {
+    return (
+      <SettingsPageShell title="Debug Logs" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <p className="settings-debug-logs__hint">
+          Captures meaningful app events automatically, even with Console Debug Logging off. Copy and paste into an
+          email or message when reporting a problem.
+        </p>
+        <textarea
+          readOnly
+          className="settings-debug-logs__textarea"
+          value={logEntries.length > 0 ? formatLogBufferForExport() : 'No log entries captured yet.'}
+          aria-label="Captured debug log entries"
+        />
+        <div className="settings-debug-logs__actions">
+          <button type="button" className="settings-restore__btn" onClick={handleCopyLogs}>
+            Copy to Clipboard
+          </button>
+          <button type="button" className="settings-restore__btn" onClick={clearLogBuffer}>
+            Clear Logs
+          </button>
+        </div>
+        {copyStatus === 'copied' && <span className="settings-restore__status">Copied to clipboard</span>}
+        {copyStatus === 'error' && (
+          <span className="settings-restore__status">Couldn't copy -- select the text above manually</span>
+        )}
       </SettingsPageShell>
     );
   }
@@ -612,6 +683,30 @@ export function SettingsSheet({
             <span className="settings-toggle-knob" />
           </button>
         </div>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Console Debug Logging</span>
+          <button
+            type="button"
+            className={
+              consoleLoggingEnabled ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onConsoleLoggingEnabledChange(!consoleLoggingEnabled)}
+            aria-pressed={consoleLoggingEnabled}
+            aria-label="Toggle console debug logging"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+
+        <ul className="settings-list">
+          <li>
+            <button type="button" className="settings-row" onClick={() => setPage('debugLogs')}>
+              <span>Debug Logs</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </button>
+          </li>
+        </ul>
 
         <div className="settings-restore">
           <button type="button" className="settings-restore__btn" onClick={handleRestoreDefaults}>

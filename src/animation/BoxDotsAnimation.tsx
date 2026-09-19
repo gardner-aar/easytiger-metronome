@@ -1,7 +1,12 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, ScheduledSlice, SubdivisionValue } from '../audio/scheduler';
+import { debug } from '../debug/log';
 import './BoxDotsAnimation.css';
+
+// See PendulumAnimation.tsx's own comment on this constant/pattern -- same
+// stale-closure risk applies here (`useEffect(..., [getScheduler])`).
+const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
 // Geometry. Same viewBox as PendulumAnimation.tsx/the former
@@ -174,6 +179,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
 
   useEffect(() => {
     let rafId: number;
+    let lastHeartbeatAt = 0;
 
     function clearActive(layout: Layout) {
       const boxIndex = activeBoxIndexRef.current;
@@ -190,6 +196,12 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     }
 
     function frame() {
+      const nowMs = performance.now();
+      if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+        lastHeartbeatAt = nowMs;
+        debug('[boxDots] frame loop alive, playing=', isPlayingRef.current);
+      }
+
       const layout = layoutRef.current;
       if (!layout || layout.boxes.length === 0) {
         rafId = requestAnimationFrame(frame);

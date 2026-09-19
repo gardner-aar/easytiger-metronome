@@ -26,6 +26,7 @@ import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
+import { isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -69,6 +70,15 @@ export function MainScreen() {
   const [enabledAppHeaderNames, setEnabledAppHeaderNames] = useState(persisted.enabledAppHeaderNames);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
+
+  // Console Debug Logging (Settings > Advanced) -- deliberately NOT part of
+  // the persisted/debounced-save pipeline above (see src/debug/log.ts's own
+  // comment): this local state exists only so the toggle pill re-renders;
+  // the actual flag lives in src/debug/log.ts's own module-level cache +
+  // dedicated localStorage key, read/written synchronously so every log
+  // call site (including plain modules with no access to this component's
+  // state) sees a toggle take effect on the very next call.
+  const [consoleLoggingEnabled, setConsoleLoggingEnabledState] = useState(isConsoleLoggingEnabled);
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
@@ -220,6 +230,15 @@ export function MainScreen() {
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
     setAppHeaderNameKey(ADVANCED_DEFAULTS.appHeaderNameKey);
     setEnabledAppHeaderNames([...ADVANCED_DEFAULTS.enabledAppHeaderNames]);
+    // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
+    // declaration above) -- reset directly for consistency with every other
+    // Advanced toggle this button resets.
+    handleConsoleLoggingEnabledChange(false);
+  }
+
+  function handleConsoleLoggingEnabledChange(next: boolean) {
+    setConsoleLoggingEnabled(next);
+    setConsoleLoggingEnabledState(next);
   }
 
   // Tapping the header row (App Name Candidates, Settings > Advanced) steps
@@ -516,6 +535,8 @@ export function MainScreen() {
             onBpmDialFontSizeChange={setBpmDialFontSize}
             enabledAppHeaderNames={enabledAppHeaderNames}
             onToggleAppHeaderName={handleToggleAppHeaderName}
+            consoleLoggingEnabled={consoleLoggingEnabled}
+            onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
           />
         )}

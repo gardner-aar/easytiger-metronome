@@ -1,7 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
+import { debug } from '../debug/log';
 import './PendulumAnimation.css';
+
+// How often (ms) the rAF loop's own liveness heartbeat logs, at most --
+// see this file's `useEffect(() => {...}, [getScheduler])` comment below
+// for why this loop specifically needs one.
+const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
 // Geometry. Rod/pivot numbers are unchanged from the original center-relative
@@ -189,6 +195,16 @@ export function PendulumAnimation({
 
   useEffect(() => {
     let rafId: number;
+    // Throttled liveness ping for this closure specifically -- CLAUDE.md
+    // documents a real bug where this exact `useEffect(..., [getScheduler])`
+    // shape (a stable useCallback dependency) let React Fast Refresh skip
+    // re-running the effect after a source edit, silently running a STALE
+    // closure of `frame` with zero indication anything was wrong (cost real
+    // debugging time on this file's predecessor, FallingNotesAnimation.tsx).
+    // If this heartbeat ever stops updating or keeps reflecting pre-edit
+    // values after a save, suspect a stale closure before suspecting the
+    // animation logic itself -- see also `debug`'s own module comment.
+    let lastHeartbeatAt = 0;
 
     function applyAngle(angleDeg: number) {
       const g = rodGroupRef.current;
@@ -231,6 +247,12 @@ export function PendulumAnimation({
       const playing = isPlayingRef.current;
       const wasPlaying = wasPlayingRef.current;
       wasPlayingRef.current = playing;
+
+      const nowMs = performance.now();
+      if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
+        lastHeartbeatAt = nowMs;
+        debug('[pendulum] frame loop alive, playing=', playing);
+      }
 
       // Idle only counts once the Stop transition itself has been handled:
       // on the very frame Stop is pressed, `playing` is already false but

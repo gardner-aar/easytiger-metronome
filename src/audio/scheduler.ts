@@ -7,6 +7,7 @@ import {
 } from './clickSound';
 import { DRUM_GROOVES, type DrumGrooveKey } from './drumGrooves';
 import { scheduleDrumHit } from './drumSounds';
+import { debug, info } from '../debug/log';
 
 // How often the scheduling loop wakes up on the main thread to top up the
 // queue. This can jitter under React/GC load with no effect on audio
@@ -421,6 +422,11 @@ export class MetronomeScheduler {
     if (this.pendingLogEntry) {
       this.pendingLogEntry.appliedAt = decidedForTime;
       this.pendingLogEntry.appliedBeatsLater = this.computeAppliedBeatsLater(this.pendingLogEntry, decidedForTime);
+      info('[scheduler] queued transition applied (early)', {
+        from: this.pendingLogEntry.from,
+        to: this.pendingLogEntry.to,
+        appliedBeatsLater: this.pendingLogEntry.appliedBeatsLater,
+      });
       this.pendingLogEntry = null;
     }
 
@@ -558,11 +564,7 @@ export class MetronomeScheduler {
       this.recentSlices.shift();
     }
 
-    if (import.meta.env?.DEV) {
-      console.log(
-        `[scheduler] beat ${this.beatPosition} slice ${this.subIndex}/${subCount} @ ${this.nextNoteTime.toFixed(4)}s`,
-      );
-    }
+    debug(`[scheduler] beat ${this.beatPosition} slice ${this.subIndex}/${subCount} @ ${this.nextNoteTime.toFixed(4)}s`);
 
     const secondsPerBeat = 60 / this.bpm;
     this.nextNoteTime += sliceDurationSeconds(secondsPerBeat, subCount, this.subIndex, swing);
@@ -609,6 +611,11 @@ export class MetronomeScheduler {
     if (this.pendingLogEntry) {
       this.pendingLogEntry.appliedAt = this.nextNoteTime;
       this.pendingLogEntry.appliedBeatsLater = this.computeAppliedBeatsLater(this.pendingLogEntry, this.nextNoteTime);
+      info('[scheduler] queued transition applied', {
+        from: this.pendingLogEntry.from,
+        to: this.pendingLogEntry.to,
+        appliedBeatsLater: this.pendingLogEntry.appliedBeatsLater,
+      });
       this.pendingLogEntry = null;
     }
 

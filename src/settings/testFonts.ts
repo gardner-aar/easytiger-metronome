@@ -1,3 +1,5 @@
+import { error } from '../debug/log';
+
 // Font-testing tool for the BPM display/label (Settings > Advanced > BPM
 // Font) -- lets the user try several web fonts live before committing to
 // one. TEMPORARY: per product direction, this whole picker goes away once
@@ -120,8 +122,6 @@ export async function ensureTestFontLoaded(font: TestFontOption): Promise<void> 
     // Allow a retry (e.g. picking it again after regaining connectivity)
     // rather than permanently giving up on this font for the session.
     loadedKeys.delete(font.key);
-    if (import.meta.env.DEV) {
-      console.warn(`[testFonts] failed to load "${font.label}"`, err);
-    }
+    error(`[testFonts] failed to load "${font.label}"`, err);
   }
 }

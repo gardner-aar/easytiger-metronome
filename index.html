@@ -26,6 +26,14 @@
     <script>
       (function () {
         var RELOAD_GUARD_KEY = 'm4t-stale-asset-reload';
+        // A separate breadcrumb, not the RELOAD_GUARD_KEY flag above: this
+        // script runs before any ES module (including src/debug/log.ts) has
+        // loaded, so it can't call into that logger directly. Instead it
+        // leaves just enough detail in sessionStorage for main.tsx to read
+        // back and replay as a real error() log on the next boot -- the one
+        // case where a forced reload's context needs to survive without
+        // persisting the whole in-memory log buffer.
+        var RELOAD_INFO_KEY = 'm4t-stale-asset-reload-info';
         window.addEventListener(
           'error',
           function (event) {
@@ -33,6 +41,16 @@
             if (!target || (target.tagName !== 'SCRIPT' && target.tagName !== 'LINK')) return;
             if (sessionStorage.getItem(RELOAD_GUARD_KEY)) return;
             sessionStorage.setItem(RELOAD_GUARD_KEY, '1');
+            try {
+              sessionStorage.setItem(
+                RELOAD_INFO_KEY,
+                JSON.stringify({
+                  tag: target.tagName,
+                  src: target.src || target.href || null,
+                  at: Date.now(),
+                }),
+              );
+            } catch (e) {}
             Promise.resolve()
               .then(function () {
                 if (!('serviceWorker' in navigator)) return;

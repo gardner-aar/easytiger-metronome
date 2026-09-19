@@ -1,3 +1,4 @@
+import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
@@ -240,7 +241,7 @@ export function loadPersistedState(): PersistedAppState {
     if (typeof parsed !== 'object' || parsed === null) return DEFAULT_APP_STATE;
     const p = parsed as Record<string, unknown>;
 
-    return {
+    const result: PersistedAppState = {
       bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
       animationKey: VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
         ? (p.animationKey as AnimationKey)
@@ -285,8 +286,29 @@ export function loadPersistedState(): PersistedAppState {
         ? p.enabledAppHeaderNames
         : DEFAULT_APP_STATE.enabledAppHeaderNames,
     };
+
+    logFallbackFields(p, result);
+
+    return result;
   } catch {
     return DEFAULT_APP_STATE;
+  }
+}
+
+// Diffs the validated result against the raw persisted blob and logs which
+// fields silently fell back to a default -- an installed PWA can carry
+// localStorage across schema changes (this app has already renamed/removed
+// persisted fields more than once this session alone), so this directly
+// answers "why did my Advanced setting revert" instead of leaving it a
+// silent mystery. Reference/value equality is enough here: every valid
+// field above passes its raw value straight through unchanged, so any
+// remaining difference only ever means "this one fell back."
+function logFallbackFields(raw: Record<string, unknown>, result: PersistedAppState): void {
+  const fellBack = (Object.keys(result) as (keyof PersistedAppState)[]).filter(
+    (key) => result[key] !== raw[key],
+  );
+  if (fellBack.length > 0) {
+    info('[appState] fields fell back to default on load', fellBack);
   }
 }
 

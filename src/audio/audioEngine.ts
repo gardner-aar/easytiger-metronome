@@ -1,3 +1,5 @@
+import { debug, info } from '../debug/log';
+
 declare global {
   interface Window {
     webkitAudioContext?: typeof AudioContext;
@@ -14,6 +16,14 @@ export function getAudioContext(): AudioContext {
     }
     audioContext = new AudioContextClass();
 
+    // A real state transition (e.g. 'running' -> 'suspended' from an iOS
+    // interruption -- a phone call, Siri, Control Center) is exactly what
+    // you'd want in a "metronome silently stopped" bug report, so this is
+    // `info` (always captured), not `debug`.
+    audioContext.addEventListener('statechange', () => {
+      info('[audioEngine] AudioContext statechange ->', audioContext?.state);
+    });
+
     // iOS suspends the AudioContext when the tab/PWA is backgrounded; resume
     // it as soon as the page is visible again so the next tap-to-play isn't
     // fighting a suspended context (see docs/Implementation.md "warm up" note).
@@ -29,7 +39,10 @@ export function getAudioContext(): AudioContext {
 export async function resumeAudioContext(): Promise<void> {
   const ctx = getAudioContext();
   if (ctx.state !== 'running') {
+    const start = performance.now();
+    debug('[audioEngine] resume() requested, state=', ctx.state);
     await ctx.resume();
+    debug(`[audioEngine] resume() completed in ${(performance.now() - start).toFixed(1)}ms`);
   }
 }
 
@@ -46,11 +59,12 @@ export async function resumeAudioContext(): Promise<void> {
 // no-op, and this listener has already detached itself by then anyway.
 if (typeof window !== 'undefined') {
   let unlocked = false;
-  const unlock = () => {
+  const unlock = (e: Event) => {
     if (unlocked) return;
     unlocked = true;
     window.removeEventListener('pointerdown', unlock, true);
     window.removeEventListener('keydown', unlock, true);
+    debug(`[audioEngine] unlocked via "${e.type}" at ${performance.now().toFixed(1)}ms`);
     void resumeAudioContext();
   };
   window.addEventListener('pointerdown', unlock, { capture: true, passive: true });

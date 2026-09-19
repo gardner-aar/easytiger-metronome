@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
+import { error as logError, info } from '../debug/log';
 import './PwaUpdatePrompt.css';
 
 const OFFLINE_TOAST_DURATION_MS = 4000;
@@ -36,15 +37,21 @@ export function PwaUpdatePrompt() {
     offlineReady: [offlineReady, setOfflineReady],
     updateServiceWorker,
   } = useRegisterSW({
-    onRegisteredSW(_swScriptUrl, registration) {
+    onRegisteredSW(swScriptUrl, registration) {
       registrationRef.current = registration;
+      info('[PWA] service worker registered', { swScriptUrl });
     },
-    onRegisterError(error) {
-      if (import.meta.env.DEV) console.error('[PWA] service worker registration failed', error);
+    onRegisterError(err) {
+      logError('[PWA] service worker registration failed', err);
     },
   });
 
   useEffect(() => {
+    info('[PWA] needRefresh ->', needRefresh);
+  }, [needRefresh]);
+
+  useEffect(() => {
+    info('[PWA] offlineReady ->', offlineReady);
     if (!offlineReady) return;
     const timer = setTimeout(() => setOfflineReady(false), OFFLINE_TOAST_DURATION_MS);
     return () => clearTimeout(timer);
@@ -66,9 +73,10 @@ export function PwaUpdatePrompt() {
       const now = Date.now();
       if (now - lastCheckRef.current < MIN_CHECK_INTERVAL_MS) return;
       lastCheckRef.current = now;
-      registration.update().catch((error: unknown) => {
-        if (import.meta.env.DEV) console.error('[PWA] update check failed', error);
-      });
+      registration
+        .update()
+        .then(() => info('[PWA] update check completed'))
+        .catch((err: unknown) => logError('[PWA] update check failed', err));
     }
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);

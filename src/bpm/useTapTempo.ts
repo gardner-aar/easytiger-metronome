@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { debug } from '../debug/log';
 import { TapTempoTracker } from './tapTempo';
 
 export type TapToastState =
@@ -60,6 +61,7 @@ export function useTapTempo(alpha: number, bpm: number, onBpm: (bpm: number) => 
     const tracker = trackerRef.current;
     if (!tracker) return;
     const { bpm: nextBpm, sessionStarted } = tracker.registerTap();
+    debug('[tapTempo] tap ->', { nextBpm, sessionStarted });
 
     if (sessionStarted) {
       previousBpmRef.current = bpmRef.current;
