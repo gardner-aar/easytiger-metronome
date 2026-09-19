@@ -3,6 +3,7 @@ import type { ClickSoundType } from './clickSound';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
 import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
+import { error, info } from '../debug/log';
 
 // Owns the scheduler as a ref, not React state — per CLAUDE.md, audio timing
 // must never depend on the render cycle. `isPlaying` is the one piece of
@@ -19,8 +20,22 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // Bug report (2026-09): pressing Play sometimes produced no click/animation
+  // on the first press, reliably working on the second -- matched Chrome's
+  // autoplay-block console warning on a real device. These info()/error()
+  // calls (always captured, see src/debug/log.ts) exist to make the next
+  // occurrence diagnosable from Settings > Advanced > Debug Logs without
+  // needing DevTools open at the moment it happens.
   const play = useCallback(async () => {
+    const stateBefore = getAudioContext().state;
+    if (stateBefore !== 'running') {
+      info('[useMetronomeEngine] play() pressed while AudioContext not running, state=', stateBefore);
+    }
     await resumeAudioContext();
+    const stateAfter = getAudioContext().state;
+    if (stateAfter !== 'running') {
+      error('[useMetronomeEngine] AudioContext still not running after resume() -- click will not sound', stateAfter);
+    }
     getScheduler().start();
     setIsPlaying(true);
   }, [getScheduler]);

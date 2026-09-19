@@ -26,7 +26,7 @@ import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
-import { isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -211,7 +211,18 @@ export function MainScreen() {
     if (isPlaying) {
       stop();
     } else {
-      await play();
+      // play() previously had no error handling anywhere in its call chain
+      // -- any rejection (e.g. a genuinely unsupported browser, or an
+      // AudioContext.resume() rejection) became a silent unhandled promise
+      // rejection: no visible sign to the user beyond the button doing
+      // nothing, and nothing in the console unless DevTools happened to
+      // already be open. Logging it here turns that into a captured,
+      // exportable Debug Logs entry instead.
+      try {
+        await play();
+      } catch (err) {
+        logError('[MainScreen] play() failed', err);
+      }
     }
   }
 
