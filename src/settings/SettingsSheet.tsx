@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
 import type { ClickSoundType } from '../audio/clickSound';
-import { getAudioContext } from '../audio/audioEngine';
+import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { playClickPreview, type ClickPreviewPattern } from '../audio/clickPreview';
 import { CLICK_SOUND_TYPES } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
@@ -21,7 +21,7 @@ import {
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { APP_HEADER_NAME_OPTIONS } from './appHeaderNames';
-import { clearLogBuffer, formatLogBufferForExport } from '../debug/log';
+import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import './SettingsSheet.css';
 
@@ -226,6 +226,22 @@ export function SettingsSheet({
     previewCancelRef.current = null;
   }
 
+  // Guards against a race unique to this preview (unlike Tap Tempo's single
+  // click, this schedules a whole 8-beat timeline up front -- see
+  // clickPreview.ts): if the AudioContext isn't running yet, this function
+  // has to await resumeAudioContext() before it's safe to compute that
+  // timeline (scheduling it against a still-frozen currentTime would leave
+  // several of the 8 beats already in the past by the time the context
+  // actually starts rendering, and Web Audio plays a past-scheduled node
+  // immediately rather than dropping it -- a garbled burst of overlapping
+  // clicks, not just a late one). That await creates a window where a
+  // second, newer sound selection can land before the first's resume()
+  // resolves; without this guard, whichever request's resume() happens to
+  // resolve LAST would win and audibly override the user's actual latest
+  // choice. Incrementing/checking this ref ensures only the most recently
+  // requested preview ever actually plays.
+  const previewRequestIdRef = useRef(0);
+
   // Covers every way the Click Sounds page can go away mid-preview: Back
   // (page changes, this effect's cleanup fires before the next one runs),
   // Done (isOpen flips false, see the effect below), and Sheet.tsx's own
@@ -249,10 +265,21 @@ export function SettingsSheet({
   // while playing in Drums mode, soundType has no live effect at all, and
   // previewing it under a still-sounding groove would be confusing rather
   // than helpful.
-  function handleClickSoundSelect(soundType: ClickSoundType) {
+  async function handleClickSoundSelect(soundType: ClickSoundType) {
     onClickSoundTypeChange(soundType);
     if (isPlaying) return;
     stopClickPreview();
+    const requestId = ++previewRequestIdRef.current;
+    try {
+      // This row is already a real onClick (not onPointerDown), so this is
+      // directly gesture-tied the same way the Play/Tap fixes needed to be
+      // -- no event-type issue here, just a missing attempt.
+      await resumeAudioContext();
+    } catch (err) {
+      logError('[SettingsSheet] click preview resume failed', err);
+      return;
+    }
+    if (previewRequestIdRef.current !== requestId) return; // superseded by a newer selection while awaiting
     previewCancelRef.current = playClickPreview(getAudioContext(), clickPattern, soundType, bpm, volume).cancel;
   }
 
