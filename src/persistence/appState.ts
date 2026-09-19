@@ -2,7 +2,7 @@ import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
-import type { ClickSoundType } from '../audio/clickSound';
+import { CLICK_KIT_KEYS, DEFAULT_CLICK_KIT, type ClickKitKey } from '../audio/clickKits';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { HueTheme, Theme } from '../settings/theme';
@@ -175,7 +175,6 @@ const VALID_HUE_THEMES: readonly HueTheme[] = [
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
-const VALID_SOUND_TYPES: readonly ClickSoundType[] = ['mellow', 'normal', 'bright'];
 
 function isValidBpm(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= MIN_BPM && v <= MAX_BPM;
@@ -217,15 +216,34 @@ function isValidEnabledAppHeaderNames(v: unknown): v is string[] {
   return Array.isArray(v) && v.every((key) => typeof key === 'string' && APP_HEADER_NAME_KEYS.includes(key));
 }
 
-function isValidClickConfig(v: unknown): v is ClickConfig {
-  if (typeof v !== 'object' || v === null) return false;
+// Validates the Click pattern fields (count/subdivision/swing) as a unit, but
+// treats the Click-Kit separately: a missing or unrecognized `clickKit` falls
+// back to the default kit while KEEPING the user's saved pattern, rather than
+// discarding the whole config. That matters for two real cases:
+//   - blobs saved before Click-Kits existed, which stored `soundType`
+//     ('mellow' | 'normal' | 'bright') instead -- those all map to the
+//     default kit (Synth 1, which is the old Normal sound); the old three
+//     sine pitches no longer exist as separate options.
+//   - a kit key removed from the app later (or a rollback to an older build).
+// Returns the same object when nothing needed fixing so logFallbackFields'
+// reference comparison doesn't report a false fallback.
+function normalizeClickConfig(v: unknown): ClickConfig | null {
+  if (typeof v !== 'object' || v === null) return null;
   const c = v as Record<string, unknown>;
-  return (
-    VALID_COUNT_SUB.includes(c.count as CountValue) &&
-    VALID_COUNT_SUB.includes(c.subdivision as CountValue) &&
-    typeof c.swing === 'boolean' &&
-    VALID_SOUND_TYPES.includes(c.soundType as ClickSoundType)
-  );
+  if (
+    !VALID_COUNT_SUB.includes(c.count as CountValue) ||
+    !VALID_COUNT_SUB.includes(c.subdivision as CountValue) ||
+    typeof c.swing !== 'boolean'
+  ) {
+    return null;
+  }
+  if (CLICK_KIT_KEYS.includes(c.clickKit as ClickKitKey)) return v as ClickConfig;
+  return {
+    count: c.count as CountValue,
+    subdivision: c.subdivision as CountValue,
+    swing: c.swing,
+    clickKit: DEFAULT_CLICK_KIT,
+  };
 }
 
 // Reads and validates the persisted blob, falling back field-by-field to
@@ -250,7 +268,7 @@ export function loadPersistedState(): PersistedAppState {
       soundMode: VALID_SOUND_MODES.includes(p.soundMode as SoundMode)
         ? (p.soundMode as SoundMode)
         : DEFAULT_APP_STATE.soundMode,
-      clickConfig: isValidClickConfig(p.clickConfig) ? p.clickConfig : DEFAULT_APP_STATE.clickConfig,
+      clickConfig: normalizeClickConfig(p.clickConfig) ?? DEFAULT_APP_STATE.clickConfig,
       drumGrooveKey: VALID_DRUM_GROOVES.includes(p.drumGrooveKey as DrumGrooveKey)
         ? (p.drumGrooveKey as DrumGrooveKey)
         : DEFAULT_APP_STATE.drumGrooveKey,

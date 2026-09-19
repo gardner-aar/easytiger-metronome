@@ -1,4 +1,4 @@
-import type { ClickSoundType } from '../audio/clickSound';
+import { CLICK_KIT_KEYS, CLICK_KITS, type ClickKitKey } from '../audio/clickKits';
 import type { CountValue, SubdivisionValue } from '../audio/scheduler';
 
 export const COUNT_VALUES: readonly CountValue[] = [null, 2, 3, 4];
@@ -30,8 +30,8 @@ export function subdivisionLabel(subdivision: SubdivisionValue, swing: boolean):
   return `@${subdivision === null ? '-' : subdivision}${swung ? 's' : ''}`;
 }
 
-export const CLICK_SOUND_TYPES: readonly { key: ClickSoundType; label: string }[] = [
-  { key: 'mellow', label: 'Mellow' },
-  { key: 'normal', label: 'Normal' },
-  { key: 'bright', label: 'Bright' },
-];
+// Settings > Click Sound's picker rows, in CLICK_KIT_KEYS order.
+export const CLICK_KIT_OPTIONS: readonly { key: ClickKitKey; label: string }[] = CLICK_KIT_KEYS.map((key) => ({
+  key,
+  label: CLICK_KITS[key].label,
+}));

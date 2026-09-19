@@ -25,7 +25,7 @@ Also the App BPM display number should move up from the center of the Dial to ab
 ### Click Config Sheet
 At the top is a mode selector: Click or Drums
 Allows user to select Count and Subdivision values, as well as a Swing mode toggle.
-At bottom are row of selectable pills of pre-defined Click sound types, they can scroll left and right. To start just 3: Mellow, Normal, Bright.
+The Click Sound is chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it. Currently: Synth 1 (clean sine, the original click), Synth 2 (harsher square wave), and Woodblock (WAV sample). Sample kits load once at startup and fall back to Synth 1 if they can't; see src/audio/clickKits.ts for how to add one.
 
 ### Drums Config Sheet
 At the top is a mode selector: Click or Drums (Drums is selected on this sheet)
@@ -135,7 +135,7 @@ Cancelling BPM Keypad never changes App BPM.
 Exponential moving average (EMA) algorithm. Default alpha .20 and expose in App Settings > Advanced (see below)
 See docs/Implementation.md for details
 
-Each tap plays a distinct high-pitched click (a 3000Hz sine "ping", separate from the mellow/normal/bright metronome click sounds) so it's audible over whatever external audio the user is tapping along to -- can be turned off via App Settings > Tap Click.
+Each tap plays a distinct high-pitched click (a 3000Hz sine "ping", separate from every Click Sound the metronome can use) so it's audible over whatever external audio the user is tapping along to -- can be turned off via App Settings > Tap Click.
 
 A session is "live" from the first tap until roughly 1.5s pass with no further tap. While live, a small toast above the Tap button reads "Keep tapping...". Once the session ends, the toast changes to "Tap is set. Undo to X" (X = the BPM from before the session's first tap) for a few seconds, with Undo reverting to that BPM.
 

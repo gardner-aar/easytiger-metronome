@@ -4,6 +4,7 @@ import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
+import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
@@ -90,7 +91,7 @@ export function MainScreen() {
     setBpm: setEngineBpm,
     setVolume: setEngineVolume,
     setPattern,
-    setSoundType,
+    setClickKit,
     setSoundMode: setEngineSoundMode,
     setGroove,
     getScheduler,
@@ -110,8 +111,26 @@ export function MainScreen() {
 
   useEffect(() => {
     setPattern({ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing });
-    setSoundType(clickConfig.soundType);
-  }, [clickConfig, setPattern, setSoundType]);
+    setClickKit(clickConfig.clickKit);
+  }, [clickConfig, setPattern, setClickKit]);
+
+  // Fetch + decode the sample Click-Kits once, shortly after mount, the
+  // persisted kit first (see sampleBank.ts). Deliberately not awaited by
+  // anything on the Play path: until a kit's buffers are ready the scheduler
+  // plays the fallback synth instead (scheduleKitClick), so a slow or failed
+  // load can never delay or break the click. The AudioContext already exists
+  // by this point (the effects above create it via getScheduler()), and
+  // decoding on a suspended context needs no gesture -- this never calls
+  // resume(), which stays tied to each control's own tap handler. Deferred a
+  // tick (setTimeout, not requestIdleCallback, which Safari lacks) so it
+  // doesn't compete with first paint. Idempotent, so StrictMode's double
+  // effect run costs nothing.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void preloadClickKits(getAudioContext(), persisted.clickConfig.clickKit);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [persisted.clickConfig.clickKit]);
 
   useEffect(() => {
     setGroove(drumGrooveKey);
@@ -519,8 +538,8 @@ export function MainScreen() {
             isPlaying={isPlaying}
             bpm={bpm}
             volume={volume}
-            clickSoundType={clickConfig.soundType}
-            onClickSoundTypeChange={(soundType) => setClickConfig({ ...clickConfig, soundType })}
+            clickKit={clickConfig.clickKit}
+            onClickKitChange={(clickKit) => setClickConfig({ ...clickConfig, clickKit })}
             clickPattern={{ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing }}
             theme={theme}
             onThemeChange={setTheme}

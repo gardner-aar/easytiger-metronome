@@ -1,14 +1,9 @@
-import {
-  CLICK_PRESETS,
-  accentVariant,
-  scheduleClick,
-  subdivisionVariant,
-  type CancelableSound,
-  type ClickSoundType,
-} from './clickSound';
+import { clickRole, scheduleKitClick } from './clickKit';
+import type { CancelableSound } from './clickSound';
+import type { ClickKitKey } from './clickKits';
 import { sliceDurationSeconds, type CountValue, type SubdivisionValue } from './scheduler';
 
-// How many beats the Click Sounds picker's audio preview plays -- long
+// How many beats the Click Sound picker's audio preview plays -- long
 // enough to hear a sound's accent/subdivision/swing character against the
 // current Click pattern, short enough not to feel like a second metronome
 // starting up.
@@ -25,23 +20,25 @@ export interface ClickPreviewPattern {
   swing: boolean;
 }
 
-// Settings > Click Sounds: a one-shot audio-only preview of the current
-// Click pattern in a candidate sound, inspired by iOS's alarm sound picker.
-// Always uses the Click preset engine (never drum hits) even if Drums mode
-// is the metronome's active sound mode -- SettingsSheet.tsx only calls this
-// while the metronome itself is stopped, so there's no live scheduler state
-// to coordinate with, just a fixed timeline of clicks laid out up front.
+// Settings > Click Sound: a one-shot audio-only preview of the current
+// Click pattern in a candidate Click-Kit, inspired by iOS's alarm sound
+// picker. Always uses the Click-Kit engine (never drum hits) even if Drums
+// mode is the metronome's active sound mode -- SettingsSheet.tsx only calls
+// this while the metronome itself is stopped, so there's no live scheduler
+// state to coordinate with, just a fixed timeline of clicks laid out up
+// front. SettingsSheet also awaits the kit's samples (whenKitReady) before
+// calling this, so a sample kit plays in its own voice rather than the
+// fallback synth.
 export function playClickPreview(
   audioContext: AudioContext,
   pattern: ClickPreviewPattern,
-  soundType: ClickSoundType,
+  clickKit: ClickKitKey,
   bpm: number,
   volume: number,
 ): CancelableSound {
   const subCount = pattern.subdivision ?? 1;
   const vertexCount = pattern.count ?? 1;
   const secondsPerBeat = 60 / bpm;
-  const basePreset = CLICK_PRESETS[soundType];
 
   const sounds: CancelableSound[] = [];
   let time = audioContext.currentTime + PREVIEW_START_LEAD_SEC;
@@ -51,9 +48,7 @@ export function playClickPreview(
     for (let subIndex = 0; subIndex < subCount; subIndex++) {
       const isBeatStart = subIndex === 0;
       const countPosition = pattern.count !== null ? beatPosition : null;
-      const isAccent = isBeatStart && countPosition === 0;
-      const preset = isAccent ? accentVariant(basePreset) : isBeatStart ? basePreset : subdivisionVariant(basePreset);
-      sounds.push(scheduleClick(audioContext, time, preset, volume));
+      sounds.push(scheduleKitClick(audioContext, time, clickKit, clickRole(isBeatStart, countPosition), volume));
       time += sliceDurationSeconds(secondsPerBeat, subCount, subIndex, pattern.swing);
     }
     beatPosition = (beatPosition + 1) % vertexCount;

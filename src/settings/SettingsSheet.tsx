@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
-import type { ClickSoundType } from '../audio/clickSound';
+import type { ClickKitKey } from '../audio/clickKits';
 import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { playClickPreview, type ClickPreviewPattern } from '../audio/clickPreview';
-import { CLICK_SOUND_TYPES } from '../clickConfig/options';
+import { whenKitReady } from '../audio/sampleBank';
+import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -74,7 +75,7 @@ type SettingsPage =
   | 'color'
   | 'advanced'
   | 'bpmFont'
-  | 'clickSounds'
+  | 'clickSound'
   | 'buttonLayout'
   | 'appNames'
   | 'infoLogs';
@@ -87,21 +88,21 @@ interface SettingsSheetProps {
   // in-flow (or sticky) inside the scrollable area.
   headerSlot: HTMLDivElement | null;
   // Whether the Sheet is actually open right now -- used only to cancel a
-  // running Click Sounds preview (see clickPreview.ts) the instant the sheet
+  // running Click Sound preview (see clickPreview.ts) the instant the sheet
   // is dismissed by any route that doesn't pass through this component's own
   // Back/Done handlers, e.g. Sheet.tsx's swipe-down-to-dismiss or backdrop
   // tap, both of which call onClose directly.
   isOpen: boolean;
-  // Gates the Click Sounds picker's audio preview -- per its own page's
+  // Gates the Click Sound picker's audio preview -- per its own page's
   // comment, a preview only ever plays while the metronome itself is
   // stopped.
   isPlaying: boolean;
   bpm: number;
   volume: number;
-  clickSoundType: ClickSoundType;
-  onClickSoundTypeChange: (soundType: ClickSoundType) => void;
+  clickKit: ClickKitKey;
+  onClickKitChange: (clickKit: ClickKitKey) => void;
   // The Click pattern's rhythm shape (Count/Subdivision/Swing), independent
-  // of which sound is selected -- the Click Sounds preview plays this exact
+  // of which sound is selected -- the Click Sound preview plays this exact
   // pattern in the candidate sound, even while Drums mode is the metronome's
   // active sound mode (see that page's own comment).
   clickPattern: ClickPreviewPattern;
@@ -158,8 +159,8 @@ function hueLabel(hue: HueTheme): string {
   return HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Apricot';
 }
 
-function clickSoundLabel(soundType: ClickSoundType): string {
-  return CLICK_SOUND_TYPES.find((o) => o.key === soundType)?.label ?? 'Normal';
+function clickKitLabel(clickKit: ClickKitKey): string {
+  return CLICK_KIT_OPTIONS.find((o) => o.key === clickKit)?.label ?? 'Synth 1';
 }
 
 function startStopSideLabel(side: StartStopSide): string {
@@ -173,8 +174,8 @@ export function SettingsSheet({
   isPlaying,
   bpm,
   volume,
-  clickSoundType,
-  onClickSoundTypeChange,
+  clickKit,
+  onClickKitChange,
   clickPattern,
   theme,
   onThemeChange,
@@ -216,7 +217,7 @@ export function SettingsSheet({
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
 
-  // The Click Sounds picker's in-flight audio preview, if any -- see
+  // The Click Sound picker's in-flight audio preview, if any -- see
   // clickPreview.ts. Held as a ref, not state: starting/canceling it is a
   // side effect triggered by a click handler, never something that should
   // itself cause a re-render.
@@ -242,7 +243,7 @@ export function SettingsSheet({
   // requested preview ever actually plays.
   const previewRequestIdRef = useRef(0);
 
-  // Covers every way the Click Sounds page can go away mid-preview: Back
+  // Covers every way the Click Sound page can go away mid-preview: Back
   // (page changes, this effect's cleanup fires before the next one runs),
   // Done (isOpen flips false, see the effect below), and Sheet.tsx's own
   // swipe-down/backdrop dismissal (also just isOpen flipping false, since
@@ -258,15 +259,15 @@ export function SettingsSheet({
 
   // Selecting a sound always applies it immediately (already-live behavior:
   // while the metronome is running in Click mode, MainScreen's own effect
-  // pushes soundType straight to the scheduler with no queueing -- see
-  // scheduler.ts's setSoundType). The audio preview on top of that is
+  // pushes clickKit straight to the scheduler with no queueing -- see
+  // scheduler.ts's setClickKit). The audio preview on top of that is
   // deliberately gated to "stopped only": while playing in Click mode the
   // real click already just changed sound, so a preview would be redundant;
-  // while playing in Drums mode, soundType has no live effect at all, and
+  // while playing in Drums mode, clickKit has no live effect at all, and
   // previewing it under a still-sounding groove would be confusing rather
   // than helpful.
-  async function handleClickSoundSelect(soundType: ClickSoundType) {
-    onClickSoundTypeChange(soundType);
+  async function handleClickKitSelect(kit: ClickKitKey) {
+    onClickKitChange(kit);
     if (isPlaying) return;
     stopClickPreview();
     const requestId = ++previewRequestIdRef.current;
@@ -280,7 +281,15 @@ export function SettingsSheet({
       return;
     }
     if (previewRequestIdRef.current !== requestId) return; // superseded by a newer selection while awaiting
-    previewCancelRef.current = playClickPreview(getAudioContext(), clickPattern, soundType, bpm, volume).cancel;
+    // A sample kit's buffers are normally long since decoded (MainScreen
+    // preloads them at startup), so this resolves immediately; it only ever
+    // waits if the user got here before that finished, or if a startup load
+    // failed and this is the retry. If it still can't load, the preview just
+    // plays the fallback synth (scheduleKitClick) rather than going silent.
+    // Its own staleness check, since this is a second await window.
+    await whenKitReady(getAudioContext(), kit);
+    if (previewRequestIdRef.current !== requestId) return;
+    previewCancelRef.current = playClickPreview(getAudioContext(), clickPattern, kit, bpm, volume).cancel;
   }
 
   useEffect(() => {
@@ -395,15 +404,15 @@ export function SettingsSheet({
     );
   }
 
-  if (page === 'clickSounds') {
+  if (page === 'clickSound') {
     return (
-      <SettingsPageShell title="Click Sounds" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Click Sound" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
-          {CLICK_SOUND_TYPES.map(({ key, label }) => (
+          {CLICK_KIT_OPTIONS.map(({ key, label }) => (
             <li key={key}>
-              <button type="button" className="settings-row" onClick={() => handleClickSoundSelect(key)}>
+              <button type="button" className="settings-row" onClick={() => handleClickKitSelect(key)}>
                 <span>{label}</span>
-                {clickSoundType === key && <CheckIcon className="settings-row__check" />}
+                {clickKit === key && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
           ))}
@@ -752,10 +761,10 @@ export function SettingsSheet({
     <SettingsPageShell title="Settings" onDone={onClose} headerSlot={headerSlot}>
       <ul className="settings-list">
         <li>
-          <button type="button" className="settings-row" onClick={() => setPage('clickSounds')}>
-            <span>Click Sounds</span>
+          <button type="button" className="settings-row" onClick={() => setPage('clickSound')}>
+            <span>Click Sound</span>
             <span className="settings-row__trailing">
-              <span className="settings-row__value">{clickSoundLabel(clickSoundType)}</span>
+              <span className="settings-row__value">{clickKitLabel(clickKit)}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
           </button>

@@ -1,10 +1,5 @@
-import {
-  CLICK_PRESETS,
-  accentVariant,
-  scheduleClick,
-  subdivisionVariant,
-  type ClickSoundType,
-} from './clickSound';
+import { clickRole, scheduleKitClick } from './clickKit';
+import { DEFAULT_CLICK_KIT, type ClickKitKey } from './clickKits';
 import { DRUM_GROOVES, type DrumGrooveKey } from './drumGrooves';
 import { scheduleDrumHit } from './drumSounds';
 import { debug, info } from '../debug/log';
@@ -128,7 +123,7 @@ interface TransitionContext {
   decidedForTime: number;
 }
 
-// A slice that has been handed to scheduleClick/scheduleDrumHit (so it has a
+// A slice that has been handed to scheduleKitClick/scheduleDrumHit (so it has a
 // fixed start time on the audio clock) but hasn't sounded yet -- tracked so a
 // Count/Subdivision/Groove/Mode change that arrives after the commit but
 // before the sound actually plays can still cancel and replace it, per
@@ -193,7 +188,7 @@ export class MetronomeScheduler {
   private pendingLogEntry: QueueLogEntry | null = null;
   private readonly queueLog: QueueLogEntry[] = [];
   private readonly maxQueueLog = 20;
-  private soundType: ClickSoundType = 'normal';
+  private clickKit: ClickKitKey = DEFAULT_CLICK_KIT;
   private nextNoteTime = 0;
   // 0-indexed position within the active cycle -- see advanceBeat.
   private beatPosition = 0;
@@ -242,11 +237,13 @@ export class MetronomeScheduler {
     this.volume = volume;
   }
 
-  // Click sound timbre (Mellow/Normal/Bright) is tone color, not rhythm --
-  // it isn't part of the transition queue and always applies immediately,
-  // even mid-beat.
-  setSoundType(soundType: ClickSoundType): void {
-    this.soundType = soundType;
+  // The Click Sound (Click-Kit) is tone color, not rhythm -- it isn't part of
+  // the transition queue and always applies immediately, even mid-beat. It's
+  // read per slice in scheduleNextSlice, which is safe (unlike
+  // subdivision/swing) because swapping kits never changes any slice's
+  // timing, only which sound plays at it.
+  setClickKit(clickKit: ClickKitKey): void {
+    this.clickKit = clickKit;
   }
 
   setSoundMode(soundMode: SoundMode): void {
@@ -532,10 +529,13 @@ export class MetronomeScheduler {
         cancels.push(() => sound.cancel());
       }
     } else {
-      const isAccent = isBeatStart && countPosition === 0;
-      const basePreset = CLICK_PRESETS[this.soundType];
-      const preset = isAccent ? accentVariant(basePreset) : isBeatStart ? basePreset : subdivisionVariant(basePreset);
-      const sound = scheduleClick(this.audioContext, this.nextNoteTime, preset, this.volume);
+      const sound = scheduleKitClick(
+        this.audioContext,
+        this.nextNoteTime,
+        this.clickKit,
+        clickRole(isBeatStart, countPosition),
+        this.volume,
+      );
       cancels.push(() => sound.cancel());
     }
 

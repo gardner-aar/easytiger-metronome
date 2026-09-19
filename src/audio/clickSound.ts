@@ -1,31 +1,29 @@
+// One synthesized click. Which presets a Click-Kit uses for its accent/beat/
+// sub roles lives in clickKits.ts; this file only knows how to play one.
 export interface ClickSoundPreset {
   frequency: number;
   gain: number;
   duration: number;
+  // Defaults to 'sine'. Only a synth Click-Kit that wants a harsher timbre
+  // (see Synth 2 in clickKits.ts) sets this.
+  waveform?: OscillatorType;
 }
 
-export type ClickSoundType = 'mellow' | 'normal' | 'bright';
-
-export const CLICK_PRESETS: Record<ClickSoundType, ClickSoundPreset> = {
-  mellow: { frequency: 300, gain: 0.5, duration: 0.09 },
-  normal: { frequency: 800, gain: 0.5, duration: 0.06 },
-  bright: { frequency: 1800, gain: 0.45, duration: 0.045 },
-};
-
-// Derived variants so every sound type gets consistent accent/subdivision
-// treatment without a separate hardcoded preset table per type. Pitch scale
+// Derived variants so a synth Click-Kit gets consistent accent/subdivision
+// treatment without a separate hardcoded preset per role. Pitch scale
 // (highest to lowest): accent (downbeat, count position 1) > base (other
 // main beat clicks) > subdivision (offbeat ticks within a subdivided beat).
 export function accentVariant(preset: ClickSoundPreset): ClickSoundPreset {
   return {
+    ...preset,
     frequency: preset.frequency * 1.15,
     gain: Math.min(1, preset.gain * 1.3),
-    duration: preset.duration,
   };
 }
 
 export function subdivisionVariant(preset: ClickSoundPreset): ClickSoundPreset {
   return {
+    ...preset,
     frequency: preset.frequency * 0.7,
     gain: preset.gain * 0.55,
     duration: preset.duration * 0.8,
@@ -56,7 +54,7 @@ export function scheduleClick(
 ): CancelableSound {
   const osc = audioContext.createOscillator();
   const gain = audioContext.createGain();
-  osc.type = 'sine';
+  osc.type = preset.waveform ?? 'sine';
   osc.frequency.value = preset.frequency;
 
   const peakGain = Math.max(preset.gain * masterGain, 0.0001);
@@ -73,12 +71,12 @@ export function scheduleClick(
   return { cancel: () => osc.stop() };
 }
 
-// Tap Tempo's own click, always on, distinct from the mellow/normal/bright
-// metronome click presets above -- a high, piercing sine "ping"
-// specifically so it's audible over whatever external audio the user is
-// tapping along to (a live performer, a track), which by definition tap
-// tempo exists to match. Not part of ClickSoundType -- it always sounds the
-// same regardless of which metronome click sound is selected.
+// Tap Tempo's own click, always on, distinct from every Click-Kit (see
+// clickKits.ts) -- a high, piercing sine "ping" specifically so it's audible
+// over whatever external audio the user is tapping along to (a live
+// performer, a track), which by definition tap tempo exists to match. Not
+// part of any Click-Kit -- it always sounds the same regardless of which
+// Click Sound is selected, and never depends on a sample having loaded.
 export const TAP_CLICK_PRESET: ClickSoundPreset = { frequency: 3000, gain: 0.6, duration: 0.05 };
 
 // Fires immediately (audioContext.currentTime) rather than through

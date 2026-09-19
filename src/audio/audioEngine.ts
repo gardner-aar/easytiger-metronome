@@ -15,6 +15,11 @@ export function getAudioContext(): AudioContext {
       throw new Error('Web Audio API is not supported in this browser');
     }
     audioContext = new AudioContextClass();
+    // info, not debug: the context's sample rate is the first thing to check
+    // if a sample Click-Kit ever sounds off on a device (the WAVs are 48kHz
+    // and get resampled at decode when the context runs at another rate --
+    // see sampleBank.ts) and it's logged once per session at most.
+    info(`[audioEngine] AudioContext created, sampleRate=${audioContext.sampleRate} state=${audioContext.state}`);
 
     // A real state transition (e.g. 'running' -> 'suspended' from an iOS
     // interruption -- a phone call, Siri, Control Center) is exactly what

@@ -1,18 +1,19 @@
-import type { ClickSoundType } from '../audio/clickSound';
+import { DEFAULT_CLICK_KIT, type ClickKitKey } from '../audio/clickKits';
 import type { CountValue, SubdivisionValue } from '../audio/scheduler';
 
 export interface ClickConfig {
   count: CountValue;
   subdivision: SubdivisionValue;
   swing: boolean;
-  soundType: ClickSoundType;
+  // The user-facing "Click Sound" (Settings > Click Sound).
+  clickKit: ClickKitKey;
 }
 
 export const DEFAULT_CLICK_CONFIG: ClickConfig = {
   count: null,
   subdivision: null,
   swing: false,
-  soundType: 'normal',
+  clickKit: DEFAULT_CLICK_KIT,
 };
 
 export interface CountSubPattern {

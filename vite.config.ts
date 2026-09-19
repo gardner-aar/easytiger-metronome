@@ -14,6 +14,16 @@ export default defineConfig({
       // so we can drive our own update-prompt UI instead of the plugin's.
       injectRegister: false,
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
+      workbox: {
+        // Workbox's default is js/css/html only, which would leave the sample
+        // Click-Kits' WAVs (src/audio/samples/, imported via Vite so they get
+        // content-hashed filenames) out of the precache -- fine online, but
+        // silently falling back to the synth offline, which is exactly the
+        // kind of failure that's hard to notice. Listing wav here keeps the
+        // app fully offline-capable, and a re-exported sample ships through
+        // the normal update prompt.
+        globPatterns: ['**/*.{js,css,html,wav}'],
+      },
       // Deliberately NOT setting workbox.clientsClaim here. It seemed like
       // the fix for getting the "controlling" handoff to fire (see
       // PwaUpdatePrompt.tsx), but testing showed it let a new build claim
