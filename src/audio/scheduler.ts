@@ -1,5 +1,10 @@
 import { clickRole, scheduleKitClick } from './clickKit';
-import { DEFAULT_CLICK_KIT, type ClickKitKey } from './clickKits';
+import {
+  DEFAULT_CLICK_KIT,
+  DEFAULT_CLICK_ROLE_GAINS_DB,
+  type ClickKitKey,
+  type ClickRoleGainsDb,
+} from './clickKits';
 import { DRUM_GROOVES, type DrumGrooveKey } from './drumGrooves';
 import { scheduleDrumHit } from './drumSounds';
 import { debug, info } from '../debug/log';
@@ -189,6 +194,7 @@ export class MetronomeScheduler {
   private readonly queueLog: QueueLogEntry[] = [];
   private readonly maxQueueLog = 20;
   private clickKit: ClickKitKey = DEFAULT_CLICK_KIT;
+  private clickRoleGainsDb: ClickRoleGainsDb = DEFAULT_CLICK_ROLE_GAINS_DB;
   private nextNoteTime = 0;
   // 0-indexed position within the active cycle -- see advanceBeat.
   private beatPosition = 0;
@@ -244,6 +250,13 @@ export class MetronomeScheduler {
   // timing, only which sound plays at it.
   setClickKit(clickKit: ClickKitKey): void {
     this.clickKit = clickKit;
+  }
+
+  // Per-role level offsets for the sample Click-Kits (Settings > Advanced).
+  // Same reasoning as setClickKit: pure level, no timing effect, so it applies
+  // immediately and is read per slice.
+  setClickRoleGainsDb(gainsDb: ClickRoleGainsDb): void {
+    this.clickRoleGainsDb = gainsDb;
   }
 
   setSoundMode(soundMode: SoundMode): void {
@@ -535,6 +548,7 @@ export class MetronomeScheduler {
         this.clickKit,
         clickRole(isBeatStart, countPosition),
         this.volume,
+        this.clickRoleGainsDb,
       );
       cancels.push(() => sound.cancel());
     }

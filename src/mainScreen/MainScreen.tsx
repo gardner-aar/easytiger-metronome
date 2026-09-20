@@ -64,6 +64,7 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
+  const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
@@ -92,6 +93,7 @@ export function MainScreen() {
     setVolume: setEngineVolume,
     setPattern,
     setClickKit,
+    setClickRoleGainsDb: setEngineClickRoleGainsDb,
     setSoundMode: setEngineSoundMode,
     setGroove,
     getScheduler,
@@ -113,6 +115,10 @@ export function MainScreen() {
     setPattern({ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing });
     setClickKit(clickConfig.clickKit);
   }, [clickConfig, setPattern, setClickKit]);
+
+  useEffect(() => {
+    setEngineClickRoleGainsDb(clickRoleGainsDb);
+  }, [clickRoleGainsDb, setEngineClickRoleGainsDb]);
 
   // Fetch + decode the sample Click-Kits once, shortly after mount, the
   // persisted kit first (see sampleBank.ts). Deliberately not awaited by
@@ -192,6 +198,7 @@ export function MainScreen() {
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
         beatBoxScale,
+        clickRoleGainsDb,
         bpmFontKey,
         bpmDialFontSize,
         startStopSide,
@@ -219,6 +226,7 @@ export function MainScreen() {
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
     beatBoxScale,
+    clickRoleGainsDb,
     bpmFontKey,
     bpmDialFontSize,
     startStopSide,
@@ -256,6 +264,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
+    setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
     setAppHeaderNameKey(ADVANCED_DEFAULTS.appHeaderNameKey);
@@ -565,6 +574,8 @@ export function MainScreen() {
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             beatBoxScale={beatBoxScale}
             onBeatBoxScaleChange={setBeatBoxScale}
+            clickRoleGainsDb={clickRoleGainsDb}
+            onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
             startStopSide={startStopSide}
             onStartStopSideChange={setStartStopSide}
             bpmFontKey={bpmFontKey}

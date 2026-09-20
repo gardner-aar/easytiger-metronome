@@ -2,7 +2,15 @@ import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
-import { CLICK_KIT_KEYS, DEFAULT_CLICK_KIT, type ClickKitKey } from '../audio/clickKits';
+import {
+  CLICK_KIT_KEYS,
+  CLICK_ROLE_GAIN_MAX_DB,
+  CLICK_ROLE_GAIN_MIN_DB,
+  DEFAULT_CLICK_KIT,
+  DEFAULT_CLICK_ROLE_GAINS_DB,
+  type ClickKitKey,
+  type ClickRoleGainsDb,
+} from '../audio/clickKits';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { HueTheme, Theme } from '../settings/theme';
@@ -43,6 +51,8 @@ export interface PersistedAppState {
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
+  // Settings > Advanced > Click Sound Levels -- see clickKits.ts.
+  clickRoleGainsDb: ClickRoleGainsDb;
   // Settings > Advanced > BPM Font -- see testFonts.ts's own comment on why
   // this is a temporary testing tool, not a permanent feature.
   bpmFontKey: string;
@@ -111,6 +121,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
   // effect is visible without Count=Off's single box getting enormous.
   beatBoxScale: 0.5,
+  clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
@@ -148,6 +159,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
+  clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
   appHeaderNameKey: DEFAULT_APP_STATE.appHeaderNameKey,
@@ -202,6 +214,16 @@ function isValidNoStartRadius(v: unknown): v is number {
 
 function isValidBeatBoxScale(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BEAT_BOX_SCALE_MIN && v <= BEAT_BOX_SCALE_MAX;
+}
+
+function isValidRoleGainDb(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= CLICK_ROLE_GAIN_MIN_DB && v <= CLICK_ROLE_GAIN_MAX_DB;
+}
+
+function isValidClickRoleGainsDb(v: unknown): v is ClickRoleGainsDb {
+  if (typeof v !== 'object' || v === null) return false;
+  const g = v as Record<string, unknown>;
+  return isValidRoleGainDb(g.accent) && isValidRoleGainDb(g.beat) && isValidRoleGainDb(g.sub);
 }
 
 function isValidBpmDialFontSize(v: unknown): v is number {
@@ -290,6 +312,9 @@ export function loadPersistedState(): PersistedAppState {
         ? p.pendulumStopFallbackThreshold
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
       beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
+      clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
+        ? p.clickRoleGainsDb
+        : DEFAULT_APP_STATE.clickRoleGainsDb,
       bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
       bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
         ? p.bpmDialFontSize

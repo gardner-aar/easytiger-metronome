@@ -1,6 +1,6 @@
 import { clickRole, scheduleKitClick } from './clickKit';
 import type { CancelableSound } from './clickSound';
-import type { ClickKitKey } from './clickKits';
+import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import { sliceDurationSeconds, type CountValue, type SubdivisionValue } from './scheduler';
 
 // How many beats the Click Sound picker's audio preview plays -- long
@@ -35,6 +35,7 @@ export function playClickPreview(
   clickKit: ClickKitKey,
   bpm: number,
   volume: number,
+  roleGainsDb: ClickRoleGainsDb,
 ): CancelableSound {
   const subCount = pattern.subdivision ?? 1;
   const vertexCount = pattern.count ?? 1;
@@ -48,7 +49,9 @@ export function playClickPreview(
     for (let subIndex = 0; subIndex < subCount; subIndex++) {
       const isBeatStart = subIndex === 0;
       const countPosition = pattern.count !== null ? beatPosition : null;
-      sounds.push(scheduleKitClick(audioContext, time, clickKit, clickRole(isBeatStart, countPosition), volume));
+      sounds.push(
+        scheduleKitClick(audioContext, time, clickKit, clickRole(isBeatStart, countPosition), volume, roleGainsDb),
+      );
       time += sliceDurationSeconds(secondsPerBeat, subCount, subIndex, pattern.swing);
     }
     beatPosition = (beatPosition + 1) % vertexCount;

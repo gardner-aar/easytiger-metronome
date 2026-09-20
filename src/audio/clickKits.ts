@@ -1,5 +1,10 @@
 import { accentVariant, subdivisionVariant, type ClickSoundPreset } from './clickSound';
-import woodblockBeatUrl from './samples/wb-high.wav?no-inline';
+import woodAccentUrl from './samples/wood-act.wav?no-inline';
+import woodBeatUrl from './samples/wood-main.wav?no-inline';
+import woodSubUrl from './samples/wood-sub.wav?no-inline';
+import metalAccentUrl from './samples/metal-act.wav?no-inline';
+import metalBeatUrl from './samples/metal-main.wav?no-inline';
+import metalSubUrl from './samples/metal-sub.wav?no-inline';
 
 // A Click-Kit is what the user sees as a "Click Sound" (Settings > Click
 // Sound): everything needed to sound the three roles a click can have --
@@ -13,30 +18,45 @@ import woodblockBeatUrl from './samples/wb-high.wav?no-inline';
 //   synth:  oscillator presets, always available, no loading.
 //   sample: WAV files decoded once into AudioBuffers (see sampleBank.ts).
 //
-// Adding a sample kit: drop the files in src/audio/samples/, import each with
-// `?no-inline` (Vite would otherwise base64-inline anything under 4KB -- easy
-// to hit with a short sub click -- and the file would no longer be a real,
-// separately precached asset), add the key to CLICK_KIT_KEYS, and add an
-// entry to CLICK_KITS. Authoring spec:
+// Adding a sample kit: export <kit>-act.wav / <kit>-main.wav / <kit>-sub.wav
+// from your DAW into samples-src/ and run `npm run samples` -- that trims,
+// fades and levels them into src/audio/samples/ (scripts/processSamples.ts has
+// the details and the tunable settings). Then import each processed file here
+// with `?no-inline` (Vite would otherwise base64-inline anything under 4KB --
+// easy to hit with a short sub click -- and the file would no longer be a
+// real, separately precached asset), add the key to CLICK_KIT_KEYS, and add
+// an entry to CLICK_KITS. What the script enforces:
 //   - mono, 48kHz, 16-bit WAV, metadata stripped, no DC offset
-//   - the transient starts at frame 0 (leading silence makes the click late)
-//     with a ~1-2ms attack, matched across a kit's roles so they feel equally
+//   - the click starts at the very start of the file (leading silence makes
+//     it play late), the same way for every role so they feel equally
 //     on-the-beat
-//   - the tail fades to true zero, below about -50dB by ~80-100ms, short
-//     enough for the fastest tempo x subdivision
-//   - the accent/beat/sub balance is baked into the files: samples play at
-//     unity gain, so author roughly accent -6dBFS, beat -8 to -9, sub -13, and
-//     match perceived loudness (RMS/LUFS over the first ~50ms) across kits
+//   - the tail decays naturally and ends on a fade to true zero. It is never
+//     shortened to fit a tempo: a click cut off while still audible is
+//     fatiguing over a long session
+//   - every file peaks at the same level (-6dBFS). The accent/beat/sub balance
+//     is set by ear with Settings > Advanced > Click Sound Levels (ClickRole
+//     gains, applied at play time) and kit-to-kit loudness with `trimDb`, so
+//     re-balancing never means re-exporting
 //   - only `beat` is required; a missing accent/sub is derived from it (see
 //     DERIVED_ROLES), which is how a kit can be tried with a single file.
 //   - phone speakers roll off below ~400-500Hz, so even a "low" click needs
 //     body up in the 500Hz-3kHz range to be heard on a music stand.
-export const CLICK_KIT_KEYS = ['synth1', 'synth2', 'woodblock'] as const;
+export const CLICK_KIT_KEYS = ['synth1', 'synth2', 'wood', 'metal'] as const;
 export type ClickKitKey = (typeof CLICK_KIT_KEYS)[number];
 
 export type ClickRole = 'accent' | 'beat' | 'sub';
 
 export const DEFAULT_CLICK_KIT: ClickKitKey = 'synth1';
+
+// Settings > Advanced > Click Sound Levels: a per-role gain (dB) on top of
+// the sample kits' files, for balancing accent/beat/sub by ear. Range tops
+// out at +6dB because the files peak at -6dBFS, so that's as far as they can
+// go before clipping. Sample kits only; the synth kits' balance lives in
+// their presets.
+export type ClickRoleGainsDb = Record<ClickRole, number>;
+export const DEFAULT_CLICK_ROLE_GAINS_DB: ClickRoleGainsDb = { accent: 0, beat: 0, sub: 0 };
+export const CLICK_ROLE_GAIN_MIN_DB = -18;
+export const CLICK_ROLE_GAIN_MAX_DB = 6;
 
 export interface SynthKit {
   kind: 'synth';
@@ -94,14 +114,21 @@ const SYNTH2: SynthKit = {
   },
 };
 
-const WOODBLOCK: SampleKit = {
+// Levels are matched by ear across kits with trimDb, starting at 0: the
+// files are all peak-normalized to the same level, which isn't the same thing
+// as sounding equally loud.
+const WOOD: SampleKit = {
   kind: 'sample',
-  label: 'Woodblock',
-  files: { beat: woodblockBeatUrl },
-  // wb-high.wav was exported peaking at about -0.1dBFS. Until it's
-  // re-exported nearer -8dBFS (see the authoring spec above), -6dB keeps the
-  // derived accent's 1.3x boost from clipping.
-  trimDb: -6,
+  label: 'Wood',
+  files: { accent: woodAccentUrl, beat: woodBeatUrl, sub: woodSubUrl },
+  trimDb: 0,
+};
+
+const METAL: SampleKit = {
+  kind: 'sample',
+  label: 'Metal',
+  files: { accent: metalAccentUrl, beat: metalBeatUrl, sub: metalSubUrl },
+  trimDb: 0,
 };
 
 // Typed Record (not just a list) so adding a key to CLICK_KIT_KEYS without a
@@ -109,7 +136,8 @@ const WOODBLOCK: SampleKit = {
 export const CLICK_KITS: Record<ClickKitKey, ClickKit> = {
   synth1: SYNTH1,
   synth2: SYNTH2,
-  woodblock: WOODBLOCK,
+  wood: WOOD,
+  metal: METAL,
 };
 
 // What plays when a sample kit is selected but its buffers aren't available

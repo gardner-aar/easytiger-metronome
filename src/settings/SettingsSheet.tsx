@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
-import type { ClickKitKey } from '../audio/clickKits';
+import {
+  CLICK_ROLE_GAIN_MAX_DB,
+  CLICK_ROLE_GAIN_MIN_DB,
+  type ClickKitKey,
+  type ClickRole,
+  type ClickRoleGainsDb,
+} from '../audio/clickKits';
 import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { playClickPreview, type ClickPreviewPattern } from '../audio/clickPreview';
 import { whenKitReady } from '../audio/sampleBank';
@@ -39,6 +45,18 @@ const CUTOUT_STEP = 0.01;
 const NO_START_RADIUS_STEP = 1;
 
 const BEAT_BOX_SCALE_STEP = 0.1;
+const CLICK_ROLE_GAIN_STEP_DB = 0.5;
+
+// Rows of Settings > Advanced > Click Sound Levels, in playing order.
+const CLICK_ROLE_ROWS: readonly { role: ClickRole; label: string }[] = [
+  { role: 'accent', label: 'Accent (count 1)' },
+  { role: 'beat', label: 'Beat' },
+  { role: 'sub', label: 'Subdivision' },
+];
+
+function formatGainDb(db: number): string {
+  return `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
+}
 
 const BPM_DIAL_FONT_SIZE_STEP = 1;
 
@@ -130,6 +148,10 @@ interface SettingsSheetProps {
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   beatBoxScale: number;
   onBeatBoxScaleChange: (scale: number) => void;
+  // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
+  // also applied to the Click Sound picker's preview below.
+  clickRoleGainsDb: ClickRoleGainsDb;
+  onClickRoleGainDbChange: (role: ClickRole, db: number) => void;
   startStopSide: StartStopSide;
   onStartStopSideChange: (side: StartStopSide) => void;
   bpmFontKey: string;
@@ -201,6 +223,8 @@ export function SettingsSheet({
   onPendulumStopFallbackThresholdChange,
   beatBoxScale,
   onBeatBoxScaleChange,
+  clickRoleGainsDb,
+  onClickRoleGainDbChange,
   startStopSide,
   onStartStopSideChange,
   bpmFontKey,
@@ -289,7 +313,14 @@ export function SettingsSheet({
     // Its own staleness check, since this is a second await window.
     await whenKitReady(getAudioContext(), kit);
     if (previewRequestIdRef.current !== requestId) return;
-    previewCancelRef.current = playClickPreview(getAudioContext(), clickPattern, kit, bpm, volume).cancel;
+    previewCancelRef.current = playClickPreview(
+      getAudioContext(),
+      clickPattern,
+      kit,
+      bpm,
+      volume,
+      clickRoleGainsDb,
+    ).cancel;
   }
 
   useEffect(() => {
@@ -507,6 +538,28 @@ export function SettingsSheet({
             className="settings-slider"
           />
         </div>
+
+        {/* Tuning tool for balancing the sample Click Sounds by ear (see
+            clickKits.ts). Applies live while the metronome is playing, and to
+            the Click Sound picker's preview. Synth sounds are unaffected. */}
+        {CLICK_ROLE_ROWS.map(({ role, label }) => (
+          <div className="settings-slider-row" key={role}>
+            <div className="settings-slider-row__header">
+              <span>Click Level: {label}</span>
+              <span className="settings-slider-row__value">{formatGainDb(clickRoleGainsDb[role])}</span>
+            </div>
+            <input
+              type="range"
+              min={CLICK_ROLE_GAIN_MIN_DB}
+              max={CLICK_ROLE_GAIN_MAX_DB}
+              step={CLICK_ROLE_GAIN_STEP_DB}
+              value={clickRoleGainsDb[role]}
+              onChange={(e) => onClickRoleGainDbChange(role, Number(e.target.value))}
+              className="settings-slider"
+              aria-label={`Click level, ${label}, sample Click Sounds`}
+            />
+          </div>
+        ))}
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ClickKitKey } from './clickKits';
+import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
 import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
@@ -73,6 +73,13 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     [getScheduler],
   );
 
+  const setClickRoleGainsDb = useCallback(
+    (gainsDb: ClickRoleGainsDb) => {
+      getScheduler().setClickRoleGainsDb(gainsDb);
+    },
+    [getScheduler],
+  );
+
   const setSoundMode = useCallback(
     (soundMode: SoundMode) => {
       getScheduler().setSoundMode(soundMode);
@@ -93,5 +100,5 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     };
   }, []);
 
-  return { isPlaying, play, stop, setBpm, setVolume, setPattern, setClickKit, setSoundMode, setGroove, getScheduler };
+  return { isPlaying, play, stop, setBpm, setVolume, setPattern, setClickKit, setClickRoleGainsDb, setSoundMode, setGroove, getScheduler };
 }

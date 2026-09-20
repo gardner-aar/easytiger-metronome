@@ -25,7 +25,8 @@ Also the App BPM display number should move up from the center of the Dial to ab
 ### Click Config Sheet
 At the top is a mode selector: Click or Drums
 Allows user to select Count and Subdivision values, as well as a Swing mode toggle.
-The Click Sound is chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it. Currently: Synth 1 (clean sine, the original click), Synth 2 (harsher square wave), and Woodblock (WAV sample). Sample kits load once at startup and fall back to Synth 1 if they can't; see src/audio/clickKits.ts for how to add one.
+The Click Sound is chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it. Currently: Synth 1 (clean sine, the original click), Synth 2 (harsher square wave), Wood and Metal (WAV samples, three per kit). Sample kits load once at startup and fall back to Synth 1 if they can't. Sample tails ring out naturally and are never cut short (including on Stop). To add or re-tune a kit, export the raw WAVs into samples-src/ and run `npm run samples`; see src/audio/clickKits.ts and scripts/processSamples.ts.
+Settings > Advanced > Click Level sliders (Accent / Beat / Subdivision, -18 to +6 dB) balance the roles of the sample Click Sounds by ear; they apply live and to the picker's preview, and do not affect the synth sounds.
 
 ### Drums Config Sheet
 At the top is a mode selector: Click or Drums (Drums is selected on this sheet)
@@ -163,7 +164,7 @@ App should store/remember these parameters between using the app:
 - Selected Animation
 - App Volume
 - Click or Drums settings
-  - Click: Count, Subdivision, Swing, Click type
+  - Click: Count, Subdivision, Swing, Click Sound
   - Drums: Grove name
 - App Settings values
 

@@ -6,6 +6,7 @@ import {
   FALLBACK_SYNTH_KIT,
   type ClickKitKey,
   type ClickRole,
+  type ClickRoleGainsDb,
 } from './clickKits';
 import { getKitBuffers, type KitBuffers } from './sampleBank';
 
@@ -39,11 +40,14 @@ export function scheduleKitClick(
   kitKey: ClickKitKey,
   role: ClickRole,
   masterGain: number,
+  roleGainsDb: ClickRoleGainsDb,
 ): CancelableSound {
   const kit = CLICK_KITS[kitKey];
   if (kit.kind === 'sample') {
     const buffers = getKitBuffers(kitKey);
-    if (buffers) return scheduleSample(audioContext, time, buffers, role, kit.trimDb, masterGain);
+    if (buffers) {
+      return scheduleSample(audioContext, time, buffers, role, kit.trimDb + roleGainsDb[role], masterGain);
+    }
     if (!warnedFallback.has(kitKey)) {
       warnedFallback.add(kitKey);
       info(`[clickKit] ${kitKey} not loaded, playing ${FALLBACK_SYNTH_KIT.label} instead`);
@@ -78,6 +82,15 @@ function scheduleSample(
   source.start(time);
 
   // stop() before the start time means it never plays, same as
-  // OscillatorNode -- see CancelableSound.
-  return { cancel: () => source.stop() };
+  // OscillatorNode -- see CancelableSound. But once the click has started,
+  // stop() would chop its ringing tail mid-decay, which is a clearly audible
+  // cutoff on a 100-300ms sample (a 40-60ms synth blip hid it): the
+  // scheduler's committed list is only pruned on its next tick, so a Stop
+  // right after a click can still reach here for a sound that's already
+  // playing. Let that one ring out naturally instead.
+  return {
+    cancel: () => {
+      if (audioContext.currentTime < time) source.stop();
+    },
+  };
 }
