@@ -17,17 +17,24 @@ export const PRIMARY_APP_HEADER_NAME = 'Metronome for Teachers';
 
 export const DEFAULT_APP_HEADER_NAMES_CSV = '';
 
+// Typing shorthand: every '$' in a candidate name expands to this word, so
+// "$ Go" and "Mini$" read as "Metronome Go" and "MiniMetronome". Safe as a
+// macro because no real candidate name contains a '$'.
+const MACRO_CHAR = '$';
+const MACRO_EXPANSION = 'Metronome';
+
 // Splits the CSV into the *extra* candidate names (not including the primary
-// one): commas separate names, whitespace around each name is stripped, empty
-// entries are dropped, and duplicates (case-insensitive, first spelling wins,
-// and including the primary name) are dropped. Line breaks count as commas so
-// a pasted multi-line list still works. There's no quoting -- a name can't
-// contain a comma.
+// one): commas separate names, whitespace around each name is stripped, '$'
+// is expanded (see above), empty entries are dropped, and duplicates
+// (case-insensitive, first spelling wins, and including the primary name) are
+// dropped -- judged after expansion, so "$ for Teachers" is the primary name
+// again. Line breaks count as commas so a pasted multi-line list still works.
+// There's no quoting -- a name can't contain a comma.
 export function parseAppHeaderNamesCsv(csv: string): string[] {
   const seen = new Set([PRIMARY_APP_HEADER_NAME.toLowerCase()]);
   const names: string[] = [];
   for (const part of csv.split(/[,\r\n]+/)) {
-    const name = part.trim();
+    const name = part.trim().replaceAll(MACRO_CHAR, MACRO_EXPANSION);
     if (name === '') continue;
     const key = name.toLowerCase();
     if (seen.has(key)) continue;

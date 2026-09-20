@@ -60,7 +60,7 @@ export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesMod
           onChange={(e) => onCsvChange(e.target.value)}
           onKeyDown={handleKeyDown}
           rows={4}
-          placeholder="Metronome Go, TempoCat, MiniMetronome"
+          placeholder="$ Go, Mini$, TempoCat"
           aria-label="Candidate app names, separated by commas"
           enterKeyHint="done"
           autoCapitalize="words"
@@ -68,8 +68,8 @@ export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesMod
           spellCheck={false}
         />
         <p className="app-names-modal__hint">
-          Separate names with commas. Tapping the app name at the top of the main screen cycles through them.
-          &ldquo;Metronome for Teachers&rdquo; is always first.
+          Separate names with commas. Use $ as shorthand for &ldquo;Metronome&rdquo;. Tapping the app name at the
+          top of the main screen cycles through them; &ldquo;Metronome for Teachers&rdquo; is always first.
         </p>
         <p className="app-names-modal__cycle">{appHeaderNameCycle(csv).join(' → ')}</p>
       </div>
