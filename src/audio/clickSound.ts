@@ -94,7 +94,7 @@ function getNoiseBuffer(audioContext: AudioContext): AudioBuffer {
 // function itself happens to run on the main thread.
 //
 // `output` is where the click connects; it defaults to the shared output chain
-// (outputBus.ts, which carries the Tone control). Only Tap Tempo's ping
+// (outputBus.ts, which carries the Filter control). Only Tap Tempo's ping
 // overrides it.
 export function scheduleClick(
   audioContext: AudioContext,
@@ -187,7 +187,7 @@ export const TAP_CLICK_PRESET: ClickSoundPreset = { frequency: 3000, gain: 0.6, 
 // locked click train, it just needs to sound the instant the button is
 // pressed.
 export function playTapClick(audioContext: AudioContext, masterGain: number): void {
-  // Straight to the destination, not the shared output chain: Tone is a
+  // Straight to the destination, not the shared output chain: the Filter is a
   // listener preference for the metronome's own sound, and this ping has to
   // stay piercing regardless (see TAP_CLICK_PRESET).
   scheduleClick(audioContext, audioContext.currentTime, TAP_CLICK_PRESET, masterGain, audioContext.destination);

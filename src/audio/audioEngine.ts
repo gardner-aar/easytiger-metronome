@@ -16,7 +16,7 @@ export function getAudioContext(): AudioContext {
       throw new Error('Web Audio API is not supported in this browser');
     }
     audioContext = new AudioContextClass();
-    // Build the shared output chain (Tone) now so the scheduler's hot path
+    // Build the shared output chain (Filter) now so the scheduler's hot path
     // only ever looks it up.
     getOutputBus(audioContext);
     // info, not debug: the context's sample rate is the first thing to check

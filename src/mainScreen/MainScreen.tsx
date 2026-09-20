@@ -4,7 +4,7 @@ import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
-import { setOutputTone } from '../audio/outputBus';
+import { setOutputDarken } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
@@ -66,7 +66,7 @@ export function MainScreen() {
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
-  const [tone, setTone] = useState(persisted.tone);
+  const [darken, setDarken] = useState(persisted.darken);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
@@ -122,13 +122,13 @@ export function MainScreen() {
     setEngineClickRoleGainsDb(clickRoleGainsDb);
   }, [clickRoleGainsDb, setEngineClickRoleGainsDb]);
 
-  // Tone colors everything the metronome plays (clicks and drums) via the
-  // shared output chain -- see outputBus.ts. Not routed through the scheduler:
-  // it's pure filtering downstream of the scheduled sources, so it can never
-  // touch click timing.
+  // The Filter (darken) setting softens everything the metronome plays (clicks
+  // and drums) via the shared output chain -- see outputBus.ts. Not routed
+  // through the scheduler: it's pure filtering downstream of the scheduled
+  // sources, so it can never touch click timing.
   useEffect(() => {
-    setOutputTone(getAudioContext(), tone);
-  }, [tone]);
+    setOutputDarken(getAudioContext(), darken);
+  }, [darken]);
 
   // Fetch + decode the sample Click-Kits once, shortly after mount, the
   // persisted kit first (see sampleBank.ts). Deliberately not awaited by
@@ -209,7 +209,7 @@ export function MainScreen() {
         pendulumStopFallbackThreshold,
         beatBoxScale,
         clickRoleGainsDb,
-        tone,
+        darken,
         bpmFontKey,
         bpmDialFontSize,
         startStopSide,
@@ -238,7 +238,7 @@ export function MainScreen() {
     pendulumStopFallbackThreshold,
     beatBoxScale,
     clickRoleGainsDb,
-    tone,
+    darken,
     bpmFontKey,
     bpmDialFontSize,
     startStopSide,
@@ -560,8 +560,8 @@ export function MainScreen() {
             volume={volume}
             clickKit={clickConfig.clickKit}
             onClickKitChange={(clickKit) => setClickConfig({ ...clickConfig, clickKit })}
-            tone={tone}
-            onToneChange={setTone}
+            darken={darken}
+            onDarkenChange={setDarken}
             theme={theme}
             onThemeChange={setTheme}
             hueTheme={hueTheme}

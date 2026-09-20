@@ -5,9 +5,9 @@ import { sliceDurationSeconds } from './scheduler';
 
 // How many beats the Click Sound picker's audio preview plays -- long
 // enough to hear a sound's accent and subdivision character (two bars of the
-// fixed pattern below), short enough not to feel like a second metronome
+// fixed pattern below, so it ends on a bar line), short enough not to feel like a second metronome
 // starting up.
-const PREVIEW_BEATS = 8;
+const PREVIEW_BEATS = 6;
 
 // Same head-start rationale as MetronomeScheduler.start()'s own
 // nextNoteTime -- gives the very first scheduled click a moment to actually
@@ -16,10 +16,10 @@ const PREVIEW_START_LEAD_SEC = 0.05;
 
 // The preview always plays this fixed pattern, never the user's current
 // Count/Subdivision/BPM, so every preview has an accent, plain beats and
-// subdivision ticks to judge a sound by (and so comparing sounds or Tone
-// settings against each other is apples to apples). Two bars of 4 at 76 BPM.
-const PREVIEW_PATTERN = { count: 4, subdivision: 2, swing: false } as const;
-const PREVIEW_BPM = 76;
+// subdivision ticks to judge a sound by (and so comparing sounds or Filter
+// settings against each other is apples to apples). Two bars of 3 at 88 BPM.
+const PREVIEW_PATTERN = { count: 3, subdivision: 2, swing: false } as const;
+const PREVIEW_BPM = 88;
 
 // Settings > Click Sound: a one-shot audio-only preview of a fixed Click
 // pattern (see PREVIEW_PATTERN) in a candidate Click-Kit, inspired by iOS's
@@ -28,7 +28,7 @@ const PREVIEW_BPM = 76;
 // calls this while the metronome itself is stopped, so there's no live
 // scheduler state to coordinate with, just a fixed timeline of clicks laid out
 // up front. It plays through the same output chain as the real metronome, so
-// the Tone setting is audible here. SettingsSheet also awaits the kit's
+// the Filter setting is audible here. SettingsSheet also awaits the kit's
 // samples (whenKitReady) before calling this, so a sample kit plays in its own
 // voice rather than the fallback synth.
 export function playClickPreview(
