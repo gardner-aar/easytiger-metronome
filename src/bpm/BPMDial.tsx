@@ -138,10 +138,6 @@ interface BPMDialProps {
   tapToast: TapToastState;
   onTapUndo: () => void;
   dialTickSpacing: number;
-  // Settings > Advanced > "BPM Subticks (76-240)" -- adds a small,
-  // unlabeled tick mark every other BPM across that range (see
-  // dialGeometry.ts's SUBTICK_BPMS).
-  bpmSubticksEnabled: boolean;
   dialCutoutPercent: number;
   // Neither a tap nor a drag can start within this radius of center (a
   // likely near-miss on the Tap button) -- see onPointerDown. A drag
@@ -159,7 +155,6 @@ export function BPMDial({
   tapToast,
   onTapUndo,
   dialTickSpacing,
-  bpmSubticksEnabled,
   dialCutoutPercent,
   noStartRadius,
   debugOverlay = false,
@@ -179,9 +174,12 @@ export function BPMDial({
     [startAngle, sweep, dialTickSpacing],
   );
   const labeledTicks = LABELED_MM_TICKS;
+  // Always on: a small, unlabeled tick every other BPM across 76-240 (see
+  // dialGeometry.ts's SUBTICK_BPMS). Was a Settings > Advanced toggle
+  // before being hardcoded on.
   const subtickAnchors = useMemo(
-    () => (bpmSubticksEnabled ? SUBTICK_BPMS.map((bpm) => ({ bpm, angle: bpmToAngle(bpm, anchors) })) : []),
-    [bpmSubticksEnabled, anchors],
+    () => SUBTICK_BPMS.map((bpm) => ({ bpm, angle: bpmToAngle(bpm, anchors) })),
+    [anchors],
   );
 
   const pointerVector = useCallback((e: ReactPointerEvent<SVGSVGElement>): PointerVector => {

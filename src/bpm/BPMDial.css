@@ -70,7 +70,7 @@
   stroke-width: 2.5;
 }
 
-/* Settings > Advanced > "BPM Subticks (76-240)" -- shorter and lighter than
+/* BPM subticks (76-240, see dialGeometry.ts) -- shorter and lighter than
    the regular minor tick above it, so the dense in-between marks read as a
    finer texture rather than competing with the real MM ticks. */
 .bpm-dial__tick--sub {

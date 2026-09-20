@@ -1,8 +1,8 @@
 import { MAX_BPM, MIN_BPM, MM_TICKS } from './constants';
 
-// Settings > Advanced > "BPM Subticks (76-240)" -- extra, always-unlabeled
-// tick marks at every other BPM value across this range, layered in among
-// the existing MM ticks for finer visual granularity when the toggle is on.
+// BPM subticks -- extra, always-unlabeled tick marks at every other BPM
+// value across this range, layered in among the existing MM ticks for finer
+// visual granularity. Always drawn (was a Settings > Advanced toggle).
 // A value that already coincides with an MM tick (76, 80, 84, ...) is
 // skipped so a spot never ends up with two overlapping tick marks.
 export const SUBTICK_MIN_BPM = 76;

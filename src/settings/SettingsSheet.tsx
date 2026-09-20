@@ -49,7 +49,7 @@ const BEAT_BOX_SCALE_STEP = 0.1;
 const CLICK_ROLE_GAIN_STEP_DB = 0.5;
 const DARKEN_STEP = 0.25;
 
-// Rows of Settings > Advanced > Click Sound Levels, in playing order.
+// Rows of Settings > Advanced > Audio, in playing order.
 const CLICK_ROLE_ROWS: readonly { role: ClickRole; label: string }[] = [
   { role: 'accent', label: 'Accent (count 1)' },
   { role: 'beat', label: 'Beat' },
@@ -100,11 +100,27 @@ type SettingsPage =
   | 'theme'
   | 'color'
   | 'advanced'
+  // Settings > Advanced's drill-down groups, then the pages under them.
+  | 'advDial'
+  | 'advAnimations'
+  | 'advAudio'
+  | 'advFonts'
+  | 'advDebug'
   | 'bpmFont'
   | 'clickSound'
   | 'buttonLayout'
   | 'appNames'
-  | 'infoLogs';
+  | 'infoLogs'
+  | 'restoreDefaults';
+
+// Settings > Advanced's drill-down groups, in display order.
+const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
+  { page: 'advDial', label: 'BPM Dial & Tap' },
+  { page: 'advAnimations', label: 'Animations' },
+  { page: 'advAudio', label: 'Audio' },
+  { page: 'advFonts', label: 'Fonts & Header' },
+  { page: 'advDebug', label: 'Debug' },
+];
 
 interface SettingsSheetProps {
   onClose: () => void;
@@ -138,8 +154,6 @@ interface SettingsSheetProps {
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
-  bpmSubticksEnabled: boolean;
-  onBpmSubticksEnabledChange: (enabled: boolean) => void;
   dialCutoutPercent: number;
   onDialCutoutPercentChange: (percent: number) => void;
   noStartRadius: number;
@@ -164,13 +178,13 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  // Settings > Advanced > "App Name Candidates" (appHeaderNames.ts) -- which
+  // Settings > Advanced > Fonts & Header > "App Name Candidates" (appHeaderNames.ts) -- which
   // candidate names the header row is allowed to cycle through when tapped.
   // The currently-*showing* name isn't needed here -- this page only ever
   // edits the enabled set, not which one is active.
   enabledAppHeaderNames: string[];
   onToggleAppHeaderName: (key: string) => void;
-  // Settings > Advanced > "Console Debug Logging" (src/debug/log.ts) --
+  // Settings > Advanced > Debug > "Console Debug Logging" (src/debug/log.ts) --
   // gates live console output for debug/info-level logs; info/error entries
   // are captured into the log buffer regardless of this flag (see Debug
   // Logs page below).
@@ -213,8 +227,6 @@ export function SettingsSheet({
   onTapTempoAlphaChange,
   dialTickSpacing,
   onDialTickSpacingChange,
-  bpmSubticksEnabled,
-  onBpmSubticksEnabledChange,
   dialCutoutPercent,
   onDialCutoutPercentChange,
   noStartRadius,
@@ -443,7 +455,7 @@ export function SettingsSheet({
 
   if (page === 'bpmFont') {
     return (
-      <SettingsPageShell title="BPM Font" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="BPM Font" onBack={() => setPage('advFonts')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
           {TEST_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
             <li key={key}>
@@ -531,7 +543,7 @@ export function SettingsSheet({
     return (
       <SettingsPageShell
         title="App Name Candidates"
-        onBack={() => setPage('advanced')}
+        onBack={() => setPage('advFonts')}
         onDone={onClose}
         headerSlot={headerSlot}
       >
@@ -551,7 +563,7 @@ export function SettingsSheet({
 
   if (page === 'infoLogs') {
     return (
-      <SettingsPageShell title="Info Logs" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Info Logs" onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-info-logs__hint">
           Captures meaningful app events automatically, even with Console Debug Logging off. Copy and paste into an
           email or message when reporting a problem.
@@ -578,9 +590,28 @@ export function SettingsSheet({
     );
   }
 
+  // Settings > Advanced is just a menu of groups; each group is its own
+  // drill-down page below. Order here is the order shown.
   if (page === 'advanced') {
     return (
       <SettingsPageShell title="Advanced" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+        <ul className="settings-list">
+          {ADVANCED_GROUPS.map(({ page: groupPage, label }) => (
+            <li key={groupPage}>
+              <button type="button" className="settings-row" onClick={() => setPage(groupPage)}>
+                <span>{label}</span>
+                <ChevronRightIcon className="settings-row__chevron" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'advDial') {
+    return (
+      <SettingsPageShell title="BPM Dial & Tap" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Tap Tempo Alpha</span>
@@ -596,28 +627,6 @@ export function SettingsSheet({
             className="settings-slider"
           />
         </div>
-
-        {/* Tuning tool for balancing the sample Click Sounds by ear (see
-            clickKits.ts). Applies live while the metronome is playing, and to
-            the Click Sound picker's preview. Synth sounds are unaffected. */}
-        {CLICK_ROLE_ROWS.map(({ role, label }) => (
-          <div className="settings-slider-row" key={role}>
-            <div className="settings-slider-row__header">
-              <span>Click Level: {label}</span>
-              <span className="settings-slider-row__value">{formatGainDb(clickRoleGainsDb[role])}</span>
-            </div>
-            <input
-              type="range"
-              min={CLICK_ROLE_GAIN_MIN_DB}
-              max={CLICK_ROLE_GAIN_MAX_DB}
-              step={CLICK_ROLE_GAIN_STEP_DB}
-              value={clickRoleGainsDb[role]}
-              onChange={(e) => onClickRoleGainDbChange(role, Number(e.target.value))}
-              className="settings-slider"
-              aria-label={`Click level, ${label}, sample Click Sounds`}
-            />
-          </div>
-        ))}
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
@@ -661,21 +670,6 @@ export function SettingsSheet({
           />
         </div>
 
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">BPM Subticks (76-240)</span>
-          <button
-            type="button"
-            className={
-              bpmSubticksEnabled ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onBpmSubticksEnabledChange(!bpmSubticksEnabled)}
-            aria-pressed={bpmSubticksEnabled}
-            aria-label="Toggle BPM subticks"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
-        </div>
-
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>No-Start Radius</span>
@@ -696,7 +690,13 @@ export function SettingsSheet({
             aria-label="No-start radius"
           />
         </div>
+      </SettingsPageShell>
+    );
+  }
 
+  if (page === 'advAnimations') {
+    return (
+      <SettingsPageShell title="Animations" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Pendulum Arc Width</span>
@@ -759,7 +759,41 @@ export function SettingsSheet({
             aria-label="Box-Dots beat box scale"
           />
         </div>
+      </SettingsPageShell>
+    );
+  }
 
+  if (page === 'advAudio') {
+    return (
+      <SettingsPageShell title="Audio" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        {/* Tuning tool for balancing the sample Click Sounds by ear (see
+            clickKits.ts). Applies live while the metronome is playing, and to
+            the Click Sound picker's preview. Synth sounds are unaffected. */}
+        {CLICK_ROLE_ROWS.map(({ role, label }) => (
+          <div className="settings-slider-row" key={role}>
+            <div className="settings-slider-row__header">
+              <span>Click Level: {label}</span>
+              <span className="settings-slider-row__value">{formatGainDb(clickRoleGainsDb[role])}</span>
+            </div>
+            <input
+              type="range"
+              min={CLICK_ROLE_GAIN_MIN_DB}
+              max={CLICK_ROLE_GAIN_MAX_DB}
+              step={CLICK_ROLE_GAIN_STEP_DB}
+              value={clickRoleGainsDb[role]}
+              onChange={(e) => onClickRoleGainDbChange(role, Number(e.target.value))}
+              className="settings-slider"
+              aria-label={`Click level, ${label}, sample Click Sounds`}
+            />
+          </div>
+        ))}
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'advFonts') {
+    return (
+      <SettingsPageShell title="Fonts & Header" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         {/* Font-testing tool -- see testFonts.ts's own comment on why this
             row (and the whole picker) is meant to go away once a final
             font is chosen. */}
@@ -803,7 +837,13 @@ export function SettingsSheet({
             </button>
           </li>
         </ul>
+      </SettingsPageShell>
+    );
+  }
 
+  if (page === 'advDebug') {
+    return (
+      <SettingsPageShell title="Debug" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Debug Drag Overlay</span>
           <button
@@ -856,8 +896,27 @@ export function SettingsSheet({
               <ChevronRightIcon className="settings-row__chevron" />
             </button>
           </li>
+          {/* One page down from here (not a button on this page) so it can't
+              be hit by accident while poking at the debug toggles above. */}
+          <li>
+            <button type="button" className="settings-row" onClick={() => setPage('restoreDefaults')}>
+              <span>Restore Defaults</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </button>
+          </li>
         </ul>
+      </SettingsPageShell>
+    );
+  }
 
+  if (page === 'restoreDefaults') {
+    return (
+      <SettingsPageShell title="Restore Defaults" onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
+        <p className="settings-hint">
+          Resets every Advanced setting to its default: dial and tap tuning, animations, click levels, fonts, app
+          name candidates and the debug switches. Your BPM, volume, Click Sound, Button Layout, Theme and Color
+          aren't changed.
+        </p>
         <div className="settings-restore">
           <button type="button" className="settings-restore__btn" onClick={handleRestoreDefaults}>
             Restore Defaults

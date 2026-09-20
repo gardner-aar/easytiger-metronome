@@ -43,8 +43,6 @@ export interface PersistedAppState {
   hueTheme: HueTheme;
   tapTempoAlpha: number;
   dialTickSpacing: number;
-  // Settings > Advanced > "BPM Subticks (76-240)".
-  bpmSubticksEnabled: boolean;
   dialCutoutPercent: number;
   noStartRadius: number;
   dialDebugOverlay: boolean;
@@ -94,9 +92,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   hueTheme: 'apricot',
   tapTempoAlpha: 0.2,
   dialTickSpacing: 0.6,
-  // On by default -- the whole range gets the finer texture unless a
-  // teacher turns it off.
-  bpmSubticksEnabled: true,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
   // Neither a tap nor a drag can START within this radius of center (a
   // likely near-miss on the Play/Stop button), but a drag already under
@@ -157,7 +152,6 @@ export const BPM_DIAL_FONT_SIZE_MAX = 24;
 export const ADVANCED_DEFAULTS = {
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
-  bpmSubticksEnabled: DEFAULT_APP_STATE.bpmSubticksEnabled,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
@@ -308,8 +302,6 @@ export function loadPersistedState(): PersistedAppState {
       hueTheme: VALID_HUE_THEMES.includes(p.hueTheme as HueTheme) ? (p.hueTheme as HueTheme) : DEFAULT_APP_STATE.hueTheme,
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
-      bpmSubticksEnabled:
-        typeof p.bpmSubticksEnabled === 'boolean' ? p.bpmSubticksEnabled : DEFAULT_APP_STATE.bpmSubticksEnabled,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
