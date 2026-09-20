@@ -16,11 +16,7 @@ import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { HueTheme, Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
-import {
-  APP_HEADER_NAME_KEYS,
-  DEFAULT_APP_HEADER_NAME_KEY,
-  DEFAULT_ENABLED_APP_HEADER_NAMES,
-} from '../settings/appHeaderNames';
+import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -63,13 +59,16 @@ export interface PersistedAppState {
   // labels, same temporary-tool rationale as bpmFontKey above.
   bpmDialFontSize: number;
   startStopSide: StartStopSide;
-  // Settings > Advanced > "App Name Candidates" (see appHeaderNames.ts) --
-  // which name is currently showing in the header row above the Animation
-  // Area (see MainScreen.tsx/.css, in the BPM Font picker's font and the BPM
-  // display's own text color), and which candidates tapping that row is
-  // allowed to cycle through. Both dev/test-only, per that module's comment.
-  appHeaderNameKey: string;
-  enabledAppHeaderNames: string[];
+  // Settings > Advanced > Fonts & Header > "App Name Candidates" (see
+  // appHeaderNames.ts) -- the name currently showing in the header row above
+  // the Animation Area (see MainScreen.tsx/.css, in the BPM Font picker's font
+  // and the BPM display's own text color), and the raw comma-separated text of
+  // the extra names tapping that row cycles through. Both dev/test-only, per
+  // that module's comment. (Earlier builds saved `appHeaderNameKey` and
+  // `enabledAppHeaderNames` from a fixed list; those keys are simply ignored
+  // now.)
+  appHeaderName: string;
+  appHeaderNamesCsv: string;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -130,8 +129,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
-  appHeaderNameKey: DEFAULT_APP_HEADER_NAME_KEY,
-  enabledAppHeaderNames: [...DEFAULT_ENABLED_APP_HEADER_NAMES],
+  appHeaderName: PRIMARY_APP_HEADER_NAME,
+  appHeaderNamesCsv: DEFAULT_APP_HEADER_NAMES_CSV,
 };
 
 export const BEAT_BOX_SCALE_MIN = 0;
@@ -162,8 +161,8 @@ export const ADVANCED_DEFAULTS = {
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
-  appHeaderNameKey: DEFAULT_APP_STATE.appHeaderNameKey,
-  enabledAppHeaderNames: [...DEFAULT_APP_STATE.enabledAppHeaderNames],
+  appHeaderName: DEFAULT_APP_STATE.appHeaderName,
+  appHeaderNamesCsv: DEFAULT_APP_STATE.appHeaderNamesCsv,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -232,14 +231,6 @@ function isValidClickRoleGainsDb(v: unknown): v is ClickRoleGainsDb {
 
 function isValidBpmDialFontSize(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BPM_DIAL_FONT_SIZE_MIN && v <= BPM_DIAL_FONT_SIZE_MAX;
-}
-
-function isValidAppHeaderNameKey(v: unknown): v is string {
-  return typeof v === 'string' && APP_HEADER_NAME_KEYS.includes(v);
-}
-
-function isValidEnabledAppHeaderNames(v: unknown): v is string[] {
-  return Array.isArray(v) && v.every((key) => typeof key === 'string' && APP_HEADER_NAME_KEYS.includes(key));
 }
 
 // Validates the Click pattern fields (count/subdivision/swing) as a unit, but
@@ -325,12 +316,11 @@ export function loadPersistedState(): PersistedAppState {
       startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
         ? (p.startStopSide as StartStopSide)
         : DEFAULT_APP_STATE.startStopSide,
-      appHeaderNameKey: isValidAppHeaderNameKey(p.appHeaderNameKey)
-        ? p.appHeaderNameKey
-        : DEFAULT_APP_STATE.appHeaderNameKey,
-      enabledAppHeaderNames: isValidEnabledAppHeaderNames(p.enabledAppHeaderNames)
-        ? p.enabledAppHeaderNames
-        : DEFAULT_APP_STATE.enabledAppHeaderNames,
+      // Free text, so any string is valid -- a name that no longer matches
+      // the CSV just falls back to the primary name (resolveAppHeaderName).
+      appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,
+      appHeaderNamesCsv:
+        typeof p.appHeaderNamesCsv === 'string' ? p.appHeaderNamesCsv : DEFAULT_APP_STATE.appHeaderNamesCsv,
     };
 
     logFallbackFields(p, result);

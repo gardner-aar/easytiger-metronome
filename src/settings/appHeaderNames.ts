@@ -1,55 +1,61 @@
-// App-name testing tool (Settings > Advanced > App Name Candidates) -- lets
-// the app's own name/branding be tried out live on-device before a final
-// choice is made. TEMPORARY, same rationale as testFonts.ts's BPM Font
-// picker: this whole candidate list + multi-select page goes away once a
-// final name is chosen, at which point hardcode that name directly into
-// MainScreen.tsx's header row instead of leaving this dynamic
-// picker/cycler and its Advanced Settings row in place.
-export interface AppHeaderNameOption {
-  key: string;
-  label: string;
+// App-name testing tool (Settings > Advanced > Fonts & Header > App Name
+// Candidates) -- lets the app's own name/branding be tried out live on-device
+// before a final choice is made. TEMPORARY, same rationale as testFonts.ts's
+// BPM Font picker: this whole candidate field goes away once a final name is
+// chosen, at which point hardcode that name directly into MainScreen.tsx's
+// header row instead of leaving this dynamic cycler and its Advanced Settings
+// row in place.
+//
+// The candidates are whatever the tester types into a comma-separated text
+// box (AppNamesModal.tsx). The raw text is what's persisted and edited; it's
+// only parsed here, on use, so half-typed input ("Foo, ") is never mangled.
+
+// Always the first name in the header's cycle, and never part of the CSV.
+// It's the original, already-shipped name, so with an empty CSV the header
+// reads exactly as it always has.
+export const PRIMARY_APP_HEADER_NAME = 'Metronome for Teachers';
+
+export const DEFAULT_APP_HEADER_NAMES_CSV = '';
+
+// Splits the CSV into the *extra* candidate names (not including the primary
+// one): commas separate names, whitespace around each name is stripped, empty
+// entries are dropped, and duplicates (case-insensitive, first spelling wins,
+// and including the primary name) are dropped. Line breaks count as commas so
+// a pasted multi-line list still works. There's no quoting -- a name can't
+// contain a comma.
+export function parseAppHeaderNamesCsv(csv: string): string[] {
+  const seen = new Set([PRIMARY_APP_HEADER_NAME.toLowerCase()]);
+  const names: string[] = [];
+  for (const part of csv.split(/[,\r\n]+/)) {
+    const name = part.trim();
+    if (name === '') continue;
+    const key = name.toLowerCase();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    names.push(name);
+  }
+  return names;
 }
 
-export const APP_HEADER_NAME_OPTIONS: readonly AppHeaderNameOption[] = [
-  { key: 'metronomeForTeachers', label: 'Metronome for Teachers' },
-  { key: 'metronomeGo', label: 'Metronome Go' },
-  { key: 'metronomeU', label: 'Metronome U' },
-  { key: 'miniMetronome', label: 'MiniMetronome' },
-  { key: 'megaMetronome', label: 'MegaMetronome' },
-  { key: 'simpleMetronome', label: 'SimpleMetronome' },
-  { key: 'bareMetronome', label: 'BareMetronome' },
-  { key: 'tempoCat', label: 'TempoCat' },
-  { key: 'tempoTutor', label: 'TempoTutor' },
-  { key: 'tempoCoach', label: 'TempoCoach' },
-  { key: 'tempoFinder', label: 'TempoFinder' },
-  { key: 'tempoLock', label: 'TempoLock' },
-] as const;
-
-export const APP_HEADER_NAME_KEYS: readonly string[] = APP_HEADER_NAME_OPTIONS.map((o) => o.key);
-
-export const DEFAULT_APP_HEADER_NAME_KEY = 'metronomeForTeachers';
-
-// Enabled-by-default set for a fresh install -- just the original,
-// already-shipped name, so the header reads exactly as it always has until
-// a teacher/tester opts into more candidates via Advanced Settings.
-export const DEFAULT_ENABLED_APP_HEADER_NAMES: readonly string[] = [DEFAULT_APP_HEADER_NAME_KEY];
-
-export function appHeaderNameLabel(key: string): string {
-  return APP_HEADER_NAME_OPTIONS.find((o) => o.key === key)?.label ?? APP_HEADER_NAME_OPTIONS[0].label;
+// Every name the header can show, in cycle order: the primary name, then the
+// CSV's names in the order typed.
+export function appHeaderNameCycle(csv: string): string[] {
+  return [PRIMARY_APP_HEADER_NAME, ...parseAppHeaderNamesCsv(csv)];
 }
 
-// Tapping the header (MainScreen.tsx) advances to the next enabled
-// candidate, wrapping around -- in the FIXED canonical order above, not
-// enabled-order, so the cycle is stable regardless of the order names were
-// checked in. Falls back to the first enabled name if the currently-shown
-// one was since disabled (its old index no longer means anything), and is a
-// no-op (returns the same key) if nothing is enabled at all -- a dev tool
-// with everything unchecked has nothing to cycle to, not a crash.
-export function nextEnabledAppHeaderName(currentKey: string, enabledKeys: readonly string[]): string {
-  const enabledSet = new Set(enabledKeys);
-  const cycle = APP_HEADER_NAME_OPTIONS.filter((o) => enabledSet.has(o.key));
-  if (cycle.length === 0) return currentKey;
-  const currentIndex = cycle.findIndex((o) => o.key === currentKey);
-  const nextIndex = currentIndex === -1 ? 0 : (currentIndex + 1) % cycle.length;
-  return cycle[nextIndex].key;
+// The name to actually show: `current` if it's still in the cycle, otherwise
+// the primary name -- e.g. the tester deleted the currently-showing name from
+// the CSV, or a saved name no longer matches anything.
+export function resolveAppHeaderName(current: string, csv: string): string {
+  const cycle = appHeaderNameCycle(csv);
+  return cycle.includes(current) ? current : cycle[0];
+}
+
+// Tapping the header (MainScreen.tsx) advances to the next name in the cycle,
+// wrapping around. With no CSV names the cycle is just the primary name, so
+// this returns it unchanged.
+export function nextAppHeaderName(current: string, csv: string): string {
+  const cycle = appHeaderNameCycle(csv);
+  const currentIndex = cycle.indexOf(resolveAppHeaderName(current, csv));
+  return cycle[(currentIndex + 1) % cycle.length];
 }

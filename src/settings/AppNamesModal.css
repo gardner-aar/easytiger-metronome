@@ -1,0 +1,91 @@
+/* Above .sheet-overlay (z-index 50) -- this opens on top of the Settings
+   sheet. */
+.app-names-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+}
+
+.app-names-modal__backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(20, 14, 8, 0.4);
+}
+
+/* Pinned to the top, below the status bar/notch, and only as tall as its
+   content: on a phone the keyboard fills the bottom half of the screen, so
+   nothing here can end up behind it. Same 480px cap as the sheet and
+   .main-screen. */
+.app-names-modal__panel {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 12px;
+  right: 12px;
+  max-width: 456px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--bg);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.25);
+  padding: 14px 16px 16px;
+}
+
+.app-names-modal__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.app-names-modal__title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.app-names-modal__done {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 6px 4px;
+  cursor: pointer;
+}
+
+/* 16px minimum: iOS Safari zooms the whole page in when focusing a text
+   field with a smaller font. */
+.app-names-modal__textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  padding: 10px 12px;
+  resize: none;
+}
+
+.app-names-modal__textarea:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.app-names-modal__hint,
+.app-names-modal__cycle {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+/* What the header will actually cycle through, after parsing -- confirms the
+   trimming/dedupe at a glance. */
+.app-names-modal__cycle {
+  color: var(--text-primary);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

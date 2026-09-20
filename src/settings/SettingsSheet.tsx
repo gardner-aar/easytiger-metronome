@@ -28,7 +28,8 @@ import {
 } from '../persistence/appState';
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
-import { APP_HEADER_NAME_OPTIONS } from './appHeaderNames';
+import { parseAppHeaderNamesCsv } from './appHeaderNames';
+import { AppNamesModal } from './AppNamesModal';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import './SettingsSheet.css';
@@ -109,7 +110,6 @@ type SettingsPage =
   | 'bpmFont'
   | 'clickSound'
   | 'buttonLayout'
-  | 'appNames'
   | 'infoLogs'
   | 'restoreDefaults';
 
@@ -178,12 +178,12 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  // Settings > Advanced > Fonts & Header > "App Name Candidates" (appHeaderNames.ts) -- which
-  // candidate names the header row is allowed to cycle through when tapped.
-  // The currently-*showing* name isn't needed here -- this page only ever
-  // edits the enabled set, not which one is active.
-  enabledAppHeaderNames: string[];
-  onToggleAppHeaderName: (key: string) => void;
+  // Settings > Advanced > Fonts & Header > "App Name Candidates"
+  // (appHeaderNames.ts, AppNamesModal.tsx) -- the raw comma-separated text of
+  // the extra names the header row cycles through when tapped. The
+  // currently-*showing* name isn't needed here, only this text.
+  appHeaderNamesCsv: string;
+  onAppHeaderNamesCsvChange: (csv: string) => void;
   // Settings > Advanced > Debug > "Console Debug Logging" (src/debug/log.ts) --
   // gates live console output for debug/info-level logs; info/error entries
   // are captured into the log buffer regardless of this flag (see Debug
@@ -203,6 +203,11 @@ function hueLabel(hue: HueTheme): string {
 
 function clickKitLabel(clickKit: ClickKitKey): string {
   return CLICK_KIT_OPTIONS.find((o) => o.key === clickKit)?.label ?? 'Synth 1';
+}
+
+function appNameCandidatesSummary(csv: string): string {
+  const count = parseAppHeaderNamesCsv(csv).length;
+  return count === 0 ? 'None added' : `${count} added`;
 }
 
 function startStopSideLabel(side: StartStopSide): string {
@@ -249,8 +254,8 @@ export function SettingsSheet({
   onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
-  enabledAppHeaderNames,
-  onToggleAppHeaderName,
+  appHeaderNamesCsv,
+  onAppHeaderNamesCsvChange,
   consoleLoggingEnabled,
   onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
@@ -258,6 +263,7 @@ export function SettingsSheet({
   const [page, setPage] = useState<SettingsPage>('root');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
+  const [appNamesModalOpen, setAppNamesModalOpen] = useState(false);
 
   // The Click Sound picker's in-flight audio preview, if any -- see
   // clickPreview.ts. Held as a ref, not state: starting/canceling it is a
@@ -296,7 +302,10 @@ export function SettingsSheet({
   }, [page]);
 
   useEffect(() => {
-    if (!isOpen) stopClickPreview();
+    if (!isOpen) {
+      stopClickPreview();
+      setAppNamesModalOpen(false);
+    }
   }, [isOpen]);
 
   // Selecting a sound always applies it immediately (already-live behavior:
@@ -531,28 +540,6 @@ export function SettingsSheet({
               <button type="button" className="settings-row" onClick={() => onStartStopSideChange(key)}>
                 <span>{label}</span>
                 {startStopSide === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </SettingsPageShell>
-    );
-  }
-
-  if (page === 'appNames') {
-    return (
-      <SettingsPageShell
-        title="App Name Candidates"
-        onBack={() => setPage('advFonts')}
-        onDone={onClose}
-        headerSlot={headerSlot}
-      >
-        <ul className="settings-list">
-          {APP_HEADER_NAME_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onToggleAppHeaderName(key)}>
-                <span>{label}</span>
-                {enabledAppHeaderNames.includes(key) && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
           ))}
@@ -828,15 +815,22 @@ export function SettingsSheet({
 
         <ul className="settings-list">
           <li>
-            <button type="button" className="settings-row" onClick={() => setPage('appNames')}>
+            <button type="button" className="settings-row" onClick={() => setAppNamesModalOpen(true)}>
               <span>App Name Candidates</span>
               <span className="settings-row__trailing">
-                <span className="settings-row__value">{enabledAppHeaderNames.length} selected</span>
+                <span className="settings-row__value">{appNameCandidatesSummary(appHeaderNamesCsv)}</span>
                 <ChevronRightIcon className="settings-row__chevron" />
               </span>
             </button>
           </li>
         </ul>
+
+        <AppNamesModal
+          isOpen={appNamesModalOpen}
+          csv={appHeaderNamesCsv}
+          onCsvChange={onAppHeaderNamesCsvChange}
+          onClose={() => setAppNamesModalOpen(false)}
+        />
       </SettingsPageShell>
     );
   }

@@ -1,0 +1,79 @@
+import { useEffect, useRef } from 'react';
+import type { KeyboardEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { appHeaderNameCycle } from './appHeaderNames';
+import './AppNamesModal.css';
+
+interface AppNamesModalProps {
+  isOpen: boolean;
+  // Raw comma-separated text, exactly as typed -- parsed only for the preview
+  // line below (and by the header itself), never rewritten here. Every edit
+  // applies live, like every other Settings control; Done just closes.
+  csv: string;
+  onCsvChange: (csv: string) => void;
+  onClose: () => void;
+}
+
+// Editor for Settings > Advanced > Fonts & Header > App Name Candidates: a
+// text box for the comma-separated names, pinned to the TOP of the screen so
+// the phone keyboard (which takes the bottom half) never covers it -- unlike
+// the bottom-anchored Settings sheet, where the keyboard would sit on top of
+// any input inside it. Portaled to <body>: .sheet-overlay__slider's transform
+// would otherwise make it the containing block for this fixed-position
+// modal, pinning it to the sheet instead of the viewport.
+export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesModalProps) {
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+
+  // Opens with the keyboard already up. (iOS may not honor a focus() made
+  // outside the tap's own call stack -- if not, tapping the box still works.)
+  useEffect(() => {
+    if (isOpen) textareaRef.current?.focus();
+  }, [isOpen]);
+
+  if (!isOpen) return null;
+
+  function handleKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
+    // The keyboard's "done"/return key finishes editing rather than adding a
+    // line break -- the list is one line of CSV, however it wraps on screen.
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      onClose();
+    } else if (e.key === 'Escape') {
+      onClose();
+    }
+  }
+
+  return createPortal(
+    <div className="app-names-modal" role="dialog" aria-modal="true" aria-label="App Name Candidates">
+      <div className="app-names-modal__backdrop" onClick={onClose} />
+      <div className="app-names-modal__panel">
+        <div className="app-names-modal__header">
+          <span className="app-names-modal__title">App Name Candidates</span>
+          <button type="button" className="app-names-modal__done" onClick={onClose}>
+            Done
+          </button>
+        </div>
+        <textarea
+          ref={textareaRef}
+          className="app-names-modal__textarea"
+          value={csv}
+          onChange={(e) => onCsvChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          rows={4}
+          placeholder="Metronome Go, TempoCat, MiniMetronome"
+          aria-label="Candidate app names, separated by commas"
+          enterKeyHint="done"
+          autoCapitalize="words"
+          autoCorrect="off"
+          spellCheck={false}
+        />
+        <p className="app-names-modal__hint">
+          Separate names with commas. Tapping the app name at the top of the main screen cycles through them.
+          &ldquo;Metronome for Teachers&rdquo; is always first.
+        </p>
+        <p className="app-names-modal__cycle">{appHeaderNameCycle(csv).join(' → ')}</p>
+      </div>
+    </div>,
+    document.body,
+  );
+}
