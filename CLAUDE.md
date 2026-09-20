@@ -57,7 +57,7 @@ The Click Sound (UI label, singular; internally a **Click-Kit**, `clickKit` / `C
 - **Sample imports must use the `?no-inline` query** (`import url from './samples/x.wav?no-inline'`). Vite base64-inlines assets under 4KB, and a short sub click easily is -- which would bypass the hashed-file/precache path. `vite.config.ts` also sets `workbox.globPatterns` to include `wav`, since Workbox's default precache glob omits it (a kit would otherwise silently fall back to the synth offline).
 - **Persistence:** a saved `clickKit` that's missing or no longer exists falls back to `DEFAULT_CLICK_KIT` while *keeping* Count/Subdivision/Swing (`normalizeClickConfig` in `appState.ts`); the legacy `soundType` values (mellow/normal/bright) map to Synth 1. Removing or renaming a kit key is therefore safe, but is a saved-state change.
 - Unlike per-beat `subdivision`/`swing`, the kit is read per *slice* in the scheduler on purpose: swapping kits mid-beat doesn't change any timing, so it can't corrupt the in-flight beat.
-- Verified on a real iPhone: decode on a never-resumed context, Woodblock quality and the derived accent/sub. Still unverified: Synth 2 tuning, Wood/Metal on-device, airplane-mode offline: read Info Logs for `[audioEngine] AudioContext created` and `[sampleBank] kit ... ready`.
+- Verified on a real iPhone: decode on a never-resumed context, and the sound of Wood/Metal/Synth 2. Still unverified: airplane-mode offline: read Info Logs for `[audioEngine] AudioContext created` and `[sampleBank] kit ... ready`.
 
 ## Critical architecture: AudioContext autoplay unlock (iOS Safari)
 

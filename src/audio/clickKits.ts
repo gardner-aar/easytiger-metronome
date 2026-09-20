@@ -41,7 +41,7 @@ import metalSubUrl from './samples/metal-sub.wav?no-inline';
 //     DERIVED_ROLES), which is how a kit can be tried with a single file.
 //   - phone speakers roll off below ~400-500Hz, so even a "low" click needs
 //     body up in the 500Hz-3kHz range to be heard on a music stand.
-export const CLICK_KIT_KEYS = ['synth1', 'synth2', 'synth2a', 'synth2b', 'synth2c', 'wood', 'metal'] as const;
+export const CLICK_KIT_KEYS = ['synth1', 'synth2', 'wood', 'metal'] as const;
 export type ClickKitKey = (typeof CLICK_KIT_KEYS)[number];
 
 export type ClickRole = 'accent' | 'beat' | 'sub';
@@ -100,9 +100,24 @@ const SYNTH1: SynthKit = {
   },
 };
 
-// The "aggressive" synth: a square wave is buzzier and cuts through more than
-// a sine at the same level. A starting point to tune by ear on-device.
-const SYNTH2_BEAT: ClickSoundPreset = { frequency: 1200, gain: 0.3, duration: 0.04, waveform: 'square' };
+// The "aggressive" synth, built to cut through a loud room without being
+// fatiguing: two square oscillators a non-musical ratio apart (the
+// 808-cowbell recipe, ~540/800Hz) so it doesn't blend into a band's harmonic
+// sounds, band-passed around 2.6kHz, plus a brief noise burst for a sharp
+// attack. The noise is kept low -- more than this reads as dirty. Tuned by
+// ear on-device (chosen from A/B candidates). Note it measures about 5-6dB
+// below Synth 1 by RMS (its energy is narrower and shorter), so raise `gain`
+// if it needs more level rather than adding more noise.
+const SYNTH2_BEAT: ClickSoundPreset = {
+  frequency: 620,
+  gain: 0.5,
+  duration: 0.035,
+  waveform: 'square',
+  attack: 0.001,
+  partial: { ratio: 1.48, gain: 1 },
+  filter: { type: 'bandpass', frequency: 2600, q: 1 },
+  noise: { gain: 0.35, duration: 0.004, frequency: 3500, q: 1 },
+};
 
 const SYNTH2: SynthKit = {
   kind: 'synth',
@@ -111,73 +126,6 @@ const SYNTH2: SynthKit = {
     accent: accentVariant(SYNTH2_BEAT),
     beat: SYNTH2_BEAT,
     sub: subdivisionVariant(SYNTH2_BEAT),
-  },
-};
-
-// TEMPORARY A/B candidates for a Synth 2 with more "cut" for loud rooms
-// (see the layer fields on ClickSoundPreset). Audition them on-device, keep
-// the winner as Synth 2, and delete the rest -- including their keys here.
-// Gains are set so every candidate's beat matches Synth 2's loudness to within
-// about 1dB (RMS over the first 50ms, from an offline render), so the
-// comparison isn't just "which is louder". Their peaks run higher than
-// Synth 2's because the noise/transient layers are spikier.
-//
-// 2a: Synth 2's square tone plus a short, sharp noise burst, with the tone
-//     low-passed so the edge lives in the transient, not a sustained buzz.
-const SYNTH2A_BEAT: ClickSoundPreset = {
-  frequency: 1200,
-  gain: 0.3,
-  duration: 0.03,
-  waveform: 'square',
-  attack: 0.001,
-  filter: { type: 'lowpass', frequency: 4500, q: 0.7 },
-  noise: { gain: 0.9, duration: 0.006, frequency: 3200, q: 1.2 },
-};
-
-const SYNTH2A: SynthKit = {
-  kind: 'synth',
-  label: 'Synth 2a (noise)',
-  presets: {
-    accent: accentVariant(SYNTH2A_BEAT),
-    beat: SYNTH2A_BEAT,
-    sub: subdivisionVariant(SYNTH2A_BEAT),
-  },
-};
-
-// 2b: two square oscillators a non-musical ratio apart (the 808-cowbell
-//     recipe, ~540/800Hz) through a band-pass, plus a brief noise burst. The
-//     inharmonic pair doesn't blend into the band's harmonic sounds.
-const SYNTH2B_BEAT: ClickSoundPreset = {
-  frequency: 620,
-  gain: 0.5,
-  duration: 0.035,
-  waveform: 'square',
-  attack: 0.001,
-  partial: { ratio: 1.48, gain: 1 },
-  filter: { type: 'bandpass', frequency: 2600, q: 1 },
-  noise: { gain: 0.5, duration: 0.004, frequency: 3500, q: 1 },
-};
-
-const SYNTH2B: SynthKit = {
-  kind: 'synth',
-  label: 'Synth 2b (dual)',
-  presets: {
-    accent: accentVariant(SYNTH2B_BEAT),
-    beat: SYNTH2B_BEAT,
-    sub: subdivisionVariant(SYNTH2B_BEAT),
-  },
-};
-
-// 2c: 2b plus a fast pitch drop into the tone, for a sharper "tick" onset.
-const SYNTH2C_BEAT: ClickSoundPreset = { ...SYNTH2B_BEAT, gain: 0.34, pitchDrop: { ratio: 2.5, time: 0.008 } };
-
-const SYNTH2C: SynthKit = {
-  kind: 'synth',
-  label: 'Synth 2c (dual+drop)',
-  presets: {
-    accent: accentVariant(SYNTH2C_BEAT),
-    beat: SYNTH2C_BEAT,
-    sub: subdivisionVariant(SYNTH2C_BEAT),
   },
 };
 
@@ -203,9 +151,6 @@ const METAL: SampleKit = {
 export const CLICK_KITS: Record<ClickKitKey, ClickKit> = {
   synth1: SYNTH1,
   synth2: SYNTH2,
-  synth2a: SYNTH2A,
-  synth2b: SYNTH2B,
-  synth2c: SYNTH2C,
   wood: WOOD,
   metal: METAL,
 };

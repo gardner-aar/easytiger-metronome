@@ -13,8 +13,8 @@ export interface ClickSoundPreset {
   // Optional extra layers, all sample-accurate on the audio thread like the
   // main tone (see scheduleClick). Each exists to make a click cut through a
   // loud room without being fatiguing: a sharp broadband start, a partial
-  // that doesn't fuse with musical (harmonic) sounds, a quick pitch drop for
-  // a "tick" onset, and a filter to tame whatever edge those add.
+  // that doesn't fuse with musical (harmonic) sounds, and a filter to shape
+  // whatever edge those add.
   //
   // A second oscillator at `ratio` times the main frequency, with its own
   // waveform (default: same as the main) and level relative to the main tone.
@@ -22,9 +22,6 @@ export interface ClickSoundPreset {
   // A short band-passed noise burst at the very start. `gain` is relative to
   // the preset's gain; `duration` is seconds (keep it under ~30ms).
   noise?: { gain: number; duration: number; frequency: number; q: number };
-  // The tonal layers start at `ratio` times their pitch and glide down to it
-  // over `time` seconds.
-  pitchDrop?: { ratio: number; time: number };
   // Filter applied to the tonal layers (not the noise burst, which has its
   // own band-pass).
   filter?: { type: 'lowpass' | 'bandpass'; frequency: number; q: number };
@@ -122,12 +119,7 @@ export function scheduleClick(
   const addTone = (frequency: number, waveform: OscillatorType, output: AudioNode) => {
     const osc = audioContext.createOscillator();
     osc.type = waveform;
-    if (preset.pitchDrop) {
-      osc.frequency.setValueAtTime(frequency * preset.pitchDrop.ratio, time);
-      osc.frequency.exponentialRampToValueAtTime(frequency, time + preset.pitchDrop.time);
-    } else {
-      osc.frequency.value = frequency;
-    }
+    osc.frequency.value = frequency;
     osc.connect(output);
     osc.start(time);
     osc.stop(time + preset.duration + 0.02);
