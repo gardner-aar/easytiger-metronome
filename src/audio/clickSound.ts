@@ -7,6 +7,27 @@ export interface ClickSoundPreset {
   // Defaults to 'sine'. Only a synth Click-Kit that wants a harsher timbre
   // (see Synth 2 in clickKits.ts) sets this.
   waveform?: OscillatorType;
+  // Seconds to ramp up to peak level. Defaults to 3ms; a shorter attack reads
+  // as a sharper, more present transient.
+  attack?: number;
+  // Optional extra layers, all sample-accurate on the audio thread like the
+  // main tone (see scheduleClick). Each exists to make a click cut through a
+  // loud room without being fatiguing: a sharp broadband start, a partial
+  // that doesn't fuse with musical (harmonic) sounds, a quick pitch drop for
+  // a "tick" onset, and a filter to tame whatever edge those add.
+  //
+  // A second oscillator at `ratio` times the main frequency, with its own
+  // waveform (default: same as the main) and level relative to the main tone.
+  partial?: { ratio: number; gain: number; waveform?: OscillatorType };
+  // A short band-passed noise burst at the very start. `gain` is relative to
+  // the preset's gain; `duration` is seconds (keep it under ~30ms).
+  noise?: { gain: number; duration: number; frequency: number; q: number };
+  // The tonal layers start at `ratio` times their pitch and glide down to it
+  // over `time` seconds.
+  pitchDrop?: { ratio: number; time: number };
+  // Filter applied to the tonal layers (not the noise burst, which has its
+  // own band-pass).
+  filter?: { type: 'lowpass' | 'bandpass'; frequency: number; q: number };
 }
 
 // Derived variants so a synth Click-Kit gets consistent accent/subdivision
@@ -35,11 +56,37 @@ export function subdivisionVariant(preset: ClickSoundPreset): ClickSoundPreset {
 // the node's start time means it never plays at all -- see
 // https://developer.mozilla.org/en-US/docs/Web/API/AudioScheduledSourceNode/stop),
 // calling cancel() any time before the sound's scheduled start is silent and
-// clean. Calling it on a sound that has already started sounding instead
-// cuts it off abruptly (an audible pop) -- only cancel sounds still ahead of
-// audioContext.currentTime.
+// clean. Both schedulers' cancel() therefore only act while the sound is still
+// ahead of audioContext.currentTime; a sound that has already started is left
+// to finish, since stopping it would cut it off abruptly (an audible pop).
 export interface CancelableSound {
   cancel(): void;
+}
+
+// One shared white-noise buffer per AudioContext, built lazily and reused by
+// every click that has a noise layer -- created synchronously here so the
+// scheduler's hot path never awaits anything. Filled from a fixed-seed PRNG so
+// the burst is the identical waveform on every click (and every session)
+// instead of a slightly different hiss each time.
+const NOISE_BUFFER_SEC = 0.05;
+const noiseBuffers = new WeakMap<AudioContext, AudioBuffer>();
+
+function getNoiseBuffer(audioContext: AudioContext): AudioBuffer {
+  let buffer = noiseBuffers.get(audioContext);
+  if (!buffer) {
+    buffer = audioContext.createBuffer(1, Math.ceil(audioContext.sampleRate * NOISE_BUFFER_SEC), audioContext.sampleRate);
+    const data = buffer.getChannelData(0);
+    let seed = 0x9e3779b9;
+    for (let i = 0; i < data.length; i++) {
+      // mulberry32
+      seed = (seed + 0x6d2b79f5) | 0;
+      let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      data[i] = ((t ^ (t >>> 14)) >>> 0) / 2147483648 - 1;
+    }
+    noiseBuffers.set(audioContext, buffer);
+  }
+  return buffer;
 }
 
 // Schedules a short percussive click at an absolute AudioContext time. Safe
@@ -52,23 +99,80 @@ export function scheduleClick(
   preset: ClickSoundPreset,
   masterGain: number,
 ): CancelableSound {
-  const osc = audioContext.createOscillator();
-  const gain = audioContext.createGain();
-  osc.type = preset.waveform ?? 'sine';
-  osc.frequency.value = preset.frequency;
-
+  const sources: AudioScheduledSourceNode[] = [];
   const peakGain = Math.max(preset.gain * masterGain, 0.0001);
-  gain.gain.setValueAtTime(0.0001, time);
-  gain.gain.exponentialRampToValueAtTime(peakGain, time + 0.003);
-  gain.gain.exponentialRampToValueAtTime(0.0001, time + preset.duration);
 
-  osc.connect(gain);
-  gain.connect(audioContext.destination);
+  // Tonal layers -> [filter] -> envelope -> destination.
+  const envelope = audioContext.createGain();
+  envelope.gain.setValueAtTime(0.0001, time);
+  envelope.gain.exponentialRampToValueAtTime(peakGain, time + (preset.attack ?? 0.003));
+  envelope.gain.exponentialRampToValueAtTime(0.0001, time + preset.duration);
+  envelope.connect(audioContext.destination);
 
-  osc.start(time);
-  osc.stop(time + preset.duration + 0.02);
+  let tonalInput: AudioNode = envelope;
+  if (preset.filter) {
+    const filter = audioContext.createBiquadFilter();
+    filter.type = preset.filter.type;
+    filter.frequency.value = preset.filter.frequency;
+    filter.Q.value = preset.filter.q;
+    filter.connect(envelope);
+    tonalInput = filter;
+  }
 
-  return { cancel: () => osc.stop() };
+  const addTone = (frequency: number, waveform: OscillatorType, output: AudioNode) => {
+    const osc = audioContext.createOscillator();
+    osc.type = waveform;
+    if (preset.pitchDrop) {
+      osc.frequency.setValueAtTime(frequency * preset.pitchDrop.ratio, time);
+      osc.frequency.exponentialRampToValueAtTime(frequency, time + preset.pitchDrop.time);
+    } else {
+      osc.frequency.value = frequency;
+    }
+    osc.connect(output);
+    osc.start(time);
+    osc.stop(time + preset.duration + 0.02);
+    sources.push(osc);
+  };
+
+  const waveform = preset.waveform ?? 'sine';
+  addTone(preset.frequency, waveform, tonalInput);
+  if (preset.partial) {
+    const partialGain = audioContext.createGain();
+    partialGain.gain.value = preset.partial.gain;
+    partialGain.connect(tonalInput);
+    addTone(preset.frequency * preset.partial.ratio, preset.partial.waveform ?? waveform, partialGain);
+  }
+
+  if (preset.noise) {
+    const { gain, duration, frequency, q } = preset.noise;
+    const noise = audioContext.createBufferSource();
+    noise.buffer = getNoiseBuffer(audioContext);
+    const bandpass = audioContext.createBiquadFilter();
+    bandpass.type = 'bandpass';
+    bandpass.frequency.value = frequency;
+    bandpass.Q.value = q;
+    const noiseEnvelope = audioContext.createGain();
+    noiseEnvelope.gain.setValueAtTime(0.0001, time);
+    noiseEnvelope.gain.exponentialRampToValueAtTime(Math.max(peakGain * gain, 0.0001), time + 0.0005);
+    noiseEnvelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
+    noise.connect(bandpass);
+    bandpass.connect(noiseEnvelope);
+    noiseEnvelope.connect(audioContext.destination);
+    noise.start(time);
+    noise.stop(time + duration + 0.02);
+    sources.push(noise);
+  }
+
+  // Only cancel a click that hasn't started: stop() on one that's already
+  // sounding would cut it off mid-envelope (an audible pop), and the
+  // scheduler's committed list is pruned lazily, so Stop can still reach a
+  // click that just began. Let that one finish on its own -- every source
+  // above already has its own stop time.
+  return {
+    cancel: () => {
+      if (audioContext.currentTime < time) sources.forEach((source) => source.stop());
+    },
+  };
 }
 
 // Tap Tempo's own click, always on, distinct from every Click-Kit (see
