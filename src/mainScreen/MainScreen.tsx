@@ -4,6 +4,7 @@ import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
+import { setOutputTone } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
@@ -65,6 +66,7 @@ export function MainScreen() {
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
+  const [tone, setTone] = useState(persisted.tone);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
@@ -119,6 +121,14 @@ export function MainScreen() {
   useEffect(() => {
     setEngineClickRoleGainsDb(clickRoleGainsDb);
   }, [clickRoleGainsDb, setEngineClickRoleGainsDb]);
+
+  // Tone colors everything the metronome plays (clicks and drums) via the
+  // shared output chain -- see outputBus.ts. Not routed through the scheduler:
+  // it's pure filtering downstream of the scheduled sources, so it can never
+  // touch click timing.
+  useEffect(() => {
+    setOutputTone(getAudioContext(), tone);
+  }, [tone]);
 
   // Fetch + decode the sample Click-Kits once, shortly after mount, the
   // persisted kit first (see sampleBank.ts). Deliberately not awaited by
@@ -199,6 +209,7 @@ export function MainScreen() {
         pendulumStopFallbackThreshold,
         beatBoxScale,
         clickRoleGainsDb,
+        tone,
         bpmFontKey,
         bpmDialFontSize,
         startStopSide,
@@ -227,6 +238,7 @@ export function MainScreen() {
     pendulumStopFallbackThreshold,
     beatBoxScale,
     clickRoleGainsDb,
+    tone,
     bpmFontKey,
     bpmDialFontSize,
     startStopSide,
@@ -545,11 +557,11 @@ export function MainScreen() {
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
             isPlaying={isPlaying}
-            bpm={bpm}
             volume={volume}
             clickKit={clickConfig.clickKit}
             onClickKitChange={(clickKit) => setClickConfig({ ...clickConfig, clickKit })}
-            clickPattern={{ count: clickConfig.count, subdivision: clickConfig.subdivision, swing: clickConfig.swing }}
+            tone={tone}
+            onToneChange={setTone}
             theme={theme}
             onThemeChange={setTheme}
             hueTheme={hueTheme}

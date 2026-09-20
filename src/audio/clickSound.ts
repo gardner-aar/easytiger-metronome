@@ -1,3 +1,5 @@
+import { getOutputBus } from './outputBus';
+
 // One synthesized click. Which presets a Click-Kit uses for its accent/beat/
 // sub roles lives in clickKits.ts; this file only knows how to play one.
 export interface ClickSoundPreset {
@@ -90,11 +92,16 @@ function getNoiseBuffer(audioContext: AudioContext): AudioBuffer {
 // to call ahead of real time — the gain envelope and oscillator start/stop
 // are sample-accurate on the audio rendering thread regardless of when this
 // function itself happens to run on the main thread.
+//
+// `output` is where the click connects; it defaults to the shared output chain
+// (outputBus.ts, which carries the Tone control). Only Tap Tempo's ping
+// overrides it.
 export function scheduleClick(
   audioContext: AudioContext,
   time: number,
   preset: ClickSoundPreset,
   masterGain: number,
+  output: AudioNode = getOutputBus(audioContext),
 ): CancelableSound {
   const sources: AudioScheduledSourceNode[] = [];
   const peakGain = Math.max(preset.gain * masterGain, 0.0001);
@@ -104,7 +111,7 @@ export function scheduleClick(
   envelope.gain.setValueAtTime(0.0001, time);
   envelope.gain.exponentialRampToValueAtTime(peakGain, time + (preset.attack ?? 0.003));
   envelope.gain.exponentialRampToValueAtTime(0.0001, time + preset.duration);
-  envelope.connect(audioContext.destination);
+  envelope.connect(output);
 
   let tonalInput: AudioNode = envelope;
   if (preset.filter) {
@@ -149,7 +156,7 @@ export function scheduleClick(
     noiseEnvelope.gain.exponentialRampToValueAtTime(0.0001, time + duration);
     noise.connect(bandpass);
     bandpass.connect(noiseEnvelope);
-    noiseEnvelope.connect(audioContext.destination);
+    noiseEnvelope.connect(output);
     noise.start(time);
     noise.stop(time + duration + 0.02);
     sources.push(noise);
@@ -180,5 +187,8 @@ export const TAP_CLICK_PRESET: ClickSoundPreset = { frequency: 3000, gain: 0.6, 
 // locked click train, it just needs to sound the instant the button is
 // pressed.
 export function playTapClick(audioContext: AudioContext, masterGain: number): void {
-  scheduleClick(audioContext, audioContext.currentTime, TAP_CLICK_PRESET, masterGain);
+  // Straight to the destination, not the shared output chain: Tone is a
+  // listener preference for the metronome's own sound, and this ping has to
+  // stay piercing regardless (see TAP_CLICK_PRESET).
+  scheduleClick(audioContext, audioContext.currentTime, TAP_CLICK_PRESET, masterGain, audioContext.destination);
 }

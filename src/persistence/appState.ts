@@ -12,6 +12,7 @@ import {
   type ClickRoleGainsDb,
 } from '../audio/clickKits';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
+import { DEFAULT_TONE, TONE_MAX, TONE_MIN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import type { HueTheme, Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
@@ -51,6 +52,9 @@ export interface PersistedAppState {
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
+  // Settings > Click Sound > Tone (-1 dark .. 0 flat .. +1 bright) -- see
+  // outputBus.ts. A listener setting, so not part of ADVANCED_DEFAULTS.
+  tone: number;
   // Settings > Advanced > Click Sound Levels -- see clickKits.ts.
   clickRoleGainsDb: ClickRoleGainsDb;
   // Settings > Advanced > BPM Font -- see testFonts.ts's own comment on why
@@ -122,6 +126,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // effect is visible without Count=Off's single box getting enormous.
   beatBoxScale: 0.5,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
+  tone: DEFAULT_TONE,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
@@ -214,6 +219,10 @@ function isValidNoStartRadius(v: unknown): v is number {
 
 function isValidBeatBoxScale(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BEAT_BOX_SCALE_MIN && v <= BEAT_BOX_SCALE_MAX;
+}
+
+function isValidTone(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= TONE_MIN && v <= TONE_MAX;
 }
 
 function isValidRoleGainDb(v: unknown): v is number {
@@ -315,6 +324,7 @@ export function loadPersistedState(): PersistedAppState {
       clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
         ? p.clickRoleGainsDb
         : DEFAULT_APP_STATE.clickRoleGainsDb,
+      tone: isValidTone(p.tone) ? p.tone : DEFAULT_APP_STATE.tone,
       bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
       bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
         ? p.bpmDialFontSize

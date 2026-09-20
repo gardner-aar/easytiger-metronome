@@ -10,7 +10,8 @@ import {
   type ClickRoleGainsDb,
 } from '../audio/clickKits';
 import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
-import { playClickPreview, type ClickPreviewPattern } from '../audio/clickPreview';
+import { playClickPreview } from '../audio/clickPreview';
+import { TONE_MAX, TONE_MIN } from '../audio/outputBus';
 import { whenKitReady } from '../audio/sampleBank';
 import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { checkForUpdate } from '../pwa/checkForUpdate';
@@ -46,6 +47,7 @@ const NO_START_RADIUS_STEP = 1;
 
 const BEAT_BOX_SCALE_STEP = 0.1;
 const CLICK_ROLE_GAIN_STEP_DB = 0.5;
+const TONE_STEP = 0.1;
 
 // Rows of Settings > Advanced > Click Sound Levels, in playing order.
 const CLICK_ROLE_ROWS: readonly { role: ClickRole; label: string }[] = [
@@ -53,6 +55,14 @@ const CLICK_ROLE_ROWS: readonly { role: ClickRole; label: string }[] = [
   { role: 'beat', label: 'Beat' },
   { role: 'sub', label: 'Subdivision' },
 ];
+
+// 'Flat' at exactly 0 so the neutral position is unmistakable; otherwise a
+// signed number (+ brighter, - darker).
+function formatTone(tone: number): string {
+  const rounded = Math.round(tone * 10) / 10;
+  if (rounded === 0) return 'Flat';
+  return `${rounded > 0 ? '+' : ''}${rounded.toFixed(1)}`;
+}
 
 function formatGainDb(db: number): string {
   return `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
@@ -115,15 +125,13 @@ interface SettingsSheetProps {
   // comment, a preview only ever plays while the metronome itself is
   // stopped.
   isPlaying: boolean;
-  bpm: number;
   volume: number;
   clickKit: ClickKitKey;
   onClickKitChange: (clickKit: ClickKitKey) => void;
-  // The Click pattern's rhythm shape (Count/Subdivision/Swing), independent
-  // of which sound is selected -- the Click Sound preview plays this exact
-  // pattern in the candidate sound, even while Drums mode is the metronome's
-  // active sound mode (see that page's own comment).
-  clickPattern: ClickPreviewPattern;
+  // Settings > Click Sound > Tone (-1 darker .. 0 flat .. +1 brighter): colors
+  // everything the metronome plays -- see outputBus.ts.
+  tone: number;
+  onToneChange: (tone: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   hueTheme: HueTheme;
@@ -194,11 +202,11 @@ export function SettingsSheet({
   headerSlot,
   isOpen,
   isPlaying,
-  bpm,
   volume,
   clickKit,
   onClickKitChange,
-  clickPattern,
+  tone,
+  onToneChange,
   theme,
   onThemeChange,
   hueTheme,
@@ -293,6 +301,13 @@ export function SettingsSheet({
   async function handleClickKitSelect(kit: ClickKitKey) {
     onClickKitChange(kit);
     if (isPlaying) return;
+    await startClickPreview(kit);
+  }
+
+  // Plays the fixed preview pattern (see clickPreview.ts) in `kit`, replacing
+  // any preview already running. Shared by picking a sound and by releasing
+  // the Tone slider. Callers gate it on !isPlaying.
+  async function startClickPreview(kit: ClickKitKey) {
     stopClickPreview();
     const requestId = ++previewRequestIdRef.current;
     try {
@@ -313,15 +328,30 @@ export function SettingsSheet({
     // Its own staleness check, since this is a second await window.
     await whenKitReady(getAudioContext(), kit);
     if (previewRequestIdRef.current !== requestId) return;
-    previewCancelRef.current = playClickPreview(
-      getAudioContext(),
-      clickPattern,
-      kit,
-      bpm,
-      volume,
-      clickRoleGainsDb,
-    ).cancel;
+    previewCancelRef.current = playClickPreview(getAudioContext(), kit, volume, clickRoleGainsDb).cancel;
   }
+
+  // Releasing the Tone slider re-plays the preview so the change can be
+  // judged by ear -- on the native `change` event (fires once on release, or
+  // per keyboard adjustment), not React's onChange, which fires continuously
+  // while dragging and would restart the preview dozens of times. While the
+  // metronome is playing there's no preview: the change is already audible in
+  // the real click, live. The listener reads the latest handler through a ref
+  // so it never closes over stale props.
+  const previewOnToneReleaseRef = useRef<() => void>(() => {});
+  useEffect(() => {
+    previewOnToneReleaseRef.current = () => {
+      if (!isPlaying) void startClickPreview(clickKit);
+    };
+  });
+  const toneSliderRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const slider = toneSliderRef.current;
+    if (!slider) return;
+    const onRelease = () => previewOnToneReleaseRef.current();
+    slider.addEventListener('change', onRelease);
+    return () => slider.removeEventListener('change', onRelease);
+  }, [page]);
 
   useEffect(() => {
     if (updateCheckStatus !== 'checked' && updateCheckStatus !== 'error') return;
@@ -448,6 +478,35 @@ export function SettingsSheet({
             </li>
           ))}
         </ul>
+
+        {/* Its own section: Tone applies to everything the metronome plays
+            (clicks and drum grooves), not just the selected Click Sound.
+            Releasing the slider re-plays the preview so it can be judged by ear. */}
+        <h3 className="settings-section-title">Tone</h3>
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Brightness</span>
+            <span className="settings-slider-row__value">{formatTone(tone)}</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Darker</span>
+            <span>Brighter</span>
+          </div>
+          <input
+            ref={toneSliderRef}
+            type="range"
+            min={TONE_MIN}
+            max={TONE_MAX}
+            step={TONE_STEP}
+            value={tone}
+            onChange={(e) => onToneChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Tone, darker to brighter"
+          />
+        </div>
+        <p className="settings-hint">
+          Shapes the sound of everything the metronome plays, clicks and drums, to suit your speaker, room or headphones.
+        </p>
       </SettingsPageShell>
     );
   }

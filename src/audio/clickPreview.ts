@@ -1,11 +1,11 @@
 import { clickRole, scheduleKitClick } from './clickKit';
 import type { CancelableSound } from './clickSound';
 import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
-import { sliceDurationSeconds, type CountValue, type SubdivisionValue } from './scheduler';
+import { sliceDurationSeconds } from './scheduler';
 
 // How many beats the Click Sound picker's audio preview plays -- long
-// enough to hear a sound's accent/subdivision/swing character against the
-// current Click pattern, short enough not to feel like a second metronome
+// enough to hear a sound's accent and subdivision character (two bars of the
+// fixed pattern below), short enough not to feel like a second metronome
 // starting up.
 const PREVIEW_BEATS = 8;
 
@@ -14,32 +14,33 @@ const PREVIEW_BEATS = 8;
 // commit before its start time arrives.
 const PREVIEW_START_LEAD_SEC = 0.05;
 
-export interface ClickPreviewPattern {
-  count: CountValue;
-  subdivision: SubdivisionValue;
-  swing: boolean;
-}
+// The preview always plays this fixed pattern, never the user's current
+// Count/Subdivision/BPM, so every preview has an accent, plain beats and
+// subdivision ticks to judge a sound by (and so comparing sounds or Tone
+// settings against each other is apples to apples). Two bars of 4 at 76 BPM.
+const PREVIEW_PATTERN = { count: 4, subdivision: 2, swing: false } as const;
+const PREVIEW_BPM = 76;
 
-// Settings > Click Sound: a one-shot audio-only preview of the current
-// Click pattern in a candidate Click-Kit, inspired by iOS's alarm sound
-// picker. Always uses the Click-Kit engine (never drum hits) even if Drums
-// mode is the metronome's active sound mode -- SettingsSheet.tsx only calls
-// this while the metronome itself is stopped, so there's no live scheduler
-// state to coordinate with, just a fixed timeline of clicks laid out up
-// front. SettingsSheet also awaits the kit's samples (whenKitReady) before
-// calling this, so a sample kit plays in its own voice rather than the
-// fallback synth.
+// Settings > Click Sound: a one-shot audio-only preview of a fixed Click
+// pattern (see PREVIEW_PATTERN) in a candidate Click-Kit, inspired by iOS's
+// alarm sound picker. Always uses the Click-Kit engine (never drum hits) even
+// if Drums mode is the metronome's active sound mode -- SettingsSheet.tsx only
+// calls this while the metronome itself is stopped, so there's no live
+// scheduler state to coordinate with, just a fixed timeline of clicks laid out
+// up front. It plays through the same output chain as the real metronome, so
+// the Tone setting is audible here. SettingsSheet also awaits the kit's
+// samples (whenKitReady) before calling this, so a sample kit plays in its own
+// voice rather than the fallback synth.
 export function playClickPreview(
   audioContext: AudioContext,
-  pattern: ClickPreviewPattern,
   clickKit: ClickKitKey,
-  bpm: number,
   volume: number,
   roleGainsDb: ClickRoleGainsDb,
 ): CancelableSound {
+  const pattern = PREVIEW_PATTERN;
   const subCount = pattern.subdivision ?? 1;
   const vertexCount = pattern.count ?? 1;
-  const secondsPerBeat = 60 / bpm;
+  const secondsPerBeat = 60 / PREVIEW_BPM;
 
   const sounds: CancelableSound[] = [];
   let time = audioContext.currentTime + PREVIEW_START_LEAD_SEC;

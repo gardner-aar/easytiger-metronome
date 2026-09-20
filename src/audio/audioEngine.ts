@@ -1,4 +1,5 @@
 import { error, info } from '../debug/log';
+import { getOutputBus } from './outputBus';
 
 declare global {
   interface Window {
@@ -15,6 +16,9 @@ export function getAudioContext(): AudioContext {
       throw new Error('Web Audio API is not supported in this browser');
     }
     audioContext = new AudioContextClass();
+    // Build the shared output chain (Tone) now so the scheduler's hot path
+    // only ever looks it up.
+    getOutputBus(audioContext);
     // info, not debug: the context's sample rate is the first thing to check
     // if a sample Click-Kit ever sounds off on a device (the WAVs are 48kHz
     // and get resampled at decode when the context runs at another rate --

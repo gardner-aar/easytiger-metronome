@@ -25,7 +25,8 @@ Also the App BPM display number should move up from the center of the Dial to ab
 ### Click Config Sheet
 At the top is a mode selector: Click or Drums
 Allows user to select Count and Subdivision values, as well as a Swing mode toggle.
-The Click Sound is chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it. Currently: Synth 1 (clean sine, the original click), Synth 2 (a more cutting synth for loud rooms: two inharmonic square waves through a band-pass plus a brief, low noise burst), Wood and Metal (WAV samples, three per kit). Sample kits load once at startup and fall back to Synth 1 if they can't. Sample tails ring out naturally and are never cut short (including on Stop). To add or re-tune a kit, export the raw WAVs into samples-src/ and run `npm run samples`; see src/audio/clickKits.ts and scripts/processSamples.ts.
+The Click Sound is chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it -- always the same fixed pattern (Count 4, Subdivision 2, 76 BPM, two bars) regardless of the current Count/Subdivision/BPM, so the accent, beat and subdivision sounds are always heard and sounds can be compared like for like (previews only play while the metronome is stopped). Currently: Synth 1 (clean sine, the original click), Synth 2 (a more cutting synth for loud rooms: two inharmonic square waves through a band-pass plus a brief, low noise burst), Wood and Metal (WAV samples, three per kit). Sample kits load once at startup and fall back to Synth 1 if they can't. Sample tails ring out naturally and are never cut short (including on Stop). To add or re-tune a kit, export the raw WAVs into samples-src/ and run `npm run samples`; see src/audio/clickKits.ts and scripts/processSamples.ts.
+At the bottom of the Click Sound page is a **Tone** slider (Darker <-> Brighter, Flat in the middle): a tilt EQ on everything the metronome plays -- clicks and drum grooves, but not Tap Tempo's ping -- for adapting to a speaker, room or headphones. Releasing the slider re-plays the preview (while the metronome is running the change is just audible live). It never affects click timing.
 Settings > Advanced > Click Level sliders (Accent / Beat / Subdivision, -18 to +6 dB) balance the roles of the sample Click Sounds by ear; they apply live and to the picker's preview, and do not affect the synth sounds.
 
 ### Drums Config Sheet
@@ -165,6 +166,7 @@ App should store/remember these parameters between using the app:
 - App Volume
 - Click or Drums settings
   - Click: Count, Subdivision, Swing, Click Sound
+  - Tone
   - Drums: Grove name
 - App Settings values
 

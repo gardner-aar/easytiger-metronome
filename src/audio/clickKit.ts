@@ -8,6 +8,7 @@ import {
   type ClickRole,
   type ClickRoleGainsDb,
 } from './clickKits';
+import { getOutputBus } from './outputBus';
 import { getKitBuffers, type KitBuffers } from './sampleBank';
 
 // Which of a Click-Kit's three roles a slice plays. `countPosition` is the
@@ -78,7 +79,7 @@ function scheduleSample(
   gain.gain.value = masterGain * dbToGain(trimDb) * derived.gain;
 
   source.connect(gain);
-  gain.connect(audioContext.destination);
+  gain.connect(getOutputBus(audioContext));
   source.start(time);
 
   // stop() before the start time means it never plays, same as

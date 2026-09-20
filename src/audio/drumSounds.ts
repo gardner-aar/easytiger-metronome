@@ -1,4 +1,5 @@
 import type { CancelableSound } from './clickSound';
+import { getOutputBus } from './outputBus';
 
 export type DrumSoundType = 'kick' | 'snare' | 'hihat' | 'ride';
 
@@ -16,6 +17,15 @@ function getNoiseBuffer(audioContext: AudioContext): AudioBuffer {
     noiseBuffers.set(audioContext, buffer);
   }
   return buffer;
+}
+
+// Only cancel a hit that hasn't started: stop() on one already sounding would
+// chop its tail mid-decay (an audible cutoff -- a kick rings ~180ms), and the
+// scheduler's committed list is pruned lazily, so Stop can still reach a hit
+// that just began. Each source already has its own stop time, so a started hit
+// simply finishes. Same rule as scheduleClick (see clickSound.ts).
+function cancelIfNotStarted(ctx: AudioContext, time: number, sources: AudioScheduledSourceNode[]): void {
+  if (ctx.currentTime < time) sources.forEach((source) => source.stop());
 }
 
 // Schedules one drum hit at an absolute AudioContext time, same
@@ -53,11 +63,11 @@ function scheduleKick(ctx: AudioContext, time: number, gainAmount: number): Canc
   gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.18);
 
   osc.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getOutputBus(ctx));
   osc.start(time);
   osc.stop(time + 0.2);
 
-  return { cancel: () => osc.stop() };
+  return { cancel: () => cancelIfNotStarted(ctx, time, [osc]) };
 }
 
 function scheduleSnare(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
@@ -74,7 +84,7 @@ function scheduleSnare(ctx: AudioContext, time: number, gainAmount: number): Can
   noiseGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.12);
   noise.connect(noiseFilter);
   noiseFilter.connect(noiseGain);
-  noiseGain.connect(ctx.destination);
+  noiseGain.connect(getOutputBus(ctx));
   noise.start(time);
   noise.stop(time + 0.13);
 
@@ -86,11 +96,11 @@ function scheduleSnare(ctx: AudioContext, time: number, gainAmount: number): Can
   oscGain.gain.exponentialRampToValueAtTime(peak * 0.6, time + 0.002);
   oscGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.08);
   osc.connect(oscGain);
-  oscGain.connect(ctx.destination);
+  oscGain.connect(getOutputBus(ctx));
   osc.start(time);
   osc.stop(time + 0.09);
 
-  return { cancel: () => { noise.stop(); osc.stop(); } };
+  return { cancel: () => cancelIfNotStarted(ctx, time, [noise, osc]) };
 }
 
 function scheduleHiHat(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
@@ -108,11 +118,11 @@ function scheduleHiHat(ctx: AudioContext, time: number, gainAmount: number): Can
 
   noise.connect(filter);
   filter.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getOutputBus(ctx));
   noise.start(time);
   noise.stop(time + 0.04);
 
-  return { cancel: () => noise.stop() };
+  return { cancel: () => cancelIfNotStarted(ctx, time, [noise]) };
 }
 
 function scheduleRide(ctx: AudioContext, time: number, gainAmount: number): CancelableSound {
@@ -131,9 +141,9 @@ function scheduleRide(ctx: AudioContext, time: number, gainAmount: number): Canc
 
   noise.connect(filter);
   filter.connect(gain);
-  gain.connect(ctx.destination);
+  gain.connect(getOutputBus(ctx));
   noise.start(time);
   noise.stop(time + 0.26);
 
-  return { cancel: () => noise.stop() };
+  return { cancel: () => cancelIfNotStarted(ctx, time, [noise]) };
 }
