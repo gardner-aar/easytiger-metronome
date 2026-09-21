@@ -14,7 +14,7 @@ import {
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
-import type { HueTheme, Theme } from '../settings/theme';
+import { HUE_OPTIONS, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 
@@ -175,14 +175,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
 ];
 const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
-const VALID_HUE_THEMES: readonly HueTheme[] = [
-  'apricot',
-  'forestGreen',
-  'deepIndigo',
-  'antiqueBrass',
-  'burgundy',
-  'teal',
-];
+const VALID_HUE_THEMES: readonly HueTheme[] = HUE_OPTIONS.map((o) => o.key);
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];

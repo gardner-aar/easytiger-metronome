@@ -12,8 +12,16 @@ swatch drift.
 
 ## Structure
 
-`src/index.css` defines the palette as CSS custom properties. Apricot (the original) is
-the bare `:root` plus `[data-theme]` blocks; each of the other 5 hues
+**Since 2026-09-20 the palette has one source of truth: `src/settings/palettes.ts`.** Edit
+values there and run `npm run palette`, which writes `src/palette.generated.css` (committed;
+`index.css` `@import`s it). The output is plain custom properties in the same 4-block structure
+as before -- verified identical to the old hand-written CSS in all 36 hue/theme/system states --
+so nothing changes for the browser. `HueTheme`, the Settings > Color list and swatches
+(`--accent-bright`), and saved-state validation all derive from `palettes.ts`, so adding a Color
+is one entry there. `npm run audit:palette` fails if the generated file is stale or if the apricot
+`theme-color`/manifest values drift from `palettes.ts`.
+
+Apricot (the original) is the bare `:root` plus `[data-theme]` blocks; each of the other 5 hues
 (`forestGreen`, `deepIndigo`, `antiqueBrass`, `burgundy`, `teal`) has 4 blocks: the
 unscoped default, a `prefers-color-scheme: dark` media block, and explicit
 `[data-theme='light'|'dark']` blocks. Nothing is computed from a "main color": every
@@ -98,10 +106,17 @@ Only differences: the removed `--accent2*`, and **apricot-light tick marks, whic
 Also: stale `--accent2` comments removed (`PatternControlsRow.css`, `VolumeSlider.css`), `pendingPulse.css` follows the
 Color, and the audit script now guards against dead tokens and swatch drift.
 
-**Old-iOS floor.** The app's layout already needs iOS 15.4 (`100lvh`). `color-mix()` needs Safari 16.2, so the two
+**Old-iOS floor.** The app's layout CSS alone needs iOS 15.4 (`100lvh`). `color-mix()` needs Safari 16.2, so the two
 places that now depend on it carry `@supports not (color: color-mix(...))` fallbacks (opaque colors): the tick tokens in
 `index.css` (without it the dial ticks vanish on iOS 15 -- `stroke: var(--tick-major)` goes invalid at use time) and the
-`pending-pulse` keyframes. Any newer CSS needs the same treatment. Not yet tested on a real iOS 15 device.
+`pending-pulse` keyframes. Not tested on a real iOS 15 device.
+
+**But the build's own target is higher.** Vite's default `build.target` (`baseline-widely-available`) includes Safari
+16.4, and `vite.config.ts` doesn't override it, so shipped JS is not lowered for iOS 15 and Lightningcss (Vite's CSS
+minifier) rewrites CSS newer than Safari 16.4 (it adds inert `--lightningcss-light/-dark` properties beside every
+`color-scheme` in the built CSS). Until someone runs the built app on an iOS 15 device, treat the real floor as
+**iOS 16.4** (iPhone 8 and newer) -- which makes the two `color-mix` fallbacks above harmless insurance rather than
+requirements. To support iOS 15 on purpose, lower `build.target` and test on a device.
 
 ## Planned next (not done)
 
@@ -111,7 +126,7 @@ places that now depend on it carry `@supports not (color: color-mix(...))` fallb
 3. Contrast fixes (visible, needs eyes): dark-mode `#000` labels, bob and idle dot -> theme-aware tokens; Play/badge labels.
 4. Animation palette: `--anim-*` role tokens defaulting to today's tokens, scope-able palettes, dev-only
    Settings > Advanced "Animation Color".
-5. Deferred: palette generator, beta More-Colors picker, Surprise Me.
+5. Deferred: beta More-Colors picker and Surprise Me (the palette source + generator now exist; a hue-only generator of new palettes is the remaining piece).
 
-Open decisions: collapse the 4-block duplication via `light-dark()` vs. generated CSS vs. leave; contrast bar per role;
-whether to rename everything or only the ambiguous tokens.
+Decided: the 4-block duplication is removed by generating the CSS from `palettes.ts` (done), not by `light-dark()`.
+Still open: contrast bar per role; whether to rename everything or only the ambiguous tokens; the real iOS floor (above).

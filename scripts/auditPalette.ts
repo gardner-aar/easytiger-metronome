@@ -1,15 +1,16 @@
-// Repeatable audit of the app's color palette (src/index.css) -- the numbers
+// Repeatable audit of the app's color palette (src/palette.generated.css + index.css) -- the numbers
 // behind docs/color-audit.md.
 //
 //   npm run audit:palette             print the report
 //   npm run audit:palette -- --strict exit 1 if any text/graphic pairing is below its bar
 //
-// It reads index.css the way a browser would (specificity + source order, with
+// It reads the CSS the way a browser would (specificity + source order, with
 // the prefers-color-scheme media block ignored: "System" resolves to one of
 // the explicit Light/Dark states, so those 12 hue x theme states cover it), then:
 //   1. checks contrast for every foreground/background pairing the CSS really uses,
 //   2. lists color tokens that are declared but never referenced (dead),
-//   3. checks the Settings > Color swatches (settings/theme.ts) still match the CSS,
+//   3. checks the palette has one source of truth (palettes.ts): the generated CSS is
+//      current, and the apricot values in index.html / the manifest still match,
 //   4. lists hardcoded color literals outside index.css.
 //
 // When a component starts using a token in a new way, add its pairing to PAIRS.
@@ -18,6 +19,8 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
+import { PALETTES } from '../src/settings/palettes.ts';
+import { generatePaletteCss } from './generatePalette.ts';
 
 const SRC = new URL('../src/', import.meta.url).pathname;
 const STRICT = process.argv.includes('--strict');
@@ -152,7 +155,8 @@ const PAIRS: { label: string; fg: string; bg: string; tier: Tier }[] = [
 const HUES: (string | undefined)[] = [undefined, 'forestGreen', 'deepIndigo', 'antiqueBrass', 'burgundy', 'teal'];
 const hueName = (h: string | undefined) => h ?? 'apricot';
 
-const css = readFileSync(join(SRC, 'index.css'), 'utf8');
+// index.css @imports the generated palette first, so that's the source order.
+const css = readFileSync(join(SRC, 'palette.generated.css'), 'utf8') + '\n' + readFileSync(join(SRC, 'index.css'), 'utf8');
 const rules = parseRules(css);
 const palettes = HUES.flatMap((hue) =>
   (['light', 'dark'] as const).map((theme) => ({
@@ -207,7 +211,7 @@ const dead: string[] = [];
 for (const tok of [...declared].sort()) {
   let n = 0;
   for (const f of files) {
-    if (f.endsWith('/index.css')) continue;
+    if (/\/(index|palette\.generated)\.css$/.test(f)) continue;
     n += (readFileSync(f, 'utf8').match(new RegExp(`var\\(${tok}[,) ]`, 'g')) ?? []).length;
   }
   console.log(`${n === 0 ? 'DEAD' : '    '} ${tok.padEnd(18)} ${n}`);
@@ -216,23 +220,32 @@ for (const tok of [...declared].sort()) {
 console.log(dead.length ? `dead tokens: ${dead.join(', ')}` : 'no dead tokens');
 
 // ---------------------------------------------------------------------------
-// 3. Settings > Color swatches vs. CSS
+// 3. One source of truth
 // ---------------------------------------------------------------------------
 
-console.log('\n=== 3. Swatches (settings/theme.ts HUE_OPTIONS) vs. --accent-bright ===');
-// Read as text, not imported: theme.ts touches `document`, which this
-// script's node-only tsconfig has no types for.
-const HUE_OPTIONS = [...readFileSync(join(SRC, 'settings/theme.ts'), 'utf8').matchAll(/key: '(\w+)'.*?swatch: '(#[0-9a-fA-F]{6})'/g)].map(
-  (m) => ({ key: m[1], swatch: m[2] }),
+console.log('\n=== 3. Single source of truth (settings/palettes.ts) ===');
+let drift = 0;
+const check = (ok: boolean, what: string) => {
+  if (!ok) drift++;
+  console.log(`${ok ? 'ok  ' : 'DRIFT'} ${what}`);
+};
+check(
+  readFileSync(join(SRC, 'palette.generated.css'), 'utf8') === generatePaletteCss(),
+  'src/palette.generated.css matches palettes.ts (else run `npm run palette`)',
 );
-let drift = HUE_OPTIONS.length === HUES.length ? 0 : 1;
-for (const opt of HUE_OPTIONS) {
-  const pal = palettes.find((p) => p.name === `${opt.key}/light`);
-  const actual = pal?.tokens['--accent-bright'];
-  const same = actual?.toLowerCase() === opt.swatch.toLowerCase();
-  if (!same) drift++;
-  console.log(`${same ? 'ok  ' : 'DRIFT'} ${opt.key.padEnd(13)} swatch ${opt.swatch}  css ${actual}`);
-}
+check(
+  Object.keys(PALETTES).join() === HUES.map(hueName).join(),
+  'this script models every palette in palettes.ts (update HUES when adding a Color)',
+);
+// The apricot values that live outside CSS: the static browser/PWA chrome
+// colors can't follow the picked Color, but they should track apricot.
+const apricot = PALETTES.apricot;
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const manifest = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
+check(html.includes(`content="${apricot.light.accent}" media="(prefers-color-scheme: light)"`), 'index.html light theme-color = apricot light accent');
+check(html.includes(`content="${apricot.dark.accent}" media="(prefers-color-scheme: dark)"`), 'index.html dark theme-color = apricot dark accent');
+check(manifest.includes(`theme_color: '${apricot.light.accent}'`), 'manifest theme_color = apricot light accent');
+check(manifest.includes(`background_color: '${apricot.light.surface}'`), 'manifest background_color = apricot light surface');
 
 // ---------------------------------------------------------------------------
 // 4. Hardcoded color literals outside index.css (dev-only panels and plain
@@ -243,7 +256,7 @@ console.log('\n=== 4. Hardcoded color literals outside index.css ===');
 const NOISE = /Debug|debug|Panel|AppNamesModal|Sheet\.css|box-shadow|rgba\(0, 0, 0/;
 let literals = 0;
 for (const f of files) {
-  if (f.endsWith('/index.css') || f.endsWith('settings/theme.ts')) continue;
+  if (/\/(index|palette\.generated)\.css$|settings\/(theme|palettes)\.ts$/.test(f)) continue;
   readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
     if (!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(line) || NOISE.test(line) || NOISE.test(f)) return;
     literals++;

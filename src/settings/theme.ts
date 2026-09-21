@@ -1,3 +1,5 @@
+import { PALETTES, type HueKey, type Palette } from './palettes';
+
 export type Theme = 'light' | 'dark' | 'system';
 
 // "System" leaves data-theme unset so index.css's prefers-color-scheme
@@ -12,21 +14,19 @@ export function applyTheme(theme: Theme): void {
 }
 
 // The color palette (independent of Theme/Appearance above) -- each defines
-// its own light AND dark pair in index.css. 'apricot' is the original,
+// its own light AND dark pair. Every Color is defined once, in palettes.ts,
+// and turned into CSS by `npm run palette` (src/palette.generated.css); the
+// type and list below derive from it. 'apricot' is the original,
 // already-shipped default and deliberately has no [data-hue='apricot'] rules
-// of its own in index.css -- it's what you get when data-hue isn't set at
-// all, so existing installs (persisted state with no hueTheme yet) see zero
-// visual change until they explicitly pick something else.
-export type HueTheme = 'apricot' | 'forestGreen' | 'deepIndigo' | 'antiqueBrass' | 'burgundy' | 'teal';
+// in the generated CSS -- it's what you get when data-hue isn't set at all,
+// so existing installs (persisted state with no hueTheme yet) see zero visual
+// change until they explicitly pick something else.
+export type HueTheme = HueKey;
 
-export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = [
-  { key: 'apricot', label: 'Apricot', swatch: '#ff8a3d' },
-  { key: 'forestGreen', label: 'Forest Green', swatch: '#2cba6e' },
-  { key: 'deepIndigo', label: 'Deep Indigo', swatch: '#856edd' },
-  { key: 'antiqueBrass', label: 'Antique Brass', swatch: '#cea727' },
-  { key: 'burgundy', label: 'Burgundy', swatch: '#cf3058' },
-  { key: 'teal', label: 'Teal', swatch: '#25a5b1' },
-];
+// In palettes.ts order. The swatch is the Color's --accent-bright.
+export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = (
+  Object.entries<Palette>(PALETTES) as [HueTheme, Palette][]
+).map(([key, p]) => ({ key, label: p.label, swatch: p.glowBright }));
 
 export function applyHue(hue: HueTheme): void {
   document.documentElement.setAttribute('data-hue', hue);
