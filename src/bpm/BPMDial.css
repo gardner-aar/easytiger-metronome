@@ -34,12 +34,26 @@
   width: 100%;
 }
 
+.bpm-dial__svg--debug {
+  /* Lets the outer-start-radius shading and its yellow circle draw past the
+     SVG's own square (see BPMDial.tsx). */
+  overflow: visible;
+}
+
 .bpm-dial__svg {
   width: 100%;
   height: auto;
   display: block;
   touch-action: none;
   user-select: none;
+  -webkit-user-select: none;
+  /* Nothing in the SVG takes a touch itself (the handlers are on the whole dial
+     cluster), so it doesn't take pointer events at all: a touch over it goes to
+     whatever is beneath -- the ring box, then the cluster's touch-action: none
+     surface -- and can no longer swallow a press meant for a button whose box it
+     overlaps (see .bpm-row__step-btn's stacking comment). Inherited by
+     everything drawn inside it. */
+  pointer-events: none;
 }
 
 .bpm-dial__track {

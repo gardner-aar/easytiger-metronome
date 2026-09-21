@@ -49,6 +49,10 @@ export interface PersistedAppState {
   dialTickSpacing: number;
   dialCutoutPercent: number;
   noStartRadius: number;
+  // The outer edge of where a touch can START a dial gesture (the yellow
+  // dotted circle in Debug Drag Overlay), in the dial's 320-unit viewBox
+  // (center 160,160; the ring's own edge is ~133). See BPMDial.tsx.
+  dialOuterStartRadius: number;
   // Settings > Advanced > Dial: 'direct' (touching the ring sets BPM to that
   // angle -- the original behavior) or 'relative' (touching changes nothing;
   // moving turns the thumb by the same angle x dialDragGain). See
@@ -118,6 +122,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // both; sized bigger than the Play/Stop button but well short of the MM
   // tick labels.
   noStartRadius: 50,
+  // Just past the ring's visual edge (TRACK_RADIUS 128 + 12) -- the original,
+  // already-shipped size. Bigger lets a touch anywhere near the dial steer it.
+  dialOuterStartRadius: 140,
   // Direct is the original, already-shipped behavior; relative and
   // double-tap-to-set are opt-in test modes.
   dialDragMode: 'direct',
@@ -164,6 +171,9 @@ export const DIAL_CUTOUT_MAX = 0.5;
 export const NO_START_RADIUS_MIN = 0;
 export const NO_START_RADIUS_MAX = 100;
 
+export const DIAL_OUTER_START_RADIUS_MIN = 140;
+export const DIAL_OUTER_START_RADIUS_MAX = 220;
+
 export const BPM_DIAL_FONT_SIZE_MIN = 8;
 export const BPM_DIAL_FONT_SIZE_MAX = 24;
 
@@ -176,6 +186,7 @@ export const ADVANCED_DEFAULTS = {
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
+  dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
   dialDragMode: DEFAULT_APP_STATE.dialDragMode,
   dialDoubleTapSet: DEFAULT_APP_STATE.dialDoubleTapSet,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
@@ -231,6 +242,15 @@ function isValidNoStartRadius(v: unknown): v is number {
 
 function isValidDialDragGain(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_DRAG_GAIN_MIN && v <= DIAL_DRAG_GAIN_MAX;
+}
+
+function isValidOuterStartRadius(v: unknown): v is number {
+  return (
+    typeof v === 'number' &&
+    Number.isFinite(v) &&
+    v >= DIAL_OUTER_START_RADIUS_MIN &&
+    v <= DIAL_OUTER_START_RADIUS_MAX
+  );
 }
 
 function isValidBeatBoxScale(v: unknown): v is number {
@@ -321,6 +341,9 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
       noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
+      dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
+        ? p.dialOuterStartRadius
+        : DEFAULT_APP_STATE.dialOuterStartRadius,
       dialDragMode: DIAL_DRAG_MODES.includes(p.dialDragMode as DialDragMode)
         ? (p.dialDragMode as DialDragMode)
         : DEFAULT_APP_STATE.dialDragMode,

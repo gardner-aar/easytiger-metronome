@@ -22,6 +22,8 @@ import {
   BPM_DIAL_FONT_SIZE_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
+  DIAL_OUTER_START_RADIUS_MAX,
+  DIAL_OUTER_START_RADIUS_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
   type StartStopSide,
@@ -52,6 +54,7 @@ const SPACING_STEP = 0.01;
 const CUTOUT_STEP = 0.01;
 
 const NO_START_RADIUS_STEP = 1;
+const OUTER_START_RADIUS_STEP = 2;
 
 const BEAT_BOX_SCALE_STEP = 0.1;
 const CLICK_ROLE_GAIN_STEP_DB = 0.5;
@@ -169,6 +172,8 @@ interface SettingsSheetProps {
   onDialCutoutPercentChange: (percent: number) => void;
   noStartRadius: number;
   onNoStartRadiusChange: (radius: number) => void;
+  dialOuterStartRadius: number;
+  onDialOuterStartRadiusChange: (radius: number) => void;
   // Relative drag + double-tap-to-set test modes -- see bpm/relativeDrag.ts.
   dialDragMode: DialDragMode;
   onDialDragModeChange: (mode: DialDragMode) => void;
@@ -265,6 +270,8 @@ export function SettingsSheet({
   onDialCutoutPercentChange,
   noStartRadius,
   onNoStartRadiusChange,
+  dialOuterStartRadius,
+  onDialOuterStartRadiusChange,
   dialDragMode,
   onDialDragModeChange,
   dialDoubleTapSet,
@@ -781,6 +788,31 @@ export function SettingsSheet({
             aria-label="No-start radius"
           />
         </div>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Outer Start Radius</span>
+            <span className="settings-slider-row__value">{dialOuterStartRadius}px</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Ring only</span>
+            <span>Wider</span>
+          </div>
+          <input
+            type="range"
+            min={DIAL_OUTER_START_RADIUS_MIN}
+            max={DIAL_OUTER_START_RADIUS_MAX}
+            step={OUTER_START_RADIUS_STEP}
+            value={dialOuterStartRadius}
+            onChange={(e) => onDialOuterStartRadiusChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Outer start radius"
+          />
+        </div>
+        <p className="settings-hint">
+          How far from the dial's center a touch can start steering it (the yellow dotted circle in Debug Drag Overlay).
+          Play/Stop, the -/+ rocker, the BPM number and Tap always win over a drag that starts under them.
+        </p>
 
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Relative Drag (test)</span>

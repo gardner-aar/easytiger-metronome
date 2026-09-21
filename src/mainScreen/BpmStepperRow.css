@@ -82,7 +82,13 @@
   container-type: inline-size;
 }
 
+/* position+z-index: same stacking fix as .bpm-row__step-btn below. The dial's
+   positioned ring box overlaps this button's lower part, and would otherwise
+   swallow presses there (and, since the dial's drag zone can now reach this
+   row, start a drag instead of opening the keypad). */
 .bpm-row__value-btn {
+  position: relative;
+  z-index: 1;
   border: none;
   background: none;
   padding: 0;

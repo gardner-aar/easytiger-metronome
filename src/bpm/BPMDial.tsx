@@ -1,5 +1,5 @@
-import { useCallback, useMemo, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
@@ -62,19 +62,22 @@ const RELEASE_LOOKBACK_MS = 100;
 const RELEASE_DEADZONE_PX = 16;
 const HISTORY_MAX_AGE_MS = 500;
 
-// The SVG's pointer handlers cover its whole square (see
-// .bpm-dial__debug-hit-area below), which extends well past the ring into
-// the corners and the BPM row above it -- a mis-tap that misses one of
-// those buttons could otherwise still register as a dial touch. This
-// only gates the *start* of a drag (see onPointerDown): a small, fixed
-// tolerance past the ring's actual visual edge (TRACK_RADIUS + half its
-// stroke width), not a tunable like noStartRadius, since it's just
-// matching a known geometric boundary rather than an ergonomic judgment
-// call. Deliberately does NOT gate an already-in-progress drag -- once
-// started from within the ring, the angle stays perfectly stable out past
-// this radius (unlike near the center), so freezing or rejecting it there
-// would only make an otherwise-smooth drag feel broken.
-const OUTER_HIT_RADIUS = TRACK_RADIUS + 12;
+// The dial's pointer handlers sit on the whole dial cluster (the BPM/Play/-/+
+// row above the ring plus the ring itself), not just the ring's SVG, so the
+// area a touch can start a drag in (outerStartRadius, Settings > Advanced >
+// BPM Dial & Tap; the yellow dotted circle in Debug Drag Overlay) can be
+// bigger than the SVG. That makes "which control owns this touch" an explicit
+// rule instead of a stacking accident: a touch that lands on any of these
+// (Play/Stop, the -/+ rocker, the BPM number that opens the keypad, Tap and its
+// Undo toast) belongs to that control and never starts a drag, however large
+// the circle is. outerStartRadius only gates the *start* of a drag (see
+// onPointerDown); an already-started drag is free to stray past it, since the
+// angle stays perfectly stable out there (unlike near the center).
+const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [role="button"], [role="slider"]';
+
+function isInteractiveTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest(INTERACTIVE_SELECTOR) !== null;
+}
 
 interface HistoryEntry {
   t: number;
@@ -117,7 +120,7 @@ export interface DialDebugInfo {
   // 'down' event starts a drag at all, but is purely informational for
   // move/up/cancel (an already-started drag keeps tracking through it).
   inNoStartZone: boolean;
-  // True past OUTER_HIT_RADIUS -- informational for move/up/cancel (an
+  // True past outerStartRadius -- informational for move/up/cancel (an
   // already-started drag keeps tracking out there), but gates whether a
   // 'down' event actually started a drag at all.
   beyondRing: boolean;
@@ -173,6 +176,14 @@ interface BPMDialProps {
   // already under way is free to move through it regardless -- see
   // onPointerMove.
   noStartRadius: number;
+  // A touch can only START a drag (or tap) within this radius of center, in
+  // the dial's 320-unit viewBox. Can exceed the SVG's own 160-unit half-width;
+  // see INTERACTIVE_SELECTOR above for why that's safe.
+  outerStartRadius: number;
+  // Rendered above the ring inside the same gesture surface -- the
+  // BPM/Play/-/+ row (BpmStepperRow), whose controls take priority over a
+  // drag that starts under them.
+  topRow?: ReactNode;
   // 'direct' is the original behavior (touching the ring sets BPM to that
   // angle). 'relative' leaves a touchdown alone and turns the thumb by the
   // finger's movement x dragGain -- see relativeDrag.ts. doubleTapSet, in
@@ -193,6 +204,8 @@ export function BPMDial({
   dialTickSpacing,
   dialCutoutPercent,
   noStartRadius,
+  outerStartRadius,
+  topRow,
   dragMode,
   doubleTapSet,
   dragGain,
@@ -200,6 +213,7 @@ export function BPMDial({
   onDebugInfoChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const clusterRef = useRef<HTMLDivElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
   const gestureRef = useRef<RelativeGesture | null>(null);
@@ -223,7 +237,7 @@ export function BPMDial({
     [anchors],
   );
 
-  const pointerVector = useCallback((e: ReactPointerEvent<SVGSVGElement>): PointerVector => {
+  const pointerVector = useCallback((e: ReactPointerEvent<HTMLDivElement>): PointerVector => {
     const rect = svgRef.current!.getBoundingClientRect();
     const scale = SIZE / rect.width;
     const x = (e.clientX - rect.left) * scale - CENTER;
@@ -334,9 +348,11 @@ export function BPMDial({
   );
 
   const onPointerDown = useCallback(
-    (e: ReactPointerEvent<SVGSVGElement>) => {
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      // A control under the finger owns the touch (see INTERACTIVE_SELECTOR).
+      if (isInteractiveTarget(e.target)) return;
       const v = pointerVector(e);
-      const beyondRing = v.radius > OUTER_HIT_RADIUS;
+      const beyondRing = v.radius > outerStartRadius;
 
       if (dragMode === 'relative') {
         // Only the first finger steers; a second finger or a palm can't take
@@ -395,7 +411,7 @@ export function BPMDial({
       }
       // Past the ring's actual visual edge -- likely a mis-tap near the
       // BPM row above or the empty corners that missed its target, not an
-      // intentional grab at the ring. See OUTER_HIT_RADIUS's own comment.
+      // intentional grab at the ring. See outerStartRadius's own comment.
       if (beyondRing) {
         reportDebug('down', v, bpm, true);
         return;
@@ -425,6 +441,7 @@ export function BPMDial({
       onChange,
       reportDebug,
       noStartRadius,
+      outerStartRadius,
       bpm,
       dragMode,
       doubleTapSet,
@@ -433,7 +450,7 @@ export function BPMDial({
   );
 
   const onPointerMove = useCallback(
-    (e: ReactPointerEvent<SVGSVGElement>) => {
+    (e: ReactPointerEvent<HTMLDivElement>) => {
       if (dragMode === 'relative') {
         const g = gestureRef.current;
         if (!g || !e.isPrimary) return;
@@ -441,7 +458,7 @@ export function BPMDial({
         const value = relativeValue(g, v);
         pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
         onChange(value);
-        reportDebug('move', v, value, v.radius > OUTER_HIT_RADIUS, undefined, {
+        reportDebug('move', v, value, v.radius > outerStartRadius, undefined, {
           mode: 'relative',
           thumbAngle: g.rel.thumbAngle,
           travel: g.rel.travel,
@@ -450,7 +467,7 @@ export function BPMDial({
       }
       if (!dragging) return;
       const v = pointerVector(e);
-      const beyondRing = v.radius > OUTER_HIT_RADIUS;
+      const beyondRing = v.radius > outerStartRadius;
       // Once a drag has started, it's free to move anywhere -- including
       // back through the center's no-start zone, or past the outer ring --
       // since those radii only gate *starting* a gesture (see
@@ -460,11 +477,21 @@ export function BPMDial({
       onChange(value);
       reportDebug('move', v, value, beyondRing);
     },
-    [dragMode, dragging, pointerVector, liveValueFromVector, relativeValue, pushHistory, onChange, reportDebug],
+    [
+      dragMode,
+      dragging,
+      outerStartRadius,
+      pointerVector,
+      liveValueFromVector,
+      relativeValue,
+      pushHistory,
+      onChange,
+      reportDebug,
+    ],
   );
 
   const onPointerUp = useCallback(
-    (e: ReactPointerEvent<SVGSVGElement>) => {
+    (e: ReactPointerEvent<HTMLDivElement>) => {
       if (dragMode === 'relative') {
         const g = gestureRef.current;
         if (!g || !e.isPrimary) return;
@@ -478,7 +505,7 @@ export function BPMDial({
         // double-tap. The second half of one doesn't start another.
         const isTap = !g.doubleTap && qualifiesAsTap(now - g.downT, g.rel.travel);
         lastTapRef.current = doubleTapSet && isTap ? { t: now, x: v.x, y: v.y } : null;
-        reportDebug('up', v, committedValue, v.radius > OUTER_HIT_RADIUS, release, {
+        reportDebug('up', v, committedValue, v.radius > outerStartRadius, release, {
           mode: 'relative',
           thumbAngle: g.rel.thumbAngle,
           travel: g.rel.travel,
@@ -490,7 +517,7 @@ export function BPMDial({
       }
       if (!dragging) return;
       const v = pointerVector(e);
-      const beyondRing = v.radius > OUTER_HIT_RADIUS;
+      const beyondRing = v.radius > outerStartRadius;
       const finalValue = liveValueFromVector(v);
       const { committedValue, release } = resolveRelease(v, finalValue, performance.now());
       onChange(committedValue);
@@ -501,6 +528,7 @@ export function BPMDial({
       dragMode,
       dragging,
       doubleTapSet,
+      outerStartRadius,
       pointerVector,
       liveValueFromVector,
       relativeValue,
@@ -511,189 +539,219 @@ export function BPMDial({
   );
 
   const onPointerCancel = useCallback(
-    (e: ReactPointerEvent<SVGSVGElement>) => {
+    (e: ReactPointerEvent<HTMLDivElement>) => {
       const v = pointerVector(e);
-      reportDebug('cancel', v, bpm, v.radius > OUTER_HIT_RADIUS);
+      reportDebug('cancel', v, bpm, v.radius > outerStartRadius);
       gestureRef.current = null;
       lastTapRef.current = null;
       setDragging(false);
     },
-    [pointerVector, reportDebug, bpm],
+    [pointerVector, reportDebug, bpm, outerStartRadius],
   );
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
 
+  // iOS Safari kept showing its zoom view on a double-tap-and-hold here even
+  // with touch-action: none, so also cancel the touch itself (React's own
+  // touchstart is passive, so this has to be a native, non-passive listener)
+  // and Safari's gesture events. Controls are left alone (they need their own
+  // taps and clicks), and a cancelled touchstart still delivers pointer events.
+  useEffect(() => {
+    const el = clusterRef.current;
+    if (!el) return;
+    const onTouchStart = (e: TouchEvent) => {
+      if (!isInteractiveTarget(e.target)) e.preventDefault();
+    };
+    const cancel = (e: Event) => e.preventDefault();
+    el.addEventListener('touchstart', onTouchStart, { passive: false });
+    el.addEventListener('gesturestart', cancel);
+    el.addEventListener('gesturechange', cancel);
+    return () => {
+      el.removeEventListener('touchstart', onTouchStart);
+      el.removeEventListener('gesturestart', cancel);
+      el.removeEventListener('gesturechange', cancel);
+    };
+  }, []);
+
   return (
-    <div className="bpm-dial">
-      <div className="bpm-dial__ring">
-        <svg
-          ref={svgRef}
-          viewBox={`0 0 ${SIZE} ${SIZE}`}
-          className="bpm-dial__svg"
-          onPointerDown={onPointerDown}
-          onPointerMove={onPointerMove}
-          onPointerUp={onPointerUp}
-          onPointerCancel={onPointerCancel}
-        >
-          <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, endAngle)} />
-          <path
-            className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
-            d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, currentAngle)}
-          />
+    <div
+      ref={clusterRef}
+      className={debugOverlay ? 'main-screen__dial-cluster main-screen__dial-cluster--debug' : 'main-screen__dial-cluster'}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={onPointerUp}
+      onPointerCancel={onPointerCancel}
+    >
+      {topRow}
+      <div className="bpm-dial">
+        <div className="bpm-dial__ring">
+          <svg
+            ref={svgRef}
+            viewBox={`0 0 ${SIZE} ${SIZE}`}
+            className={debugOverlay ? 'bpm-dial__svg bpm-dial__svg--debug' : 'bpm-dial__svg'}
+          >
+            <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, endAngle)} />
+            <path
+              className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
+              d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, currentAngle)}
+            />
 
-          {anchors.map(({ bpm: tick, angle }) => {
-            const isLabeled = labeledTicks.has(tick);
-            const innerRadius = TICK_OUTER_RADIUS - (isLabeled ? 16 : 9);
-            const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
-            const p1 = polar(CENTER, CENTER, innerRadius, angle);
-            return (
-              <line
-                key={tick}
-                x1={p0.x}
-                y1={p0.y}
-                x2={p1.x}
-                y2={p1.y}
-                className={isLabeled ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
-              />
-            );
-          })}
-
-          {subtickAnchors.map(({ bpm: tick, angle }) => {
-            const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
-            const p1 = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 5, angle);
-            return (
-              <line
-                key={`sub-${tick}`}
-                x1={p0.x}
-                y1={p0.y}
-                x2={p1.x}
-                y2={p1.y}
-                className="bpm-dial__tick bpm-dial__tick--sub"
-              />
-            );
-          })}
-
-          {anchors
-            .filter(({ bpm: tick }) => labeledTicks.has(tick))
-            .map(({ bpm: tick, angle }) => {
-              const p = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 32, angle);
+            {anchors.map(({ bpm: tick, angle }) => {
+              const isLabeled = labeledTicks.has(tick);
+              const innerRadius = TICK_OUTER_RADIUS - (isLabeled ? 16 : 9);
+              const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
+              const p1 = polar(CENTER, CENTER, innerRadius, angle);
               return (
-                <text
+                <line
                   key={tick}
-                  x={p.x}
-                  y={p.y}
-                  textAnchor="middle"
-                  dominantBaseline="middle"
-                  className="bpm-dial__tick-label"
-                >
-                  {tick}
-                </text>
+                  x1={p0.x}
+                  y1={p0.y}
+                  x2={p1.x}
+                  y2={p1.y}
+                  className={isLabeled ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
+                />
               );
             })}
 
-          <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
+            {subtickAnchors.map(({ bpm: tick, angle }) => {
+              const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
+              const p1 = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 5, angle);
+              return (
+                <line
+                  key={`sub-${tick}`}
+                  x1={p0.x}
+                  y1={p0.y}
+                  x2={p1.x}
+                  y2={p1.y}
+                  className="bpm-dial__tick bpm-dial__tick--sub"
+                />
+              );
+            })}
 
-          {/* Settings > Advanced > Debug Drag Overlay: shades the SVG's full
-              square hit-test area (not just the visible ring) -- every
-              pointer event handler below is attached to this whole square.
-              A touchdown outside the two boundary circles drawn below (the
-              center no-start zone, and the ring's own outer edge) won't
-              start a drag; anywhere inside them still can. pointer-events:
-              none so it never affects the actual drag, only shows it. */}
-          {debugOverlay && <rect x={0} y={0} width={SIZE} height={SIZE} className="bpm-dial__debug-hit-area" />}
+            {anchors
+              .filter(({ bpm: tick }) => labeledTicks.has(tick))
+              .map(({ bpm: tick, angle }) => {
+                const p = polar(CENTER, CENTER, TICK_OUTER_RADIUS - 32, angle);
+                return (
+                  <text
+                    key={tick}
+                    x={p.x}
+                    y={p.y}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    className="bpm-dial__tick-label"
+                  >
+                    {tick}
+                  </text>
+                );
+              })}
 
-          {/* Boundary of noStartRadius (Settings > Advanced > No-Start
-              Radius) -- a touchdown inside this circle never starts a tap
-              or a drag; a drag already in progress is completely
-              unaffected passing through it. Drawn on top of the hit-area
-              shading so the boundary itself is visible for tuning. */}
-          {debugOverlay && (
-            <circle
-              cx={CENTER}
-              cy={CENTER}
-              r={noStartRadius}
-              className={
-                dragMode === 'relative'
-                  ? 'bpm-dial__debug-no-start bpm-dial__debug-no-start--outline'
-                  : 'bpm-dial__debug-no-start'
-              }
-            />
-          )}
+            <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
 
-          {/* Relative mode: inside this circle the finger's angle is too
-              unstable to steer with, so the thumb ignores it (see
-              RELATIVE_MIN_RADIUS in relativeDrag.ts). */}
-          {debugOverlay && dragMode === 'relative' && (
-            <circle cx={CENTER} cy={CENTER} r={RELATIVE_MIN_RADIUS} className="bpm-dial__debug-min-radius" />
-          )}
+            {/* Settings > Advanced > Debug Drag Overlay: shades where a touch can
+                START a dial gesture -- a circle of outerStartRadius around the
+                center (the SVG is allowed to overflow while this is on, so a
+                radius past its own square still shows). The pointer handlers
+                live on the whole dial cluster, but a touch outside this circle,
+                or on any button (Play/Stop, -/+, BPM number, Tap), doesn't start
+                anything. Inside the two boundary circles drawn below (the center
+                no-start zone and the outer edge) it can. pointer-events: none so
+                it never affects the actual drag, only shows it. */}
+            {debugOverlay && <circle cx={CENTER} cy={CENTER} r={outerStartRadius} className="bpm-dial__debug-hit-area" />}
 
-          {/* Boundary of OUTER_HIT_RADIUS -- a touchdown outside this circle
-              never starts a drag (likely a mis-tap near the Tap/-/+ row
-              rather than a grab at the ring), but unlike the no-start zone,
-              an already-started drag is free to stray past it. */}
-          {debugOverlay && (
-            <circle cx={CENTER} cy={CENTER} r={OUTER_HIT_RADIUS} className="bpm-dial__debug-outer-bound" />
-          )}
-        </svg>
+            {/* Boundary of noStartRadius (Settings > Advanced > No-Start
+                Radius) -- a touchdown inside this circle never starts a tap
+                or a drag; a drag already in progress is completely
+                unaffected passing through it. Drawn on top of the hit-area
+                shading so the boundary itself is visible for tuning. */}
+            {debugOverlay && (
+              <circle
+                cx={CENTER}
+                cy={CENTER}
+                r={noStartRadius}
+                className={
+                  dragMode === 'relative'
+                    ? 'bpm-dial__debug-no-start bpm-dial__debug-no-start--outline'
+                    : 'bpm-dial__debug-no-start'
+                }
+              />
+            )}
 
-        {/* Centered above the Tap button, roughly midway between it and the
-            ring's labeled tick numbers (which all sit at a fixed radius --
-            see the "- 32" in the labeled-tick <text> block above -- so this
-            fixed position stays clear of them regardless of dialTickSpacing,
-            even when a label lands right at the top). Moved here from
-            BpmStepperRow, which used to carry it next to the BPM number
-            itself. */}
-        <div className="bpm-dial__bpm-label" aria-hidden="true">
-          BPM
-        </div>
+            {/* Relative mode: inside this circle the finger's angle is too
+                unstable to steer with, so the thumb ignores it (see
+                RELATIVE_MIN_RADIUS in relativeDrag.ts). */}
+            {debugOverlay && dragMode === 'relative' && (
+              <circle cx={CENTER} cy={CENTER} r={RELATIVE_MIN_RADIUS} className="bpm-dial__debug-min-radius" />
+            )}
 
-        {/* Sits on top of the ring's own drag/tap handling as a real DOM
-            element layered above the svg, so it never triggers the ring's
-            own pointer handlers the way the old in-svg hit-circle needed
-            stopPropagation to avoid. Play/Stop used to live here; it moved
-            up into BpmStepperRow, leaving this center spot for Tap. */}
-        <div className="bpm-dial__tap-wrap">
-          {tapToast.status === 'active' && (
-            <div className="bpm-dial__tap-toast" role="status">
-              Keep tapping…
-            </div>
-          )}
-          {tapToast.status === 'done' && (
-            <div className="bpm-dial__tap-toast bpm-dial__tap-toast--done" role="status">
-              <span>Tap is set.</span>
-              <button type="button" className="bpm-dial__tap-toast-undo" onClick={onTapUndo}>
-                Undo to {tapToast.previousBpm}
-              </button>
-            </div>
-          )}
-          <button
-            type="button"
-            className="bpm-dial__tap-btn"
-            onPointerDown={(e) => {
-              e.preventDefault();
-              onTap();
-            }}
-            onClick={() => {
-              // Same fix as the Play button (BpmStepperRow.tsx), same
-              // reasoning: this button's real work happens on onPointerDown
-              // above for minimum tap-timing latency, but a real bug report
-              // (2026-09, force-quit + relaunch, tap tempo as the very
-              // first interaction of a fresh session) confirmed the same
-              // iOS Safari gate applies here too -- no resumeAudioContext()
-              // call existed on this path at all before this fix, so the
-              // click sound could stay silent (tap timing itself is
-              // unaffected either way, see handleTap's own comment) for the
-              // entire session until something else happened to unlock
-              // audio. This click-tied call (same physical tap,
-              // microseconds after the pointerdown above) is deliberately
-              // independent of onTap() -- it only attempts to resume audio,
-              // never re-registers the tap itself.
-              void resumeAudioContext();
-            }}
-          >
-            Tap
-          </button>
+            {/* Boundary of outerStartRadius -- a touchdown outside this circle
+                never starts a drag (likely a mis-tap near the Tap/-/+ row
+                rather than a grab at the ring), but unlike the no-start zone,
+                an already-started drag is free to stray past it. */}
+            {debugOverlay && (
+              <circle cx={CENTER} cy={CENTER} r={outerStartRadius} className="bpm-dial__debug-outer-bound" />
+            )}
+          </svg>
+
+          {/* Centered above the Tap button, roughly midway between it and the
+              ring's labeled tick numbers (which all sit at a fixed radius --
+              see the "- 32" in the labeled-tick <text> block above -- so this
+              fixed position stays clear of them regardless of dialTickSpacing,
+              even when a label lands right at the top). Moved here from
+              BpmStepperRow, which used to carry it next to the BPM number
+              itself. */}
+          <div className="bpm-dial__bpm-label" aria-hidden="true">
+            BPM
+          </div>
+
+          {/* Sits on top of the ring's own drag/tap handling as a real DOM
+              element layered above the svg, so it never triggers the ring's
+              own pointer handlers the way the old in-svg hit-circle needed
+              stopPropagation to avoid. Play/Stop used to live here; it moved
+              up into BpmStepperRow, leaving this center spot for Tap. */}
+          <div className="bpm-dial__tap-wrap">
+            {tapToast.status === 'active' && (
+              <div className="bpm-dial__tap-toast" role="status">
+                Keep tapping…
+              </div>
+            )}
+            {tapToast.status === 'done' && (
+              <div className="bpm-dial__tap-toast bpm-dial__tap-toast--done" role="status">
+                <span>Tap is set.</span>
+                <button type="button" className="bpm-dial__tap-toast-undo" onClick={onTapUndo}>
+                  Undo to {tapToast.previousBpm}
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className="bpm-dial__tap-btn"
+              onPointerDown={(e) => {
+                e.preventDefault();
+                onTap();
+              }}
+              onClick={() => {
+                // Same fix as the Play button (BpmStepperRow.tsx), same
+                // reasoning: this button's real work happens on onPointerDown
+                // above for minimum tap-timing latency, but a real bug report
+                // (2026-09, force-quit + relaunch, tap tempo as the very
+                // first interaction of a fresh session) confirmed the same
+                // iOS Safari gate applies here too -- no resumeAudioContext()
+                // call existed on this path at all before this fix, so the
+                // click sound could stay silent (tap timing itself is
+                // unaffected either way, see handleTap's own comment) for the
+                // entire session until something else happened to unlock
+                // audio. This click-tied call (same physical tap,
+                // microseconds after the pointerdown above) is deliberately
+                // independent of onTap() -- it only attempts to resume audio,
+                // never re-registers the tap itself.
+                void resumeAudioContext();
+              }}
+            >
+              Tap
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -61,6 +61,7 @@ export function MainScreen() {
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
+  const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
   const [dialDragMode, setDialDragMode] = useState(persisted.dialDragMode);
   const [dialDoubleTapSet, setDialDoubleTapSet] = useState(persisted.dialDoubleTapSet);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
@@ -219,6 +220,7 @@ export function MainScreen() {
         dialTickSpacing,
         dialCutoutPercent,
         noStartRadius,
+        dialOuterStartRadius,
         dialDragMode,
         dialDoubleTapSet,
         dialDragGain,
@@ -251,6 +253,7 @@ export function MainScreen() {
     dialTickSpacing,
     dialCutoutPercent,
     noStartRadius,
+    dialOuterStartRadius,
     dialDragMode,
     dialDoubleTapSet,
     dialDragGain,
@@ -292,6 +295,7 @@ export function MainScreen() {
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
+    setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
     setDialDragMode(ADVANCED_DEFAULTS.dialDragMode);
     setDialDoubleTapSet(ADVANCED_DEFAULTS.dialDoubleTapSet);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
@@ -548,34 +552,37 @@ export function MainScreen() {
         getScheduler={getScheduler}
       />
 
-      <div className="main-screen__dial-cluster">
-        <BpmStepperRow
-          bpm={bpm}
-          onChange={setBpm}
-          onOpenKeypad={() => setKeypadOpen(true)}
-          isPlaying={isPlaying}
-          onPlayStop={handlePlayStop}
-          isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
-          debugOverlay={dialDebugOverlay}
-          startStopSide={startStopSide}
-        />
-
-        <BPMDial
-          bpm={bpm}
-          onChange={setBpm}
-          onTap={handleTap}
-          tapToast={tapToast}
-          onTapUndo={undoTap}
-          dialTickSpacing={dialTickSpacing}
-          dialCutoutPercent={dialCutoutPercent}
-          noStartRadius={noStartRadius}
-          dragMode={dialDragMode}
-          doubleTapSet={dialDoubleTapSet}
-          dragGain={dialDragGain}
-          debugOverlay={dialDebugOverlay}
-          onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
-        />
-      </div>
+      {/* BPMDial renders the .main-screen__dial-cluster surface itself (it owns
+          the gesture handlers), with the BPM row above the ring inside it so
+          a drag can start anywhere in the cluster but never over these controls. */}
+      <BPMDial
+        bpm={bpm}
+        onChange={setBpm}
+        onTap={handleTap}
+        tapToast={tapToast}
+        onTapUndo={undoTap}
+        dialTickSpacing={dialTickSpacing}
+        dialCutoutPercent={dialCutoutPercent}
+        noStartRadius={noStartRadius}
+        outerStartRadius={dialOuterStartRadius}
+        dragMode={dialDragMode}
+        doubleTapSet={dialDoubleTapSet}
+        dragGain={dialDragGain}
+        debugOverlay={dialDebugOverlay}
+        onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
+        topRow={
+          <BpmStepperRow
+            bpm={bpm}
+            onChange={setBpm}
+            onOpenKeypad={() => setKeypadOpen(true)}
+            isPlaying={isPlaying}
+            onPlayStop={handlePlayStop}
+            isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
+            debugOverlay={dialDebugOverlay}
+            startStopSide={startStopSide}
+          />
+        }
+      />
 
       <FooterRow
         volume={volume}
@@ -610,6 +617,8 @@ export function MainScreen() {
             onDialCutoutPercentChange={setDialCutoutPercent}
             noStartRadius={noStartRadius}
             onNoStartRadiusChange={setNoStartRadius}
+            dialOuterStartRadius={dialOuterStartRadius}
+            onDialOuterStartRadiusChange={setDialOuterStartRadius}
             dialDragMode={dialDragMode}
             onDialDragModeChange={setDialDragMode}
             dialDoubleTapSet={dialDoubleTapSet}

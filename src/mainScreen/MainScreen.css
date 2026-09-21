@@ -167,7 +167,22 @@
    before, just without a visible rule. PatternControlsRow's own bottom
    padding and BpmStepperRow's own top padding stay zeroed out (see their
    own CSS) so this is still the only source of that spacing. */
+/* Debug Drag Overlay: a touch only counts inside the cluster's own box (it is
+   the gesture surface), so clip the shading of the drag-start circle to it
+   instead of letting it spill over the Footer's controls, which it doesn't
+   affect. */
+.main-screen__dial-cluster--debug {
+  overflow: hidden;
+}
+
 .main-screen__dial-cluster {
+  /* Also the dial's gesture surface (BPMDial.tsx renders this element and
+     owns its pointer handlers), which can reach past the ring itself -- so no
+     part of it may scroll or double-tap-zoom. */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
