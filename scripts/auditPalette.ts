@@ -37,12 +37,8 @@ interface Rule {
   decls: Record<string, string>;
 }
 
-// Also drops `@supports not (...) { ... }` blocks: those are fallbacks for old
-// browsers, and every browser this audit models supports the real value.
 function stripComments(css: string): string {
-  return css
-    .replace(/\/\*[\s\S]*?\*\//g, '')
-    .replace(/@supports not \((?:[^()]|\([^()]*\))*\)\s*\{(?:[^{}]|\{[^{}]*\})*\}/g, '');
+  return css.replace(/\/\*[\s\S]*?\*\//g, '');
 }
 
 function parseRules(css: string): Rule[] {

@@ -18,6 +18,14 @@ It is optimized for usability for 2 modes: holding phone with 1 hand, tapping ph
 - **Persistence:** `localStorage` for config values.
 - **Deployment:** Vercel, deployed from a private GitHub repo, auto-deploy on push to main.
 
+## Browser floor: iOS / Safari 16.4
+
+The app targets iOS/Safari **16.4 and newer** (iPhone 8 and later, 2017+) — decided 2026-09-20 to cover the older phones and hand-me-down iPads non-technical music teachers actually have. iOS 15 and older are explicitly unsupported. On iOS, Safari's version *is* the iOS version (every iOS browser uses WebKit, and it can't be updated separately), so the phone's age sets the ceiling.
+
+- `build.target` in `vite.config.ts` is pinned to this floor (it equals Vite's current `baseline-widely-available` default, pinned so a Vite upgrade can't silently raise it). Vite lowers JS syntax and Lightningcss rewrites *CSS syntax* newer than the target (it's why the built CSS has inert `--lightningcss-*` properties), but nothing polyfills newer JS/Web APIs.
+- Before using a CSS feature or Web API that arrived after Safari 16.4 (check caniuse), give it an `@supports`/feature-detect fallback or don't use it. `color-mix()` (16.2), `100lvh` (15.4) and the Web Audio features in use are all inside the floor.
+- Still unverified on a real iOS 16.x device — most real-device testing so far has been on a current iPhone.
+
 ## Critical architecture: audio scheduling
 
 The audio click's timing accuracy must never depend on React's render cycle, the main thread being free, or any UI state update.

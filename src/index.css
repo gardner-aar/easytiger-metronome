@@ -42,18 +42,6 @@
   --dial-ring-width: calc(var(--dial-width) * 0.83125);
 }
 
-/* color-mix() needs Safari 16.2. A custom property holding an unsupported
-   function still parses, but `stroke: var(--tick-major)` then becomes invalid
-   at use time -- on iOS 15 the dial's tick marks would vanish entirely. Fall
-   back to an opaque color (heavier than the alpha version, but visible). Must
-   stay after the bare :root above so it wins on specificity ties. */
-@supports not (color: color-mix(in srgb, red 50%, transparent)) {
-  :root {
-    --tick-major: var(--text-secondary);
-    --tick-minor: var(--text-secondary);
-  }
-}
-
 * {
   box-sizing: border-box;
 }

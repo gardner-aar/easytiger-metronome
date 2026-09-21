@@ -106,17 +106,11 @@ Only differences: the removed `--accent2*`, and **apricot-light tick marks, whic
 Also: stale `--accent2` comments removed (`PatternControlsRow.css`, `VolumeSlider.css`), `pendingPulse.css` follows the
 Color, and the audit script now guards against dead tokens and swatch drift.
 
-**Old-iOS floor.** The app's layout CSS alone needs iOS 15.4 (`100lvh`). `color-mix()` needs Safari 16.2, so the two
-places that now depend on it carry `@supports not (color: color-mix(...))` fallbacks (opaque colors): the tick tokens in
-`index.css` (without it the dial ticks vanish on iOS 15 -- `stroke: var(--tick-major)` goes invalid at use time) and the
-`pending-pulse` keyframes. Not tested on a real iOS 15 device.
-
-**But the build's own target is higher.** Vite's default `build.target` (`baseline-widely-available`) includes Safari
-16.4, and `vite.config.ts` doesn't override it, so shipped JS is not lowered for iOS 15 and Lightningcss (Vite's CSS
-minifier) rewrites CSS newer than Safari 16.4 (it adds inert `--lightningcss-light/-dark` properties beside every
-`color-scheme` in the built CSS). Until someone runs the built app on an iOS 15 device, treat the real floor as
-**iOS 16.4** (iPhone 8 and newer) -- which makes the two `color-mix` fallbacks above harmless insurance rather than
-requirements. To support iOS 15 on purpose, lower `build.target` and test on a device.
+**Browser floor: iOS/Safari 16.4** (decided 2026-09-20; see CLAUDE.md). `build.target` in `vite.config.ts` is pinned to
+it (build output byte-identical to Vite's default, which already listed 16.4). `color-mix()` (Safari 16.2) is inside the
+floor, so the `@supports not (color: color-mix(...))` fallbacks briefly added for iOS 15 were removed. Lightningcss
+rewrites CSS newer than the target at build time (it adds inert `--lightningcss-light/-dark` properties beside every
+`color-scheme`); nothing polyfills newer JS APIs.
 
 ## Planned next (not done)
 

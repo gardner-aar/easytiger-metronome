@@ -51,6 +51,15 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    // The app's browser floor is iOS/Safari 16.4 (see CLAUDE.md "Browser
+    // floor"). This is exactly Vite's current `baseline-widely-available`
+    // default, pinned so a Vite upgrade can't silently raise it: that named
+    // default moves forward with each Vite release. It also sets the CSS
+    // target -- Lightningcss rewrites CSS newer than this, and anything older
+    // than it is left as written.
+    target: ['chrome111', 'edge111', 'firefox114', 'safari16.4', 'ios16.4'],
+  },
   define: {
     // A cached service-worker build can quietly persist an old version --
     // this lets a bug report be tied to the exact deployed commit rather
