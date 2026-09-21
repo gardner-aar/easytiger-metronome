@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "samples": "node scripts/processSamples.ts",
+    "audit:palette": "node scripts/auditPalette.ts",
     "preview": "vite preview"
   },
   "dependencies": {
