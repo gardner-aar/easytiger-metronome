@@ -6,8 +6,8 @@
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.02em;
-  color: var(--bg);
-  background: var(--accent-bright);
+  color: var(--on-highlight);
+  background: var(--highlight);
   padding: 3px 9px;
   border-radius: 999px;
   white-space: nowrap;

@@ -8,8 +8,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: var(--text-primary);
-  color: var(--bg);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   padding: 12px 14px;
   border-radius: 14px;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
@@ -30,7 +30,7 @@
 .pwa-banner__reload {
   border: none;
   background: var(--accent);
-  color: var(--text-primary);
+  color: var(--on-accent);
   font-size: 13px;
   font-weight: 700;
   padding: 8px 14px;
@@ -41,7 +41,7 @@
 .pwa-banner__dismiss {
   border: none;
   background: none;
-  color: var(--bg);
+  color: var(--inverse-fg);
   opacity: 0.7;
   font-size: 20px;
   line-height: 1;
@@ -55,8 +55,8 @@
   top: calc(12px + env(safe-area-inset-top));
   transform: translateX(-50%);
   z-index: 100;
-  background: var(--text-primary);
-  color: var(--bg);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   font-size: 13px;
   font-weight: 600;
   padding: 10px 18px;

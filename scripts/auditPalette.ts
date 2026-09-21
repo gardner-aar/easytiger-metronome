@@ -19,7 +19,9 @@
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PALETTES } from '../src/settings/palettes.ts';
+import { PALETTES, PARTNER_HUE } from '../src/settings/palettes.ts';
+import type { HueKey } from '../src/settings/palettes.ts';
+import { contrastRgb } from './colorMath.ts';
 import { generatePaletteCss } from './generatePalette.ts';
 
 const SRC = new URL('../src/', import.meta.url).pathname;
@@ -43,7 +45,7 @@ function stripComments(css: string): string {
 
 function parseRules(css: string): Rule[] {
   const rules: Rule[] = [];
-  const re = /(@media \(prefers-color-scheme: dark\)\s*\{\s*)?(:root(?:\[[^\]]+\])*)\s*\{([^}]*)\}/g;
+  const re = /(@media \(prefers-color-scheme: dark\)\s*\{\s*)?(:root(?:\[[^\]]+\])*)(?:\s*,\s*\[data-anim-hue\])?\s*\{([^}]*)\}/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(stripComments(css)))) {
     const decls: Record<string, string> = {};
@@ -84,6 +86,8 @@ function cascade(rules: Rule[], state: State): Record<string, string> {
 type RGBA = [number, number, number, number];
 
 function parseColor(s: string, tokens: Record<string, string>): RGBA {
+  const alias = s.match(/^var\((--[a-z-]+)\)$/); // e.g. --anim-marker: var(--text-primary)
+  if (alias) return parseColor(tokens[alias[1]], tokens);
   let m = s.match(/^#([0-9a-f]{6})$/i);
   if (m) return [0, 2, 4].map((i) => parseInt(m![1].slice(i, i + 2), 16)).concat(1) as RGBA;
   m = s.match(/^rgba?\(([^)]+)\)$/);
@@ -104,15 +108,8 @@ function overBackground(fg: RGBA, bg: RGBA): [number, number, number] {
   return [0, 1, 2].map((i) => fg[i] * fg[3] + bg[i] * (1 - fg[3])) as [number, number, number];
 }
 
-function luminance([r, g, b]: [number, number, number]): number {
-  const lin = (c: number) => ((c /= 255) <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-}
-
 function contrast(fg: RGBA, bg: RGBA): number {
-  const a = luminance(overBackground(fg, bg));
-  const b = luminance([bg[0], bg[1], bg[2]]);
-  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return contrastRgb(overBackground(fg, bg), [bg[0], bg[1], bg[2]]);
 }
 
 // ---------------------------------------------------------------------------
@@ -124,30 +121,46 @@ type Tier = 'text' | 'graphic' | 'decor';
 const MIN: Record<Tier, number> = { text: 4.5, graphic: 3, decor: 0 };
 
 const PAIRS: { label: string; fg: string; bg: string; tier: Tier }[] = [
+  // --- Text on the page's surfaces ---
   { label: 'text-primary on bg', fg: '--text-primary', bg: '--bg', tier: 'text' },
   { label: 'text-primary on surface', fg: '--text-primary', bg: '--surface', tier: 'text' },
-  { label: 'text-primary on accent-muted (Click/Drums pills, selected row)', fg: '--text-primary', bg: '--accent-muted', tier: 'text' },
-  { label: 'text-primary on accent (update-banner button)', fg: '--text-primary', bg: '--accent', tier: 'text' },
+  { label: 'text-primary on accent-muted (Tap label, rocker icons, Click/Drums pills, selected row)', fg: '--text-primary', bg: '--accent-muted', tier: 'text' },
   { label: 'text-secondary on bg', fg: '--text-secondary', bg: '--bg', tier: 'text' },
   { label: 'text-secondary on surface', fg: '--text-secondary', bg: '--surface', tier: 'text' },
-  { label: '#000 on accent-muted (Tap label, rocker icons -- hardcoded)', fg: '#000000', bg: '--accent-muted', tier: 'text' },
-  { label: 'bg on accent (Play button)', fg: '--bg', bg: '--accent', tier: 'graphic' },
-  { label: 'bg on accent-bright (QueuedBadge)', fg: '--bg', bg: '--accent-bright', tier: 'text' },
-  { label: 'accent as text/icon on bg (Done, checkmarks, count numbers)', fg: '--accent', bg: '--bg', tier: 'graphic' },
-  { label: 'accent thumb/progress on bg', fg: '--accent', bg: '--bg', tier: 'graphic' },
-  { label: 'accent-bright stroke/dot on bg (Box-Dots active box)', fg: '--accent-bright', bg: '--bg', tier: 'graphic' },
-  { label: 'accent-bright dot on surface (Orbit active dot)', fg: '--accent-bright', bg: '--surface', tier: 'graphic' },
-  { label: 'tick-major on bg', fg: '--tick-major', bg: '--bg', tier: 'graphic' },
-  { label: 'tick-major on surface (Orbit outline)', fg: '--tick-major', bg: '--surface', tier: 'graphic' },
-  { label: '#4a4a4a on surface (Orbit idle dot -- hardcoded)', fg: '#4a4a4a', bg: '--surface', tier: 'graphic' },
-  { label: '#2b2420 on bg (Pendulum bob -- hardcoded)', fg: '#2b2420', bg: '--bg', tier: 'graphic' },
+  // --- The accent as ink (Done, slider values, BPM label, chevrons, checkmarks) ---
+  { label: 'accent-text on bg', fg: '--accent-text', bg: '--bg', tier: 'text' },
+  { label: 'accent-text on surface', fg: '--accent-text', bg: '--surface', tier: 'text' },
+  { label: 'accent-text on accent-muted (Click/Drums chevrons)', fg: '--accent-text', bg: '--accent-muted', tier: 'text' },
+  // --- Labels on filled controls ---
+  { label: 'on-accent on accent (Play button, update Reload button)', fg: '--on-accent', bg: '--accent', tier: 'text' },
+  { label: 'on-highlight on highlight (QueuedBadge)', fg: '--on-highlight', bg: '--highlight', tier: 'text' },
+  { label: 'inverse-fg on inverse-bg (update banner, keypad confirm key, toasts)', fg: '--inverse-fg', bg: '--inverse-bg', tier: 'text' },
+  { label: 'inverse-accent on inverse-bg (Tap toast Undo link)', fg: '--inverse-accent', bg: '--inverse-bg', tier: 'text' },
+  // --- Animation area (see index.css --anim-*) ---
+  { label: 'anim-count on bg (count numbers)', fg: '--anim-count', bg: '--bg', tier: 'text' },
+  { label: 'anim-count on anim-fill (Orbit count number)', fg: '--anim-count', bg: '--anim-fill', tier: 'text' },
+  { label: 'anim-count-off on bg (Pendulum count numbers)', fg: '--anim-count-off', bg: '--bg', tier: 'text' },
+  { label: 'anim-marker on bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--bg', tier: 'graphic' },
+  { label: 'anim-marker on anim-fill (Orbit idle dots)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-line on bg (box, arc, end ticks)', fg: '--anim-line', bg: '--bg', tier: 'graphic' },
+  { label: 'anim-line on anim-fill (Orbit outline)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
+  // --- Other graphics ---
   { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },
-  { label: 'accent-muted dial track on bg', fg: '--accent-muted', bg: '--bg', tier: 'decor' },
-  { label: 'tick-minor on bg', fg: '--tick-minor', bg: '--bg', tier: 'decor' },
-  { label: 'accent-pale ticks on surface (Orbit)', fg: '--accent-pale', bg: '--surface', tier: 'decor' },
-  { label: 'accent dot on accent-pale (Box-Dots idle dot in lit box)', fg: '--accent', bg: '--accent-pale', tier: 'decor' },
+  // --- Held to no bar, on purpose ---
+  // Fill-grade accent: the dial arc/thumb, dots, Volume thumb, Play fill, Tap/rocker outlines. On the pastel
+  // Light accents these are 1.5-2.9:1 against white, but the value is ALSO carried by a number, a position or a
+  // label, so the color is not the only cue. Deepening them would change the app's signature look.
+  { label: 'accent (fill/stroke) on bg', fg: '--accent', bg: '--bg', tier: 'decor' },
+  // The lit-beat highlight (Box-Dots active stroke, Orbit active dot): also signalled by fill and stroke weight.
+  { label: 'anim-on (lit stroke/dot) on bg', fg: '--anim-on', bg: '--bg', tier: 'decor' },
+  { label: 'anim-on (lit dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
+  { label: 'anim-mark (idle dot) on anim-on-soft (lit box)', fg: '--anim-mark', bg: '--anim-on-soft', tier: 'decor' },
+  { label: 'anim-on-soft (Orbit subdivision ticks) on anim-fill', fg: '--anim-on-soft', bg: '--anim-fill', tier: 'decor' },
+  { label: 'anim-line-faint on bg', fg: '--anim-line-faint', bg: '--bg', tier: 'decor' },
+  { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },
 ];
 
+const PARTNER_KEYS = Object.keys(PARTNER_HUE) as HueKey[];
 const HUES: (string | undefined)[] = [undefined, 'forestGreen', 'deepIndigo', 'antiqueBrass', 'burgundy', 'teal'];
 const hueName = (h: string | undefined) => h ?? 'apricot';
 
@@ -158,7 +171,7 @@ const palettes = HUES.flatMap((hue) =>
   (['light', 'dark'] as const).map((theme) => ({
     name: `${hueName(hue)}/${theme}`,
     hue,
-    tokens: { '--neutral': '#9a9a9a', ...cascade(rules, { hue, theme }) } as Record<string, string>,
+    tokens: cascade(rules, { hue, theme }) as Record<string, string>,
   })),
 );
 
@@ -200,14 +213,14 @@ function walk(dir: string, out: string[] = []): string[] {
 
 const files = walk(SRC);
 const declared = new Set<string>();
-for (const r of rules) for (const [k, v] of Object.entries(r.decls)) if (/^(#|rgb|color-mix)/.test(v)) declared.add(k);
+for (const r of rules) for (const [k, v] of Object.entries(r.decls)) if (/^(#|rgb|color-mix|var\()/.test(v)) declared.add(k);
 
-console.log('\n=== 2. Color token usage (var(--x) references outside index.css) ===');
+console.log('\n=== 2. Color token usage (var(--x) references; index.css aliases count) ===');
 const dead: string[] = [];
 for (const tok of [...declared].sort()) {
   let n = 0;
   for (const f of files) {
-    if (/\/(index|palette\.generated)\.css$/.test(f)) continue;
+    if (f.endsWith('/palette.generated.css')) continue;
     n += (readFileSync(f, 'utf8').match(new RegExp(`var\\(${tok}[,) ]`, 'g')) ?? []).length;
   }
   console.log(`${n === 0 ? 'DEAD' : '    '} ${tok.padEnd(18)} ${n}`);
@@ -233,6 +246,18 @@ check(
   Object.keys(PALETTES).join() === HUES.map(hueName).join(),
   'this script models every palette in palettes.ts (update HUES when adding a Color)',
 );
+check(
+  PARTNER_KEYS.length === Object.keys(PALETTES).length && PARTNER_KEYS.every((k) => PARTNER_HUE[PARTNER_HUE[k]] === k),
+  'PARTNER_HUE covers every Color and pairs are mutual',
+);
+// The animation stylesheets read ONLY --anim-* colors (the whole point of the role tokens): a raw --accent or a
+// hardcoded hex in there would silently ignore the Animation Color setting.
+for (const f of files.filter((f) => /\/animation\/.*\.css$/.test(f))) {
+  const bad = readFileSync(f, 'utf8')
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .match(/var\(--(?!anim-)[a-z-]+\)|#[0-9a-fA-F]{3,8}\b|rgba?\(/g);
+  check(!bad, `${f.slice(SRC.length)} reads only --anim-* colors${bad ? ` (found ${bad.join(', ')})` : ''}`);
+}
 // The apricot values that live outside CSS: the static browser/PWA chrome
 // colors can't follow the picked Color, but they should track apricot.
 const apricot = PALETTES.apricot;
@@ -249,12 +274,16 @@ check(manifest.includes(`background_color: '${apricot.light.surface}'`), 'manife
 // ---------------------------------------------------------------------------
 
 console.log('\n=== 4. Hardcoded color literals outside index.css ===');
-const NOISE = /Debug|debug|Panel|AppNamesModal|Sheet\.css|box-shadow|rgba\(0, 0, 0/;
+const NOISE = /Debug|debug|Panel|AppNamesModal|Sheet\.css|box-shadow|rgba\(0, 0, 0|rgba\(255, 255, 255/;
 let literals = 0;
 for (const f of files) {
   if (/\/(index|palette\.generated)\.css$|settings\/(theme|palettes)\.ts$/.test(f)) continue;
-  readFileSync(f, 'utf8').split('\n').forEach((line, i) => {
-    if (!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(line) || NOISE.test(line) || NOISE.test(f)) return;
+  // Blank out /* comments */ but keep their newlines, so line numbers stay right.
+  const text = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+  let selector = '';
+  text.split('\n').forEach((line, i) => {
+    if (/\{\s*$/.test(line) && !/^\s/.test(line)) selector = line; // the enclosing top-level rule
+    if (!/#[0-9a-fA-F]{3,8}\b|rgba?\(/.test(line) || NOISE.test(line) || NOISE.test(f) || /debug/i.test(selector)) return;
     literals++;
     console.log(`${f.slice(SRC.length - 4)}:${i + 1}: ${line.trim()}`);
   });

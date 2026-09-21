@@ -5,23 +5,63 @@
    stay first: @import can't follow other rules. */
 @import './palette.generated.css';
 
+/* Tokens DERIVED from the generated palette (not authored per Color/theme).
+   Declared on :root AND on [data-anim-hue] -- the animation area, when it runs
+   a different Color than the page (Settings > Advanced > Animations). A
+   var() inside a custom property resolves on the element it's declared on, so
+   re-declaring these there makes them follow that element's own
+   --text-primary/--accent/... instead of the page's; on any other element they
+   simply inherit from :root. */
+:root,
+[data-anim-hue] {
+  /* The primary text color at a fixed alpha: dial and animation tick marks. */
+  --tick-major: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  --tick-minor: color-mix(in srgb, var(--text-primary) 35%, transparent);
+
+  /* The animation area's colors, by ROLE -- the only color tokens
+     BoxDots/Orbit/PendulumAnimation.css read. Today each simply aliases a UI
+     token; a different animation palette means re-pointing these (or, as
+     [data-anim-hue] does, re-declaring the tokens they alias).
+       line        idle outlines: box, shape, arc, end ticks
+       line-faint  Pendulum sub-ticks
+       fill        Orbit shape fill
+       marker      Pendulum rod + bob, Orbit idle dots -- the "quiet" dark
+                   ink, never accent-colored (it isn't a control you drag)
+       mark        idle beat dots and their halos
+       on          the lit beat: stroke, dot, cursor
+       on-soft     the lit box's fill, Orbit subdivision ticks
+       count       the current count number
+       count-off   the other count numbers */
+  --anim-line: var(--tick-major);
+  --anim-line-faint: var(--tick-minor);
+  --anim-fill: var(--surface);
+  --anim-marker: var(--text-primary);
+  --anim-mark: var(--accent);
+  --anim-on: var(--highlight);
+  --anim-on-soft: var(--highlight-soft);
+  --anim-count: var(--accent-text);
+  --anim-count-off: var(--text-secondary);
+}
+
 :root {
   font-family: system-ui, -apple-system, sans-serif;
 
-  /* Derived, not authored per Color/theme: the primary text color at a fixed
-     alpha (dial/animation tick marks). Declared once here, on the bare
-     :root, so the generated palette blocks only have to set --text-primary --
-     var() inside a custom property resolves on the element it's declared on,
-     and every palette block targets that same :root element, so these always
-     follow whichever --text-primary is active. */
-  --tick-major: color-mix(in srgb, var(--text-primary) 75%, transparent);
-  --tick-minor: color-mix(in srgb, var(--text-primary) 35%, transparent);
+  /* Controls drawn in the inverse of the page (the update banner, keypad
+     confirm key, toasts): --text-primary as the surface, --bg as the label.
+     --inverse-accent (generated) is the accent link color that stays legible
+     on them. */
+  --inverse-bg: var(--text-primary);
+  --inverse-fg: var(--bg);
+  /* The empty part of a slider/dial-style track, inactive page dots, the sheet
+     grabber -- a quiet fill, as opposed to --border which is a hairline. */
+  --track: var(--border);
   /* True neutral grey, deliberately independent of hue AND light/dark theme
      (declared only here, on the bare :root, so no palette block needs to
      repeat it) -- used for the Volume slider (FooterRow.css) so it reads as
      visually distinct from whichever accent/hue the user has picked, per
-     docs/wireframe - main screen.png. */
-  --neutral: #9a9a9a;
+     docs/wireframe - main screen.png. #949494 is the lightest grey that still
+     clears 3:1 against white. */
+  --neutral: #949494;
   /* The BPM Dial's own OUTER (SVG viewBox) width (BPMDial.css). vw, not a
      percentage of either one's own container: --dial-ring-width below is
      shared with the Volume slider group (FooterRow.css), which lives in a

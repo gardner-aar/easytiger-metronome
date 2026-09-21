@@ -1,4 +1,4 @@
-import { PALETTES, type HueKey, type Palette } from './palettes';
+import { PALETTES, PARTNER_HUE, type HueKey, type Palette } from './palettes';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -23,10 +23,28 @@ export function applyTheme(theme: Theme): void {
 // change until they explicitly pick something else.
 export type HueTheme = HueKey;
 
-// In palettes.ts order. The swatch is the Color's --accent-bright.
+// In palettes.ts order. The swatch is the Color's --highlight.
 export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = (
   Object.entries<Palette>(PALETTES) as [HueTheme, Palette][]
-).map(([key, p]) => ({ key, label: p.label, swatch: p.glowBright }));
+).map(([key, p]) => ({ key, label: p.label, swatch: p.highlight }));
+
+// Which Color the animation area (Pendulum / Box-Dots / Orbit) runs, set in
+// Settings > Advanced > Animations. 'match' (the default) is the same Color as
+// the rest of the UI; 'partner' is that Color's PARTNER_HUE; or any Color.
+export type AnimationHue = 'match' | 'partner' | HueTheme;
+
+export const ANIMATION_HUE_OPTIONS: readonly { key: AnimationHue; label: string; swatch?: string }[] = [
+  { key: 'match', label: 'Match Color' },
+  { key: 'partner', label: 'Partner Color' },
+  ...HUE_OPTIONS,
+];
+
+// The value for the animation area's data-anim-hue attribute, or undefined
+// when it should simply follow the page's Color.
+export function resolveAnimationHue(animationHue: AnimationHue, hue: HueTheme): HueTheme | undefined {
+  if (animationHue === 'match') return undefined;
+  return animationHue === 'partner' ? PARTNER_HUE[hue] : animationHue;
+}
 
 export function applyHue(hue: HueTheme): void {
   document.documentElement.setAttribute('data-hue', hue);

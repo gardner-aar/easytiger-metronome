@@ -26,7 +26,7 @@ import {
   NO_START_RADIUS_MIN,
   type StartStopSide,
 } from '../persistence/appState';
-import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
+import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, type AnimationHue, type HueTheme, type Theme } from './theme';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
 import { AppNamesModal } from './AppNamesModal';
@@ -104,6 +104,7 @@ type SettingsPage =
   // Settings > Advanced's drill-down groups, then the pages under them.
   | 'advDial'
   | 'advAnimations'
+  | 'animationColor'
   | 'advAudio'
   | 'advFonts'
   | 'advDebug'
@@ -150,6 +151,9 @@ interface SettingsSheetProps {
   onThemeChange: (theme: Theme) => void;
   hueTheme: HueTheme;
   onHueThemeChange: (hue: HueTheme) => void;
+  // Settings > Advanced > Animations > Animation Color -- see theme.ts's AnimationHue.
+  animationHue: AnimationHue;
+  onAnimationHueChange: (hue: AnimationHue) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
@@ -201,6 +205,10 @@ function hueLabel(hue: HueTheme): string {
   return HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Apricot';
 }
 
+function animationHueLabel(hue: AnimationHue): string {
+  return ANIMATION_HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Match Color';
+}
+
 function clickKitLabel(clickKit: ClickKitKey): string {
   return CLICK_KIT_OPTIONS.find((o) => o.key === clickKit)?.label ?? 'Synth 1';
 }
@@ -228,6 +236,8 @@ export function SettingsSheet({
   onThemeChange,
   hueTheme,
   onHueThemeChange,
+  animationHue,
+  onAnimationHueChange,
   tapTempoAlpha,
   onTapTempoAlphaChange,
   dialTickSpacing,
@@ -462,6 +472,30 @@ export function SettingsSheet({
     );
   }
 
+  if (page === 'animationColor') {
+    return (
+      <SettingsPageShell title="Animation Color" onBack={() => setPage('advAnimations')} onDone={onClose} headerSlot={headerSlot}>
+        <p className="settings-hint">
+          Which Color the animation area uses. "Match Color" follows the Color setting; "Partner Color" uses its color-wheel
+          partner (Apricot and Teal, Forest Green and Burgundy, Deep Indigo and Antique Brass); or pick any Color.
+        </p>
+        <ul className="settings-list">
+          {ANIMATION_HUE_OPTIONS.map(({ key, label, swatch }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onAnimationHueChange(key)}>
+                <span className="settings-row__leading">
+                  {swatch && <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />}
+                  {label}
+                </span>
+                {animationHue === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
   if (page === 'bpmFont') {
     return (
       <SettingsPageShell title="BPM Font" onBack={() => setPage('advFonts')} onDone={onClose} headerSlot={headerSlot}>
@@ -684,6 +718,18 @@ export function SettingsSheet({
   if (page === 'advAnimations') {
     return (
       <SettingsPageShell title="Animations" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <ul className="settings-list">
+          <li>
+            <button type="button" className="settings-row" onClick={() => setPage('animationColor')}>
+              <span>Animation Color</span>
+              <span className="settings-row__trailing">
+                <span className="settings-row__value">{animationHueLabel(animationHue)}</span>
+                <ChevronRightIcon className="settings-row__chevron" />
+              </span>
+            </button>
+          </li>
+        </ul>
+
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Pendulum Arc Width</span>

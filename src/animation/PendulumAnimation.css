@@ -13,24 +13,24 @@
 }
 
 .pendulum__rod {
-  stroke: var(--text-primary);
+  stroke: var(--anim-marker);
   stroke-width: 4;
   stroke-linecap: round;
 }
 
 .pendulum__bob {
-  /* Fixed dark end-cap, not var(--text-primary) -- that flips light in dark
-     mode, and this should always read as a small dark dot, never as an
-     accent-colored, draggable-looking control (it isn't one; only the main
-     BPM dial sets tempo). */
-  fill: #2b2420;
+  /* The rod's own --anim-marker ink as an end-cap -- never an accent color,
+     so it doesn't read as a draggable-looking control (it isn't one; only
+     the main BPM dial sets tempo). It used to be a fixed #2b2420, which is
+     near-invisible against the Dark-mode background (1.2:1). */
+  fill: var(--anim-marker);
 }
 
 /* VU meter face-plate bottom edge -- see the comment beside it in
    PendulumAnimation.tsx. Same weight/color as the arc's own end ticks so it
    reads as part of the same static reference geometry. */
 .pendulum__seam {
-  stroke: var(--tick-major);
+  stroke: var(--anim-line);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -41,18 +41,18 @@
 
 .pendulum__arc {
   fill: none;
-  stroke: var(--tick-major);
+  stroke: var(--anim-line);
   stroke-width: 2;
 }
 
 .pendulum__end-tick {
-  stroke: var(--tick-major);
+  stroke: var(--anim-line);
   stroke-width: 3;
   stroke-linecap: round;
 }
 
 .pendulum__sub-tick {
-  stroke: var(--tick-minor);
+  stroke: var(--anim-line-faint);
   stroke-width: 3;
   stroke-linecap: round;
 }
@@ -61,7 +61,7 @@
   font-size: 22px;
   font-weight: 700;
   font-family: ui-serif, Georgia, serif;
-  fill: var(--text-secondary);
+  fill: var(--anim-count-off);
   font-variant-numeric: tabular-nums;
   opacity: 0;
   transition: opacity 0.08s linear, fill 0.08s linear;
@@ -69,5 +69,5 @@
 
 .pendulum__count-num--on {
   opacity: 1;
-  fill: var(--accent);
+  fill: var(--anim-count);
 }

@@ -13,25 +13,25 @@
 }
 
 /* One rectangle per beat -- resting state is a quiet outline (unlit border
-   stays var(--tick-major), same as everywhere else in the app, so it's
+   stays --anim-line, the same tick color used across the app, so it's
    always legible against the background); the box for the beat currently
    in progress fills in with a pale glow for the entire beat's duration
    (not just a flash), so students can see "we are inside beat N" at a
-   glance. --accent-pale/--accent-bright (defined in index.css) are
-   deliberately fixed across light/dark, unlike --accent/--accent-muted --
-   this is meant to read as a warm, glowing indicator regardless of app
-   theme, the way a real VU meter's face doesn't change with room
-   lighting. */
+   glance. --anim-on-soft/--anim-on (the palette's --highlight-soft/
+   --highlight, see index.css) are deliberately fixed across light/dark,
+   unlike --accent -- this is meant to read as a warm, glowing indicator
+   regardless of app theme, the way a real VU meter's face doesn't change
+   with room lighting. */
 .boxdots__box {
   fill: none;
-  stroke: var(--tick-major);
+  stroke: var(--anim-line);
   stroke-width: 1.25;
   transition: fill 0.12s ease, stroke 0.12s ease, stroke-width 0.12s ease;
 }
 
 .boxdots__box--active {
-  fill: var(--accent-pale);
-  stroke: var(--accent-bright);
+  fill: var(--anim-on-soft);
+  stroke: var(--anim-on);
   stroke-width: 3;
 }
 
@@ -56,12 +56,12 @@
    update to bypass CSS entirely.
 */
 .boxdots__dot {
-  fill: var(--accent);
+  fill: var(--anim-mark);
   transition: fill 0.08s linear;
 }
 
 .boxdots__dot--active {
-  fill: var(--accent-bright);
+  fill: var(--anim-on);
   transition: fill 0.02s linear;
 }
 
@@ -85,10 +85,10 @@
    takes to actually look like fading -- 0.3s here, vs. the 0.1s that
    still read as a flash in testing. */
 .boxdots__dot-halo {
-  /* Same var(--accent) as an unlit dot's own fill above, deliberately --
+  /* Same --anim-mark as an unlit dot's own fill above, deliberately --
      the halo reads as "the dot's own mild color, glowing outward" rather
      than a separate hue. */
-  fill: var(--accent);
+  fill: var(--anim-mark);
   opacity: 0;
   transition: opacity 0.3s linear;
   pointer-events: none;
@@ -96,7 +96,7 @@
 
 .boxdots__dot-halo--active {
   /* Bumped from 0.35 -- also confirmed too subtle to read clearly against
-     the active box's own var(--accent-muted) background. */
+     the active box's own --anim-on-soft fill. */
   opacity: 0.55;
   transition: opacity 0.05s linear;
 }
@@ -109,7 +109,7 @@
   font-weight: 700;
   font-family: ui-serif, Georgia, serif;
   font-variant-numeric: tabular-nums;
-  fill: var(--accent);
+  fill: var(--anim-count);
   opacity: 0;
   transition: opacity 0.08s linear;
   pointer-events: none;

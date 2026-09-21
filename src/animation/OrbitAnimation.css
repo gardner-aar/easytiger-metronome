@@ -16,37 +16,39 @@
    setting -- always a subtle shaded shape. LINE THICKNESS is hardcoded to
    8 (overriding the prototype's own default of 2, per product direction). */
 .orbit__shape {
-  fill: var(--surface);
-  stroke: var(--tick-major);
+  fill: var(--anim-fill);
+  stroke: var(--anim-line);
   stroke-width: 8;
 }
 
 /* Subdivision tick marks along the outline -- purely static reference marks,
-   never flash (unlike the vertex dots below). var(--tick-minor) read too
-   faint against the shape's fill, so this uses the same fixed pale tone as
-   BoxDotsAnimation.css's active-box fill (--accent-pale, deliberately fixed
-   across light/dark) instead, for a color that stays legible either way. */
+   never flash (unlike the vertex dots below). --anim-line-faint read too faint
+   against the shape's fill, so this uses the same fixed pale tone as
+   BoxDotsAnimation.css's active-box fill (--anim-on-soft, deliberately
+   fixed across light/dark) instead, for a color that stays legible either
+   way. */
 .orbit__tick {
-  stroke: var(--accent-pale);
+  stroke: var(--anim-on-soft);
   stroke-width: 2;
   stroke-linecap: round;
 }
 
-/* Vertex markers -- one per beat. Solid, fixed dark grey regardless of theme
-   (like PendulumAnimation.css's bob) -- a plain, always-legible marker, not
-   a themed/interactive-looking control. */
+/* Vertex markers -- one per beat. --anim-marker, the same quiet ink as
+   PendulumAnimation.css's rod and bob: a plain, always-legible marker (it
+   follows Light/Dark, so it never vanishes into the background), not an
+   accent-colored, interactive-looking control. */
 .orbit__dot {
-  fill: #4a4a4a;
+  fill: var(--anim-marker);
   transition: fill 0.08s linear;
 }
 
 .orbit__dot--active {
-  fill: var(--accent-bright);
+  fill: var(--anim-on);
   transition: fill 0.02s linear;
 }
 
 .orbit__dot-halo {
-  fill: var(--accent);
+  fill: var(--anim-mark);
   opacity: 0;
   transition: opacity 0.3s linear;
   pointer-events: none;
@@ -62,7 +64,7 @@
    itself does use a quick opacity transition so parking/hiding doesn't hard-
    snap. */
 .orbit__cursor {
-  fill: var(--accent-bright);
+  fill: var(--anim-on);
   opacity: 0;
   transition: opacity 0.05s linear;
   pointer-events: none;
@@ -85,7 +87,7 @@
   font-weight: 700;
   font-family: ui-serif, Georgia, serif;
   font-variant-numeric: tabular-nums;
-  fill: var(--accent);
+  fill: var(--anim-count);
   opacity: 0;
   transition: opacity 0.08s linear;
   pointer-events: none;

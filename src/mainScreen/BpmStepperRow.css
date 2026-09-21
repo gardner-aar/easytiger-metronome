@@ -183,7 +183,9 @@
    resolves to the button, regardless of what's visually beneath it. */
 /* Transparent -- the pale fill/bright outline both live on the shared
    .bpm-row__stepper pill above, not on each button individually -- with a
-   black icon color per product direction. */
+   near-black icon color per product direction. --text-primary rather than a
+   hardcoded #000: the pill's --accent-muted fill is dark in Dark mode, where a
+   black icon was ~1.4-2:1 and nearly invisible. */
 .bpm-row__step-btn {
   position: relative;
   z-index: 1;
@@ -192,7 +194,7 @@
   flex-shrink: 0;
   border: none;
   background: transparent;
-  color: #000000;
+  color: var(--text-primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -249,7 +251,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  color: var(--bg);
+  color: var(--on-accent);
   background: var(--accent);
   /* A near-straight-down view instead of a side-lit keycap: no hard offset
      "wall" shadow underneath -- just a soft ambient shadow that wraps the

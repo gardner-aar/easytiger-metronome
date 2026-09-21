@@ -1,126 +1,148 @@
-# Color palette audit
+# Color palette: audit, structure and decisions
 
-Audit of every color token, where it's used, whether its name matches its role,
-and how the pairings the CSS actually uses hold up on contrast. Done 2026-09-20 to
-simplify the palette before any "more colors" beta picker, and to prepare for testing
-a different palette for the animation area (BACKLOG FEAT-006).
+Started 2026-09-20 as an audit of every color token (where it's used, whether its name
+matches its role, how the pairings hold up on contrast), to simplify the palette before any
+"more colors" beta picker and to let the animation area run a different palette (BACKLOG
+FEAT-006). This doc records what was found, what was changed, and why.
 
-Numbers come from `npm run audit:palette` (`scripts/auditPalette.ts`), which re-derives
-them from `src/index.css` -- re-run it after any palette change instead of trusting
-the tables below. `-- --strict` exits non-zero on a failing pairing, dead token or
-swatch drift.
+**Numbers in this doc are a snapshot; `npm run audit:palette` regenerates the real ones**
+(contrast for every pairing the CSS uses, dead tokens, single-source-of-truth checks,
+stray hardcoded colors). `-- --strict` exits non-zero on a failure.
 
-## Structure
+## How the palette is built
 
-**Since 2026-09-20 the palette has one source of truth: `src/settings/palettes.ts`.** Edit
-values there and run `npm run palette`, which writes `src/palette.generated.css` (committed;
-`index.css` `@import`s it). The output is plain custom properties in the same 4-block structure
-as before -- verified identical to the old hand-written CSS in all 36 hue/theme/system states --
-so nothing changes for the browser. `HueTheme`, the Settings > Color list and swatches
-(`--accent-bright`), and saved-state validation all derive from `palettes.ts`, so adding a Color
-is one entry there. `npm run audit:palette` fails if the generated file is stale or if the apricot
-`theme-color`/manifest values drift from `palettes.ts`.
+```
+src/settings/palettes.ts        <- the ONE place a Color is defined (edit this)
+        |  npm run palette      (scripts/generatePalette.ts; derives the contrast-bound tokens)
+        v
+src/palette.generated.css       <- committed; plain custom properties, 4 blocks per Color
+        |  @import
+        v
+src/index.css                   <- aliases and derived tokens (--tick-*, --anim-*, --inverse-*, --track, --neutral)
+        v
+component CSS                   <- only reads role tokens
+```
 
-Apricot (the original) is the bare `:root` plus `[data-theme]` blocks; each of the other 5 hues
-(`forestGreen`, `deepIndigo`, `antiqueBrass`, `burgundy`, `teal`) has 4 blocks: the
-unscoped default, a `prefers-color-scheme: dark` media block, and explicit
-`[data-theme='light'|'dark']` blocks. Nothing is computed from a "main color": every
-value is hand-authored. (Measured in OKLCH they follow a regular pattern -- dark bg
-L~.20 C~.01, dark surface L~.24, light surface L .95-.98 C~.02, dark accent L~.71
-[indigo .56], light accent L .64-.84 varying **by hue**, chroma .08-.16 -- which is what
-makes a generator feasible later.)
+- The generated CSS is plain custom properties in the original 4-block structure (unscoped
+  default, `prefers-color-scheme: dark`, explicit `[data-theme='light'|'dark']`), verified
+  identical to the previous hand-written CSS. It deliberately avoids `light-dark()`; the
+  browser floor is iOS/Safari 16.4 (CLAUDE.md).
+- `HueTheme`, the Settings > Color list and swatches (`--highlight`), and saved-state
+  validation derive from `palettes.ts`. Adding a Color = one entry in `PALETTES` and one in
+  `PARTNER_HUE`, then `npm run palette`.
+- `npm run audit:palette` fails if the generated file is stale, if a Color is missing from
+  `PARTNER_HUE`, if the apricot `theme-color` / manifest values drift from `palettes.ts`, or if an
+  animation stylesheet reads anything but `--anim-*` colors.
+- Nothing is computed from a single "main color": the authored values are hand-tuned. (In
+  OKLCH they follow a pattern -- dark bg L~.20 C~.01, dark surface L~.24, light surface
+  L .95-.98 C~.02, dark accent L~.71, light accent L .64-.84 varying **by hue**, chroma .08-.16 --
+  which is what would make a hue-only generator of new Colors feasible later.)
 
-## Tokens
+## Token reference
 
-Refs = `var(--x)` references outside index.css (2026-09-20, after Phase 1).
+**Authored** (per Color, Light and Dark unless noted): `--bg`, `--surface`, `--text-primary`,
+`--text-secondary`, `--accent` (fills and strokes: dial arc/thumb, dots, Play fill, Tap/rocker
+outlines), `--accent-muted` (control fill: Tap, rocker, Click/Drums pills, selected rows), `--border`
+(hairlines). Same in Light and Dark within a Color: `--highlight`, `--highlight-soft` (the Box-Dots/
+Orbit "VU-meter glow"; `--highlight` is also the queued-change badge, the pulse, and the Settings swatch).
 
-| Token | Refs | Authored? | Actual roles |
-|---|---|---|---|
-| `--bg` | 19 | per hue x theme | page/sheet/input background; **also used as a foreground** on filled controls (Play, QueuedBadge, update banner, keypad keys, tap toast) |
-| `--surface` | 6 | per hue x theme | panels, Orbit shape fill; ~= `--bg` in light (dE .03) |
-| `--text-primary` | 26 | per hue x theme | text, Pendulum rod; **also used as a background** (keypad keys, update banner, tap toast) |
-| `--text-secondary` | 20 | per hue x theme | secondary text, tick labels; also a fill (toggle, separator) |
-| `--accent` | 27 | per hue x theme | 4 roles: fill (dial progress, thumb, dots), text/icon (Done, checkmarks, count numbers), outline (Tap, rocker, focus), Play button bg |
-| `--accent-muted` | 7 | per hue x theme | control fill (Tap, rocker, Click/Drums pills, selected row), dial track |
-| `--border` | 16 | per hue x theme | hairlines; **also used as a fill** (dial/slider tracks, grabber); ~= `--accent-muted` (dE .02-.035) |
-| `--accent-pale` | 2 | per hue (fixed light=dark) | Box-Dots lit-box fill, Orbit ticks; == `--accent-muted` in light (dE 0-.017) |
-| `--accent-bright` | 7 | per hue (fixed light=dark) | Box-Dots/Orbit active stroke, dot, cursor; **leaks into UI** via `QueuedBadge.css` |
-| `--tick-major` / `--tick-minor` | 7 / 4 | **derived** (Phase 1) | `--text-primary` at 75% / 35% alpha: dial ticks, Pendulum arc, Box-Dots/Orbit outlines |
-| `--neutral` | 3 | once, theme-independent | Volume fill, `MainScreen.css` border and tint |
+**Derived by the generator** to meet a contrast bar against the authored colors (same hue and chroma;
+only OKLCH lightness moves, so a pastel orange becomes a burnt orange rather than brown):
+- `--accent-text` -- the accent as ink, for text and icons on bg / surface / accent-muted (Done, slider
+  values, the dial's "BPM" label, chevrons, checkmarks). Light apricot: `#f4a361` -> `#9e5602`. In Dark
+  it's usually the accent itself.
+- `--on-accent` / `--on-highlight` -- the label on an accent / highlight fill (Play, update Reload,
+  queued badge): this Color's dark ink, else white, else black, whichever clears 4.5:1.
+- `--inverse-accent` -- an accent link that stays legible on an inverse surface (the Tap toast's Undo).
 
-Removed in Phase 1: `--accent2`, `--accent2-muted` (48 declarations, referenced only in
-comments -- Click/Drums pills and the Volume thumb had moved to `--accent`/`--accent-muted`).
-Their "Color Wheel Triad partner" pairing (apricot<->teal, forestGreen<->burgundy,
-deepIndigo<->antiqueBrass, ~145-165 degrees apart) is the one idea worth keeping if the
-animation palette is tested with a partner hue; it can live as a small table in TS rather
-than as 48 CSS declarations.
+**Aliases in `index.css`:** `--inverse-bg`/`--inverse-fg` (= `--text-primary`/`--bg`: banner, keypad
+confirm key, toasts), `--track` (= `--border`: empty slider track, inactive page dots, sheet grabber),
+`--tick-major`/`--tick-minor` (`color-mix` of `--text-primary` at 75%/35%), `--neutral` (`#949494`, the
+lightest grey that clears 3:1 on white; Volume fill), and the animation roles below.
 
-## Hardcoded colors outside index.css
+**Removed:** `--accent2`/`--accent2-muted` (48 declarations, referenced only in comments), and the
+hand-copied swatch list in `theme.ts`. Renamed: `--accent-pale` -> `--highlight-soft`,
+`--accent-bright` -> `--highlight`.
 
-| Where | Value | Problem |
+## Animation palette
+
+The animations read only role tokens (`--anim-*`, defined in `index.css`); today each aliases a UI token:
+
+| Role | Aliases | Used for |
 |---|---|---|
-| `BPMDial.css` Tap button, `BpmStepperRow.css` rocker | `#000` | black on `--accent-muted`, which is dark brown/green/etc. in dark mode: **1.4-2.0:1** (confirmed on screen in dark mode -- rocker `-`/`+` and Tap label nearly invisible) |
-| `PendulumAnimation.css` bob | `#2b2420` | "always dark" but dark on dark bg in dark mode: **1.2:1** |
-| `OrbitAnimation.css` idle dot | `#4a4a4a` | dark on dark surface in dark mode: **1.8:1** |
-| `pendingPulse.css` | was `rgba(255,138,61)` | apricot orange in every hue -- **fixed in Phase 1** (now `--accent-bright`) |
-| scrims `rgba(20,14,8,.4)`, neutral shadows | -- | fine (Sheet, AppNamesModal) |
-| debug panels, dial debug overlay | various | dev-only, leave |
-| `index.html` `theme-color` meta, `vite.config.ts` manifest `theme_color`/`background_color` | apricot | static; can't follow the picked Color (meta can be updated from JS, manifest can't) |
+| `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks |
+| `--anim-line-faint` | `--tick-minor` | Pendulum sub-ticks |
+| `--anim-fill` | `--surface` | Orbit shape fill |
+| `--anim-marker` | `--text-primary` | Pendulum rod + bob, Orbit idle dots (quiet ink, never an accent) |
+| `--anim-mark` | `--accent` | idle beat dots and halos |
+| `--anim-on` | `--highlight` | the lit beat: stroke, dot, cursor |
+| `--anim-on-soft` | `--highlight-soft` | lit-box fill, Orbit subdivision ticks |
+| `--anim-count` | `--accent-text` | the current count number |
+| `--anim-count-off` | `--text-secondary` | the other count numbers |
 
-## Contrast (6 hues x light/dark)
+**Settings > Advanced > Animations > Animation Color** sets `data-anim-hue` on
+`.main-screen__animation-frame`: *Match Color* (default, no attribute), *Partner Color* (the
+color-wheel partner from `PARTNER_HUE`: Apricot/Teal, Forest Green/Burgundy, Deep Indigo/Antique Brass),
+or any Color. The generated CSS ends with `[data-anim-hue='<hue>']` blocks that re-declare only the colors
+the animations use (`--surface`, `--text-*`, `--accent`, `--accent-text`, `--highlight*`) -- not
+`--bg`/`--border`, so the frame and page chrome keep the page's Color. Because a `var()` inside a custom
+property resolves on the element that declares it, the derived tokens (`--tick-*`, `--anim-*`) are declared
+on both `:root` and `[data-anim-hue]` so they re-resolve against the scoped colors. The setting persists
+(`animationHue` in app state) and Advanced > Restore Defaults resets it to Match.
 
-Bars: text 4.5:1, graphics/icons 3:1, decorative reported only. Failing pairings
-(run the script for per-hue cells):
+To try a *different* animation palette idea (e.g. the BACKLOG "BPM color + Click color" blend), re-point
+the `--anim-*` aliases; nothing else in the animation stylesheets needs to change.
 
-- **Dark mode, real bugs:** `#000` on `--accent-muted` 1.4-2.0 (rocker, Tap); Pendulum bob 1.2; Orbit idle dot 1.8;
-  `--text-primary` on `--accent` (update-banner button) 1.9-3.7 in 6/6 dark palettes.
-- **Light mode:** `--bg` on `--accent` (Play) 1.5-2.9 in 5 hues; `--bg` on `--accent-bright` (badge) 2.3-3.0;
-  `--accent` as text/icon/thumb on white 1.5-2.9 (apricot, green, brass, burgundy, teal); `--accent-bright`
-  stroke/dot on white/surface 2.2-2.9 (apricot, green, brass, teal).
-- **Structural:** in light mode you cannot have both >=3:1 against white AND >=4.5:1 against black -- only a narrow
-  luminance band (about Y .175-.30) does both -- so decide per role which one the accent must satisfy. Light-mode accents
-  are light fills that carry a dark label; they are not outline-grade colors.
-- Passing everywhere: `--text-primary`/`--text-secondary` on `--bg` (secondary on `--surface` marginal in 3 dark palettes),
-  `--text-primary` on `--accent-muted`, ticks on bg/surface.
+## Contrast
 
-## Animation area (for the separate-palette experiment)
+Bars: **text 4.5:1**, **icons/graphics 3:1**, decorative reported only. After the changes below the audit
+reports **0 failing cells** across 6 Colors x Light/Dark (it was 81 of 276 before this work, mostly the
+Dark-mode and pastel-Light-accent cases).
 
-| Animation | Idle geometry | Lit / active | Shared with UI? |
-|---|---|---|---|
-| Box-Dots | `--tick-major` box outline, `--accent` dots | `--accent-pale` fill + `--accent-bright` stroke/dot, `--accent` halo, `--accent` count number | `--accent` |
-| Orbit | `--surface` fill, `--tick-major` outline, `--accent-pale` ticks, `#4a4a4a` dots | `--accent-bright` dot + cursor, `--accent` halo + count number | `--accent` |
-| Pendulum | `--text-primary` rod, `--tick-*` arc/ticks, `#2b2420` bob, `--text-secondary` count | `--accent` count number | `--accent` |
+Held to **no bar, on purpose** (listed as `info` in the audit):
+- `--accent` as a fill/stroke on the page (dial arc and thumb, dots, Volume thumb, Play fill, Tap/rocker
+  outlines): 1.5-2.9:1 on white for the pastel Light accents. The value is also carried by a number, a
+  position or a label, so color is not the only cue, and deepening them would change the app's signature
+  look. Text and icons use `--accent-text` instead.
+- `--anim-on` (the lit beat's stroke/dot, 2.2-2.9:1 on white in 4 Colors): the lit state is also signalled by
+  the box fill and a thicker stroke.
+- Tracks, faint ticks, the idle dot inside a lit box.
+Structural note: in Light you cannot have both >=3:1 against white AND >=4.5:1 against black except in a
+narrow luminance band (about Y .175-.30), which is why the accent is split into a fill role and an ink role.
 
-The blocker for a separate palette is that animations share `--accent` (and `--tick-*`, `--surface`, `--text-*`)
-with the UI controls; only `--accent-pale`/`--accent-bright` are animation-only. Attach point for a scoped palette:
-`.main-screen__animation` (`MainScreen.tsx`). Today's `:root[data-hue][data-theme]` selectors cannot apply to a subtree,
-so the palettes need to become scope-able (one block per hue with `light-dark()`, needs Safari 17.5+, or CSS generated
-from a single palette source).
+## What changed visibly (review on a device)
 
-## Done in Phase 1 (zero visual change, one noted exception)
+1. **Dark mode: Tap label, rocker -/+ icons, Pendulum bob, Orbit idle dots.** They were hardcoded near-black
+   (1.2-2.0:1 on the dark fills, confirmed nearly invisible on screen); they now follow the theme
+   (`--text-primary` / `--anim-marker`). In Light they are a hue-tinted near-black instead of `#000` /
+   `#2b2420` / `#4a4a4a`.
+2. **Accent as text/icon is deeper in Light** (`--accent-text`): Done, slider values, "BPM" label, chevrons in
+   the Click/Count/Sub pills, checkmarks, count numbers in the animations.
+3. **Play label** is dark ink (or white/black per Color) instead of `--bg` (white) on the pastel fill; same
+   idea for the queued badge and the update Reload button; the Tap toast's Undo link now reads in Dark.
+4. **Dark `--text-secondary`** nudged lighter for Apricot, Deep Indigo and Burgundy (1.5-5%), to reach 4.5:1
+   on `--surface`. **`--neutral`** `#9a9a9a` -> `#949494`.
+5. **Apricot Light ticks** are the text color (43,36,32) at alpha instead of the hand-picked (58,47,38):
+   about 11 levels darker at 75%.
+6. **The queued-change pulse** follows the picked Color instead of always being apricot orange.
 
-`index.css` 315 -> 185 declarations. Verified two ways: resolved computed colors for all 14 tokens x 12 hue/theme
-states in a real browser, and a cascade simulation of old (git) vs. new CSS over all 36 hue/theme/system-dark states.
-Only differences: the removed `--accent2*`, and **apricot-light tick marks, which are now the text color
-(43,36,32) at alpha instead of the slightly lighter hand-picked (58,47,38)** -- about 11 levels darker at 75% alpha.
-Also: stale `--accent2` comments removed (`PatternControlsRow.css`, `VolumeSlider.css`), `pendingPulse.css` follows the
-Color, and the audit script now guards against dead tokens and swatch drift.
+## Browser floor: iOS/Safari 16.4
 
-**Browser floor: iOS/Safari 16.4** (decided 2026-09-20; see CLAUDE.md). `build.target` in `vite.config.ts` is pinned to
-it (build output byte-identical to Vite's default, which already listed 16.4). `color-mix()` (Safari 16.2) is inside the
-floor, so the `@supports not (color: color-mix(...))` fallbacks briefly added for iOS 15 were removed. Lightningcss
-rewrites CSS newer than the target at build time (it adds inert `--lightningcss-light/-dark` properties beside every
-`color-scheme`); nothing polyfills newer JS APIs.
+Decided 2026-09-20 (CLAUDE.md). `build.target` in `vite.config.ts` is pinned to it. `color-mix()` (16.2) is
+inside the floor. Lightningcss rewrites CSS newer than the target at build time (it adds inert
+`--lightningcss-*` properties beside every `color-scheme`); nothing polyfills newer JS APIs. Not yet
+verified on a real iOS 16.x device.
 
-## Planned next (not done)
+## Still hardcoded outside the palette
 
-2. Role-based names where missing/ambiguous: `--on-accent`, `--accent-strong` (already inline as
-   `color-mix(accent 80%, black)` in `BPMDial.css`), `--inverse-bg`/`--inverse-fg`, `--highlight`(=accent-bright),
-   `--highlight-soft`(=accent-pale), `--hairline`; fix the fill-vs-text misuses.
-3. Contrast fixes (visible, needs eyes): dark-mode `#000` labels, bob and idle dot -> theme-aware tokens; Play/badge labels.
-4. Animation palette: `--anim-*` role tokens defaulting to today's tokens, scope-able palettes, dev-only
-   Settings > Advanced "Animation Color".
-5. Deferred: beta More-Colors picker and Surprise Me (the palette source + generator now exist; a hue-only generator of new palettes is the remaining piece).
+Scrims `rgba(20,14,8,.4)` and neutral shadows (fine); dev-only debug panels and the dial debug overlay;
+`index.html` `theme-color` and the manifest `theme_color`/`background_color` (apricot, static -- they can't
+follow the picked Color; the audit checks they still match `palettes.ts`).
 
-Decided: the 4-block duplication is removed by generating the CSS from `palettes.ts` (done), not by `light-dark()`.
-Still open: contrast bar per role; whether to rename everything or only the ambiguous tokens; the real iOS floor (above).
+## Not done
+
+- Beta "More Colors" picker and Surprise Me. What exists now: the single palette source, the generator, the
+  Animation Color setting. What's missing: a hue-only generator of *new* Colors (the authored values follow
+  the OKLCH pattern above) and a way for testers to send back which ones they liked.
+- Real-device check of the changes above (especially Dark-mode legibility and the deeper Light accent ink),
+  and of iOS 16.x.

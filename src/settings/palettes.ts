@@ -2,16 +2,18 @@
 //
 // Edit values HERE, then run `npm run palette`: scripts/generatePalette.ts
 // turns this into src/palette.generated.css (plain custom properties, so it
-// works on every iOS the app supports -- no light-dark(), no color-mix()).
+// works on every browser the app supports -- no light-dark()). It also
+// derives the tokens that must meet a contrast bar against these authored
+// colors (--accent-text, --on-accent, --on-highlight, --inverse-accent).
 // `npm run audit:palette` fails if the generated file is stale, and reports
 // contrast for every pairing the CSS uses.
 //
 // Kept free of `document`/imports on purpose: the generator and audit scripts
 // import it under a node-only tsconfig.
 //
-// Adding a Color = adding one entry here (and running `npm run palette`).
-// HueTheme, the Settings > Color list, its swatch, and saved-state validation
-// all derive from this object.
+// Adding a Color = adding one entry here (and one to PARTNER_HUE), then
+// running `npm run palette`. HueTheme, the Settings > Color list, its swatch,
+// and saved-state validation all derive from this object.
 
 // Colors that flip between Light and Dark. Each is a CSS custom property of
 // the same name in kebab-case (textPrimary -> --text-primary); see the
@@ -32,10 +34,11 @@ export interface Palette {
   dark: ModeColors;
   // The Box-Dots/Orbit "VU-meter glow": deliberately the SAME in Light and
   // Dark within a Color (a real meter's face doesn't change with room
-  // lighting), but different across Colors. --accent-pale / --accent-bright.
-  glowPale: string;
-  // Also the swatch shown for this Color in Settings > Color.
-  glowBright: string;
+  // lighting), but different across Colors. --highlight-soft is the lit-box
+  // fill; --highlight is the lit stroke/dot/cursor, the "queued" badge, and
+  // this Color's swatch in Settings > Color.
+  highlightSoft: string;
+  highlight: string;
 }
 
 // 'apricot' is the original, already-shipped palette: it's the bare :root in
@@ -59,13 +62,13 @@ export const PALETTES = {
       bg: '#1b1713',
       surface: '#241f19',
       textPrimary: '#ece3d3',
-      textSecondary: '#8f8474',
+      textSecondary: '#918676',
       accent: '#c8934c',
       accentMuted: '#4a3a22',
       border: '#3a332a',
     },
-    glowPale: '#fbe4cd',
-    glowBright: '#ff8a3d',
+    highlightSoft: '#fbe4cd',
+    highlight: '#ff8a3d',
   },
   forestGreen: {
     label: 'Forest Green',
@@ -87,8 +90,8 @@ export const PALETTES = {
       accentMuted: '#1f4732',
       border: '#2c3f35',
     },
-    glowPale: '#d0f1df',
-    glowBright: '#2cba6e',
+    highlightSoft: '#d0f1df',
+    highlight: '#2cba6e',
   },
   deepIndigo: {
     label: 'Deep Indigo',
@@ -105,13 +108,13 @@ export const PALETTES = {
       bg: '#141319',
       surface: '#1e1c23',
       textPrimary: '#e2e0eb',
-      textSecondary: '#817b99',
+      textSecondary: '#87829e',
       accent: '#7766b7',
       accentMuted: '#282145',
       border: '#302d3e',
     },
-    glowPale: '#ddd7f4',
-    glowBright: '#856edd',
+    highlightSoft: '#ddd7f4',
+    highlight: '#856edd',
   },
   antiqueBrass: {
     label: 'Antique Brass',
@@ -133,8 +136,8 @@ export const PALETTES = {
       accentMuted: '#443c22',
       border: '#3d3a2e',
     },
-    glowPale: '#f1e9d0',
-    glowBright: '#cea727',
+    highlightSoft: '#f1e9d0',
+    highlight: '#cea727',
   },
   burgundy: {
     label: 'Burgundy',
@@ -151,13 +154,13 @@ export const PALETTES = {
       bg: '#191315',
       surface: '#231c1e',
       textPrimary: '#ebe0e3',
-      textSecondary: '#997b82',
+      textSecondary: '#9b7e85',
       accent: '#b7667b',
       accentMuted: '#45212a',
       border: '#3e2d31',
     },
-    glowPale: '#f4d7de',
-    glowBright: '#cf3058',
+    highlightSoft: '#f4d7de',
+    highlight: '#cf3058',
   },
   teal: {
     label: 'Teal',
@@ -179,9 +182,23 @@ export const PALETTES = {
       accentMuted: '#1f4347',
       border: '#2c3d3f',
     },
-    glowPale: '#d0eef1',
-    glowBright: '#25a5b1',
+    highlightSoft: '#d0eef1',
+    highlight: '#25a5b1',
   },
 } satisfies Record<string, Palette>;
 
 export type HueKey = keyof typeof PALETTES;
+
+// Each Color's "partner" -- the color-wheel triad pair the app used to pair
+// it with (apricot <-> teal, forestGreen <-> burgundy, deepIndigo <->
+// antiqueBrass, ~145-165 degrees apart). Used by Settings > Advanced >
+// Animations > Animation Color > "Partner Color", so the animation area can be
+// tried in the picked Color's complement.
+export const PARTNER_HUE: Record<HueKey, HueKey> = {
+  apricot: 'teal',
+  teal: 'apricot',
+  forestGreen: 'burgundy',
+  burgundy: 'forestGreen',
+  deepIndigo: 'antiqueBrass',
+  antiqueBrass: 'deepIndigo',
+};

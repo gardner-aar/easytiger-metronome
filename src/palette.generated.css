@@ -2,8 +2,8 @@
    Don't edit this file by hand: change palettes.ts and run `npm run palette`
    (`npm run audit:palette` fails if this file is stale).
 
-   The color palette as plain CSS custom properties -- no light-dark() and no
-   color-mix(), so it works on every iOS the app supports.
+   The color palette as plain CSS custom properties -- no light-dark(), so it
+   works on every browser the app supports (iOS/Safari 16.4+, see CLAUDE.md).
 
    Two independent axes: Theme (Settings > Theme: System/Light/Dark) and Color
    (Settings > Color, settings/theme.ts's HueTheme). Every Color defines its own
@@ -19,11 +19,23 @@
    'apricot'), so an install with no saved Color sees no change. Every other
    Color's blocks come later in source, so they win on specificity ties.
 
-   --accent-pale / --accent-bright (the Box-Dots/Orbit "VU-meter glow") are the
-   same value in Light and Dark within a Color -- like a real VU meter's face,
-   the glow doesn't change with room lighting -- so they're written once, in
-   each Color's first (unscoped) block, and differ across Colors so each glow
-   still feels native to its theme. */
+   --highlight / --highlight-soft (the Box-Dots/Orbit "VU-meter glow", also the
+   Settings > Color swatch) and --on-highlight are the same value in Light and
+   Dark within a Color -- like a real VU meter's face, the glow doesn't change
+   with room lighting -- so they're written once, in each Color's first
+   (unscoped) block, and differ across Colors so each glow still feels native
+   to its theme.
+
+   --accent-text, --on-accent and --inverse-accent are DERIVED from the authored
+   colors to meet a contrast bar (see the generator): the accent as text/icon
+   ink, the label color on an accent fill, and the accent link color on an
+   inverse (--text-primary) surface.
+
+   The [data-anim-hue] blocks at the bottom re-declare just the colors the
+   animation area uses, so it can run a different Color than the rest of the UI
+   (Settings > Advanced > Animations > Animation Color). They apply on the
+   element itself, so they win over the values it would inherit from :root
+   regardless of specificity. */
 
 
 :root {
@@ -35,8 +47,12 @@
   --accent: #f4a361;
   --accent-muted: #fbe4cd;
   --border: #f6ddc4;
-  --accent-pale: #fbe4cd;
-  --accent-bright: #ff8a3d;
+  --accent-text: #9e5602;
+  --on-accent: #2b2420;
+  --inverse-accent: #f4a361;
+  --highlight: #ff8a3d;
+  --highlight-soft: #fbe4cd;
+  --on-highlight: #2b2420;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -44,10 +60,13 @@
     --bg: #1b1713;
     --surface: #241f19;
     --text-primary: #ece3d3;
-    --text-secondary: #8f8474;
+    --text-secondary: #918676;
     --accent: #c8934c;
     --accent-muted: #4a3a22;
     --border: #3a332a;
+    --accent-text: #d39e57;
+    --on-accent: #2b2420;
+    --inverse-accent: #9a5301;
   }
 }
 
@@ -60,6 +79,9 @@
   --accent: #f4a361;
   --accent-muted: #fbe4cd;
   --border: #f6ddc4;
+  --accent-text: #9e5602;
+  --on-accent: #2b2420;
+  --inverse-accent: #f4a361;
 }
 
 :root[data-theme='dark'] {
@@ -67,10 +89,13 @@
   --bg: #1b1713;
   --surface: #241f19;
   --text-primary: #ece3d3;
-  --text-secondary: #8f8474;
+  --text-secondary: #918676;
   --accent: #c8934c;
   --accent-muted: #4a3a22;
   --border: #3a332a;
+  --accent-text: #d39e57;
+  --on-accent: #2b2420;
+  --inverse-accent: #9a5301;
 }
 
 /* ---- forestGreen ---- */
@@ -84,8 +109,12 @@
   --accent: #75e6aa;
   --accent-muted: #d5f6e4;
   --border: #ccf0dd;
-  --accent-pale: #d0f1df;
-  --accent-bright: #2cba6e;
+  --accent-text: #047c4d;
+  --on-accent: #1a2b22;
+  --inverse-accent: #75e6aa;
+  --highlight: #2cba6e;
+  --highlight-soft: #d0f1df;
+  --on-highlight: #1a2b22;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -97,6 +126,9 @@
     --accent: #64ba8c;
     --accent-muted: #1f4732;
     --border: #2c3f35;
+    --accent-text: #66bc8e;
+    --on-accent: #1a2b22;
+    --inverse-accent: #00774a;
   }
 }
 
@@ -109,6 +141,9 @@
   --accent: #75e6aa;
   --accent-muted: #d5f6e4;
   --border: #ccf0dd;
+  --accent-text: #047c4d;
+  --on-accent: #1a2b22;
+  --inverse-accent: #75e6aa;
 }
 
 :root[data-hue='forestGreen'][data-theme='dark'] {
@@ -120,6 +155,9 @@
   --accent: #64ba8c;
   --accent-muted: #1f4732;
   --border: #2c3f35;
+  --accent-text: #66bc8e;
+  --on-accent: #1a2b22;
+  --inverse-accent: #00774a;
 }
 
 /* ---- deepIndigo ---- */
@@ -133,8 +171,12 @@
   --accent: #8d78e3;
   --accent-muted: #dcd6f5;
   --border: #d4cdef;
-  --accent-pale: #ddd7f4;
-  --accent-bright: #856edd;
+  --accent-text: #654db4;
+  --on-accent: #1e1b2a;
+  --inverse-accent: #8d78e3;
+  --highlight: #856edd;
+  --highlight-soft: #ddd7f4;
+  --on-highlight: #000000;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -142,10 +184,13 @@
     --bg: #141319;
     --surface: #1e1c23;
     --text-primary: #e2e0eb;
-    --text-secondary: #817b99;
+    --text-secondary: #87829e;
     --accent: #7766b7;
     --accent-muted: #282145;
     --border: #302d3e;
+    --accent-text: #9181d5;
+    --on-accent: #ffffff;
+    --inverse-accent: #6952b9;
   }
 }
 
@@ -158,6 +203,9 @@
   --accent: #8d78e3;
   --accent-muted: #dcd6f5;
   --border: #d4cdef;
+  --accent-text: #654db4;
+  --on-accent: #1e1b2a;
+  --inverse-accent: #8d78e3;
 }
 
 :root[data-hue='deepIndigo'][data-theme='dark'] {
@@ -165,10 +213,13 @@
   --bg: #141319;
   --surface: #1e1c23;
   --text-primary: #e2e0eb;
-  --text-secondary: #817b99;
+  --text-secondary: #87829e;
   --accent: #7766b7;
   --accent-muted: #282145;
   --border: #302d3e;
+  --accent-text: #9181d5;
+  --on-accent: #ffffff;
+  --inverse-accent: #6952b9;
 }
 
 /* ---- antiqueBrass ---- */
@@ -182,8 +233,12 @@
   --accent: #dec77d;
   --accent-muted: #f4edd7;
   --border: #ede6ce;
-  --accent-pale: #f1e9d0;
-  --accent-bright: #cea727;
+  --accent-text: #7f691b;
+  --on-accent: #29261b;
+  --inverse-accent: #dec77d;
+  --highlight: #cea727;
+  --highlight-soft: #f1e9d0;
+  --on-highlight: #29261b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -195,6 +250,9 @@
     --accent: #b3a26a;
     --accent-muted: #443c22;
     --border: #3d3a2e;
+    --accent-text: #b8a76f;
+    --on-accent: #29261b;
+    --inverse-accent: #7c6617;
   }
 }
 
@@ -207,6 +265,9 @@
   --accent: #dec77d;
   --accent-muted: #f4edd7;
   --border: #ede6ce;
+  --accent-text: #7f691b;
+  --on-accent: #29261b;
+  --inverse-accent: #dec77d;
 }
 
 :root[data-hue='antiqueBrass'][data-theme='dark'] {
@@ -218,6 +279,9 @@
   --accent: #b3a26a;
   --accent-muted: #443c22;
   --border: #3d3a2e;
+  --accent-text: #b8a76f;
+  --on-accent: #29261b;
+  --inverse-accent: #7c6617;
 }
 
 /* ---- burgundy ---- */
@@ -231,8 +295,12 @@
   --accent: #e37893;
   --accent-muted: #f5d6de;
   --border: #efcdd5;
-  --accent-pale: #f4d7de;
-  --accent-bright: #cf3058;
+  --accent-text: #a33e5c;
+  --on-accent: #2a1b1f;
+  --inverse-accent: #e37893;
+  --highlight: #cf3058;
+  --highlight-soft: #f4d7de;
+  --on-highlight: #ffffff;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -240,10 +308,13 @@
     --bg: #191315;
     --surface: #231c1e;
     --text-primary: #ebe0e3;
-    --text-secondary: #997b82;
+    --text-secondary: #9b7e85;
     --accent: #b7667b;
     --accent-muted: #45212a;
     --border: #3e2d31;
+    --accent-text: #ce7b90;
+    --on-accent: #000000;
+    --inverse-accent: #a6415e;
   }
 }
 
@@ -256,6 +327,9 @@
   --accent: #e37893;
   --accent-muted: #f5d6de;
   --border: #efcdd5;
+  --accent-text: #a33e5c;
+  --on-accent: #2a1b1f;
+  --inverse-accent: #e37893;
 }
 
 :root[data-hue='burgundy'][data-theme='dark'] {
@@ -263,10 +337,13 @@
   --bg: #191315;
   --surface: #231c1e;
   --text-primary: #ebe0e3;
-  --text-secondary: #997b82;
+  --text-secondary: #9b7e85;
   --accent: #b7667b;
   --accent-muted: #45212a;
   --border: #3e2d31;
+  --accent-text: #ce7b90;
+  --on-accent: #000000;
+  --inverse-accent: #a6415e;
 }
 
 /* ---- teal ---- */
@@ -280,8 +357,12 @@
   --accent: #75dde6;
   --accent-muted: #d5f4f6;
   --border: #ccedf0;
-  --accent-pale: #d0eef1;
-  --accent-bright: #25a5b1;
+  --accent-text: #087880;
+  --on-accent: #1a292b;
+  --inverse-accent: #75dde6;
+  --highlight: #25a5b1;
+  --highlight-soft: #d0eef1;
+  --on-highlight: #1a292b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -293,6 +374,9 @@
     --accent: #64b3ba;
     --accent-muted: #1f4347;
     --border: #2c3d3f;
+    --accent-text: #66b5bc;
+    --on-accent: #1a292b;
+    --inverse-accent: #05747b;
   }
 }
 
@@ -305,6 +389,9 @@
   --accent: #75dde6;
   --accent-muted: #d5f4f6;
   --border: #ccedf0;
+  --accent-text: #087880;
+  --on-accent: #1a292b;
+  --inverse-accent: #75dde6;
 }
 
 :root[data-hue='teal'][data-theme='dark'] {
@@ -316,4 +403,225 @@
   --accent: #64b3ba;
   --accent-muted: #1f4347;
   --border: #2c3d3f;
+  --accent-text: #66b5bc;
+  --on-accent: #1a292b;
+  --inverse-accent: #05747b;
+}
+
+/* ---- animation area: [data-anim-hue] ---- */
+
+[data-anim-hue='apricot'] {
+  --surface: #fff5e9;
+  --text-primary: #2b2420;
+  --text-secondary: #6b5a4a;
+  --accent: #f4a361;
+  --accent-text: #9e5602;
+  --highlight: #ff8a3d;
+  --highlight-soft: #fbe4cd;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-anim-hue='apricot'] {
+    --surface: #241f19;
+    --text-primary: #ece3d3;
+    --text-secondary: #918676;
+    --accent: #c8934c;
+    --accent-text: #d39e57;
+  }
+}
+
+:root[data-theme='light'] [data-anim-hue='apricot'] {
+  --surface: #fff5e9;
+  --text-primary: #2b2420;
+  --text-secondary: #6b5a4a;
+  --accent: #f4a361;
+  --accent-text: #9e5602;
+}
+
+:root[data-theme='dark'] [data-anim-hue='apricot'] {
+  --surface: #241f19;
+  --text-primary: #ece3d3;
+  --text-secondary: #918676;
+  --accent: #c8934c;
+  --accent-text: #d39e57;
+}
+
+[data-anim-hue='forestGreen'] {
+  --surface: #ebfdf3;
+  --text-primary: #1a2b22;
+  --text-secondary: #496a58;
+  --accent: #75e6aa;
+  --accent-text: #047c4d;
+  --highlight: #2cba6e;
+  --highlight-soft: #d0f1df;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-anim-hue='forestGreen'] {
+    --surface: #1c2420;
+    --text-primary: #dfece5;
+    --text-secondary: #7a9a89;
+    --accent: #64ba8c;
+    --accent-text: #66bc8e;
+  }
+}
+
+:root[data-theme='light'] [data-anim-hue='forestGreen'] {
+  --surface: #ebfdf3;
+  --text-primary: #1a2b22;
+  --text-secondary: #496a58;
+  --accent: #75e6aa;
+  --accent-text: #047c4d;
+}
+
+:root[data-theme='dark'] [data-anim-hue='forestGreen'] {
+  --surface: #1c2420;
+  --text-primary: #dfece5;
+  --text-secondary: #7a9a89;
+  --accent: #64ba8c;
+  --accent-text: #66bc8e;
+}
+
+[data-anim-hue='deepIndigo'] {
+  --surface: #efebfd;
+  --text-primary: #1e1b2a;
+  --text-secondary: #504a69;
+  --accent: #8d78e3;
+  --accent-text: #654db4;
+  --highlight: #856edd;
+  --highlight-soft: #ddd7f4;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-anim-hue='deepIndigo'] {
+    --surface: #1e1c23;
+    --text-primary: #e2e0eb;
+    --text-secondary: #87829e;
+    --accent: #7766b7;
+    --accent-text: #9181d5;
+  }
+}
+
+:root[data-theme='light'] [data-anim-hue='deepIndigo'] {
+  --surface: #efebfd;
+  --text-primary: #1e1b2a;
+  --text-secondary: #504a69;
+  --accent: #8d78e3;
+  --accent-text: #654db4;
+}
+
+:root[data-theme='dark'] [data-anim-hue='deepIndigo'] {
+  --surface: #1e1c23;
+  --text-primary: #e2e0eb;
+  --text-secondary: #87829e;
+  --accent: #7766b7;
+  --accent-text: #9181d5;
+}
+
+[data-anim-hue='antiqueBrass'] {
+  --surface: #fcf8ec;
+  --text-primary: #29261b;
+  --text-secondary: #67614b;
+  --accent: #dec77d;
+  --accent-text: #7f691b;
+  --highlight: #cea727;
+  --highlight-soft: #f1e9d0;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-anim-hue='antiqueBrass'] {
+    --surface: #23221d;
+    --text-primary: #ebe8e0;
+    --text-secondary: #97917c;
+    --accent: #b3a26a;
+    --accent-text: #b8a76f;
+  }
+}
+
+:root[data-theme='light'] [data-anim-hue='antiqueBrass'] {
+  --surface: #fcf8ec;
+  --text-primary: #29261b;
+  --text-secondary: #67614b;
+  --accent: #dec77d;
+  --accent-text: #7f691b;
+}
+
+:root[data-theme='dark'] [data-anim-hue='antiqueBrass'] {
+  --surface: #23221d;
+  --text-primary: #ebe8e0;
+  --text-secondary: #97917c;
+  --accent: #b3a26a;
+  --accent-text: #b8a76f;
+}
+
+[data-anim-hue='burgundy'] {
+  --surface: #fdebf0;
+  --text-primary: #2a1b1f;
+  --text-secondary: #694a51;
+  --accent: #e37893;
+  --accent-text: #a33e5c;
+  --highlight: #cf3058;
+  --highlight-soft: #f4d7de;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-anim-hue='burgundy'] {
+    --surface: #231c1e;
+    --text-primary: #ebe0e3;
+    --text-secondary: #9b7e85;
+    --accent: #b7667b;
+    --accent-text: #ce7b90;
+  }
+}
+
+:root[data-theme='light'] [data-anim-hue='burgundy'] {
+  --surface: #fdebf0;
+  --text-primary: #2a1b1f;
+  --text-secondary: #694a51;
+  --accent: #e37893;
+  --accent-text: #a33e5c;
+}
+
+:root[data-theme='dark'] [data-anim-hue='burgundy'] {
+  --surface: #231c1e;
+  --text-primary: #ebe0e3;
+  --text-secondary: #9b7e85;
+  --accent: #b7667b;
+  --accent-text: #ce7b90;
+}
+
+[data-anim-hue='teal'] {
+  --surface: #ebfcfd;
+  --text-primary: #1a292b;
+  --text-secondary: #49676a;
+  --accent: #75dde6;
+  --accent-text: #087880;
+  --highlight: #25a5b1;
+  --highlight-soft: #d0eef1;
+}
+
+@media (prefers-color-scheme: dark) {
+  [data-anim-hue='teal'] {
+    --surface: #1c2324;
+    --text-primary: #dfebec;
+    --text-secondary: #7a979a;
+    --accent: #64b3ba;
+    --accent-text: #66b5bc;
+  }
+}
+
+:root[data-theme='light'] [data-anim-hue='teal'] {
+  --surface: #ebfcfd;
+  --text-primary: #1a292b;
+  --text-secondary: #49676a;
+  --accent: #75dde6;
+  --accent-text: #087880;
+}
+
+:root[data-theme='dark'] [data-anim-hue='teal'] {
+  --surface: #1c2324;
+  --text-primary: #dfebec;
+  --text-secondary: #7a979a;
+  --accent: #64b3ba;
+  --accent-text: #66b5bc;
 }

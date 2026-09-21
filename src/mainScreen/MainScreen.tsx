@@ -18,7 +18,7 @@ import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
-import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
+import { applyHue, applyTheme, resolveAnimationHue, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
@@ -53,6 +53,7 @@ export function MainScreen() {
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
   const [theme, setTheme] = useState<Theme>(persisted.theme);
   const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
+  const [animationHue, setAnimationHue] = useState<AnimationHue>(persisted.animationHue);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
@@ -197,6 +198,7 @@ export function MainScreen() {
         drumGrooveKey,
         theme,
         hueTheme,
+        animationHue,
         tapTempoAlpha,
         dialTickSpacing,
         dialCutoutPercent,
@@ -225,6 +227,7 @@ export function MainScreen() {
     drumGrooveKey,
     theme,
     hueTheme,
+    animationHue,
     tapTempoAlpha,
     dialTickSpacing,
     dialCutoutPercent,
@@ -272,6 +275,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
+    setAnimationHue(ADVANCED_DEFAULTS.animationHue);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -412,7 +416,7 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        <div className="main-screen__animation-frame">
+        <div className="main-screen__animation-frame" data-anim-hue={resolveAnimationHue(animationHue, hueTheme)}>
           {/* Only while stopped -- while playing, the animation itself is
               the point of focus and swiping is still the way to switch (see
               onAnimationPointerUp); these are a discoverable, tap-friendly
@@ -547,6 +551,8 @@ export function MainScreen() {
             onThemeChange={setTheme}
             hueTheme={hueTheme}
             onHueThemeChange={setHueTheme}
+            animationHue={animationHue}
+            onAnimationHueChange={setAnimationHue}
             tapTempoAlpha={tapTempoAlpha}
             onTapTempoAlphaChange={setTapTempoAlpha}
             dialTickSpacing={dialTickSpacing}

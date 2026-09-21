@@ -64,7 +64,7 @@
   z-index: 1;
   width: 14px;
   height: 14px;
-  color: var(--accent);
+  color: var(--accent-text);
   flex-shrink: 0;
 }
 

@@ -67,8 +67,8 @@
 }
 
 .bpm-keypad__key--check {
-  background: var(--text-primary);
-  color: var(--bg);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -88,8 +88,8 @@
   bottom: calc(24px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
   z-index: 60;
-  background: var(--text-primary);
-  color: var(--bg);
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
   font-size: 13px;
   font-weight: 600;
   padding: 10px 18px;
