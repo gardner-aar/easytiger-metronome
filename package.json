@@ -10,6 +10,7 @@
     "samples": "node scripts/processSamples.ts",
     "palette": "node scripts/generatePalette.ts",
     "audit:palette": "node scripts/auditPalette.ts",
+    "sheets": "node scripts/colorSheets.ts",
     "preview": "vite preview"
   },
   "dependencies": {

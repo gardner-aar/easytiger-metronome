@@ -94,11 +94,33 @@ endpoint is the upgrade path.
 | `src/palette.generated.css` | all 30 palettes as plain CSS (`npm run palette`) |
 | `src/colorExplorer/` | `explorerState` (own localStorage key `m4teachers.colorExplorer.v1`), `deck`, `voteExport`, `useColorExplorer`, strip + options sheet |
 | `scripts/tallyVotes.ts` | the tally |
+| `scripts/colorSheets.ts` | `npm run sheets`: the offline PDFs (see above) |
 
 Everything is static CSS from the same generator as the Classics (no runtime style injection), so it
 works offline and is audited against the real cascade. `HueTheme` now includes explorer keys (a kept
 one is valid saved state); a key that no longer exists falls back to Apricot like any unknown value.
 Settings > Color still lists only the Classics, plus the kept explorer palette on top when one is active.
+
+## Offline color sheets
+
+`npm run sheets` renders the combinations to PDFs (into `color-sheets/`, git-ignored) for looking at on
+other monitors and devices without the app: one PDF per **main** palette (`M24_emerald-rich.pdf`) holding
+an overview page for Light and for Dark (that main with each of the 30 animation palettes, cropped to the
+animation area) followed by one phone-sized page per combination, plus `00_INDEX.pdf` (the legend and the
+30 same-on-both screens). About 6 MB each, 190 MB in all.
+
+Every combination has a code, `M<main>-A<animation>-<L|D>` (`M24-A12-L` = Emerald Rich main, Emerald Soft
+animation, Light); the numbers follow `ALL_KEYS` order, listed in the index. The screens are the real app
+(dev server, headless Chrome at 390x844 @2x): Count 3, Sub @2, Box-Dots, playing, then frozen on beat 2 /
+first subdivision by suspending the AudioContext (the animation reads the audio clock). The animation
+palette is swapped through `data-anim-hue`; the script checks each shot's `data-hue`, theme, active box
+and `--anim-on` against its label, and the computed colors were confirmed identical to a fresh load with
+that animation palette saved in Settings. Screenshots are cached in `color-sheets/.cache`
+(`--force` redoes them; `--only h165-rich,apricot` limits the mains). Needs Google Chrome (`CHROME_PATH`).
+
+Limits: a still can't show motion (the halo fade, the beat-to-beat change), and it is not a substitute for
+voting in the explorer on the device that matters. The PDFs carry no color profile, so each display shows
+them its own way, which is the point of comparing them.
 
 ## Not verified yet
 
@@ -108,7 +130,7 @@ CLAUDE.md: `setTimeout` is throttled in the automated tab, so the 220ms auto-adv
 
 ## Removing it
 
-Delete `src/colorExplorer/`, `scripts/tallyVotes.ts`, the two Settings buttons and `onOpenColorExplorer`
+Delete `src/colorExplorer/`, `scripts/tallyVotes.ts`, `scripts/colorSheets.ts` (and its `sheets` npm script), the two Settings buttons and `onOpenColorExplorer`
 prop, the explorer bits in `MainScreen.tsx`, and (if not keeping any generated palette) the generated
 part of `explorerPalettes.ts`. **To promote a winner** to a permanent, hand-tunable Color:
 `npm run palette -- --print h165-rich` prints it as a `palettes.ts` entry; paste it, add a

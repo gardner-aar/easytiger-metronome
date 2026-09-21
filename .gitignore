@@ -25,3 +25,6 @@ dev-dist
 *.sw?
 .vercel
 .env*
+
+# Color Explorer offline sheets (npm run sheets)
+color-sheets
