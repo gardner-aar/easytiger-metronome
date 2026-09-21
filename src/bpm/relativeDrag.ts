@@ -40,6 +40,11 @@ export const TAP_MAX_MS = 250;
 export const DOUBLE_TAP_MAX_GAP_MS = 300;
 export const DOUBLE_TAP_MAX_DIST_PX = 30;
 
+// The "Double-tap sets BPM" toast: how many single taps show it before it
+// retires (a successful double-tap retires it at once), and how long it stays.
+export const DOUBLE_TAP_HINT_MAX = 3;
+export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
+
 export interface RelativeDragState {
   // Where the finger was on the previous event (raw 0-360 pointer angle), or
   // null while it's inside RELATIVE_MIN_RADIUS or the slop hasn't been passed:

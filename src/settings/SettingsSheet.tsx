@@ -179,6 +179,8 @@ interface SettingsSheetProps {
   onDialDragModeChange: (mode: DialDragMode) => void;
   dialDoubleTapSet: boolean;
   onDialDoubleTapSetChange: (enabled: boolean) => void;
+  dialDoubleTapHints: boolean;
+  onDialDoubleTapHintsChange: (enabled: boolean) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
@@ -276,6 +278,8 @@ export function SettingsSheet({
   onDialDragModeChange,
   dialDoubleTapSet,
   onDialDoubleTapSetChange,
+  dialDoubleTapHints,
+  onDialDoubleTapHintsChange,
   dialDragGain,
   onDialDragGainChange,
   dialDebugOverlay,
@@ -851,6 +855,33 @@ export function SettingsSheet({
         <p className="settings-hint">
           Relative Drag only. Double-tap the dial to jump the BPM to that spot; hold the second tap and drag to keep
           steering from there.
+        </p>
+
+        <div
+          className={
+            dialDragMode === 'relative' && dialDoubleTapSet
+              ? 'settings-toggle-row'
+              : 'settings-toggle-row settings-row--disabled'
+          }
+        >
+          <span className="settings-toggle-row__label">Double-Tap Toast & Ring Color (test)</span>
+          <button
+            type="button"
+            className={
+              dialDoubleTapHints ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialDoubleTapHintsChange(!dialDoubleTapHints)}
+            aria-pressed={dialDoubleTapHints}
+            aria-label="Toggle the double-tap toast and ring color cue"
+            disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">
+          Needs Double-Tap to Set. After a single tap, the dial's arc stays dark while a double-tap is still possible,
+          then a "Double-tap sets BPM" toast shows on the first few single taps (a successful double-tap ends them).
+          Restore Defaults brings the toast back.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>

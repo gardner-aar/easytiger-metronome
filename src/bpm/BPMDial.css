@@ -74,6 +74,20 @@
   stroke: color-mix(in srgb, var(--accent) 80%, black);
 }
 
+/* Double-tap cues (Settings > Advanced > BPM Dial & Tap): after a single tap
+   the arc stays in its touched color (--active above) until the double-tap
+   window closes, then fades back. Going TO --active is near-instant (the
+   destination style's transition decides the duration); coming back uses the
+   slower one below. Only present while the cues are on, so the touched color's
+   release is instant everywhere else. */
+.bpm-dial__progress--cues {
+  transition: stroke 0.3s ease;
+}
+
+.bpm-dial__progress--cues.bpm-dial__progress--active {
+  transition-duration: 0.05s;
+}
+
 .bpm-dial__tick {
   stroke: var(--tick-minor);
   stroke-width: 1.2;
@@ -236,6 +250,16 @@
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
   pointer-events: none;
   z-index: 2;
+}
+
+/* "Double-tap sets BPM" (see BPMDial.tsx): on two short lines so it sits
+   between the dial's 76 and 144 tick labels instead of covering their ends. */
+.bpm-dial__hint-toast {
+  white-space: normal;
+  width: max-content;
+  max-width: 108px;
+  text-align: center;
+  justify-content: center;
 }
 
 .bpm-dial__tap-toast--done {

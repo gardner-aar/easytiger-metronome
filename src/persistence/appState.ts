@@ -1,6 +1,7 @@
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
 import {
+  DOUBLE_TAP_HINT_MAX,
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
   DIAL_DRAG_MODES,
@@ -59,6 +60,12 @@ export interface PersistedAppState {
   // bpm/relativeDrag.ts. dialDoubleTapSet only acts in 'relative' mode.
   dialDragMode: DialDragMode;
   dialDoubleTapSet: boolean;
+  // The double-tap cues (a "Double-tap sets BPM" toast on the first few single
+  // taps, and the ring arc staying dark while the double-tap window is open).
+  // Only acts with relative mode + dialDoubleTapSet. dialDoubleTapHintsShown
+  // counts the toasts shown so far (DOUBLE_TAP_HINT_MAX retires it).
+  dialDoubleTapHints: boolean;
+  dialDoubleTapHintsShown: number;
   dialDragGain: number;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
@@ -120,15 +127,18 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // in-progress drag while crossing the center, and a separate zone that
   // only rejected taps (letting drags start there freely); this replaces
   // both; sized bigger than the Play/Stop button but well short of the MM
-  // tick labels.
-  noStartRadius: 50,
-  // Just past the ring's visual edge (TRACK_RADIUS 128 + 12) -- the original,
-  // already-shipped size. Bigger lets a touch anywhere near the dial steer it.
-  dialOuterStartRadius: 140,
+  // tick labels. 70 from on-device testing (2026-09-21), up from 50.
+  noStartRadius: 70,
+  // From on-device testing (2026-09-21): a touch anywhere near the dial can
+  // steer it. The original, shipped size was 140 (just past the ring's edge,
+  // TRACK_RADIUS 128 + 12), which is also the slider's minimum.
+  dialOuterStartRadius: 178,
   // Direct is the original, already-shipped behavior; relative and
   // double-tap-to-set are opt-in test modes.
   dialDragMode: 'direct',
   dialDoubleTapSet: false,
+  dialDoubleTapHints: true,
+  dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
@@ -189,6 +199,8 @@ export const ADVANCED_DEFAULTS = {
   dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
   dialDragMode: DEFAULT_APP_STATE.dialDragMode,
   dialDoubleTapSet: DEFAULT_APP_STATE.dialDoubleTapSet,
+  dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
+  dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
@@ -251,6 +263,10 @@ function isValidOuterStartRadius(v: unknown): v is number {
     v >= DIAL_OUTER_START_RADIUS_MIN &&
     v <= DIAL_OUTER_START_RADIUS_MAX
   );
+}
+
+function isValidHintsShown(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= DOUBLE_TAP_HINT_MAX;
 }
 
 function isValidBeatBoxScale(v: unknown): v is number {
@@ -349,6 +365,11 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.dialDragMode,
       dialDoubleTapSet:
         typeof p.dialDoubleTapSet === 'boolean' ? p.dialDoubleTapSet : DEFAULT_APP_STATE.dialDoubleTapSet,
+      dialDoubleTapHints:
+        typeof p.dialDoubleTapHints === 'boolean' ? p.dialDoubleTapHints : DEFAULT_APP_STATE.dialDoubleTapHints,
+      dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
+        ? p.dialDoubleTapHintsShown
+        : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:

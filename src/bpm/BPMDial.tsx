@@ -5,6 +5,9 @@ import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
 import {
   advanceRelativeDrag,
+  DOUBLE_TAP_HINT_MAX,
+  DOUBLE_TAP_HINT_TOAST_MS,
+  DOUBLE_TAP_MAX_GAP_MS,
   isSecondTap,
   qualifiesAsTap,
   RELATIVE_MIN_RADIUS,
@@ -190,6 +193,14 @@ interface BPMDialProps {
   // relative mode only, makes a double-tap jump to the tapped angle.
   dragMode: DialDragMode;
   doubleTapSet: boolean;
+  // The double-tap cues, relative mode + doubleTapSet only: after a single tap
+  // the ring arc stays in its touched (dark) color for as long as the
+  // double-tap window is open, and -- if fewer than DOUBLE_TAP_HINT_MAX have
+  // been shown -- a "Double-tap sets BPM" toast follows when the window closes
+  // with no second tap. A successful double-tap retires the toast for good.
+  doubleTapHints: boolean;
+  doubleTapHintsShown: number;
+  onDoubleTapHintsShownChange: (shown: number) => void;
   dragGain: number;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
@@ -208,6 +219,9 @@ export function BPMDial({
   topRow,
   dragMode,
   doubleTapSet,
+  doubleTapHints,
+  doubleTapHintsShown,
+  onDoubleTapHintsShownChange,
   dragGain,
   debugOverlay = false,
   onDebugInfoChange,
@@ -218,6 +232,27 @@ export function BPMDial({
   const historyRef = useRef<HistoryEntry[]>([]);
   const gestureRef = useRef<RelativeGesture | null>(null);
   const lastTapRef = useRef<TapRecord | null>(null);
+
+  // Double-tap cues (see the doubleTapHints prop). `armed` = a single tap just
+  // happened and the double-tap window is still open.
+  const [armed, setArmed] = useState(false);
+  const [hintToast, setHintToast] = useState(false);
+  const armTimerRef = useRef<number | undefined>(undefined);
+  const toastTimerRef = useRef<number | undefined>(undefined);
+  // The window-closing timer outlives the render that started it, so it reads
+  // the latest count through a ref.
+  const hintsShownRef = useRef(doubleTapHintsShown);
+  const onHintsShownChangeRef = useRef(onDoubleTapHintsShownChange);
+  useEffect(() => {
+    hintsShownRef.current = doubleTapHintsShown;
+    onHintsShownChangeRef.current = onDoubleTapHintsShownChange;
+  }, [doubleTapHintsShown, onDoubleTapHintsShownChange]);
+
+  const clearHintTimers = useCallback(() => {
+    window.clearTimeout(armTimerRef.current);
+    window.clearTimeout(toastTimerRef.current);
+  }, []);
+  useEffect(() => clearHintTimers, [clearHintTimers]);
 
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -377,9 +412,15 @@ export function BPMDial({
         // today's direct feel. Still kept out of the center's no-start zone so
         // a near-miss on Tap can't set the tempo.
         const doubleTap = doubleTapSet && v.radius >= noStartRadius && isSecondTap(lastTapRef.current, now, v.x, v.y);
+        // A new touch closes the cue window and dismisses the toast.
+        clearHintTimers();
+        setArmed(false);
+        setHintToast(false);
         if (doubleTap) {
           value = liveValueFromVector(v);
           onChange(value);
+          // They've found it: no more toasts.
+          if (hintsShownRef.current < DOUBLE_TAP_HINT_MAX) onHintsShownChangeRef.current(DOUBLE_TAP_HINT_MAX);
         }
         lastTapRef.current = null;
         gestureRef.current = {
@@ -446,6 +487,7 @@ export function BPMDial({
       dragMode,
       doubleTapSet,
       anchors,
+      clearHintTimers,
     ],
   );
 
@@ -505,6 +547,19 @@ export function BPMDial({
         // double-tap. The second half of one doesn't start another.
         const isTap = !g.doubleTap && qualifiesAsTap(now - g.downT, g.rel.travel);
         lastTapRef.current = doubleTapSet && isTap ? { t: now, x: v.x, y: v.y } : null;
+        if (doubleTapSet && doubleTapHints && isTap) {
+          setArmed(true);
+          window.clearTimeout(armTimerRef.current);
+          armTimerRef.current = window.setTimeout(() => {
+            setArmed(false);
+            const shown = hintsShownRef.current;
+            if (shown >= DOUBLE_TAP_HINT_MAX) return;
+            onHintsShownChangeRef.current(shown + 1);
+            setHintToast(true);
+            window.clearTimeout(toastTimerRef.current);
+            toastTimerRef.current = window.setTimeout(() => setHintToast(false), DOUBLE_TAP_HINT_TOAST_MS);
+          }, DOUBLE_TAP_MAX_GAP_MS);
+        }
         reportDebug('up', v, committedValue, v.radius > outerStartRadius, release, {
           mode: 'relative',
           thumbAngle: g.rel.thumbAngle,
@@ -528,6 +583,7 @@ export function BPMDial({
       dragMode,
       dragging,
       doubleTapSet,
+      doubleTapHints,
       outerStartRadius,
       pointerVector,
       liveValueFromVector,
@@ -548,6 +604,19 @@ export function BPMDial({
     },
     [pointerVector, reportDebug, bpm, outerStartRadius],
   );
+
+  // The arc's touched (dark) color while a finger is down -- and, with the
+  // double-tap cues on, until the double-tap window closes. The cues class only
+  // supplies the slow fade back (see BPMDial.css); it's off otherwise, so the
+  // other modes' release is exactly as before.
+  const cuesOn = dragMode === 'relative' && doubleTapSet && doubleTapHints;
+  const progressClassName = [
+    'bpm-dial__progress',
+    (dragging || armed) && 'bpm-dial__progress--active',
+    cuesOn && 'bpm-dial__progress--cues',
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
@@ -593,7 +662,7 @@ export function BPMDial({
           >
             <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, endAngle)} />
             <path
-              className={dragging ? 'bpm-dial__progress bpm-dial__progress--active' : 'bpm-dial__progress'}
+              className={progressClassName}
               d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, currentAngle)}
             />
 
@@ -711,7 +780,12 @@ export function BPMDial({
               stopPropagation to avoid. Play/Stop used to live here; it moved
               up into BpmStepperRow, leaving this center spot for Tap. */}
           <div className="bpm-dial__tap-wrap">
-            {tapToast.status === 'active' && (
+            {hintToast && tapToast.status === 'hidden' && (
+              <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
+                Double-tap sets BPM
+              </div>
+            )}
+          {tapToast.status === 'active' && (
               <div className="bpm-dial__tap-toast" role="status">
                 Keep tapping…
               </div>
