@@ -1,4 +1,5 @@
-import { PALETTES, PARTNER_HUE, type HueKey, type Palette } from './palettes';
+import { PALETTES, PARTNER_HUE, type Palette } from './palettes';
+import { ALL_KEYS, explorerPartner, isExplorerKey, isPaletteKey, type PaletteKey } from './explorerPalettes';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -21,9 +22,22 @@ export function applyTheme(theme: Theme): void {
 // in the generated CSS -- it's what you get when data-hue isn't set at all,
 // so existing installs (persisted state with no hueTheme yet) see zero visual
 // change until they explicitly pick something else.
-export type HueTheme = HueKey;
+//
+// HueTheme also covers the Color Explorer's generated palettes (see
+// explorerPalettes.ts), so a tester can keep one with "Use this". They have
+// their own [data-hue] rules in the generated CSS but are deliberately NOT in
+// HUE_OPTIONS below, which is the plain Settings > Color list: the explorer is
+// how you browse them, and a saved one that no longer exists falls back to
+// apricot in appState.ts's validation like any unknown key.
+export type HueTheme = PaletteKey;
 
-// In palettes.ts order. The swatch is the Color's --highlight.
+// Every valid HueTheme, for validating saved state.
+export const HUE_KEYS: readonly HueTheme[] = ALL_KEYS;
+export const isHueTheme = (v: unknown): v is HueTheme => isPaletteKey(v);
+export const isExplorerHue = (hue: HueTheme): boolean => isExplorerKey(hue);
+
+// In palettes.ts order -- the Classics only (see the HueTheme comment). The
+// swatch is the Color's --highlight.
 export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = (
   Object.entries<Palette>(PALETTES) as [HueTheme, Palette][]
 ).map(([key, p]) => ({ key, label: p.label, swatch: p.highlight }));
@@ -32,6 +46,8 @@ export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: strin
 // Settings > Advanced > Animations. 'match' (the default) is the same Color as
 // the rest of the UI; 'partner' is that Color's PARTNER_HUE; or any Color.
 export type AnimationHue = 'match' | 'partner' | HueTheme;
+
+export const isAnimationHue = (v: unknown): v is AnimationHue => v === 'match' || v === 'partner' || isPaletteKey(v);
 
 export const ANIMATION_HUE_OPTIONS: readonly { key: AnimationHue; label: string; swatch?: string }[] = [
   { key: 'match', label: 'Match Color' },
@@ -43,7 +59,8 @@ export const ANIMATION_HUE_OPTIONS: readonly { key: AnimationHue; label: string;
 // when it should simply follow the page's Color.
 export function resolveAnimationHue(animationHue: AnimationHue, hue: HueTheme): HueTheme | undefined {
   if (animationHue === 'match') return undefined;
-  return animationHue === 'partner' ? PARTNER_HUE[hue] : animationHue;
+  if (animationHue !== 'partner') return animationHue;
+  return isExplorerKey(hue) ? explorerPartner(hue) : PARTNER_HUE[hue];
 }
 
 export function applyHue(hue: HueTheme): void {

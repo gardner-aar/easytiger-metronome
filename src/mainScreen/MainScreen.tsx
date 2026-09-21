@@ -23,6 +23,9 @@ import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type Animati
 import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
+import { ColorExplorerStrip } from '../colorExplorer/ColorExplorerStrip';
+import { ColorExplorerSheet } from '../colorExplorer/ColorExplorerSheet';
+import { useColorExplorer } from '../colorExplorer/useColorExplorer';
 import { BpmStepperRow } from './BpmStepperRow';
 import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
@@ -86,6 +89,16 @@ export function MainScreen() {
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
+
+  // Color Explorer (temporary beta feature, src/colorExplorer/, docs/color-explorer.md).
+  // While it's open the explorer's combination is shown as a PREVIEW over the
+  // saved Color settings; nothing is written to them unless "Use this".
+  const explorer = useColorExplorer();
+  const [isExplorerSheetOpen, setExplorerSheetOpen] = useState(false);
+  const savedAnimationHue = resolveAnimationHue(animationHue, hueTheme);
+  const shownHue = explorer.current?.main ?? hueTheme;
+  const shownAnimationHue = explorer.current ? explorer.current.anim : savedAnimationHue;
+  const shownTheme = explorer.active ? explorer.themePick : theme;
 
   const {
     isPlaying,
@@ -153,12 +166,12 @@ export function MainScreen() {
   }, [drumGrooveKey, setGroove]);
 
   useEffect(() => {
-    applyTheme(theme);
-  }, [theme]);
+    applyTheme(shownTheme);
+  }, [shownTheme]);
 
   useEffect(() => {
-    applyHue(hueTheme);
-  }, [hueTheme]);
+    applyHue(shownHue);
+  }, [shownHue]);
 
   // Font-testing tool (Settings > Advanced > BPM Font) -- see testFonts.ts.
   // Sets CSS custom properties directly rather than threading props down
@@ -285,6 +298,27 @@ export function MainScreen() {
     // declaration above) -- reset directly for consistency with every other
     // Advanced toggle this button resets.
     handleConsoleLoggingEnabledChange(false);
+  }
+
+  function handleOpenColorExplorer() {
+    setSettingsSheetOpen(false);
+    explorer.begin({ main: hueTheme, anim: savedAnimationHue ?? hueTheme, theme });
+  }
+
+  // Keeps the combination on screen as the tester's own Color + Animation Color
+  // (the Theme setting stays as it was), then closes the explorer.
+  function handleUseExplorerCombination() {
+    const c = explorer.current;
+    if (c) {
+      setHueTheme(c.main);
+      setAnimationHue(c.anim === c.main ? 'match' : c.anim);
+    }
+    handleCloseColorExplorer();
+  }
+
+  function handleCloseColorExplorer() {
+    setExplorerSheetOpen(false);
+    explorer.end();
   }
 
   function handleConsoleLoggingEnabledChange(next: boolean) {
@@ -416,7 +450,7 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        <div className="main-screen__animation-frame" data-anim-hue={resolveAnimationHue(animationHue, hueTheme)}>
+        <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
           {/* Only while stopped -- while playing, the animation itself is
               the point of focus and swiping is still the way to switch (see
               onAnimationPointerUp); these are a discoverable, tap-friendly
@@ -509,7 +543,7 @@ export function MainScreen() {
           onOpenKeypad={() => setKeypadOpen(true)}
           isPlaying={isPlaying}
           onPlayStop={handlePlayStop}
-          isHidden={isSettingsSheetOpen || isKeypadOpen}
+          isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
           debugOverlay={dialDebugOverlay}
           startStopSide={startStopSide}
         />
@@ -584,6 +618,21 @@ export function MainScreen() {
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
+            onOpenColorExplorer={handleOpenColorExplorer}
+          />
+        )}
+      </Sheet>
+
+      {explorer.active && <ColorExplorerStrip explorer={explorer} onOpenSheet={() => setExplorerSheetOpen(true)} />}
+      <Sheet isOpen={isExplorerSheetOpen} onClose={() => setExplorerSheetOpen(false)}>
+        {(headerSlot) => (
+          <ColorExplorerSheet
+            explorer={explorer}
+            headerSlot={headerSlot}
+            using={`${hueTheme}|${savedAnimationHue ?? hueTheme}|${theme}`}
+            onUse={handleUseExplorerCombination}
+            onExit={handleCloseColorExplorer}
+            onClose={() => setExplorerSheetOpen(false)}
           />
         )}
       </Sheet>

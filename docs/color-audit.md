@@ -38,6 +38,14 @@ component CSS                   <- only reads role tokens
   L .95-.98 C~.02, dark accent L~.71, light accent L .64-.84 varying **by hue**, chroma .08-.16 --
   which is what would make a hue-only generator of new Colors feasible later.)
 
+## Color Explorer additions (2026-09-21)
+
+The readability pairings (`PAIRS`) and the derived-token code now live in `src/settings/paletteChecks.ts`
+and `paletteDerive.ts` (moved out of the scripts so the app can share them), with `colorMath.ts` beside
+them. `audit:palette` additionally (5) checks that model against the cascaded CSS and (6) enumerates every
+main x animation x Light/Dark combination of the 30 palettes; the 'decor' tier now has a floor (never fainter
+than the faintest combination the 6 Classics can already make). See `docs/color-explorer.md`.
+
 ## Token reference
 
 **Authored** (per Color, Light and Dark unless noted): `--bg`, `--surface`, `--text-primary`,
@@ -141,8 +149,7 @@ follow the picked Color; the audit checks they still match `palettes.ts`).
 
 ## Not done
 
-- Beta "More Colors" picker and Surprise Me. What exists now: the single palette source, the generator, the
-  Animation Color setting. What's missing: a hue-only generator of *new* Colors (the authored values follow
-  the OKLCH pattern above) and a way for testers to send back which ones they liked.
+- The permanent "More Colors" picker / Surprise Me for end users. What exists instead, for the beta:
+  the temporary Color Explorer (`docs/color-explorer.md`) -- 24 generated palettes, voting, share-back.
 - Real-device check of the changes above (especially Dark-mode legibility and the deeper Light accent ink),
   and of iOS 16.x.

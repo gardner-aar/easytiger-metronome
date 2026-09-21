@@ -26,7 +26,8 @@ import {
   NO_START_RADIUS_MIN,
   type StartStopSide,
 } from '../persistence/appState';
-import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, type AnimationHue, type HueTheme, type Theme } from './theme';
+import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, isExplorerHue, type AnimationHue, type HueTheme, type Theme } from './theme';
+import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
 import { AppNamesModal } from './AppNamesModal';
@@ -195,6 +196,9 @@ interface SettingsSheetProps {
   consoleLoggingEnabled: boolean;
   onConsoleLoggingEnabledChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
+  // Opens the Color Explorer (a temporary beta feature, see
+  // src/colorExplorer/): closes Settings and puts the explorer over the main screen.
+  onOpenColorExplorer: () => void;
 }
 
 function themeLabel(theme: Theme): string {
@@ -202,11 +206,13 @@ function themeLabel(theme: Theme): string {
 }
 
 function hueLabel(hue: HueTheme): string {
-  return HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Apricot';
+  return paletteLabel(hue);
 }
 
 function animationHueLabel(hue: AnimationHue): string {
-  return ANIMATION_HUE_OPTIONS.find((o) => o.key === hue)?.label ?? 'Match Color';
+  if (hue === 'match') return 'Match Color';
+  if (hue === 'partner') return 'Partner Color';
+  return paletteLabel(hue);
 }
 
 function clickKitLabel(clickKit: ClickKitKey): string {
@@ -269,6 +275,7 @@ export function SettingsSheet({
   consoleLoggingEnabled,
   onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
+  onOpenColorExplorer,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
@@ -456,6 +463,23 @@ export function SettingsSheet({
     return (
       <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
+          {/* A Color kept from the Color Explorer isn't one of the Classics below,
+              so show it (selected) on top rather than leaving nothing checked. */}
+          {isExplorerHue(hueTheme) && (
+            <li>
+              <button type="button" className="settings-row" onClick={() => onHueThemeChange(hueTheme)}>
+                <span className="settings-row__leading">
+                  <span
+                    className="settings-row__swatch"
+                    style={{ background: ALL_PALETTES[hueTheme].highlight }}
+                    aria-hidden="true"
+                  />
+                  {paletteLabel(hueTheme)}
+                </span>
+                <CheckIcon className="settings-row__check" />
+              </button>
+            </li>
+          )}
           {HUE_OPTIONS.map(({ key, label, swatch }) => (
             <li key={key}>
               <button type="button" className="settings-row" onClick={() => onHueThemeChange(key)}>
@@ -468,6 +492,12 @@ export function SettingsSheet({
             </li>
           ))}
         </ul>
+        <div className="settings-restore">
+          <button type="button" className="settings-restore__btn" onClick={onOpenColorExplorer}>
+            Color Explorer (beta)
+          </button>
+          <span className="settings-restore__status">Try lots of Color combinations and vote on them</span>
+        </div>
       </SettingsPageShell>
     );
   }
@@ -480,6 +510,21 @@ export function SettingsSheet({
           partner (Apricot and Teal, Forest Green and Burgundy, Deep Indigo and Antique Brass); or pick any Color.
         </p>
         <ul className="settings-list">
+          {animationHue !== 'match' && animationHue !== 'partner' && isExplorerHue(animationHue) && (
+            <li>
+              <button type="button" className="settings-row" onClick={() => onAnimationHueChange(animationHue)}>
+                <span className="settings-row__leading">
+                  <span
+                    className="settings-row__swatch"
+                    style={{ background: ALL_PALETTES[animationHue].highlight }}
+                    aria-hidden="true"
+                  />
+                  {paletteLabel(animationHue)}
+                </span>
+                <CheckIcon className="settings-row__check" />
+              </button>
+            </li>
+          )}
           {ANIMATION_HUE_OPTIONS.map(({ key, label, swatch }) => (
             <li key={key}>
               <button type="button" className="settings-row" onClick={() => onAnimationHueChange(key)}>
@@ -626,6 +671,12 @@ export function SettingsSheet({
             </li>
           ))}
         </ul>
+        <div className="settings-restore">
+          <button type="button" className="settings-restore__btn" onClick={onOpenColorExplorer}>
+            Color Explorer (beta)
+          </button>
+          <span className="settings-restore__status">Try lots of Color combinations and vote on them</span>
+        </div>
       </SettingsPageShell>
     );
   }
@@ -1054,7 +1105,9 @@ interface SettingsPageShellProps {
   children: ReactNode;
 }
 
-function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
+// Exported for the Color Explorer's sheet (colorExplorer/ColorExplorerSheet.tsx), which is
+// laid out like a Settings page.
+export function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
   return (
     <div className="settings-page">
       {headerSlot &&

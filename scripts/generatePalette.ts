@@ -1,8 +1,10 @@
-// Turns src/settings/palettes.ts (the one place Colors are defined) into
+// Turns src/settings/palettes.ts (the one place Colors are authored) plus the
+// Color Explorer's generated ones (settings/explorerPalettes.ts) into
 // src/palette.generated.css, which index.css @imports.
 //
 //   npm run palette              (re)write src/palette.generated.css
 //   npm run palette -- --check   exit 1 if the committed file is stale
+//   npm run palette -- --print h165-rich   print one Color as a palettes.ts entry (to promote an explorer winner)
 //
 // The output is deliberately plain CSS custom properties in the 4-block
 // structure the app has always used, NOT light-dark(): the app's browser floor
@@ -16,17 +18,13 @@
 
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { DEFAULT_HUE, PALETTES } from '../src/settings/palettes.ts';
+import { DEFAULT_HUE } from '../src/settings/palettes.ts';
 import type { ModeColors, Palette } from '../src/settings/palettes.ts';
-import { contrastHex, hexToOklch, luminanceHex, oklchToHex } from './colorMath.ts';
+import { ALL_PALETTES } from '../src/settings/explorerPalettes.ts';
+import { derive, onHighlight } from '../src/settings/paletteDerive.ts';
+import type { Mode } from '../src/settings/paletteDerive.ts';
 
 export const OUTPUT_PATH = fileURLToPath(new URL('../src/palette.generated.css', import.meta.url));
-
-// WCAG bar for small text. Icons and large text only need 3:1, but one token
-// serves both, so it's solved for the stricter one.
-const TEXT_MIN = 4.5;
-const WHITE = '#ffffff';
-const BLACK = '#000000';
 
 // palettes.ts field -> CSS custom property. Order is the order they're written.
 const MODE_TOKENS: [keyof ModeColors, string][] = [
@@ -38,77 +36,6 @@ const MODE_TOKENS: [keyof ModeColors, string][] = [
   ['accentMuted', '--accent-muted'],
   ['border', '--border'],
 ];
-
-type Mode = 'light' | 'dark';
-
-// ---------------------------------------------------------------------------
-// Derived role tokens
-// ---------------------------------------------------------------------------
-
-// Walk `start` toward darker or lighter -- OKLCH lightness only, same hue and
-// chroma, so a pastel orange becomes a burnt orange rather than brown -- until
-// `ok` passes. null if it never does.
-function deepen(start: string, direction: 'darker' | 'lighter', ok: (c: string) => boolean): string | null {
-  const [L, C, H] = hexToOklch(start);
-  const step = direction === 'darker' ? -0.005 : 0.005;
-  for (let l = L + step; l > 0 && l < 1; l += step) {
-    const c = oklchToHex([l, C, H]);
-    if (ok(c)) return c;
-  }
-  return null;
-}
-
-// The accent as *ink* -- for text and icons sitting on bg / surface /
-// accent-muted. The light-mode accents are pastel fills (1.5-2.9:1 on white),
-// far too faint for text, so this is the accent made deeper (Light) or lighter
-// (Dark) just until it clears TEXT_MIN on the worst of those three
-// backgrounds; unchanged if it already passes.
-function accentText(m: ModeColors, mode: Mode): string {
-  const backgrounds = [m.bg, m.surface, m.accentMuted];
-  const worst = (c: string) => Math.min(...backgrounds.map((b) => contrastHex(c, b)));
-  if (worst(m.accent) >= TEXT_MIN) return m.accent;
-  return deepen(m.accent, mode === 'light' ? 'darker' : 'lighter', (c) => worst(c) >= TEXT_MIN) ?? (mode === 'light' ? BLACK : WHITE);
-}
-
-// The label color on a filled control: this Color's own dark ink if it reads,
-// else white, else black (mid-tone fills -- a rose or a violet -- can fall
-// between the ink and white); if none clears TEXT_MIN, the best of them.
-function onColor(fill: string, ink: string): string {
-  const candidates = [ink, WHITE, BLACK];
-  return (
-    candidates.find((c) => contrastHex(c, fill) >= TEXT_MIN) ??
-    candidates.reduce((best, c) => (contrastHex(c, fill) > contrastHex(best, fill) ? c : best))
-  );
-}
-
-// An accent link/label that has to sit on an INVERSE surface (--inverse-bg is
-// --text-primary, so it's dark in Light and light in Dark). The mode's own
-// accent works on Light's dark surface; on Dark's light surface it doesn't, so
-// take the other mode's accent and deepen it against the surface it will
-// actually sit on.
-function inverseAccent(p: Palette, mode: Mode): string {
-  const surface = p[mode].textPrimary;
-  const ok = (c: string) => contrastHex(c, surface) >= TEXT_MIN;
-  if (ok(p[mode].accent)) return p[mode].accent;
-  const other = p[mode === 'light' ? 'dark' : 'light'];
-  const direction = luminanceHex(surface) > 0.5 ? 'darker' : 'lighter';
-  return (ok(other.accent) ? other.accent : deepen(other.accent, direction, ok)) ?? (direction === 'darker' ? BLACK : WHITE);
-}
-
-interface Derived {
-  accentText: string;
-  onAccent: string;
-  inverseAccent: string;
-}
-
-function derive(p: Palette, mode: Mode): Derived {
-  return {
-    accentText: accentText(p[mode], mode),
-    // The ink is always Light's text color, which is the dark one.
-    onAccent: onColor(p[mode].accent, p.light.textPrimary),
-    inverseAccent: inverseAccent(p, mode),
-  };
-}
 
 // ---------------------------------------------------------------------------
 // CSS emission
@@ -172,7 +99,7 @@ function glowDecls(p: Palette, indent: string): string[] {
   return [
     `${indent}--highlight: ${p.highlight};`,
     `${indent}--highlight-soft: ${p.highlightSoft};`,
-    `${indent}--on-highlight: ${onColor(p.highlight, p.light.textPrimary)};`,
+    `${indent}--on-highlight: ${onHighlight(p)};`,
   ];
 }
 
@@ -209,8 +136,8 @@ function scopedBlocks(hue: string, p: Palette): string[] {
 }
 
 export function generatePaletteCss(): string {
-  const parts = [HEADER, ...paletteBlocks(undefined, PALETTES[DEFAULT_HUE])];
-  const entries = Object.entries<Palette>(PALETTES);
+  const parts = [HEADER, ...paletteBlocks(undefined, ALL_PALETTES[DEFAULT_HUE])];
+  const entries = Object.entries<Palette>(ALL_PALETTES);
   for (const [hue, p] of entries) {
     if (hue === DEFAULT_HUE) continue;
     parts.push(`/* ---- ${hue} ---- */`, ...paletteBlocks(hue, p));
@@ -223,7 +150,16 @@ export function generatePaletteCss(): string {
 // Run only when executed directly, not when the audit script imports us.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const css = generatePaletteCss();
-  if (process.argv.includes('--check')) {
+  const printAt = process.argv.indexOf('--print');
+  if (printAt !== -1) {
+    const key = process.argv[printAt + 1];
+    const p = (ALL_PALETTES as Record<string, Palette>)[key];
+    if (!p) {
+      console.error(`unknown Color: ${key} (one of ${Object.keys(ALL_PALETTES).join(', ')})`);
+      process.exit(1);
+    }
+    console.log(`${JSON.stringify(key)}: ${JSON.stringify(p, null, 2)},`);
+  } else if (process.argv.includes('--check')) {
     let current = '';
     try {
       current = readFileSync(OUTPUT_PATH, 'utf8');

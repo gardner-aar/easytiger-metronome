@@ -11,17 +11,24 @@
 //   2. lists color tokens that are declared but never referenced (dead),
 //   3. checks the palette has one source of truth (palettes.ts): the generated CSS is
 //      current, and the apricot values in index.html / the manifest still match,
-//   4. lists hardcoded color literals outside index.css.
+//   4. lists hardcoded color literals outside index.css,
+//   5. checks the token model in settings/paletteChecks.ts gives the same contrast as the real CSS,
+//   6. enumerates EVERY combination the Color Explorer can show (main palette x animation
+//      palette x Light/Dark) against the same pairings, so an unreadable one can't ship.
 //
-// When a component starts using a token in a new way, add its pairing to PAIRS.
+// When a component starts using a token in a new way, add its pairing to PAIRS
+// (settings/paletteChecks.ts, shared with the app's own gate).
 // Tiers: 'text' needs 4.5:1, 'graphic' (icons, thumbs, strokes) 3:1, 'decor'
-// (tracks, faint ticks) is reported but never fails.
+// (tracks, faint ticks, the lit-beat highlight) has no fixed bar but may never be
+// fainter than the faintest combination the shipped Colors can already make.
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { PALETTES, PARTNER_HUE } from '../src/settings/palettes.ts';
+import { DEFAULT_HUE, PALETTES, PARTNER_HUE } from '../src/settings/palettes.ts';
 import type { HueKey } from '../src/settings/palettes.ts';
-import { contrastRgb } from './colorMath.ts';
+import { ALL_KEYS, ALL_PALETTES, EXPLORER_PALETTES, explorerPartner } from '../src/settings/explorerPalettes.ts';
+import { contrastRgb } from '../src/settings/colorMath.ts';
+import { PAIRS, TIER_MIN as MIN, comboTokens, decorFloors, evaluate, failures as comboFailures } from '../src/settings/paletteChecks.ts';
 import { generatePaletteCss } from './generatePalette.ts';
 
 const SRC = new URL('../src/', import.meta.url).pathname;
@@ -50,7 +57,7 @@ function parseRules(css: string): Rule[] {
   while ((m = re.exec(stripComments(css)))) {
     const decls: Record<string, string> = {};
     for (const d of m[3].matchAll(/(--[a-z0-9-]+):\s*([^;]+);/g)) decls[d[1]] = d[2].trim();
-    const attrs = [...m[2].matchAll(/\[data-(hue|theme)='(\w+)'\]/g)].map((a): [string, string] => [a[1], a[2]]);
+    const attrs = [...m[2].matchAll(/\[data-(hue|theme)='([\w-]+)'\]/g)].map((a): [string, string] => [a[1], a[2]]);
     rules.push({ inDarkMedia: !!m[1], attrs, specificity: 1 + attrs.length, order: rules.length, decls });
   }
   return rules;
@@ -112,56 +119,11 @@ function contrast(fg: RGBA, bg: RGBA): number {
   return contrastRgb(overBackground(fg, bg), [bg[0], bg[1], bg[2]]);
 }
 
-// ---------------------------------------------------------------------------
-// The pairings the CSS actually uses. `fg`/`bg` are token names, or a literal
-// hex for hardcoded colors (flagged so the fix is obvious).
-// ---------------------------------------------------------------------------
-
-type Tier = 'text' | 'graphic' | 'decor';
-const MIN: Record<Tier, number> = { text: 4.5, graphic: 3, decor: 0 };
-
-const PAIRS: { label: string; fg: string; bg: string; tier: Tier }[] = [
-  // --- Text on the page's surfaces ---
-  { label: 'text-primary on bg', fg: '--text-primary', bg: '--bg', tier: 'text' },
-  { label: 'text-primary on surface', fg: '--text-primary', bg: '--surface', tier: 'text' },
-  { label: 'text-primary on accent-muted (Tap label, rocker icons, Click/Drums pills, selected row)', fg: '--text-primary', bg: '--accent-muted', tier: 'text' },
-  { label: 'text-secondary on bg', fg: '--text-secondary', bg: '--bg', tier: 'text' },
-  { label: 'text-secondary on surface', fg: '--text-secondary', bg: '--surface', tier: 'text' },
-  // --- The accent as ink (Done, slider values, BPM label, chevrons, checkmarks) ---
-  { label: 'accent-text on bg', fg: '--accent-text', bg: '--bg', tier: 'text' },
-  { label: 'accent-text on surface', fg: '--accent-text', bg: '--surface', tier: 'text' },
-  { label: 'accent-text on accent-muted (Click/Drums chevrons)', fg: '--accent-text', bg: '--accent-muted', tier: 'text' },
-  // --- Labels on filled controls ---
-  { label: 'on-accent on accent (Play button, update Reload button)', fg: '--on-accent', bg: '--accent', tier: 'text' },
-  { label: 'on-highlight on highlight (QueuedBadge)', fg: '--on-highlight', bg: '--highlight', tier: 'text' },
-  { label: 'inverse-fg on inverse-bg (update banner, keypad confirm key, toasts)', fg: '--inverse-fg', bg: '--inverse-bg', tier: 'text' },
-  { label: 'inverse-accent on inverse-bg (Tap toast Undo link)', fg: '--inverse-accent', bg: '--inverse-bg', tier: 'text' },
-  // --- Animation area (see index.css --anim-*) ---
-  { label: 'anim-count on bg (count numbers)', fg: '--anim-count', bg: '--bg', tier: 'text' },
-  { label: 'anim-count on anim-fill (Orbit count number)', fg: '--anim-count', bg: '--anim-fill', tier: 'text' },
-  { label: 'anim-count-off on bg (Pendulum count numbers)', fg: '--anim-count-off', bg: '--bg', tier: 'text' },
-  { label: 'anim-marker on bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--bg', tier: 'graphic' },
-  { label: 'anim-marker on anim-fill (Orbit idle dots)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
-  { label: 'anim-line on bg (box, arc, end ticks)', fg: '--anim-line', bg: '--bg', tier: 'graphic' },
-  { label: 'anim-line on anim-fill (Orbit outline)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
-  // --- Other graphics ---
-  { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },
-  // --- Held to no bar, on purpose ---
-  // Fill-grade accent: the dial arc/thumb, dots, Volume thumb, Play fill, Tap/rocker outlines. On the pastel
-  // Light accents these are 1.5-2.9:1 against white, but the value is ALSO carried by a number, a position or a
-  // label, so the color is not the only cue. Deepening them would change the app's signature look.
-  { label: 'accent (fill/stroke) on bg', fg: '--accent', bg: '--bg', tier: 'decor' },
-  // The lit-beat highlight (Box-Dots active stroke, Orbit active dot): also signalled by fill and stroke weight.
-  { label: 'anim-on (lit stroke/dot) on bg', fg: '--anim-on', bg: '--bg', tier: 'decor' },
-  { label: 'anim-on (lit dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
-  { label: 'anim-mark (idle dot) on anim-on-soft (lit box)', fg: '--anim-mark', bg: '--anim-on-soft', tier: 'decor' },
-  { label: 'anim-on-soft (Orbit subdivision ticks) on anim-fill', fg: '--anim-on-soft', bg: '--anim-fill', tier: 'decor' },
-  { label: 'anim-line-faint on bg', fg: '--anim-line-faint', bg: '--bg', tier: 'decor' },
-  { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },
-];
+// The pairings live in settings/paletteChecks.ts (PAIRS), shared with the app.
 
 const PARTNER_KEYS = Object.keys(PARTNER_HUE) as HueKey[];
-const HUES: (string | undefined)[] = [undefined, 'forestGreen', 'deepIndigo', 'antiqueBrass', 'burgundy', 'teal'];
+// Every Color, the Classics and the Color Explorer's generated ones; the default has no data-hue rules.
+const HUES: (string | undefined)[] = ALL_KEYS.map((k) => (k === DEFAULT_HUE ? undefined : k));
 const hueName = (h: string | undefined) => h ?? 'apricot';
 
 // index.css @imports the generated palette first, so that's the source order.
@@ -179,7 +141,7 @@ const palettes = HUES.flatMap((hue) =>
 // 1. Contrast
 // ---------------------------------------------------------------------------
 
-console.log('=== 1. Contrast (fg on bg), 6 hues x light/dark ===');
+console.log(`=== 1. Contrast (fg on bg), ${HUES.length} hues x light/dark ===`);
 let failures = 0;
 for (const p of PAIRS) {
   const results = palettes.map((pal) => {
@@ -240,15 +202,22 @@ const check = (ok: boolean, what: string) => {
 };
 check(
   readFileSync(join(SRC, 'palette.generated.css'), 'utf8') === generatePaletteCss(),
-  'src/palette.generated.css matches palettes.ts (else run `npm run palette`)',
+  'src/palette.generated.css matches palettes.ts + the explorer palettes (else run `npm run palette`)',
 );
 check(
-  Object.keys(PALETTES).join() === HUES.map(hueName).join(),
-  'this script models every palette in palettes.ts (update HUES when adding a Color)',
+  Object.keys(ALL_PALETTES).join() === HUES.map(hueName).join(),
+  'this script models every Color (palettes.ts + the explorer set)',
 );
 check(
   PARTNER_KEYS.length === Object.keys(PALETTES).length && PARTNER_KEYS.every((k) => PARTNER_HUE[PARTNER_HUE[k]] === k),
-  'PARTNER_HUE covers every Color and pairs are mutual',
+  'PARTNER_HUE covers every Classic and pairs are mutual',
+);
+check(
+  Object.keys(EXPLORER_PALETTES).every((k) => {
+    const key = k as keyof typeof EXPLORER_PALETTES;
+    return explorerPartner(explorerPartner(key)) !== key ? true : explorerPartner(key) in EXPLORER_PALETTES;
+  }),
+  'every explorer palette has a partner that exists',
 );
 // The animation stylesheets read ONLY --anim-* colors (the whole point of the role tokens): a raw --accent or a
 // hardcoded hex in there would silently ignore the Animation Color setting.
@@ -277,7 +246,7 @@ console.log('\n=== 4. Hardcoded color literals outside index.css ===');
 const NOISE = /Debug|debug|Panel|AppNamesModal|Sheet\.css|box-shadow|rgba\(0, 0, 0|rgba\(255, 255, 255/;
 let literals = 0;
 for (const f of files) {
-  if (/\/(index|palette\.generated)\.css$|settings\/(theme|palettes)\.ts$/.test(f)) continue;
+  if (/\/(index|palette\.generated)\.css$|settings\/(theme|palettes|palette[A-Za-z]*|colorMath|explorerPalettes)\.ts$/.test(f)) continue;
   // Blank out /* comments */ but keep their newlines, so line numbers stay right.
   const text = readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
   let selector = '';
@@ -290,4 +259,52 @@ for (const f of files) {
 }
 console.log(`${literals} literal(s)`);
 
-if (STRICT && (failures || dead.length || drift)) process.exit(1);
+// ---------------------------------------------------------------------------
+// 5. The token model (settings/paletteChecks.ts) vs. the real CSS
+// ---------------------------------------------------------------------------
+
+console.log('\n=== 5. Token model matches the cascaded CSS (every Color x Light/Dark, same-palette) ===');
+let modelDrift = 0;
+for (const pal of palettes) {
+  const key = (pal.hue ?? DEFAULT_HUE) as keyof typeof ALL_PALETTES;
+  const mode = pal.name.endsWith('/dark') ? 'dark' : 'light';
+  const model = evaluate(comboTokens(ALL_PALETTES[key], ALL_PALETTES[key], mode));
+  for (const r of model) {
+    const val = (t: string) => parseColor(t.startsWith('#') ? t : pal.tokens[t], pal.tokens);
+    const css = contrast(val(r.pair.fg), val(r.pair.bg));
+    if (Math.abs(css - r.ratio) > 0.01) {
+      modelDrift++;
+      console.log(`DRIFT ${pal.name} ${r.pair.label}: model ${r.ratio.toFixed(3)} vs css ${css.toFixed(3)}`);
+    }
+  }
+}
+console.log(modelDrift ? `${modelDrift} pairing(s) differ` : 'ok   model and CSS agree on every pairing');
+
+// ---------------------------------------------------------------------------
+// 6. Every combination the Color Explorer can show
+// ---------------------------------------------------------------------------
+
+console.log(`\n=== 6. Every explorer combination: ${ALL_KEYS.length} main x ${ALL_KEYS.length} animation x light/dark ===`);
+const floors = decorFloors();
+console.log('decor floors (the faintest the shipped Colors already make; explorer palettes may not go below):');
+for (const [label, v] of floors) console.log(`       ${v.toFixed(2)}  ${label}`);
+let combos = 0;
+let combosBad = 0;
+const worst = new Map<string, { ratio: number; min: number; where: string }>();
+for (const main of ALL_KEYS) {
+  for (const anim of ALL_KEYS) {
+    for (const mode of ['light', 'dark'] as const) {
+      combos++;
+      const bad = comboFailures(ALL_PALETTES[main], ALL_PALETTES[anim], mode);
+      if (bad.length) combosBad++;
+      for (const r of bad) {
+        const w = worst.get(r.pair.label);
+        if (!w || r.ratio < w.ratio) worst.set(r.pair.label, { ratio: r.ratio, min: r.min, where: `${main} + ${anim} / ${mode}` });
+      }
+    }
+  }
+}
+for (const [label, w] of worst) console.log(`FAIL  ${label}: worst ${w.ratio.toFixed(2)} < ${w.min.toFixed(2)} at ${w.where}`);
+console.log(`${combos} combinations checked, ${combosBad} below a bar`);
+
+if (STRICT && (failures || dead.length || drift || modelDrift || combosBad)) process.exit(1);

@@ -1,0 +1,242 @@
+/* The Color Explorer (temporary beta feature, docs/color-explorer.md).
+   Only role tokens here: the strip is drawn in the INVERSE of whichever palette
+   is being previewed (like the toasts), so it's readable in every one of them
+   without being judged as part of the palette under test. */
+
+/* Over the bottom of the live app, so the main screen (and its animation) stay
+   visible while the metronome runs. Absolute inside .main-screen (which is
+   position: relative), never fixed -- see the viewport-sizing rules in CLAUDE.md.
+   Below .sheet-overlay (z-index 50), so the Settings/options sheets cover it. */
+.cx-strip {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 40;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 10px calc(10px + env(safe-area-inset-bottom));
+  border-radius: 18px 18px 0 0;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.25);
+}
+
+.cx-strip__chips {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.cx-chip {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--inverse-fg) 14%, transparent);
+}
+
+.cx-chip--locked {
+  box-shadow: inset 0 0 0 2px var(--inverse-fg);
+}
+
+.cx-chip__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 4px 6px 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cx-chip__swatch {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 1px rgba(255, 255, 255, 0.35);
+}
+
+.cx-chip__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.15;
+}
+
+.cx-chip__area {
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.cx-chip__name {
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cx-chip__lock {
+  flex-shrink: 0;
+  width: 34px;
+  align-self: stretch;
+  border: none;
+  background: none;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.cx-strip__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.cx-strip__btn {
+  flex: 1;
+  min-width: 0;
+  min-height: 46px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--inverse-fg) 14%, transparent);
+  color: var(--inverse-fg);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cx-strip__btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.cx-strip__vote {
+  font-size: 22px;
+}
+
+/* The vote that's been cast: filled in the strip's own inverse. */
+.cx-strip__btn--on {
+  background: var(--inverse-fg);
+  color: var(--inverse-bg);
+}
+
+.cx-strip__more {
+  flex: 0 0 46px;
+  font-size: 20px;
+}
+
+.cx-strip__theme {
+  flex: 1.5;
+}
+
+.cx-strip__icon {
+  width: 22px;
+  height: 22px;
+}
+
+.cx-strip__note {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.3;
+}
+
+/* ---- Options sheet (a Settings-style page; reuses the .settings-* rows) ---- */
+
+.cx-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cx-field__label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.cx-seg {
+  display: flex;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.cx-seg__btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 11px 6px;
+  cursor: pointer;
+}
+
+.cx-seg__btn + .cx-seg__btn {
+  border-left: 1px solid var(--border);
+}
+
+.cx-seg__btn--on {
+  background: var(--accent-muted);
+  font-weight: 700;
+}
+
+.cx-seg__btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.cx-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.cx-primary {
+  border: none;
+  border-radius: 12px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 15px;
+  font-weight: 700;
+  padding: 14px;
+  cursor: pointer;
+}
+
+.cx-disclose {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 14px 18px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.cx-list .settings-row {
+  padding-top: 10px;
+  padding-bottom: 10px;
+}

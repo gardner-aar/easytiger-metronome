@@ -20,6 +20,10 @@
   margin: 0 auto;
   overflow: hidden;
   padding-top: env(safe-area-inset-top);
+  /* The containing block for the Color Explorer strip (colorExplorer/
+     ColorExplorer.css), which overlays the bottom of the screen. Relative, never
+     fixed: see the viewport-sizing rules in CLAUDE.md. */
+  position: relative;
 }
 
 /* Short label above the Animation Area -- left padding matches

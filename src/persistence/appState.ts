@@ -14,7 +14,7 @@ import {
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
-import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
+import { isAnimationHue, isHueTheme, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 
@@ -180,8 +180,6 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
 ];
 const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
-const VALID_HUE_THEMES: readonly HueTheme[] = HUE_OPTIONS.map((o) => o.key);
-const VALID_ANIMATION_HUES: readonly AnimationHue[] = ANIMATION_HUE_OPTIONS.map((o) => o.key);
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
@@ -289,10 +287,9 @@ export function loadPersistedState(): PersistedAppState {
         ? (p.drumGrooveKey as DrumGrooveKey)
         : DEFAULT_APP_STATE.drumGrooveKey,
       theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
-      hueTheme: VALID_HUE_THEMES.includes(p.hueTheme as HueTheme) ? (p.hueTheme as HueTheme) : DEFAULT_APP_STATE.hueTheme,
-      animationHue: VALID_ANIMATION_HUES.includes(p.animationHue as AnimationHue)
-        ? (p.animationHue as AnimationHue)
-        : DEFAULT_APP_STATE.animationHue,
+      // Any Color the app knows, including the Color Explorer's; one that no longer exists falls back.
+      hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
+      animationHue: isAnimationHue(p.animationHue) ? p.animationHue : DEFAULT_APP_STATE.animationHue,
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
