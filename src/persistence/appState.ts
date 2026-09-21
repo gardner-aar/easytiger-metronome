@@ -1,5 +1,11 @@
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
+import {
+  DIAL_DRAG_GAIN_MAX,
+  DIAL_DRAG_GAIN_MIN,
+  DIAL_DRAG_MODES,
+  type DialDragMode,
+} from '../bpm/relativeDrag';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
 import {
@@ -43,6 +49,13 @@ export interface PersistedAppState {
   dialTickSpacing: number;
   dialCutoutPercent: number;
   noStartRadius: number;
+  // Settings > Advanced > Dial: 'direct' (touching the ring sets BPM to that
+  // angle -- the original behavior) or 'relative' (touching changes nothing;
+  // moving turns the thumb by the same angle x dialDragGain). See
+  // bpm/relativeDrag.ts. dialDoubleTapSet only acts in 'relative' mode.
+  dialDragMode: DialDragMode;
+  dialDoubleTapSet: boolean;
+  dialDragGain: number;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   pendulumArcWidth: number;
@@ -105,6 +118,11 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // both; sized bigger than the Play/Stop button but well short of the MM
   // tick labels.
   noStartRadius: 50,
+  // Direct is the original, already-shipped behavior; relative and
+  // double-tap-to-set are opt-in test modes.
+  dialDragMode: 'direct',
+  dialDoubleTapSet: false,
+  dialDragGain: 1,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -158,6 +176,9 @@ export const ADVANCED_DEFAULTS = {
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
+  dialDragMode: DEFAULT_APP_STATE.dialDragMode,
+  dialDoubleTapSet: DEFAULT_APP_STATE.dialDoubleTapSet,
+  dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
@@ -206,6 +227,10 @@ function isValidCutoutPercent(v: unknown): v is number {
 
 function isValidNoStartRadius(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= NO_START_RADIUS_MIN && v <= NO_START_RADIUS_MAX;
+}
+
+function isValidDialDragGain(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_DRAG_GAIN_MIN && v <= DIAL_DRAG_GAIN_MAX;
 }
 
 function isValidBeatBoxScale(v: unknown): v is number {
@@ -296,6 +321,12 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialCutoutPercent
         : DEFAULT_APP_STATE.dialCutoutPercent,
       noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
+      dialDragMode: DIAL_DRAG_MODES.includes(p.dialDragMode as DialDragMode)
+        ? (p.dialDragMode as DialDragMode)
+        : DEFAULT_APP_STATE.dialDragMode,
+      dialDoubleTapSet:
+        typeof p.dialDoubleTapSet === 'boolean' ? p.dialDoubleTapSet : DEFAULT_APP_STATE.dialDoubleTapSet,
+      dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,

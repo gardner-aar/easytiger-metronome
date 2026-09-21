@@ -181,6 +181,10 @@
   color: var(--text-secondary);
 }
 
+.settings-row--disabled {
+  opacity: 0.45;
+}
+
 .settings-hint {
   margin: 0;
   font-size: 12px;

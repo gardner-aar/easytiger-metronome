@@ -3,6 +3,16 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
+import {
+  advanceRelativeDrag,
+  isSecondTap,
+  qualifiesAsTap,
+  RELATIVE_MIN_RADIUS,
+  startRelativeDrag,
+  type DialDragMode,
+  type RelativeDragState,
+  type TapRecord,
+} from './relativeDrag';
 import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
@@ -73,6 +83,17 @@ interface HistoryEntry {
   y: number;
 }
 
+// One touch in relative drag mode (see relativeDrag.ts), held in a ref rather
+// than React state so the move/up handlers always see the latest value.
+interface RelativeGesture {
+  rel: RelativeDragState;
+  downT: number;
+  downX: number;
+  downY: number;
+  // This touch was the second tap of a double-tap and already set the BPM.
+  doubleTap: boolean;
+}
+
 interface PointerVector {
   x: number;
   y: number;
@@ -114,6 +135,14 @@ export interface DialDebugInfo {
     // since pointerdown always seeds at least one entry).
     settledSource: 'lookback' | 'gesture-start' | 'none';
   };
+  // Relative drag mode only (Settings > Advanced > Dial).
+  mode?: DialDragMode;
+  thumbAngle?: number;
+  // Farthest the finger has been from touchdown; the thumb only starts to
+  // turn once this passes DRAG_SLOP_PX, and a "tap" never gets there.
+  travel?: number;
+  // How the touch that just ended was classified ('up' only).
+  touch?: 'tap' | 'double-tap' | 'drag';
 }
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
@@ -144,6 +173,13 @@ interface BPMDialProps {
   // already under way is free to move through it regardless -- see
   // onPointerMove.
   noStartRadius: number;
+  // 'direct' is the original behavior (touching the ring sets BPM to that
+  // angle). 'relative' leaves a touchdown alone and turns the thumb by the
+  // finger's movement x dragGain -- see relativeDrag.ts. doubleTapSet, in
+  // relative mode only, makes a double-tap jump to the tapped angle.
+  dragMode: DialDragMode;
+  doubleTapSet: boolean;
+  dragGain: number;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -157,12 +193,17 @@ export function BPMDial({
   dialTickSpacing,
   dialCutoutPercent,
   noStartRadius,
+  dragMode,
+  doubleTapSet,
+  dragGain,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
+  const gestureRef = useRef<RelativeGesture | null>(null);
+  const lastTapRef = useRef<TapRecord | null>(null);
 
   const cutoutDegrees = 360 * dialCutoutPercent;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -207,6 +248,7 @@ export function BPMDial({
       value: number,
       beyondRing: boolean,
       release?: DialDebugInfo['release'],
+      extra?: Partial<DialDebugInfo>,
     ) => {
       if (!debugOverlay || !onDebugInfoChange) return;
       onDebugInfoChange({
@@ -221,15 +263,127 @@ export function BPMDial({
         inNoStartZone: v.radius <= noStartRadius,
         beyondRing,
         release,
+        ...extra,
       });
     },
     [debugOverlay, onDebugInfoChange, noStartRadius],
+  );
+
+  const pushHistory = useCallback((entry: HistoryEntry) => {
+    const history = historyRef.current;
+    history.push(entry);
+    while (history.length > 1 && entry.t - history[0].t > HISTORY_MAX_AGE_MS) {
+      history.shift();
+    }
+  }, []);
+
+  // The release-jitter correction (see RELEASE_LOOKBACK_MS above), shared by
+  // both drag modes: if the finger had already paused within
+  // RELEASE_DEADZONE_PX of where it lifted, commit the value from before the
+  // lift-off wobble instead of the raw final one.
+  const resolveRelease = useCallback(
+    (v: PointerVector, finalValue: number, now: number) => {
+      const history = historyRef.current;
+      let settled: HistoryEntry | null = null;
+      let settledSource: NonNullable<DialDebugInfo['release']>['settledSource'] = 'none';
+      for (let i = history.length - 1; i >= 0; i--) {
+        if (now - history[i].t >= RELEASE_LOOKBACK_MS) {
+          settled = history[i];
+          settledSource = 'lookback';
+          break;
+        }
+      }
+      // No sample was genuinely old enough -- the whole gesture was
+      // shorter than the lookback window. Rather than skip the check
+      // entirely (leaving a quick release with zero protection), fall back
+      // to the oldest sample still buffered, down to the pointerdown
+      // sample itself for a very brief touch.
+      if (!settled && history.length > 0) {
+        settled = history[0];
+        settledSource = 'gesture-start';
+      }
+      const diffPx = settled ? Math.hypot(v.x - settled.x, v.y - settled.y) : null;
+      const usedSettled = settled !== null && diffPx !== null && diffPx <= RELEASE_DEADZONE_PX;
+      const committedValue = usedSettled ? (settled as HistoryEntry).bpm : finalValue;
+      const release: NonNullable<DialDebugInfo['release']> = {
+        finalBpm: finalValue,
+        settledBpm: settled?.bpm ?? null,
+        diffPx,
+        committedBpm: committedValue,
+        source: usedSettled ? 'settled' : 'final',
+        settledSource,
+      };
+      return { committedValue, release };
+    },
+    [],
+  );
+
+  // Relative mode: one pointer sample -> the thumb's new BPM.
+  const relativeValue = useCallback(
+    (g: RelativeGesture, v: PointerVector): number => {
+      g.rel = advanceRelativeDrag(
+        g.rel,
+        { angleDeg: v.angleDeg, radius: v.radius, distFromDown: Math.hypot(v.x - g.downX, v.y - g.downY) },
+        dragGain,
+        startAngle,
+        endAngle,
+      );
+      return clampBpm(angleToBpm(g.rel.thumbAngle, anchors, startAngle, endAngle));
+    },
+    [dragGain, startAngle, endAngle, anchors],
   );
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       const v = pointerVector(e);
       const beyondRing = v.radius > OUTER_HIT_RADIUS;
+
+      if (dragMode === 'relative') {
+        // Only the first finger steers; a second finger or a palm can't take
+        // the gesture over. A touchdown changes NOTHING here (that's the
+        // point of this mode), so unlike direct mode there's no no-start
+        // zone: a near-miss on the Tap button is harmless.
+        if (!e.isPrimary) return;
+        if (beyondRing) {
+          reportDebug('down', v, bpm, true, undefined, { mode: 'relative' });
+          return;
+        }
+        try {
+          e.currentTarget.setPointerCapture(e.pointerId);
+        } catch {
+          // Ignored, same as direct mode below.
+        }
+        const now = performance.now();
+        let value = bpm;
+        // The second tap of a double-tap jumps straight to where it landed
+        // (on pointerdown, so it feels instant), then carries on as an
+        // ordinary drag from there -- with the thumb under the finger, that's
+        // today's direct feel. Still kept out of the center's no-start zone so
+        // a near-miss on Tap can't set the tempo.
+        const doubleTap = doubleTapSet && v.radius >= noStartRadius && isSecondTap(lastTapRef.current, now, v.x, v.y);
+        if (doubleTap) {
+          value = liveValueFromVector(v);
+          onChange(value);
+        }
+        lastTapRef.current = null;
+        gestureRef.current = {
+          rel: startRelativeDrag(bpmToAngle(value, anchors)),
+          downT: now,
+          downX: v.x,
+          downY: v.y,
+          doubleTap,
+        };
+        historyRef.current = [{ t: now, bpm: value, x: v.x, y: v.y }];
+        setDragging(true);
+        reportDebug('down', v, value, false, undefined, {
+          mode: 'relative',
+          thumbAngle: gestureRef.current.rel.thumbAngle,
+          travel: 0,
+          touch: doubleTap ? 'double-tap' : undefined,
+        });
+        return;
+      }
+
       // Too close to center -- likely a near-miss on the Tap button (which
       // sits there already) rather than an intentional dial touch. Don't
       // start a drag OR a tap at all; the user can lift and retry closer to
@@ -265,11 +419,35 @@ export function BPMDial({
       onChange(value);
       reportDebug('down', v, value, false);
     },
-    [pointerVector, liveValueFromVector, onChange, reportDebug, noStartRadius, bpm],
+    [
+      pointerVector,
+      liveValueFromVector,
+      onChange,
+      reportDebug,
+      noStartRadius,
+      bpm,
+      dragMode,
+      doubleTapSet,
+      anchors,
+    ],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
+      if (dragMode === 'relative') {
+        const g = gestureRef.current;
+        if (!g || !e.isPrimary) return;
+        const v = pointerVector(e);
+        const value = relativeValue(g, v);
+        pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
+        onChange(value);
+        reportDebug('move', v, value, v.radius > OUTER_HIT_RADIUS, undefined, {
+          mode: 'relative',
+          thumbAngle: g.rel.thumbAngle,
+          travel: g.rel.travel,
+        });
+        return;
+      }
       if (!dragging) return;
       const v = pointerVector(e);
       const beyondRing = v.radius > OUTER_HIT_RADIUS;
@@ -278,66 +456,66 @@ export function BPMDial({
       // since those radii only gate *starting* a gesture (see
       // onPointerDown), never one already in progress.
       const value = liveValueFromVector(v);
-      const now = performance.now();
-      const history = historyRef.current;
-      history.push({ t: now, bpm: value, x: v.x, y: v.y });
-      while (history.length > 1 && now - history[0].t > HISTORY_MAX_AGE_MS) {
-        history.shift();
-      }
+      pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
       onChange(value);
       reportDebug('move', v, value, beyondRing);
     },
-    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
+    [dragMode, dragging, pointerVector, liveValueFromVector, relativeValue, pushHistory, onChange, reportDebug],
   );
 
   const onPointerUp = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
+      if (dragMode === 'relative') {
+        const g = gestureRef.current;
+        if (!g || !e.isPrimary) return;
+        const v = pointerVector(e);
+        const now = performance.now();
+        const finalValue = relativeValue(g, v);
+        const { committedValue, release } = resolveRelease(v, finalValue, now);
+        onChange(committedValue);
+        // A short touch that barely moved is a tap: it never turned the thumb
+        // (see DRAG_SLOP_PX), and it's the first half of a possible
+        // double-tap. The second half of one doesn't start another.
+        const isTap = !g.doubleTap && qualifiesAsTap(now - g.downT, g.rel.travel);
+        lastTapRef.current = doubleTapSet && isTap ? { t: now, x: v.x, y: v.y } : null;
+        reportDebug('up', v, committedValue, v.radius > OUTER_HIT_RADIUS, release, {
+          mode: 'relative',
+          thumbAngle: g.rel.thumbAngle,
+          travel: g.rel.travel,
+          touch: g.doubleTap ? 'double-tap' : isTap ? 'tap' : 'drag',
+        });
+        gestureRef.current = null;
+        setDragging(false);
+        return;
+      }
       if (!dragging) return;
       const v = pointerVector(e);
       const beyondRing = v.radius > OUTER_HIT_RADIUS;
       const finalValue = liveValueFromVector(v);
-
-      const now = performance.now();
-      const history = historyRef.current;
-      let settled: HistoryEntry | null = null;
-      let settledSource: NonNullable<DialDebugInfo['release']>['settledSource'] = 'none';
-      for (let i = history.length - 1; i >= 0; i--) {
-        if (now - history[i].t >= RELEASE_LOOKBACK_MS) {
-          settled = history[i];
-          settledSource = 'lookback';
-          break;
-        }
-      }
-      // No sample was genuinely old enough -- the whole gesture was
-      // shorter than the lookback window. Rather than skip the check
-      // entirely (leaving a quick release with zero protection), fall back
-      // to the oldest sample still buffered, down to the pointerdown
-      // sample itself for a very brief touch.
-      if (!settled && history.length > 0) {
-        settled = history[0];
-        settledSource = 'gesture-start';
-      }
-      const diffPx = settled ? Math.hypot(v.x - settled.x, v.y - settled.y) : null;
-      const usedSettled = settled !== null && diffPx !== null && diffPx <= RELEASE_DEADZONE_PX;
-      const committedValue = usedSettled ? (settled as HistoryEntry).bpm : finalValue;
+      const { committedValue, release } = resolveRelease(v, finalValue, performance.now());
       onChange(committedValue);
-      reportDebug('up', v, committedValue, beyondRing, {
-        finalBpm: finalValue,
-        settledBpm: settled?.bpm ?? null,
-        diffPx,
-        committedBpm: committedValue,
-        source: usedSettled ? 'settled' : 'final',
-        settledSource,
-      });
+      reportDebug('up', v, committedValue, beyondRing, release);
       setDragging(false);
     },
-    [dragging, pointerVector, liveValueFromVector, onChange, reportDebug],
+    [
+      dragMode,
+      dragging,
+      doubleTapSet,
+      pointerVector,
+      liveValueFromVector,
+      relativeValue,
+      resolveRelease,
+      onChange,
+      reportDebug,
+    ],
   );
 
   const onPointerCancel = useCallback(
     (e: ReactPointerEvent<SVGSVGElement>) => {
       const v = pointerVector(e);
       reportDebug('cancel', v, bpm, v.radius > OUTER_HIT_RADIUS);
+      gestureRef.current = null;
+      lastTapRef.current = null;
       setDragging(false);
     },
     [pointerVector, reportDebug, bpm],
@@ -431,7 +609,23 @@ export function BPMDial({
               unaffected passing through it. Drawn on top of the hit-area
               shading so the boundary itself is visible for tuning. */}
           {debugOverlay && (
-            <circle cx={CENTER} cy={CENTER} r={noStartRadius} className="bpm-dial__debug-no-start" />
+            <circle
+              cx={CENTER}
+              cy={CENTER}
+              r={noStartRadius}
+              className={
+                dragMode === 'relative'
+                  ? 'bpm-dial__debug-no-start bpm-dial__debug-no-start--outline'
+                  : 'bpm-dial__debug-no-start'
+              }
+            />
+          )}
+
+          {/* Relative mode: inside this circle the finger's angle is too
+              unstable to steer with, so the thumb ignores it (see
+              RELATIVE_MIN_RADIUS in relativeDrag.ts). */}
+          {debugOverlay && dragMode === 'relative' && (
+            <circle cx={CENTER} cy={CENTER} r={RELATIVE_MIN_RADIUS} className="bpm-dial__debug-min-radius" />
           )}
 
           {/* Boundary of OUTER_HIT_RADIUS -- a touchdown outside this circle

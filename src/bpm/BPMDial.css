@@ -109,6 +109,18 @@
   pointer-events: none;
 }
 
+.bpm-dial__debug-no-start--outline {
+  fill: none;
+}
+
+.bpm-dial__debug-min-radius {
+  fill: rgba(0, 0, 0, 0.4);
+  stroke: #76ff03;
+  stroke-width: 2;
+  stroke-dasharray: 4 4;
+  pointer-events: none;
+}
+
 .bpm-dial__debug-outer-bound {
   fill: none;
   stroke: #ffeb3b;

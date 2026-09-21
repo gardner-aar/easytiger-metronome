@@ -28,6 +28,12 @@ import {
 } from '../persistence/appState';
 import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, isExplorerHue, type AnimationHue, type HueTheme, type Theme } from './theme';
 import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
+import {
+  DIAL_DRAG_GAIN_MAX,
+  DIAL_DRAG_GAIN_MIN,
+  DIAL_DRAG_GAIN_STEP,
+  type DialDragMode,
+} from '../bpm/relativeDrag';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
 import { AppNamesModal } from './AppNamesModal';
@@ -163,6 +169,13 @@ interface SettingsSheetProps {
   onDialCutoutPercentChange: (percent: number) => void;
   noStartRadius: number;
   onNoStartRadiusChange: (radius: number) => void;
+  // Relative drag + double-tap-to-set test modes -- see bpm/relativeDrag.ts.
+  dialDragMode: DialDragMode;
+  onDialDragModeChange: (mode: DialDragMode) => void;
+  dialDoubleTapSet: boolean;
+  onDialDoubleTapSetChange: (enabled: boolean) => void;
+  dialDragGain: number;
+  onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
@@ -252,6 +265,12 @@ export function SettingsSheet({
   onDialCutoutPercentChange,
   noStartRadius,
   onNoStartRadiusChange,
+  dialDragMode,
+  onDialDragModeChange,
+  dialDoubleTapSet,
+  onDialDoubleTapSetChange,
+  dialDragGain,
+  onDialDragGainChange,
   dialDebugOverlay,
   onDialDebugOverlayChange,
   queueDebugOverlay,
@@ -760,6 +779,67 @@ export function SettingsSheet({
             onChange={(e) => onNoStartRadiusChange(Number(e.target.value))}
             className="settings-slider"
             aria-label="No-start radius"
+          />
+        </div>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Relative Drag (test)</span>
+          <button
+            type="button"
+            className={
+              dialDragMode === 'relative' ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialDragModeChange(dialDragMode === 'relative' ? 'direct' : 'relative')}
+            aria-pressed={dialDragMode === 'relative'}
+            aria-label="Toggle relative drag on the dial"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">
+          Off: touching the dial sets the BPM to that spot. On: touching changes nothing; dragging anywhere on the dial
+          turns the thumb by the same amount, so you can nudge from wherever your thumb rests.
+        </p>
+
+        <div className={dialDragMode === 'relative' ? 'settings-toggle-row' : 'settings-toggle-row settings-row--disabled'}>
+          <span className="settings-toggle-row__label">Double-Tap to Set (test)</span>
+          <button
+            type="button"
+            className={
+              dialDoubleTapSet ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialDoubleTapSetChange(!dialDoubleTapSet)}
+            aria-pressed={dialDoubleTapSet}
+            aria-label="Toggle double-tap to set BPM"
+            disabled={dialDragMode !== 'relative'}
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">
+          Relative Drag only. Double-tap the dial to jump the BPM to that spot; hold the second tap and drag to keep
+          steering from there.
+        </p>
+
+        <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>
+          <div className="settings-slider-row__header">
+            <span>Relative Drag Gain</span>
+            <span className="settings-slider-row__value">{dialDragGain.toFixed(1)}x</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Finer</span>
+            <span>Faster</span>
+          </div>
+          <input
+            type="range"
+            min={DIAL_DRAG_GAIN_MIN}
+            max={DIAL_DRAG_GAIN_MAX}
+            step={DIAL_DRAG_GAIN_STEP}
+            value={dialDragGain}
+            onChange={(e) => onDialDragGainChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Relative drag gain"
+            disabled={dialDragMode !== 'relative'}
           />
         </div>
       </SettingsPageShell>

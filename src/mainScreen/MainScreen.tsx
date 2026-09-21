@@ -61,6 +61,9 @@ export function MainScreen() {
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
+  const [dialDragMode, setDialDragMode] = useState(persisted.dialDragMode);
+  const [dialDoubleTapSet, setDialDoubleTapSet] = useState(persisted.dialDoubleTapSet);
+  const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
@@ -216,6 +219,9 @@ export function MainScreen() {
         dialTickSpacing,
         dialCutoutPercent,
         noStartRadius,
+        dialDragMode,
+        dialDoubleTapSet,
+        dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
         pendulumArcWidth,
@@ -245,6 +251,9 @@ export function MainScreen() {
     dialTickSpacing,
     dialCutoutPercent,
     noStartRadius,
+    dialDragMode,
+    dialDoubleTapSet,
+    dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
     pendulumArcWidth,
@@ -283,6 +292,9 @@ export function MainScreen() {
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
+    setDialDragMode(ADVANCED_DEFAULTS.dialDragMode);
+    setDialDoubleTapSet(ADVANCED_DEFAULTS.dialDoubleTapSet);
+    setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
@@ -557,6 +569,9 @@ export function MainScreen() {
           dialTickSpacing={dialTickSpacing}
           dialCutoutPercent={dialCutoutPercent}
           noStartRadius={noStartRadius}
+          dragMode={dialDragMode}
+          doubleTapSet={dialDoubleTapSet}
+          dragGain={dialDragGain}
           debugOverlay={dialDebugOverlay}
           onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         />
@@ -595,6 +610,12 @@ export function MainScreen() {
             onDialCutoutPercentChange={setDialCutoutPercent}
             noStartRadius={noStartRadius}
             onNoStartRadiusChange={setNoStartRadius}
+            dialDragMode={dialDragMode}
+            onDialDragModeChange={setDialDragMode}
+            dialDoubleTapSet={dialDoubleTapSet}
+            onDialDoubleTapSetChange={setDialDoubleTapSet}
+            dialDragGain={dialDragGain}
+            onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}
             onDialDebugOverlayChange={setDialDebugOverlay}
             queueDebugOverlay={queueDebugOverlay}

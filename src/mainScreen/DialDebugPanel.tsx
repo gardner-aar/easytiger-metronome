@@ -35,6 +35,15 @@ export function DialDebugPanel({ info }: DialDebugPanelProps) {
       <div className="dial-debug-panel__row">history: {info.historyLength}</div>
       <div className="dial-debug-panel__row">in no-start zone: {String(info.inNoStartZone)}</div>
       <div className="dial-debug-panel__row">beyond ring: {String(info.beyondRing)}</div>
+      {info.mode === 'relative' && (
+        <>
+          <div className="dial-debug-panel__row">
+            thumb: {info.thumbAngle !== undefined ? `${fmt(info.thumbAngle)}°` : '—'}
+          </div>
+          <div className="dial-debug-panel__row">travel: {info.travel !== undefined ? fmt(info.travel) : '—'}</div>
+          {info.touch && <div className="dial-debug-panel__row">touch: {info.touch}</div>}
+        </>
+      )}
       {info.release && (
         <>
           <div className="dial-debug-panel__divider" />

@@ -79,6 +79,17 @@ Every place that produces audible sound (currently: the metronome's own click/dr
 - **A single one-shot sound reacting on pointerdown (Tap Tempo) can accept a one-time ~150–250ms audible lag on the very first use of a fresh, never-unlocked session** as a reasonable tradeoff, rather than awaiting resume before scheduling — the click is scheduled immediately at the (frozen) current time and simply plays once the context actually starts rendering. This is fine specifically because Tap Tempo's *timing capture* (`tap()`) is fully decoupled from the click sound and stays instant regardless of audio-unlock state — never make that timing-critical logic wait on audio, only the feedback sound.
 - Diagnosing any of this without a real device is unreliable: this repo's own dev/test origin accumulates enough Chrome "site engagement" from repeated local testing that it stops enforcing the gesture requirement at all, making local repro attempts look fixed (or broken) for reasons unrelated to the actual code change. Ship a build, get real Settings > Advanced > Info Logs from an actual iPhone, and read the `[audioEngine] resume() requested` / `resume() completed` / `statechange` timestamps directly rather than guessing from local behavior.
 
+## BPM Dial modes (test toggles in Settings > Advanced > BPM Dial & Tap)
+
+`BPMDial.tsx` has two drag modes; `direct` (touching the ring sets BPM to that angle) is the default and the shipped behavior. `relative` (`dialDragMode`), plus `dialDoubleTapSet` and `dialDragGain`, are opt-in tests. The math is pure and lives in `src/bpm/relativeDrag.ts`.
+
+- **Relative drag turns the thumb by the finger's angle change x gain; a touchdown changes nothing.** That's why it has no no-start zone (a near-miss on Tap is harmless) and why a tap does nothing.
+- **The thumb angle is a float accumulator, converted to BPM only at the end.** The first attempt (replaced in `70068ff`) added each event's delta to the rounded integer `bpm` prop, so sub-0.5 BPM deltas vanished and slow drags stalled. Never accumulate through a rounded value.
+- **Guards:** the finger must travel `DRAG_SLOP_PX` before the thumb moves (a "tap" is a touch that never got there); the angle is ignored inside `RELATIVE_MIN_RADIUS`, and a >90 degree single-event step is discarded (passing through the center); the *thumb* is clamped, not the finger, so turning back from an end responds at once. The release-jitter correction (`resolveRelease`) is shared by both modes.
+- **Double-tap sets BPM on the second pointerdown** (instant), then continues as a drag from there, so double-tap-and-hold reproduces the direct feel. It only makes sense with relative mode: there a tap does nothing, so the first tap needs no delay.
+- The thresholds (`DRAG_SLOP_PX`, `RELATIVE_MIN_RADIUS`, tap/double-tap times) are initial guesses; calibrate them on a device with Debug Drag Overlay, which shows travel and how each touch was classified.
+- Chrome-automation: relative mode ignores non-primary pointers, so synthetic `PointerEvent`s need `isPrimary: true` (and a `pointerId`). Wait >300 ms between scenarios or a leftover tap becomes the first half of a double-tap.
+
 ## Color palette
 
 Full audit, token reference and decisions: `docs/color-audit.md`. The rules that bite:
