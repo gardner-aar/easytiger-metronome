@@ -36,13 +36,10 @@
 /* A sibling of .volume-slider__track, not a child -- so the track's own
    overflow:hidden (for its fill's rounded corners) never clips the thumb
    as it overhangs the track's ends at the 0%/100% extremes. --accent (the
-   BPM Dial's own color -- see BPMDial.css/BpmStepperRow.css), not --accent2
-   (the Click/Drums row's color, see PatternControlsRow.css): now that the
-   footer sits right below the Dial cluster rather than the Click/Drums row,
-   pairing the thumb with accent2 read as an orphaned leftover rather than a
-   deliberate pairing. A plain grey thumb would still read as low-contrast
-   filler rather than "the thing you drag", so it keeps a real accent color,
-   just the other one. */
+   BPM Dial's own color -- see BPMDial.css/BpmStepperRow.css): the footer
+   sits right below the Dial cluster, so the thumb pairs with the Dial's
+   color. A plain grey thumb would still read as low-contrast filler rather
+   than "the thing you drag", so it keeps a real accent color. */
 .volume-slider__thumb {
   position: absolute;
   top: 50%;

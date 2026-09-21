@@ -8,31 +8,29 @@
   --text-secondary: #6b5a4a;
   --accent: #f4a361;
   --accent-muted: #fbe4cd;
-  --tick-major: rgba(58, 47, 38, 0.75);
-  --tick-minor: rgba(58, 47, 38, 0.35);
   --border: #f6ddc4;
-  /* Deliberately fixed -- same value in every theme block below, unlike
-     the tokens above which all flip for contrast against the background.
-     For Box-Dots (BoxDotsAnimation.css): a warm glowing indicator that
-     reads the same regardless of app theme, like a real VU meter's face
-     doesn't change color with the room lighting. */
+  /* Derived, not authored per hue/theme: the primary text color at a fixed
+     alpha (dial/animation tick marks). Declared once here, on the bare
+     :root, so every theme/hue block below only has to set --text-primary --
+     var() inside a custom property resolves on the element it's declared on,
+     and every block targets that same :root element, so these always follow
+     whichever --text-primary is active. */
+  --tick-major: color-mix(in srgb, var(--text-primary) 75%, transparent);
+  --tick-minor: color-mix(in srgb, var(--text-primary) 35%, transparent);
+  /* Deliberately fixed -- same value in light and dark, unlike the tokens
+     above which all flip for contrast against the background. For Box-Dots
+     and Orbit (BoxDotsAnimation.css, OrbitAnimation.css): a warm glowing
+     indicator that reads the same regardless of app theme, like a real VU
+     meter's face doesn't change color with the room lighting. Because they
+     don't flip, each hue declares them ONCE, in its first (unscoped) block
+     below, rather than repeating them in every theme block. */
   --accent-pale: #fbe4cd;
   --accent-bright: #ff8a3d;
-  /* Secondary accent (Click/Drums row buttons -- see PatternControlsRow.css)
-     -- each hue's Color Wheel Triad partner, so the two accents read as
-     deliberately paired rather than arbitrary. Apricot <-> Teal, forestGreen
-     <-> burgundy, deepIndigo <-> antiqueBrass (see each hue block below).
-     Apricot itself has no [data-hue='apricot'] block (see the "Color
-     themes" comment further down), so its accent2 lives here alongside its
-     other tokens. */
-  --accent2: #75dde6;
-  --accent2-muted: #d5f4f6;
   /* True neutral grey, deliberately independent of hue AND light/dark theme
      (declared only here, on the bare :root, so no data-theme/data-hue block
      below needs to repeat it) -- used for the Volume slider (FooterRow.css)
-     so it reads as visually distinct from both the Apricot-family accent
-     above and whichever accent2/hue the user has picked, per
-     docs/wireframe - main screen.png. */
+     so it reads as visually distinct from whichever accent/hue the user has
+     picked, per docs/wireframe - main screen.png. */
   --neutral: #9a9a9a;
   /* The BPM Dial's own OUTER (SVG viewBox) width (BPMDial.css). vw, not a
      percentage of either one's own container: --dial-ring-width below is
@@ -54,6 +52,18 @@
   --dial-ring-width: calc(var(--dial-width) * 0.83125);
 }
 
+/* color-mix() needs Safari 16.2. A custom property holding an unsupported
+   function still parses, but `stroke: var(--tick-major)` then becomes invalid
+   at use time -- on iOS 15 the dial's tick marks would vanish entirely. Fall
+   back to an opaque color (heavier than the alpha version, but visible). Must
+   stay after the bare :root above so it wins on specificity ties. */
+@supports not (color: color-mix(in srgb, red 50%, transparent)) {
+  :root {
+    --tick-major: var(--text-secondary);
+    --tick-minor: var(--text-secondary);
+  }
+}
+
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #1b1713;
@@ -62,13 +72,7 @@
     --text-secondary: #8f8474;
     --accent: #c8934c;
     --accent-muted: #4a3a22;
-    --tick-major: rgba(236, 227, 211, 0.75);
-    --tick-minor: rgba(236, 227, 211, 0.35);
     --border: #3a332a;
-    --accent-pale: #fbe4cd;
-    --accent-bright: #ff8a3d;
-    --accent2: #64b3ba;
-    --accent2-muted: #1f4347;
   }
 }
 
@@ -85,13 +89,7 @@
   --text-secondary: #6b5a4a;
   --accent: #f4a361;
   --accent-muted: #fbe4cd;
-  --tick-major: rgba(58, 47, 38, 0.75);
-  --tick-minor: rgba(58, 47, 38, 0.35);
   --border: #f6ddc4;
-  --accent-pale: #fbe4cd;
-  --accent-bright: #ff8a3d;
-  --accent2: #75dde6;
-  --accent2-muted: #d5f4f6;
 }
 
 :root[data-theme='dark'] {
@@ -102,13 +100,7 @@
   --text-secondary: #8f8474;
   --accent: #c8934c;
   --accent-muted: #4a3a22;
-  --tick-major: rgba(236, 227, 211, 0.75);
-  --tick-minor: rgba(236, 227, 211, 0.35);
   --border: #3a332a;
-  --accent-pale: #fbe4cd;
-  --accent-bright: #ff8a3d;
-  --accent2: #64b3ba;
-  --accent2-muted: #1f4347;
 }
 
 /* Color themes (Settings > Color), independent of the Light/Dark/System
@@ -121,18 +113,13 @@
    Theme and Color compose independently regardless of which one the OS or
    the user's explicit choice ends up controlling. --accent-pale/
    --accent-bright (the Box-Dots/Orbit "VU-meter glow") are the same value
-   in both the light and dark block WITHIN a hue -- deliberately, matching
+   in both the light and dark mode WITHIN a hue -- deliberately, matching
    the original apricot comment's "glow doesn't change with room lighting"
-   -- but now differ ACROSS hues, so each color theme's glow still feels
-   native to it.
-
-   --accent2/--accent2-muted (Click/Drums row buttons -- see
-   PatternControlsRow.css) work the same way, but their value is always
-   borrowed from another hue's own --accent/--accent-muted rather than a
-   new color: each hue is paired with its Color Wheel Triad partner --
-   apricot <-> teal, forestGreen <-> burgundy, deepIndigo <-> antiqueBrass --
-   so the app always has exactly two colors in play at once (the picked hue
-   plus its fixed partner), never six. */
+   -- so they're declared only in each hue's first (unscoped) block; they
+   differ ACROSS hues, so each color theme's glow still feels native to it.
+   (That unscoped block, `:root[data-hue=...]`, comes later in source than
+   apricot's own bare :root and [data-theme] blocks, so it wins on the
+   glow tokens for any picked hue.) */
 
 /* ---- forestGreen ---- */
 :root[data-hue='forestGreen'] {
@@ -143,13 +130,9 @@
   --text-secondary: #496a58;
   --accent: #75e6aa;
   --accent-muted: #d5f6e4;
-  --tick-major: rgba(26, 43, 34, 0.75);
-  --tick-minor: rgba(26, 43, 34, 0.35);
   --border: #ccf0dd;
   --accent-pale: #d0f1df;
   --accent-bright: #2cba6e;
-  --accent2: #e37893;
-  --accent2-muted: #f5d6de;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -160,13 +143,7 @@
     --text-secondary: #7a9a89;
     --accent: #64ba8c;
     --accent-muted: #1f4732;
-    --tick-major: rgba(223, 236, 229, 0.75);
-    --tick-minor: rgba(223, 236, 229, 0.35);
     --border: #2c3f35;
-    --accent-pale: #d0f1df;
-    --accent-bright: #2cba6e;
-    --accent2: #b7667b;
-    --accent2-muted: #45212a;
   }
 }
 
@@ -178,13 +155,7 @@
   --text-secondary: #496a58;
   --accent: #75e6aa;
   --accent-muted: #d5f6e4;
-  --tick-major: rgba(26, 43, 34, 0.75);
-  --tick-minor: rgba(26, 43, 34, 0.35);
   --border: #ccf0dd;
-  --accent-pale: #d0f1df;
-  --accent-bright: #2cba6e;
-  --accent2: #e37893;
-  --accent2-muted: #f5d6de;
 }
 
 :root[data-hue='forestGreen'][data-theme='dark'] {
@@ -195,13 +166,7 @@
   --text-secondary: #7a9a89;
   --accent: #64ba8c;
   --accent-muted: #1f4732;
-  --tick-major: rgba(223, 236, 229, 0.75);
-  --tick-minor: rgba(223, 236, 229, 0.35);
   --border: #2c3f35;
-  --accent-pale: #d0f1df;
-  --accent-bright: #2cba6e;
-  --accent2: #b7667b;
-  --accent2-muted: #45212a;
 }
 
 /* ---- deepIndigo ---- */
@@ -213,13 +178,9 @@
   --text-secondary: #504a69;
   --accent: #8d78e3;
   --accent-muted: #dcd6f5;
-  --tick-major: rgba(30, 27, 42, 0.75);
-  --tick-minor: rgba(30, 27, 42, 0.35);
   --border: #d4cdef;
   --accent-pale: #ddd7f4;
   --accent-bright: #856edd;
-  --accent2: #dec77d;
-  --accent2-muted: #f4edd7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -230,13 +191,7 @@
     --text-secondary: #817b99;
     --accent: #7766b7;
     --accent-muted: #282145;
-    --tick-major: rgba(226, 224, 235, 0.75);
-    --tick-minor: rgba(226, 224, 235, 0.35);
     --border: #302d3e;
-    --accent-pale: #ddd7f4;
-    --accent-bright: #856edd;
-    --accent2: #b3a26a;
-    --accent2-muted: #443c22;
   }
 }
 
@@ -248,13 +203,7 @@
   --text-secondary: #504a69;
   --accent: #8d78e3;
   --accent-muted: #dcd6f5;
-  --tick-major: rgba(30, 27, 42, 0.75);
-  --tick-minor: rgba(30, 27, 42, 0.35);
   --border: #d4cdef;
-  --accent-pale: #ddd7f4;
-  --accent-bright: #856edd;
-  --accent2: #dec77d;
-  --accent2-muted: #f4edd7;
 }
 
 :root[data-hue='deepIndigo'][data-theme='dark'] {
@@ -265,13 +214,7 @@
   --text-secondary: #817b99;
   --accent: #7766b7;
   --accent-muted: #282145;
-  --tick-major: rgba(226, 224, 235, 0.75);
-  --tick-minor: rgba(226, 224, 235, 0.35);
   --border: #302d3e;
-  --accent-pale: #ddd7f4;
-  --accent-bright: #856edd;
-  --accent2: #b3a26a;
-  --accent2-muted: #443c22;
 }
 
 /* ---- antiqueBrass ---- */
@@ -283,13 +226,9 @@
   --text-secondary: #67614b;
   --accent: #dec77d;
   --accent-muted: #f4edd7;
-  --tick-major: rgba(41, 38, 27, 0.75);
-  --tick-minor: rgba(41, 38, 27, 0.35);
   --border: #ede6ce;
   --accent-pale: #f1e9d0;
   --accent-bright: #cea727;
-  --accent2: #8d78e3;
-  --accent2-muted: #dcd6f5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -300,13 +239,7 @@
     --text-secondary: #97917c;
     --accent: #b3a26a;
     --accent-muted: #443c22;
-    --tick-major: rgba(235, 232, 224, 0.75);
-    --tick-minor: rgba(235, 232, 224, 0.35);
     --border: #3d3a2e;
-    --accent-pale: #f1e9d0;
-    --accent-bright: #cea727;
-    --accent2: #7766b7;
-    --accent2-muted: #282145;
   }
 }
 
@@ -318,13 +251,7 @@
   --text-secondary: #67614b;
   --accent: #dec77d;
   --accent-muted: #f4edd7;
-  --tick-major: rgba(41, 38, 27, 0.75);
-  --tick-minor: rgba(41, 38, 27, 0.35);
   --border: #ede6ce;
-  --accent-pale: #f1e9d0;
-  --accent-bright: #cea727;
-  --accent2: #8d78e3;
-  --accent2-muted: #dcd6f5;
 }
 
 :root[data-hue='antiqueBrass'][data-theme='dark'] {
@@ -335,13 +262,7 @@
   --text-secondary: #97917c;
   --accent: #b3a26a;
   --accent-muted: #443c22;
-  --tick-major: rgba(235, 232, 224, 0.75);
-  --tick-minor: rgba(235, 232, 224, 0.35);
   --border: #3d3a2e;
-  --accent-pale: #f1e9d0;
-  --accent-bright: #cea727;
-  --accent2: #7766b7;
-  --accent2-muted: #282145;
 }
 
 /* ---- burgundy ---- */
@@ -353,13 +274,9 @@
   --text-secondary: #694a51;
   --accent: #e37893;
   --accent-muted: #f5d6de;
-  --tick-major: rgba(42, 27, 31, 0.75);
-  --tick-minor: rgba(42, 27, 31, 0.35);
   --border: #efcdd5;
   --accent-pale: #f4d7de;
   --accent-bright: #cf3058;
-  --accent2: #75e6aa;
-  --accent2-muted: #d5f6e4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -370,13 +287,7 @@
     --text-secondary: #997b82;
     --accent: #b7667b;
     --accent-muted: #45212a;
-    --tick-major: rgba(235, 224, 227, 0.75);
-    --tick-minor: rgba(235, 224, 227, 0.35);
     --border: #3e2d31;
-    --accent-pale: #f4d7de;
-    --accent-bright: #cf3058;
-    --accent2: #64ba8c;
-    --accent2-muted: #1f4732;
   }
 }
 
@@ -388,13 +299,7 @@
   --text-secondary: #694a51;
   --accent: #e37893;
   --accent-muted: #f5d6de;
-  --tick-major: rgba(42, 27, 31, 0.75);
-  --tick-minor: rgba(42, 27, 31, 0.35);
   --border: #efcdd5;
-  --accent-pale: #f4d7de;
-  --accent-bright: #cf3058;
-  --accent2: #75e6aa;
-  --accent2-muted: #d5f6e4;
 }
 
 :root[data-hue='burgundy'][data-theme='dark'] {
@@ -405,13 +310,7 @@
   --text-secondary: #997b82;
   --accent: #b7667b;
   --accent-muted: #45212a;
-  --tick-major: rgba(235, 224, 227, 0.75);
-  --tick-minor: rgba(235, 224, 227, 0.35);
   --border: #3e2d31;
-  --accent-pale: #f4d7de;
-  --accent-bright: #cf3058;
-  --accent2: #64ba8c;
-  --accent2-muted: #1f4732;
 }
 
 /* ---- teal ---- */
@@ -423,13 +322,9 @@
   --text-secondary: #49676a;
   --accent: #75dde6;
   --accent-muted: #d5f4f6;
-  --tick-major: rgba(26, 41, 43, 0.75);
-  --tick-minor: rgba(26, 41, 43, 0.35);
   --border: #ccedf0;
   --accent-pale: #d0eef1;
   --accent-bright: #25a5b1;
-  --accent2: #f4a361;
-  --accent2-muted: #fbe4cd;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -440,13 +335,7 @@
     --text-secondary: #7a979a;
     --accent: #64b3ba;
     --accent-muted: #1f4347;
-    --tick-major: rgba(223, 235, 236, 0.75);
-    --tick-minor: rgba(223, 235, 236, 0.35);
     --border: #2c3d3f;
-    --accent-pale: #d0eef1;
-    --accent-bright: #25a5b1;
-    --accent2: #c8934c;
-    --accent2-muted: #4a3a22;
   }
 }
 
@@ -458,13 +347,7 @@
   --text-secondary: #49676a;
   --accent: #75dde6;
   --accent-muted: #d5f4f6;
-  --tick-major: rgba(26, 41, 43, 0.75);
-  --tick-minor: rgba(26, 41, 43, 0.35);
   --border: #ccedf0;
-  --accent-pale: #d0eef1;
-  --accent-bright: #25a5b1;
-  --accent2: #f4a361;
-  --accent2-muted: #fbe4cd;
 }
 
 :root[data-hue='teal'][data-theme='dark'] {
@@ -475,13 +358,7 @@
   --text-secondary: #7a979a;
   --accent: #64b3ba;
   --accent-muted: #1f4347;
-  --tick-major: rgba(223, 235, 236, 0.75);
-  --tick-minor: rgba(223, 235, 236, 0.35);
   --border: #2c3d3f;
-  --accent-pale: #d0eef1;
-  --accent-bright: #25a5b1;
-  --accent2: #c8934c;
-  --accent2-muted: #4a3a22;
 }
 
 * {
