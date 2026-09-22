@@ -9,7 +9,6 @@ import {
   DIAL_DRAG_MODES,
   type DialDragMode,
 } from '../bpm/relativeDrag';
-import { KEYPAD_PLACEHOLDERS, type KeypadPlaceholder } from '../bpm/keypadLogic';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
 import {
@@ -76,9 +75,6 @@ export interface PersistedAppState {
   // counts the toasts shown so far (DOUBLE_TAP_HINT_MAX retires it).
   dialDoubleTapHints: boolean;
   dialDoubleTapHintsShown: number;
-  // Settings > Advanced > BPM Dial & Tap > Keypad Placeholder -- test
-  // setting, see KEYPAD_PLACEHOLDERS in keypadLogic.ts.
-  keypadPlaceholder: KeypadPlaceholder;
   dialDragGain: number;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
@@ -156,7 +152,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapGapMs: 450,
   dialDoubleTapHints: true,
   dialDoubleTapHintsShown: 0,
-  keypadPlaceholder: 'line',
   dialDragGain: 1,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
@@ -220,7 +215,6 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapGapMs: DEFAULT_APP_STATE.dialDoubleTapGapMs,
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
-  keypadPlaceholder: DEFAULT_APP_STATE.keypadPlaceholder,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
@@ -397,9 +391,6 @@ export function loadPersistedState(): PersistedAppState {
       dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
         ? p.dialDoubleTapHintsShown
         : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
-      keypadPlaceholder: KEYPAD_PLACEHOLDERS.includes(p.keypadPlaceholder as KeypadPlaceholder)
-        ? (p.keypadPlaceholder as KeypadPlaceholder)
-        : DEFAULT_APP_STATE.keypadPlaceholder,
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:

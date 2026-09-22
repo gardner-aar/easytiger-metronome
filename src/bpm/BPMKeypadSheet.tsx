@@ -10,7 +10,6 @@ import {
   evaluateKeypadCommit,
   formatKeypadDisplay,
   keypadStatus,
-  type KeypadPlaceholder,
 } from './keypadLogic';
 import './BPMKeypadSheet.css';
 
@@ -21,7 +20,6 @@ interface BPMKeypadSheetProps {
   // Shown as "Now N" under the entry, since the open sheet covers the main
   // screen's own BPM number.
   currentBpm: number;
-  placeholderStyle: KeypadPlaceholder;
   // The main screen's BPM number button (the control that opened the
   // sheet). On open, the sheet grows a bottom spacer so its entry display
   // lands on that same row: the keypad sits higher than its natural
@@ -44,7 +42,6 @@ interface BPMKeypadSheetProps {
 export function BPMKeypadSheet({
   isOpen,
   currentBpm,
-  placeholderStyle,
   anchorRef,
   onClose,
   onCommit,
@@ -196,7 +193,7 @@ export function BPMKeypadSheet({
           <div
             key={rejectCount}
             ref={displayRef}
-            className={`bpm-keypad__display bpm-keypad__display--${placeholderStyle}${rejectCount > 0 ? ' bpm-keypad__display--reject' : ''}`}
+            className={rejectCount > 0 ? 'bpm-keypad__display bpm-keypad__display--reject' : 'bpm-keypad__display'}
             aria-live="polite"
           >
             {cells.map((cell, i) => (

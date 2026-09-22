@@ -33,9 +33,7 @@
    exactly as wide as the selected BPM font's widest digit -- the same
    --bpm-digit-min-width the main screen's number uses (set in
    MainScreen.tsx from testFonts.ts's digitBoxEm), so the digits sit as
-   close together as they do there. A blank cell always holds an "_" (keeps the cell's
-   height); only the Underscore placeholder style shows it -- the others
-   hide it and draw their mark with ::after (keypadPlaceholder setting). */
+   close together as they do there. */
 .bpm-keypad__cell {
   position: relative;
   width: var(--bpm-digit-min-width, 0.62em);
@@ -44,12 +42,8 @@
   color: var(--text-secondary);
 }
 
-.bpm-keypad__display:not(.bpm-keypad__display--underscore) .bpm-keypad__cell:not(.bpm-keypad__cell--typed) {
-  color: transparent;
-}
-
-/* Thin line: a 2px rule near the baseline, slightly wider than a digit. */
-.bpm-keypad__display--line .bpm-keypad__cell:not(.bpm-keypad__cell--typed)::after {
+/* Empty slot: a thin 2px line near the baseline (see formatKeypadDisplay). */
+.bpm-keypad__cell:not(.bpm-keypad__cell--typed)::after {
   content: '';
   position: absolute;
   left: 0.02em;
@@ -58,33 +52,6 @@
   height: 2px;
   border-radius: 1px;
   background: var(--text-secondary);
-}
-
-/* Dot: a small dot in the middle of the slot. */
-.bpm-keypad__display--dot .bpm-keypad__cell:not(.bpm-keypad__cell--typed)::after {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 8px;
-  height: 8px;
-  margin: -4px 0 0 -4px;
-  border-radius: 50%;
-  background: var(--text-secondary);
-}
-
-/* Box: a subtle outline around every slot, typed or not. */
-.bpm-keypad__display--box {
-  gap: 0.1em;
-}
-
-.bpm-keypad__display--box .bpm-keypad__cell {
-  width: calc(var(--bpm-digit-min-width, 0.62em) + 0.14em);
-  height: 1.2em;
-  line-height: 1.2em;
-  border: 2px solid var(--border);
-  border-radius: 10px;
-  box-sizing: border-box;
 }
 
 .bpm-keypad__cell--typed {

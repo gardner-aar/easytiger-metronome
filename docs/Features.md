@@ -109,9 +109,9 @@ digit string, never how it was typed, so it needs no further change if this is e
 
 **Layout (2026-09-22 pass):** the sheet uses the shared sheet header (`src/sheet/SheetHeader.tsx`, same bar as Settings): **X** top-left = cancel, title "Set BPM", **✓** top-right = commit. Below it: the entry display (large, in the BPM font), a hint row ("Now N" = the current BPM, since the sheet covers the main number; the range on the right), then the key grid. Display, hint row and grid share one narrow centered column (`--keypad-width`, 264px to start) so a thumb from either hand reaches every key one-handed. On open, the sheet adds a bottom spacer (if needed) so its entry display lands on the same row as the main screen's BPM number (the button that opened it) -- a balance between reach and keeping the finger near the 1-2-3 row. Aligning the 1-2-3 row itself with the number was tried first (2026-09-22) and put the sheet too high. On a 390x844 or 375x667 phone the natural sheet height already lands there (spacer 0); taller phones get a spacer. The spacer is clamped to the sheet's max-height (90vh for this sheet; Settings keeps 72vh). Header buttons are 40px circles with a 52px touch area.
 
-**Placeholder test setting** (Settings > Advanced > BPM Dial & Tap > Keypad Placeholder): how an empty digit slot is drawn -- Thin line (default), Dot, Box around each digit, or the original Underscore, which felt heavy on-device. Each slot is a fixed-width cell either way.
+**Empty digit slots** are drawn as a thin 2px line in a fixed-width cell (as wide as the BPM font's widest digit). Chosen on-device 2026-09-22 from a temporary test setting that also offered a dot, a box per digit, and the original underscores (which felt heavy).
 
-BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
+BPM Entry Text Box shows 3 empty slots (thin lines) to indicate it's empty and ready for input. Each typed digit fills a slot from right to left in the display (like a physical calculator).
 
 **Key grid**
 Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ⌫`. ⌫ deletes the last typed digit (bottom-right, as on the iOS number pad); Clear empties the entry (bottom-left, as on a calculator). Commit is only the header's ✓ -- an earlier version (657ee2f) also had a ✓ key bottom-right in the grid; removed 2026-09-22 to test the standard layout on-device.
@@ -144,7 +144,7 @@ Cancelling BPM Keypad (X, backdrop, swipe down, Escape) never changes App BPM.
 - Typing `3` shows no warning; typing `3 5` shows the invalid state; ✓ keeps the sheet open, shakes the display, digits preserved.
 - The blanks and digits don't shift sideways while typing (fixed-width cells).
 - Typing four digits leaves the last three; ⌫ removes the last one.
-- Reopening the sheet always shows `___` and the current BPM as "Now N".
+- Reopening the sheet always shows 3 empty slots and the current BPM as "Now N".
 - Rapid ✓ / reopen cycles produce no BPM drift.
 
 

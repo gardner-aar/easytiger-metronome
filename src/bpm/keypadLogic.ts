@@ -1,18 +1,5 @@
 const MAX_DIGITS = 3;
 
-// How an empty digit slot is drawn in the keypad's display. A test setting
-// (Settings > Advanced > BPM Dial & Tap > Keypad Placeholder, 2026-09-22):
-// the original underscores read as heavy on-device, so the alternatives
-// are compared on a real phone before settling on one.
-export const KEYPAD_PLACEHOLDERS = ['line', 'dot', 'box', 'underscore'] as const;
-export type KeypadPlaceholder = (typeof KEYPAD_PLACEHOLDERS)[number];
-export const KEYPAD_PLACEHOLDER_OPTIONS: readonly { key: KeypadPlaceholder; label: string }[] = [
-  { key: 'line', label: 'Thin line' },
-  { key: 'dot', label: 'Dot' },
-  { key: 'box', label: 'Box around each digit' },
-  { key: 'underscore', label: 'Underscore (original)' },
-];
-
 // Rolling 3-digit buffer: a new digit always appends, and once at 3 digits
 // the oldest falls off the left (typing 1,2,0,5 leaves "205"). No leading
 // -zero special-casing -- keypadStatus/evaluateKeypadCommit judge the value.
@@ -25,15 +12,16 @@ export function backspaceDigit(digits: string): string {
   return digits.slice(0, -1);
 }
 
-// "___" empty, digits fill the rightmost blanks first like a calculator
-// ("12" -> "_", "1", "2"). Returned as 3 fixed cells so the display can
-// give each one the same width -- otherwise the blanks shift sideways as
-// digits replace them (an underscore and a digit are different widths in
-// most fonts).
+// Three slots, digits filling the rightmost blanks first like a calculator
+// ("12" -> blank, "1", "2"). Returned as fixed cells so the display gives
+// each one the same width and nothing shifts sideways while typing. Blank
+// cells are drawn as a thin line (BPMKeypadSheet.css) -- chosen on-device
+// 2026-09-22 over a dot, a box per digit, and the original underscores
+// (which felt heavy).
 export function formatKeypadDisplay(digits: string): { char: string; typed: boolean }[] {
   const blanks = MAX_DIGITS - digits.length;
   return Array.from({ length: MAX_DIGITS }, (_, i) =>
-    i < blanks ? { char: '_', typed: false } : { char: digits[i - blanks], typed: true },
+    i < blanks ? { char: '', typed: false } : { char: digits[i - blanks], typed: true },
   );
 }
 

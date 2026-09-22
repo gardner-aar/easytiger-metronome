@@ -14,7 +14,6 @@ import { DARKEN_MAX, DARKEN_MIN } from '../audio/outputBus';
 import { whenKitReady } from '../audio/sampleBank';
 import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { SheetHeader } from '../sheet/SheetHeader';
-import { KEYPAD_PLACEHOLDER_OPTIONS, type KeypadPlaceholder } from '../bpm/keypadLogic';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -184,8 +183,6 @@ interface SettingsSheetProps {
   dialDoubleTapGapMs: number;
   onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
-  keypadPlaceholder: KeypadPlaceholder;
-  onKeypadPlaceholderChange: (style: KeypadPlaceholder) => void;
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
@@ -290,8 +287,6 @@ export function SettingsSheet({
   dialDoubleTapGapMs,
   onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
-  keypadPlaceholder,
-  onKeypadPlaceholderChange,
   onDialDoubleTapHintsChange,
   dialDragGain,
   onDialDragGainChange,
@@ -951,17 +946,6 @@ export function SettingsSheet({
           />
         </div>
 
-        <h3 className="settings-section-title">Keypad Placeholder (test)</h3>
-        <ul className="settings-list">
-          {KEYPAD_PLACEHOLDER_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onKeypadPlaceholderChange(key)}>
-                <span>{label}</span>
-                {keypadPlaceholder === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
       </SettingsPageShell>
     );
   }
