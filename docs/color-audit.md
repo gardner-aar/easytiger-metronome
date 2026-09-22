@@ -63,8 +63,8 @@ only OKLCH lightness moves, so a pastel orange becomes a burnt orange rather tha
   queued badge): this Color's dark ink, else white, else black, whichever clears 4.5:1.
 - `--inverse-accent` -- an accent link that stays legible on an inverse surface (the Tap toast's Undo).
 
-**Aliases in `index.css`:** `--inverse-bg`/`--inverse-fg` (= `--text-primary`/`--bg`: banner, keypad
-confirm key, toasts), `--track` (= `--border`: empty slider track, inactive page dots, sheet grabber),
+**Aliases in `index.css`:** `--inverse-bg`/`--inverse-fg` (= `--text-primary`/`--bg`: banner,
+toasts; the BPM Keypad's ✓ moved to `--accent`/`--on-accent` 2026-09-22), `--track` (= `--border`: empty slider track, inactive page dots, sheet grabber),
 `--tick-major`/`--tick-minor` (`color-mix` of `--text-primary` at 75%/35%), `--neutral` (`#949494`, the
 lightest grey that clears 3:1 on white; Volume fill), and the animation roles below.
 
