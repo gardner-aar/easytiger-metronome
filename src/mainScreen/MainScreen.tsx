@@ -499,10 +499,16 @@ export function MainScreen() {
   const { tap, toast: tapToast, undo: undoTap } = useTapTempo(tapTempoAlpha, bpm, setBpm);
 
   // Owned here, not inside BpmStepperRow, because BPMDial also needs
-  // isHolding (to color the ring while a hold is repeating -- see its own
-  // stepperHoldActive prop comment) and the two are siblings under this
+  // isHolding/skipPulseId (to color the ring while a hold is repeating, and
+  // flash it on each individual skip -- see BPMDial's own stepperHoldActive/
+  // stepperSkipPulseId prop comments) and the two are siblings under this
   // component, not parent/child.
-  const { startHold, clearHold, isHolding: stepperHoldActive } = useHoldToSkipMM(bpm, setBpm);
+  const {
+    startHold,
+    clearHold,
+    isHolding: stepperHoldActive,
+    skipPulseId: stepperSkipPulseId,
+  } = useHoldToSkipMM(bpm, setBpm);
 
   // Plays immediately (not through the scheduler -- see playTapClick) so it
   // feels instant regardless of whether the metronome itself is playing.
@@ -694,6 +700,7 @@ export function MainScreen() {
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
         dragGain={dialDragGain}
         stepperHoldActive={stepperHoldActive}
+        stepperSkipPulseId={stepperSkipPulseId}
         debugOverlay={dialDebugOverlay}
         onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         topRow={

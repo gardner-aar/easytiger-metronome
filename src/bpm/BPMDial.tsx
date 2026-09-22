@@ -225,6 +225,13 @@ interface BPMDialProps {
   // an option, the same way the color already reads as "actively adjusting
   // BPM" during a drag.
   stepperHoldActive?: boolean;
+  // Increments on every individual MM skip while holding (useHoldToSkipMM's
+  // skipPulseId). Layered on top of stepperHoldActive above (product
+  // direction, 2026-09-22): the steady active color says "I'm in
+  // hold-to-skip mode," and this triggers a brief brighter flash each time
+  // a skip actually happens on top of it -- "I'm in this mode" plus "a
+  // change just happened," rather than one replacing the other.
+  stepperSkipPulseId?: number;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -248,11 +255,13 @@ export function BPMDial({
   doubleTapGapMs,
   dragGain,
   stepperHoldActive = false,
+  stepperSkipPulseId = 0,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const clusterRef = useRef<HTMLDivElement | null>(null);
+  const progressPathRef = useRef<SVGPathElement | null>(null);
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
   const gestureRef = useRef<RelativeGesture | null>(null);
@@ -701,6 +710,27 @@ export function BPMDial({
     .filter(Boolean)
     .join(' ');
 
+  // Retriggers the flash CSS animation (.bpm-dial__progress--skip-flash,
+  // BPMDial.css) on every individual MM skip while holding -- see
+  // stepperSkipPulseId's own prop comment. Re-applying the SAME class name
+  // doesn't replay a CSS animation on its own, so this removes it, forces a
+  // reflow, then re-adds it -- the standard vanilla technique for that,
+  // done imperatively here (rather than a key-based remount, the ripple's
+  // own approach below) since this needs to retrigger *in place* on a
+  // persistent element without disturbing its other attributes. Guarded
+  // against firing on mount: 0 is skipPulseId's own initial value, not a
+  // real first skip.
+  const prevSkipPulseIdRef = useRef(stepperSkipPulseId);
+  useEffect(() => {
+    if (stepperSkipPulseId === prevSkipPulseIdRef.current) return;
+    prevSkipPulseIdRef.current = stepperSkipPulseId;
+    const el = progressPathRef.current;
+    if (!el) return;
+    el.classList.remove('bpm-dial__progress--skip-flash');
+    void el.getBoundingClientRect();
+    el.classList.add('bpm-dial__progress--skip-flash');
+  }, [stepperSkipPulseId]);
+
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
 
@@ -745,6 +775,7 @@ export function BPMDial({
           >
             <path className="bpm-dial__track" d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, endAngle)} />
             <path
+              ref={progressPathRef}
               className={progressClassName}
               d={arcPath(CENTER, CENTER, TRACK_RADIUS, startAngle, currentAngle)}
             />

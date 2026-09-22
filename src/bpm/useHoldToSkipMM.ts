@@ -37,6 +37,17 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
   // 2026-09-22).
   const [isHolding, setIsHolding] = useState(false);
 
+  // Increments on every individual skip (product direction, 2026-09-22: a
+  // brief flash on top of the steady isHolding color above, layering "a
+  // change just happened" onto "I'm in this mode"). A counter rather than a
+  // boolean/timestamp so the dial can detect "a new skip happened" even if
+  // two skips' values were somehow identical -- BPMDial.tsx watches this
+  // change to retrigger its flash animation each time, the same way
+  // BPMDial's own ripple uses an incrementing id to key a fresh one-shot
+  // effect instead of a boolean a second occurrence couldn't distinguish
+  // from the first still being in progress.
+  const [skipPulseId, setSkipPulseId] = useState(0);
+
   function clearHold() {
     if (repeatIntervalRef.current !== null) {
       clearInterval(repeatIntervalRef.current);
@@ -56,9 +67,10 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
     // pace" with no separate initial-delay timer needed.
     repeatIntervalRef.current = setInterval(() => {
       setIsHolding(true);
+      setSkipPulseId((id) => id + 1);
       onChange(adjacentMMTick(bpmRef.current, direction));
     }, MM_SKIP_INTERVAL_MS);
   }
 
-  return { startHold, clearHold, isHolding };
+  return { startHold, clearHold, isHolding, skipPulseId };
 }
