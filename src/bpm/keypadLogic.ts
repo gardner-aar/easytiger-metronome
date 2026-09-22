@@ -1,14 +1,22 @@
+const MAX_DIGITS = 3;
+
 // Rolling 3-digit buffer: a new digit always appends, and once at 3 digits
 // the oldest falls off the left (typing 1,2,0,5 leaves "205"). No leading
-// -zero special-casing -- validation happens only at commit.
+// -zero special-casing -- keypadStatus/evaluateKeypadCommit judge the value.
 export function appendDigit(digits: string, digit: string): string {
-  return (digits + digit).slice(-3);
+  return (digits + digit).slice(-MAX_DIGITS);
 }
 
-// "___" empty, digits fill the rightmost blanks first (padStart naturally
-// gives this: "12" -> "_12", "120" -> "120").
-export function formatKeypadDisplay(digits: string): string {
-  return digits.padStart(3, '_');
+// The keypad's delete key: drops the most recently typed digit.
+export function backspaceDigit(digits: string): string {
+  return digits.slice(0, -1);
+}
+
+// "___" empty, digits fill the rightmost blanks first like a calculator
+// ("12" -> "_" + "12"). Split in two so the placeholder blanks and the
+// typed digits can be styled differently.
+export function formatKeypadDisplay(digits: string): { placeholder: string; typed: string } {
+  return { placeholder: '_'.repeat(MAX_DIGITS - digits.length), typed: digits };
 }
 
 // BPM entry validation (BPMKeypadSheet.tsx) -- pure so it's usable both for
@@ -33,4 +41,27 @@ export function evaluateKeypadCommit(digits: string, minBpm: number, maxBpm: num
     return { kind: 'accept', bpm: value };
   }
   return { kind: 'invalid' };
+}
+
+// Live validation for the display and the check keys, so the user sees
+// whether the number is usable while typing instead of only after pressing
+// check. 'valid' is exactly what evaluateKeypadCommit accepts, so the two
+// can't disagree. 'partial' = not valid yet, but typing more digits (up to
+// 3 total) can still reach the range ("2" -> 200-240); 'invalid' = no
+// continuation can ("3", "25", "300"). Invalid is still recoverable --
+// the rolling buffer lets the next digits push the old ones out.
+export type KeypadStatus = 'empty' | 'partial' | 'valid' | 'invalid';
+
+export function keypadStatus(digits: string, minBpm: number, maxBpm: number): KeypadStatus {
+  const result = evaluateKeypadCommit(digits, minBpm, maxBpm);
+  if (result.kind === 'cancel') return 'empty';
+  if (result.kind === 'accept') return 'valid';
+  const value = parseInt(digits, 10);
+  for (let extra = 1; digits.length + extra <= MAX_DIGITS; extra++) {
+    const scale = 10 ** extra;
+    const lo = value * scale;
+    const hi = lo + scale - 1;
+    if (lo <= maxBpm && hi >= minBpm) return 'partial';
+  }
+  return 'invalid';
 }

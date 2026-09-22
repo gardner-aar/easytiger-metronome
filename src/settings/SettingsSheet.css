@@ -16,55 +16,6 @@
   animation: settingsPageIn 0.18s ease;
 }
 
-/* Rendered via React portal into Sheet.tsx's .sheet-overlay__header-slot --
-   a real DOM sibling of the sheet's scrollable content, not a child of it
-   (see that file's own comment on why a `position: sticky` header living
-   inside the scrollable area still got dragged along by iOS Safari's
-   rubber-band overscroll bounce). Being outside the scroll area entirely
-   means it needs no sticky positioning or padding-canceling tricks at all
-   -- just a normal static bar. Fixed 34px outer columns (matching
-   .settings-page__back/__done's own size) keep the title perfectly
-   centered whether or not a Back button is present (root page has none --
-   see SettingsPageShell). background+border-bottom give it a solid edge
-   against the content scrolling underneath it. */
-.settings-page__header {
-  display: grid;
-  grid-template-columns: 34px 1fr 34px;
-  align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
-  background: var(--bg);
-  border-bottom: 1px solid var(--border);
-}
-
-.settings-page__back,
-.settings-page__done {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  border: none;
-  background: var(--surface);
-  color: var(--text-primary);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-.settings-page__back-icon,
-.settings-page__done-icon {
-  width: 18px;
-  height: 18px;
-}
-
-.settings-page__title {
-  font-size: 17px;
-  font-weight: 700;
-  color: var(--text-primary);
-  text-align: center;
-}
-
 .settings-list {
   list-style: none;
   margin: 0;

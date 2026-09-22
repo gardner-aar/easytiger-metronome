@@ -107,40 +107,42 @@ own checkmark key, which sits right where the thumb already is. Both attempts ke
 `evaluateKeypadCommit` (`keypadLogic.ts`) unchanged throughout -- it only ever cared about the final
 digit string, never how it was typed, so it needs no further change if this is ever revisited.
 
+**Layout (2026-09-22 pass):** the sheet uses the shared sheet header (`src/sheet/SheetHeader.tsx`, same bar as Settings): **X** top-left = cancel, title "Set BPM", **✓** top-right = commit. Below it: the entry display (large, in the BPM font), a hint row ("Now N" = the current BPM, since the sheet covers the main number; the range on the right), then the key grid. Display, hint row and grid share one narrow centered column (`--keypad-width`, 264px to start) so a thumb from either hand reaches every key one-handed.
+
 BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
 
-**Key grid** 
-Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ✓`. 
+**Key grid**
+Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / ⌫ 0 ✓`. ⌫ deletes the last typed digit. The grid's ✓ and the header's ✓ do exactly the same thing; the grid's is the fast path under the thumb (the reason the native-keyboard attempts were reverted).
 
-If user Pressed Check/Enter on BPM value outside app range (40-240 inclusive) then display Toast that says "Invalid BPM. Use 40-240."
+**Live validation** (`keypadStatus` in `keypadLogic.ts`): while typing, the entry is empty, *partial* (can still reach 40-240 by typing more, e.g. `2`), *valid*, or *invalid* (no continuation can, e.g. `3`, `25`, `300`). Both ✓ keys are muted until the entry is valid, then filled with the accent. Invalid dims the digits and the range hint reads "Out of range · 40–240". Pressing ✓ on a partial/invalid entry keeps the sheet open, keeps the digits, and shakes the display (no toast).
 
 Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
 
-**Digit keys and Clear fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
+**Hardware keyboard** while open: digits, Backspace, Enter (commit), Escape (cancel).
 
-**The check (commit) key is different: it fires on `pointerup`, and its `pointerdown` handler only calls `e.preventDefault()`.**
+**Digit keys and ⌫ fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
+
+**Both check (commit) keys are different: they fire on `pointerup`, and their `pointerdown` handler only calls `e.preventDefault()`.**
 Rationale: committing closes the sheet. If commit fired on pointerdown, the sheet would unmount under the still-down finger and the subsequent up/click would "punch through" to whatever control is now under that point (the transport buttons). Commit on pointerup + preventDefault on pointerdown means the sheet closes only after the finger lifts, and no phantom press reaches the layer below. Do not "simplify" this to onClick.
 
 **Digit entry — rolling 3-digit buffer:**
-At 3 digits a new digit shifts the oldest out (typing `1 2 0 5` leaves `205`). No leading-zero special-casing; validation happens at commit.
+At 3 digits a new digit shifts the oldest out (typing `1 2 0 5` leaves `205`). No leading-zero special-casing (`089` is 89).
 
-**Clear** button empties/resets the BPM entry text box.
-
-**Check/Enter button (`onKeypadSet`):**
+**Check/Enter button (`commit`):**
 - Empty buffer → treat as cancel: close the sheet, clear digits.
 - `parseInt(digits, 10)` in `[40, 240]` → accept.
-- Otherwise → **do not close**; show the toast (see above) and leave the digits so the user can correct them.
+- Otherwise → **do not close**; shake the display and leave the digits so the user can correct them.
 
-Always open with an empty buffer — never prefill the current BPM.
+Always open with an empty buffer — never prefill the current BPM ("Now N" shows it for reference).
 
-Cancelling BPM Keypad never changes App BPM.
+Cancelling BPM Keypad (X, backdrop, swipe down, Escape) never changes App BPM.
 
 ## Acceptance checks
-- Typing `1 2 0` then ✓ sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
-- Typing `3 0` then ✓ keeps the sheet open, shows the red range toast for ~1.5s, digits preserved.
-- Typing four digits leaves the last three.
-- Reopening the sheet always shows `___`.
-- Rapid ✓ / reopen cycles produce no stray toast and no BPM drift.
+- Typing `1 2 0` then ✓ (grid or header) sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
+- Typing `3` shows the invalid state immediately; ✓ keeps the sheet open, shakes the display, digits preserved.
+- Typing four digits leaves the last three; ⌫ removes the last one.
+- Reopening the sheet always shows `___` and the current BPM as "Now N".
+- Rapid ✓ / reopen cycles produce no BPM drift.
 
 
 ## Tap Tempo Algorithm

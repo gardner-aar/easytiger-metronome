@@ -1,99 +1,118 @@
+/* Display, hint row and key grid share one narrow, centered column. Every
+   key sits close to the middle of the screen, so a thumb from either hand
+   reaches all of them one-handed. 264px = 3 x 80px keys + 2 x 12px gaps, a
+   starting value to calibrate on-device. */
 .bpm-keypad {
+  --keypad-width: 264px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  position: relative;
+  align-items: center;
+  gap: 12px;
+  padding-top: 8px;
 }
 
-.bpm-keypad__label-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
+/* No box: the big number in the BPM font, like the main screen's own. */
+.bpm-keypad__display {
+  font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  font-size: 52px;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.12em;
+  /* Balances the trailing letter-spacing so the digits look centered. */
+  padding-left: 0.12em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
-.bpm-keypad__label {
-  font-size: 13px;
-  font-weight: 700;
-  color: var(--text-primary);
-}
-
-.bpm-keypad__range {
-  font-size: 12px;
+.bpm-keypad__placeholder {
   color: var(--text-secondary);
 }
 
-.bpm-keypad__display {
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 16px;
-  text-align: center;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  font-variant-numeric: tabular-nums;
+.bpm-keypad__typed {
   color: var(--text-primary);
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+}
+
+.bpm-keypad--invalid .bpm-keypad__typed {
+  color: var(--text-secondary);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .bpm-keypad__display--reject {
+    animation: bpmKeypadShake 0.32s ease;
+  }
+}
+
+@keyframes bpmKeypadShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-8px); }
+  40% { transform: translateX(7px); }
+  60% { transform: translateX(-5px); }
+  80% { transform: translateX(3px); }
+}
+
+.bpm-keypad__hint-row {
+  width: var(--keypad-width);
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.bpm-keypad--invalid .bpm-keypad__range {
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .bpm-keypad__grid {
+  width: var(--keypad-width);
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
+  gap: 12px;
   touch-action: manipulation;
 }
 
 .bpm-keypad__key {
+  height: 56px;
   border: none;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--surface);
   color: var(--text-primary);
-  font-size: 20px;
-  font-weight: 700;
-  padding: 18px 0;
+  font-size: 22px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   cursor: pointer;
   touch-action: manipulation;
   user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .bpm-keypad__key:active {
   transform: scale(0.96);
+  background: var(--border);
 }
 
-.bpm-keypad__key--clear {
-  font-size: 15px;
+.bpm-keypad__key--backspace {
   background: none;
+}
+
+.bpm-keypad__key-icon {
+  width: 24px;
+  height: 24px;
+}
+
+/* Both check keys (grid + header): muted until the entry is a usable BPM,
+   then the accent fill -- the "you can commit now" signal. Pressing a muted
+   one still works (empty = cancel, otherwise the shake). */
+.bpm-keypad__check {
   color: var(--text-secondary);
 }
 
-.bpm-keypad__key--check {
-  background: var(--inverse-bg);
-  color: var(--inverse-fg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.bpm-keypad__check-icon {
-  width: 22px;
-  height: 22px;
-}
-
-.bpm-keypad__toast {
-  /* Fixed to the viewport, not the sheet's own scrollable content box --
-     an absolutely-positioned toast anchored to .bpm-keypad got clipped by
-     .sheet-overlay__content's overflow-y: auto. */
-  position: fixed;
-  left: 50%;
-  bottom: calc(24px + env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  z-index: 60;
-  background: var(--inverse-bg);
-  color: var(--inverse-fg);
-  font-size: 13px;
-  font-weight: 600;
-  padding: 10px 18px;
-  border-radius: 999px;
-  white-space: nowrap;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+.bpm-keypad__check--ready,
+.bpm-keypad__check--ready:active {
+  background: var(--accent);
+  color: var(--on-accent);
 }

@@ -1,126 +1,156 @@
 import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
-import { CheckIcon } from '../components/icons';
+import { BackspaceIcon, CheckIcon, CloseIcon } from '../components/icons';
 import { Sheet } from '../sheet/Sheet';
+import { SheetHeader } from '../sheet/SheetHeader';
 import { MAX_BPM, MIN_BPM } from './constants';
-import { appendDigit, evaluateKeypadCommit, formatKeypadDisplay } from './keypadLogic';
+import { appendDigit, backspaceDigit, evaluateKeypadCommit, formatKeypadDisplay, keypadStatus } from './keypadLogic';
 import './BPMKeypadSheet.css';
 
-const TOAST_DURATION_MS = 2500;
-
-const KEY_ROWS: readonly (readonly string[])[] = [
-  ['1', '2', '3'],
-  ['4', '5', '6'],
-  ['7', '8', '9'],
-  ['clear', '0', 'check'],
-];
+const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
 
 interface BPMKeypadSheetProps {
   isOpen: boolean;
+  // Shown as "Now N" under the entry, since the open sheet covers the main
+  // screen's own BPM number.
+  currentBpm: number;
   onClose: () => void;
   onCommit: (bpm: number) => void;
 }
 
 // See docs/Features.md "BPM Keypad Sheet" -- the pointer-event handling
-// here is deliberate, not incidental: digit keys and Clear fire on
+// here is deliberate, not incidental: digit keys and Backspace fire on
 // pointerdown (immediate response, preventDefault suppresses the trailing
-// synthetic click/focus/scroll). The check key fires on pointerup instead,
-// with its pointerdown handler doing nothing but preventDefault -- if
-// commit fired on pointerdown, the sheet would unmount out from under the
-// still-down finger and the subsequent up/click would punch through to
-// whatever's now underneath (the transport buttons). Do not "simplify"
-// this to onClick.
-export function BPMKeypadSheet({ isOpen, onClose, onCommit }: BPMKeypadSheetProps) {
-  const [digits, setDigits] = useState('');
-  const [toast, setToast] = useState<string | null>(null);
-  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+// synthetic click/focus/scroll). Both check keys (the grid's, under the
+// thumb, and the header's) fire on pointerup instead, with their
+// pointerdown handler doing nothing but preventDefault -- if commit fired on
+// pointerdown, the sheet would unmount out from under the still-down finger
+// and the subsequent up/click would punch through to whatever's now
+// underneath (the transport buttons). Do not "simplify" this to onClick.
+export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKeypadSheetProps) {
+  const [digits, setDigitsState] = useState('');
+  // Mirror of `digits`, written at the same call site as the state (never
+  // via an effect) so commit() always sees the latest entry -- even a
+  // hardware-keyboard Enter that lands in the same tick as the last digit,
+  // before React has re-rendered.
+  const digitsRef = useRef('');
+  function updateDigits(next: (prev: string) => string) {
+    digitsRef.current = next(digitsRef.current);
+    setDigitsState(digitsRef.current);
+  }
+  // Bumped on a rejected check press; used as the display's key so each
+  // rejection remounts it and replays the shake animation.
+  const [rejectCount, setRejectCount] = useState(0);
 
   useEffect(() => {
     if (isOpen) {
-      setDigits('');
-      setToast(null);
+      digitsRef.current = '';
+      setDigitsState('');
+      setRejectCount(0);
     }
   }, [isOpen]);
 
-  useEffect(() => {
-    return () => {
-      if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    };
-  }, []);
+  const status = keypadStatus(digits, MIN_BPM, MAX_BPM);
+  const { placeholder, typed } = formatKeypadDisplay(digits);
 
-  function showInvalidToast() {
-    setToast('Invalid BPM. Use 40-240.');
-    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
-    toastTimerRef.current = setTimeout(() => setToast(null), TOAST_DURATION_MS);
-  }
-
-  function handleDigitPointerDown(e: ReactPointerEvent<HTMLButtonElement>, digit: string) {
-    e.preventDefault();
-    setDigits((prev) => appendDigit(prev, digit));
-  }
-
-  function handleClearPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
-    e.preventDefault();
-    setDigits('');
-  }
-
-  function handleCheckPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
-    e.preventDefault();
-  }
-
-  function handleCheckPointerUp() {
-    const result = evaluateKeypadCommit(digits, MIN_BPM, MAX_BPM);
+  function commit() {
+    const result = evaluateKeypadCommit(digitsRef.current, MIN_BPM, MAX_BPM);
     if (result.kind === 'cancel') {
       onClose();
     } else if (result.kind === 'accept') {
       onCommit(result.bpm);
       onClose();
     } else {
-      showInvalidToast();
+      setRejectCount((n) => n + 1);
     }
   }
 
+  // Hardware keyboard (iPad keyboards, desktop). commit() goes through a
+  // ref so the listener doesn't need re-subscribing on every keystroke.
+  const commitRef = useRef(commit);
+  useEffect(() => {
+    commitRef.current = commit;
+  });
+  useEffect(() => {
+    if (!isOpen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) {
+        updateDigits((prev) => appendDigit(prev, e.key));
+      } else if (e.key === 'Backspace') {
+        updateDigits(backspaceDigit);
+      } else if (e.key === 'Enter') {
+        commitRef.current();
+      } else if (e.key === 'Escape') {
+        onClose();
+      } else {
+        return;
+      }
+      e.preventDefault();
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
+  function handleDigitPointerDown(e: ReactPointerEvent<HTMLButtonElement>, digit: string) {
+    e.preventDefault();
+    updateDigits((prev) => appendDigit(prev, digit));
+  }
+
+  function handleBackspacePointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    updateDigits(backspaceDigit);
+  }
+
+  function handleCheckPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
+    e.preventDefault();
+  }
+
+  const checkClass = status === 'valid' ? ' bpm-keypad__check--ready' : '';
+
   return (
     <Sheet isOpen={isOpen} onClose={onClose}>
-      <div className="bpm-keypad">
-        <div className="bpm-keypad__label-row">
-          <span className="bpm-keypad__label">BPM</span>
-          <span className="bpm-keypad__range">
-            [{MIN_BPM}-{MAX_BPM}]
-          </span>
-        </div>
-
-        <div className="bpm-keypad__display">{formatKeypadDisplay(digits)}</div>
-
-        <div className="bpm-keypad__grid">
-          {KEY_ROWS.flat().map((key) => {
-            if (key === 'clear') {
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className="bpm-keypad__key bpm-keypad__key--clear"
-                  onPointerDown={handleClearPointerDown}
-                >
-                  Clear
-                </button>
-              );
+      {(headerSlot) => (
+        <div className={`bpm-keypad bpm-keypad--${status}`}>
+          <SheetHeader
+            headerSlot={headerSlot}
+            title="Set BPM"
+            left={
+              <button type="button" className="sheet-header__btn" onClick={onClose} aria-label="Cancel">
+                <CloseIcon className="sheet-header__icon" />
+              </button>
             }
-            if (key === 'check') {
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  className="bpm-keypad__key bpm-keypad__key--check"
-                  aria-label="Set BPM"
-                  onPointerDown={handleCheckPointerDown}
-                  onPointerUp={handleCheckPointerUp}
-                >
-                  <CheckIcon className="bpm-keypad__check-icon" />
-                </button>
-              );
+            right={
+              <button
+                type="button"
+                className={`sheet-header__btn bpm-keypad__check${checkClass}`}
+                aria-label="Set BPM"
+                onPointerDown={handleCheckPointerDown}
+                onPointerUp={commit}
+              >
+                <CheckIcon className="sheet-header__icon" />
+              </button>
             }
-            return (
+          />
+
+          <div
+            key={rejectCount}
+            className={rejectCount > 0 ? 'bpm-keypad__display bpm-keypad__display--reject' : 'bpm-keypad__display'}
+            aria-live="polite"
+          >
+            <span className="bpm-keypad__placeholder">{placeholder}</span>
+            <span className="bpm-keypad__typed">{typed}</span>
+          </div>
+
+          <div className="bpm-keypad__hint-row">
+            <span>Now {currentBpm}</span>
+            <span className="bpm-keypad__range">
+              {status === 'invalid' ? `Out of range · ${MIN_BPM}–${MAX_BPM}` : `${MIN_BPM}–${MAX_BPM}`}
+            </span>
+          </div>
+
+          <div className="bpm-keypad__grid">
+            {DIGIT_KEYS.map((key) => (
               <button
                 key={key}
                 type="button"
@@ -129,12 +159,30 @@ export function BPMKeypadSheet({ isOpen, onClose, onCommit }: BPMKeypadSheetProp
               >
                 {key}
               </button>
-            );
-          })}
+            ))}
+            <button
+              type="button"
+              className="bpm-keypad__key bpm-keypad__key--backspace"
+              aria-label="Delete digit"
+              onPointerDown={handleBackspacePointerDown}
+            >
+              <BackspaceIcon className="bpm-keypad__key-icon" />
+            </button>
+            <button type="button" className="bpm-keypad__key" onPointerDown={(e) => handleDigitPointerDown(e, '0')}>
+              0
+            </button>
+            <button
+              type="button"
+              className={`bpm-keypad__key bpm-keypad__check${checkClass}`}
+              aria-label="Set BPM"
+              onPointerDown={handleCheckPointerDown}
+              onPointerUp={commit}
+            >
+              <CheckIcon className="bpm-keypad__key-icon" />
+            </button>
+          </div>
         </div>
-
-        {toast && <div className="bpm-keypad__toast">{toast}</div>}
-      </div>
+      )}
     </Sheet>
   );
 }

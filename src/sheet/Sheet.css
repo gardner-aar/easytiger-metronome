@@ -89,3 +89,49 @@
   overflow-y: auto;
   padding: 4px 20px calc(20px + env(safe-area-inset-bottom));
 }
+
+/* SheetHeader.tsx -- portaled into .sheet-overlay__header-slot above, so
+   it's a real DOM sibling of the scrollable content, not a child of it (see
+   Sheet.tsx on why a `position: sticky` header inside the scrollable area
+   still got dragged along by iOS Safari's rubber-band overscroll bounce).
+   Being outside the scroll area means it needs no sticky positioning --
+   just a normal static bar. Fixed 34px outer columns (matching
+   .sheet-header__btn's size) keep the title centered whether or not a side
+   button is present (Settings' root page has no Back). background +
+   border-bottom give it a solid edge against the content scrolling under
+   it. */
+.sheet-header {
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.sheet-header__btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: none;
+  background: var(--surface);
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.sheet-header__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.sheet-header__title {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text-primary);
+  text-align: center;
+}

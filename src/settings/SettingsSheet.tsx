@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { createPortal } from 'react-dom';
 import { BackArrowIcon, ChevronRightIcon, CheckIcon } from '../components/icons';
 import {
   CLICK_ROLE_GAIN_MAX_DB,
@@ -14,6 +13,7 @@ import { playClickPreview } from '../audio/clickPreview';
 import { DARKEN_MAX, DARKEN_MIN } from '../audio/outputBus';
 import { whenKitReady } from '../audio/sampleBank';
 import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
+import { SheetHeader } from '../sheet/SheetHeader';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -1268,8 +1268,8 @@ export function SettingsSheet({
 interface SettingsPageShellProps {
   title: string;
   // Omitted on the root page -- nothing to go back to there, so the header
-  // just leaves that grid cell empty (see .settings-page__header's own
-  // fixed-width columns in SettingsSheet.css) rather than rendering a
+  // just leaves that grid cell empty (see .sheet-header's own
+  // fixed-width columns in Sheet.css) rather than rendering a
   // disabled/dead button.
   onBack?: () => void;
   // Always present -- "Done" (a checkmark, not a Save button: every
@@ -1290,23 +1290,22 @@ interface SettingsPageShellProps {
 export function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
   return (
     <div className="settings-page">
-      {headerSlot &&
-        createPortal(
-          <div className="settings-page__header">
-            {onBack ? (
-              <button type="button" className="settings-page__back" onClick={onBack} aria-label="Back">
-                <BackArrowIcon className="settings-page__back-icon" />
-              </button>
-            ) : (
-              <span />
-            )}
-            <span className="settings-page__title">{title}</span>
-            <button type="button" className="settings-page__done" onClick={onDone} aria-label="Done">
-              <CheckIcon className="settings-page__done-icon" />
+      <SheetHeader
+        headerSlot={headerSlot}
+        title={title}
+        left={
+          onBack && (
+            <button type="button" className="sheet-header__btn" onClick={onBack} aria-label="Back">
+              <BackArrowIcon className="sheet-header__icon" />
             </button>
-          </div>,
-          headerSlot,
-        )}
+          )
+        }
+        right={
+          <button type="button" className="sheet-header__btn" onClick={onDone} aria-label="Done">
+            <CheckIcon className="sheet-header__icon" />
+          </button>
+        }
+      />
       {children}
     </div>
   );

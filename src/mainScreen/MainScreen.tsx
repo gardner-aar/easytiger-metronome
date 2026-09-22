@@ -806,7 +806,12 @@ export function MainScreen() {
         )}
       </Sheet>
 
-      <BPMKeypadSheet isOpen={isKeypadOpen} onClose={() => setKeypadOpen(false)} onCommit={setBpm} />
+      <BPMKeypadSheet
+        isOpen={isKeypadOpen}
+        currentBpm={bpm}
+        onClose={() => setKeypadOpen(false)}
+        onCommit={setBpm}
+      />
 
       {/* Owned here (not inside SettingsSheet) so the header's swipe-right
           shortcut can open just this, without isSettingsSheetOpen -- see
