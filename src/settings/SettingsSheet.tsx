@@ -864,7 +864,7 @@ export function SettingsSheet({
               : 'settings-toggle-row settings-row--disabled'
           }
         >
-          <span className="settings-toggle-row__label">Double-Tap Toast & Ring Color (test)</span>
+          <span className="settings-toggle-row__label">Double-Tap Toast & Ripple (test)</span>
           <button
             type="button"
             className={
@@ -872,16 +872,17 @@ export function SettingsSheet({
             }
             onClick={() => onDialDoubleTapHintsChange(!dialDoubleTapHints)}
             aria-pressed={dialDoubleTapHints}
-            aria-label="Toggle the double-tap toast and ring color cue"
+            aria-label="Toggle the double-tap toast and ripple cue"
             disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
           >
             <span className="settings-toggle-knob" />
           </button>
         </div>
         <p className="settings-hint">
-          Needs Double-Tap to Set. After a single tap, the dial's arc stays dark while a double-tap is still possible,
-          then a "Double-tap sets BPM" toast shows on the first few single taps (a successful double-tap ends them).
-          Restore Defaults brings the toast back.
+          Needs Double-Tap to Set. After a single tap, a ripple grows from where you touched while a double-tap is
+          still possible; if it closes with no second tap, the ripple keeps growing and fades out, and a "Double-tap
+          sets BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the
+          ripple instead -- so does any other tap or drag). Restore Defaults brings the toast back.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>
