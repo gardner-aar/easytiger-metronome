@@ -48,11 +48,11 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* A button now (tap cycles through Settings > Advanced > App Name
-     Candidates, see MainScreen.tsx/appHeaderNames.ts) rather than static
-     text -- no visible "button" styling of its own, just the same look the
-     old div had, with a pointer cursor and no tap-flash to show it's
-     interactive. */
+  /* A button now (swipe left/right cycles through Settings > Advanced >
+     Fonts & Header > App Name Candidates; double-tap jumps to that editor --
+     see MainScreen.tsx/appHeaderNames.ts) rather than static text -- no
+     visible "button" styling of its own, just the same look the old div
+     had, with a pointer cursor and no tap-flash to show it's interactive. */
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }

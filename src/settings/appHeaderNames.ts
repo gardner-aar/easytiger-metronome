@@ -58,11 +58,19 @@ export function resolveAppHeaderName(current: string, csv: string): string {
   return cycle.includes(current) ? current : cycle[0];
 }
 
-// Tapping the header (MainScreen.tsx) advances to the next name in the cycle,
-// wrapping around. With no CSV names the cycle is just the primary name, so
-// this returns it unchanged.
+// Swiping the header left (MainScreen.tsx) advances to the next name in the
+// cycle, wrapping around. With no CSV names the cycle is just the primary
+// name, so this returns it unchanged.
 export function nextAppHeaderName(current: string, csv: string): string {
   const cycle = appHeaderNameCycle(csv);
   const currentIndex = cycle.indexOf(resolveAppHeaderName(current, csv));
   return cycle[(currentIndex + 1) % cycle.length];
+}
+
+// Swiping the header right (MainScreen.tsx) steps to the PREVIOUS name in the
+// cycle, wrapping around -- the mirror of nextAppHeaderName above.
+export function prevAppHeaderName(current: string, csv: string): string {
+  const cycle = appHeaderNameCycle(csv);
+  const currentIndex = cycle.indexOf(resolveAppHeaderName(current, csv));
+  return cycle[(currentIndex - 1 + cycle.length) % cycle.length];
 }

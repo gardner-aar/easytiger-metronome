@@ -21,7 +21,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, resolveAnimationHue, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
-import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
+import { nextAppHeaderName, prevAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
 import { ColorExplorerStrip } from '../colorExplorer/ColorExplorerStrip';
 import { ColorExplorerSheet } from '../colorExplorer/ColorExplorerSheet';
@@ -38,8 +38,20 @@ const SAVE_DEBOUNCE_MS = 400;
 
 // Below this horizontal distance (px), a pointer down/up on the Animation
 // Area doesn't count as a swipe -- lets a stray tap/wobble pass through
-// without switching animations.
+// without switching animations. Also reused by the header row's own
+// swipe-to-cycle gesture below -- both are full-width rows, so the same
+// threshold reads the same to a thumb either place.
 const SWIPE_THRESHOLD_PX = 60;
+
+// The header row's double-tap-to-edit gesture (see onHeaderPointerUp): how
+// long the second tap has to land within, after the first, and how far a
+// touch may drift and still count as "a tap" rather than the start of a
+// swipe. Deliberately its own small, simple check rather than reusing the
+// BPM dial's double-tap machinery (relativeDrag.ts) -- there's no drag-hold
+// continuation here, just "was there a recent tap nearby".
+const HEADER_DOUBLE_TAP_MAX_GAP_MS = 300;
+const HEADER_TAP_MAX_TRAVEL_PX = 10;
+const HEADER_DOUBLE_TAP_MAX_DIST_PX = 40;
 
 // Swipe order for the Animation Area (see onAnimationPointerUp) -- swiping
 // left advances, swiping right goes back, wrapping at either end.
@@ -96,6 +108,11 @@ export function MainScreen() {
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
+  // Bumped on the header's double-tap gesture (see onHeaderPointerUp) --
+  // a one-shot "open Settings on the App Name Candidates editor" signal for
+  // SettingsSheet, which otherwise stays on whatever page it last showed.
+  // Ephemeral, not persisted.
+  const [appNamesEditorRequest, setAppNamesEditorRequest] = useState(0);
 
   // Color Explorer (temporary beta feature, src/colorExplorer/, docs/color-explorer.md).
   // While it's open the explorer's combination is shown as a PREVIEW over the
@@ -354,11 +371,72 @@ export function MainScreen() {
     setConsoleLoggingEnabledState(next);
   }
 
-  // Tapping the header row steps to the next name in the cycle (the primary
-  // name, then the App Name Candidates typed in Settings > Advanced > Fonts &
-  // Header), wrapping around -- see appHeaderNames.ts.
-  function handleHeaderTap() {
-    setAppHeaderName((prev) => nextAppHeaderName(prev, appHeaderNamesCsv));
+  // The header row's own gesture handling: swipe left/right steps through
+  // the name cycle (the primary name, then the App Name Candidates typed in
+  // Settings > Advanced > Fonts & Header -- see appHeaderNames.ts); a plain
+  // tap does nothing; a double-tap (two clean taps close together) opens
+  // Settings straight onto that editor -- a shortcut for the same row there,
+  // which stays in place either way. Same down/up-only approach as the
+  // Animation Area's swipe below (no per-move tracking), plus a simple
+  // last-tap-time-and-place ref for the double-tap half -- deliberately not
+  // the BPM dial's double-tap machinery (relativeDrag.ts), which also has to
+  // handle a hold-and-drag continuation that doesn't apply here.
+  const headerSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const headerLastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
+
+  function onHeaderPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
+    headerSwipeStartRef.current = { x: e.clientX, y: e.clientY };
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch {
+      // Same as the Animation Area's swipe -- some pointer types can't be
+      // captured; the gesture still works from plain down/up coordinates.
+    }
+  }
+
+  function onHeaderPointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
+    const start = headerSwipeStartRef.current;
+    headerSwipeStartRef.current = null;
+    if (!start) return;
+    const dx = e.clientX - start.x;
+    const dy = e.clientY - start.y;
+
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+      // A real swipe: step the cycle, and let go of any pending tap so it
+      // can't later combine with a NEW tap into an unintended double-tap.
+      headerLastTapRef.current = null;
+      const step = dx < 0 ? nextAppHeaderName : prevAppHeaderName;
+      setAppHeaderName((prev) => step(prev, appHeaderNamesCsv));
+      return;
+    }
+
+    if (Math.hypot(dx, dy) > HEADER_TAP_MAX_TRAVEL_PX) {
+      // Drifted too far to be a clean tap, but never cleared the swipe
+      // threshold either (a stray wobble) -- ignore it, same as above.
+      headerLastTapRef.current = null;
+      return;
+    }
+
+    // A clean tap. Is it the second half of a double-tap?
+    const now = performance.now();
+    const prevTap = headerLastTapRef.current;
+    const isDoubleTap =
+      !!prevTap &&
+      now - prevTap.t <= HEADER_DOUBLE_TAP_MAX_GAP_MS &&
+      Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) <= HEADER_DOUBLE_TAP_MAX_DIST_PX;
+
+    if (isDoubleTap) {
+      headerLastTapRef.current = null;
+      setSettingsSheetOpen(true);
+      setAppNamesEditorRequest((n) => n + 1);
+      return;
+    }
+
+    headerLastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
+  }
+
+  function onHeaderPointerCancel() {
+    headerSwipeStartRef.current = null;
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -465,10 +543,19 @@ export function MainScreen() {
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
           picker's font and the BPM display's own text color -- see
-          MainScreen.css. A button, not static text: tapping it cycles
-          through whichever App Name Candidates (Settings > Advanced) are
-          in the candidates list -- see appHeaderNames.ts. */}
-      <button type="button" className="main-screen__header-row" onClick={handleHeaderTap} aria-label="Cycle app name">
+          MainScreen.css. A button, not static text: swiping left/right
+          cycles through whichever App Name Candidates (Settings > Advanced >
+          Fonts & Header) are in the candidates list, and double-tapping it
+          jumps straight to that editor -- see appHeaderNames.ts and
+          onHeaderPointerUp above. */}
+      <button
+        type="button"
+        className="main-screen__header-row"
+        onPointerDown={onHeaderPointerDown}
+        onPointerUp={onHeaderPointerUp}
+        onPointerCancel={onHeaderPointerCancel}
+        aria-label="App name -- swipe to cycle, double-tap to edit candidates"
+      >
         {resolveAppHeaderName(appHeaderName, appHeaderNamesCsv)}
       </button>
 
@@ -665,6 +752,7 @@ export function MainScreen() {
             onBpmDialFontSizeChange={setBpmDialFontSize}
             appHeaderNamesCsv={appHeaderNamesCsv}
             onAppHeaderNamesCsvChange={setAppHeaderNamesCsv}
+            openAppNamesEditorRequest={appNamesEditorRequest}
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
