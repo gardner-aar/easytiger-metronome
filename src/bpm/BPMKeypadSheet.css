@@ -12,7 +12,7 @@
 }
 
 /* Taller cap than Settings' 72vh: on a small phone (iPhone SE, 667px) the
-   top key row only reaches the main screen's BPM row (see anchorRef in
+   entry display only reaches the main screen's BPM row (see anchorRef in
    BPMKeypadSheet.tsx) if the sheet may cover ~80% of the screen. */
 .sheet-overlay__panel.bpm-keypad-panel {
   max-height: 90vh;
@@ -26,17 +26,19 @@
   line-height: 1.1;
   font-variant-numeric: tabular-nums;
   display: flex;
-  gap: 0.1em;
+  gap: 0.08em;
 }
 
-/* Fixed-width cells so nothing shifts as digits replace the blanks. 0.8em
-   fits the widest digit among the BPM test fonts (digitBoxEm up to 0.73em
-   in testFonts.ts). A blank cell always holds an "_" (keeps the cell's
+/* Fixed-width cells so nothing shifts as digits replace the blanks, each
+   exactly as wide as the selected BPM font's widest digit -- the same
+   --bpm-digit-min-width the main screen's number uses (set in
+   MainScreen.tsx from testFonts.ts's digitBoxEm), so the digits sit as
+   close together as they do there. A blank cell always holds an "_" (keeps the cell's
    height); only the Underscore placeholder style shows it -- the others
    hide it and draw their mark with ::after (keypadPlaceholder setting). */
 .bpm-keypad__cell {
   position: relative;
-  width: 0.8em;
+  width: var(--bpm-digit-min-width, 0.62em);
   height: 1.1em;
   text-align: center;
   color: var(--text-secondary);
@@ -50,8 +52,8 @@
 .bpm-keypad__display--line .bpm-keypad__cell:not(.bpm-keypad__cell--typed)::after {
   content: '';
   position: absolute;
-  left: 0.06em;
-  right: 0.06em;
+  left: 0.02em;
+  right: 0.02em;
   bottom: 0.14em;
   height: 2px;
   border-radius: 1px;
@@ -73,11 +75,11 @@
 
 /* Box: a subtle outline around every slot, typed or not. */
 .bpm-keypad__display--box {
-  gap: 0.14em;
+  gap: 0.1em;
 }
 
 .bpm-keypad__display--box .bpm-keypad__cell {
-  width: 0.9em;
+  width: calc(var(--bpm-digit-min-width, 0.62em) + 0.14em);
   height: 1.2em;
   line-height: 1.2em;
   border: 2px solid var(--border);
@@ -152,8 +154,10 @@
   background: var(--border);
 }
 
-.bpm-keypad__key--backspace {
+/* Clear and Backspace: no fill, so they read as editing keys, not digits. */
+.bpm-keypad__key--function {
   background: none;
+  font-size: 17px;
 }
 
 .bpm-keypad__key-icon {

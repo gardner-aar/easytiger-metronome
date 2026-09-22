@@ -107,22 +107,22 @@ own checkmark key, which sits right where the thumb already is. Both attempts ke
 `evaluateKeypadCommit` (`keypadLogic.ts`) unchanged throughout -- it only ever cared about the final
 digit string, never how it was typed, so it needs no further change if this is ever revisited.
 
-**Layout (2026-09-22 pass):** the sheet uses the shared sheet header (`src/sheet/SheetHeader.tsx`, same bar as Settings): **X** top-left = cancel, title "Set BPM", **✓** top-right = commit. Below it: the entry display (large, in the BPM font), a hint row ("Now N" = the current BPM, since the sheet covers the main number; the range on the right), then the key grid. Display, hint row and grid share one narrow centered column (`--keypad-width`, 264px to start) so a thumb from either hand reaches every key one-handed. On open, the sheet adds a bottom spacer so the `1 2 3` row lands on the same row as the main screen's BPM number (the button that opened it): the finger is already where typing starts, and the grid sits higher, so the bottom rows are easier to reach. The spacer is clamped to the sheet's max-height (90vh for this sheet; Settings keeps 72vh). Header buttons are 40px circles with a 52px touch area.
+**Layout (2026-09-22 pass):** the sheet uses the shared sheet header (`src/sheet/SheetHeader.tsx`, same bar as Settings): **X** top-left = cancel, title "Set BPM", **✓** top-right = commit. Below it: the entry display (large, in the BPM font), a hint row ("Now N" = the current BPM, since the sheet covers the main number; the range on the right), then the key grid. Display, hint row and grid share one narrow centered column (`--keypad-width`, 264px to start) so a thumb from either hand reaches every key one-handed. On open, the sheet adds a bottom spacer (if needed) so its entry display lands on the same row as the main screen's BPM number (the button that opened it) -- a balance between reach and keeping the finger near the 1-2-3 row. Aligning the 1-2-3 row itself with the number was tried first (2026-09-22) and put the sheet too high. On a 390x844 or 375x667 phone the natural sheet height already lands there (spacer 0); taller phones get a spacer. The spacer is clamped to the sheet's max-height (90vh for this sheet; Settings keeps 72vh). Header buttons are 40px circles with a 52px touch area.
 
 **Placeholder test setting** (Settings > Advanced > BPM Dial & Tap > Keypad Placeholder): how an empty digit slot is drawn -- Thin line (default), Dot, Box around each digit, or the original Underscore, which felt heavy on-device. Each slot is a fixed-width cell either way.
 
 BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
 
 **Key grid**
-Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / (blank) 0 ⌫`. ⌫ deletes the last typed digit. Bottom-left blank and ⌫ bottom-right match the iOS number pad (Alarm, numeric fields). Commit is only the header's ✓ -- an earlier version (657ee2f) also had a ✓ key bottom-right in the grid; removed 2026-09-22 to test the standard layout on-device.
+Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ⌫`. ⌫ deletes the last typed digit (bottom-right, as on the iOS number pad); Clear empties the entry (bottom-left, as on a calculator). Commit is only the header's ✓ -- an earlier version (657ee2f) also had a ✓ key bottom-right in the grid; removed 2026-09-22 to test the standard layout on-device.
 
 **Live validation** (`keypadStatus` in `keypadLogic.ts`): while typing, the entry is empty, *partial* (can still reach 40-240 by typing more, e.g. `2`), *valid*, or *invalid* (no continuation can, e.g. `25`, `300`). A single digit is never flagged invalid, even `3` -- a warning after one digit forced the user to do the math; two digits are easy to reason about. The ✓ is muted until the entry is valid, then filled with the accent. Invalid dims the digits and the range hint reads "Out of range · 40–240". Pressing ✓ on a partial/invalid entry keeps the sheet open, keeps the digits, and shakes the display (no toast).
 
 Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
 
-**Hardware keyboard** while open: digits, Backspace, Enter (commit), Escape (cancel).
+**Hardware keyboard** while open: digits, Backspace, Delete (clear), Enter (commit), Escape (cancel).
 
-**Digit keys and ⌫ fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
+**Digit keys, Clear and ⌫ fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
 
 **The check (commit) key is different: it fires on `pointerup`, and its `pointerdown` handler only calls `e.preventDefault()`.**
 Rationale: committing closes the sheet. If commit fired on pointerdown, the sheet would unmount under the still-down finger and the subsequent up/click would "punch through" to whatever control is now under that point (the transport buttons). Commit on pointerup + preventDefault on pointerdown means the sheet closes only after the finger lifts, and no phantom press reaches the layer below. Do not "simplify" this to onClick.

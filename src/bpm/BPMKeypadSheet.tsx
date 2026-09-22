@@ -23,17 +23,18 @@ interface BPMKeypadSheetProps {
   currentBpm: number;
   placeholderStyle: KeypadPlaceholder;
   // The main screen's BPM number button (the control that opened the
-  // sheet). On open, the sheet grows a bottom spacer so the 1-2-3 row lands
-  // on that same row: the finger that just tapped the number is already
-  // where typing starts, and the whole grid sits higher, so the bottom rows
-  // are easier to reach one-handed.
+  // sheet). On open, the sheet grows a bottom spacer so its entry display
+  // lands on that same row: the keypad sits higher than its natural
+  // position (bottom rows easier to reach one-handed) and the finger that
+  // just tapped the number is right above the 1-2-3 row. Aligning the 1-2-3
+  // row itself with the number (tried 2026-09-22) put the sheet too high.
   anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onCommit: (bpm: number) => void;
 }
 
 // See docs/Features.md "BPM Keypad Sheet" -- the pointer-event handling
-// here is deliberate, not incidental: digit keys and Backspace fire on
+// here is deliberate, not incidental: digit keys, Clear and Backspace fire on
 // pointerdown (immediate response, preventDefault suppresses the trailing
 // synthetic click/focus/scroll). The header's check (commit) key fires on
 // pointerup instead, with its pointerdown handler doing nothing but preventDefault -- if commit fired on
@@ -70,7 +71,7 @@ export function BPMKeypadSheet({
     }
   }, [isOpen]);
 
-  const firstKeyRef = useRef<HTMLButtonElement | null>(null);
+  const displayRef = useRef<HTMLDivElement | null>(null);
   const [anchorSpacer, setAnchorSpacer] = useState(0);
   const anchorSpacerRef = useRef(0);
 
@@ -84,20 +85,20 @@ export function BPMKeypadSheet({
   useLayoutEffect(() => {
     if (!isOpen) return;
     const anchor = anchorRef.current;
-    const key = firstKeyRef.current;
-    const panel = key?.closest<HTMLElement>('.sheet-overlay__panel');
-    const overlay = key?.closest<HTMLElement>('.sheet-overlay');
-    if (!anchor || !key || !panel || !overlay) return;
+    const target = displayRef.current;
+    const panel = target?.closest<HTMLElement>('.sheet-overlay__panel');
+    const overlay = target?.closest<HTMLElement>('.sheet-overlay');
+    if (!anchor || !target || !panel || !overlay) return;
     const panelRect = panel.getBoundingClientRect();
     const translate = panelRect.bottom - overlay.getBoundingClientRect().bottom;
-    const keyRect = key.getBoundingClientRect();
-    const keyCenter = keyRect.top + keyRect.height / 2 - translate;
+    const targetRect = target.getBoundingClientRect();
+    const targetCenter = targetRect.top + targetRect.height / 2 - translate;
     const anchorRect = anchor.getBoundingClientRect();
     const anchorCenter = anchorRect.top + anchorRect.height / 2;
     const current = anchorSpacerRef.current;
     const maxHeight = parseFloat(getComputedStyle(panel).maxHeight);
     const room = Number.isFinite(maxHeight) ? maxHeight - (panelRect.height - current) : Infinity;
-    const next = Math.round(Math.max(0, Math.min(current + keyCenter - anchorCenter, room)));
+    const next = Math.round(Math.max(0, Math.min(current + targetCenter - anchorCenter, room)));
     anchorSpacerRef.current = next;
     setAnchorSpacer(next);
   }, [isOpen, anchorRef]);
@@ -131,6 +132,8 @@ export function BPMKeypadSheet({
         updateDigits((prev) => appendDigit(prev, e.key));
       } else if (e.key === 'Backspace') {
         updateDigits(backspaceDigit);
+      } else if (e.key === 'Delete') {
+        updateDigits(() => '');
       } else if (e.key === 'Enter') {
         commitRef.current();
       } else if (e.key === 'Escape') {
@@ -147,6 +150,11 @@ export function BPMKeypadSheet({
   function handleDigitPointerDown(e: ReactPointerEvent<HTMLButtonElement>, digit: string) {
     e.preventDefault();
     updateDigits((prev) => appendDigit(prev, digit));
+  }
+
+  function handleClearPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
+    e.preventDefault();
+    updateDigits(() => '');
   }
 
   function handleBackspacePointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
@@ -187,6 +195,7 @@ export function BPMKeypadSheet({
 
           <div
             key={rejectCount}
+            ref={displayRef}
             className={`bpm-keypad__display bpm-keypad__display--${placeholderStyle}${rejectCount > 0 ? ' bpm-keypad__display--reject' : ''}`}
             aria-live="polite"
           >
@@ -208,7 +217,6 @@ export function BPMKeypadSheet({
             {DIGIT_KEYS.map((key) => (
               <button
                 key={key}
-                ref={key === '1' ? firstKeyRef : undefined}
                 type="button"
                 className="bpm-keypad__key"
                 onPointerDown={(e) => handleDigitPointerDown(e, key)}
@@ -216,15 +224,21 @@ export function BPMKeypadSheet({
                 {key}
               </button>
             ))}
-            {/* Bottom-left left blank and ⌫ bottom-right, like the iOS number
-                pad; commit lives only in the header. */}
-            <span />
+            {/* Clear bottom-left (as on a calculator), ⌫ bottom-right (as on
+                the iOS number pad); commit lives only in the header. */}
+            <button
+              type="button"
+              className="bpm-keypad__key bpm-keypad__key--function"
+              onPointerDown={handleClearPointerDown}
+            >
+              Clear
+            </button>
             <button type="button" className="bpm-keypad__key" onPointerDown={(e) => handleDigitPointerDown(e, '0')}>
               0
             </button>
             <button
               type="button"
-              className="bpm-keypad__key bpm-keypad__key--backspace"
+              className="bpm-keypad__key bpm-keypad__key--function"
               aria-label="Delete digit"
               onPointerDown={handleBackspacePointerDown}
             >
