@@ -34,6 +34,8 @@ import {
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
   DIAL_DRAG_GAIN_STEP,
+  DOUBLE_TAP_GAP_MAX_MS,
+  DOUBLE_TAP_GAP_MIN_MS,
   type DialDragMode,
 } from '../bpm/relativeDrag';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
@@ -179,6 +181,8 @@ interface SettingsSheetProps {
   onDialDragModeChange: (mode: DialDragMode) => void;
   dialDoubleTapSet: boolean;
   onDialDoubleTapSetChange: (enabled: boolean) => void;
+  dialDoubleTapGapMs: number;
+  onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
   dialDragGain: number;
@@ -278,6 +282,8 @@ export function SettingsSheet({
   onDialDragModeChange,
   dialDoubleTapSet,
   onDialDoubleTapSetChange,
+  dialDoubleTapGapMs,
+  onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
   onDialDoubleTapHintsChange,
   dialDragGain,
@@ -855,6 +861,39 @@ export function SettingsSheet({
         <p className="settings-hint">
           Relative Drag only. Double-tap the dial to jump the BPM to that spot; hold the second tap and drag to keep
           steering from there.
+        </p>
+
+        <div
+          className={
+            dialDragMode === 'relative' && dialDoubleTapSet
+              ? 'settings-slider-row'
+              : 'settings-slider-row settings-row--disabled'
+          }
+        >
+          <div className="settings-slider-row__header">
+            <span>Double-Tap Window</span>
+            <span className="settings-slider-row__value">{dialDoubleTapGapMs}ms</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Fast reflex</span>
+            <span>Slow & deliberate</span>
+          </div>
+          <input
+            type="range"
+            min={DOUBLE_TAP_GAP_MIN_MS}
+            max={DOUBLE_TAP_GAP_MAX_MS}
+            step={25}
+            value={dialDoubleTapGapMs}
+            onChange={(e) => onDialDoubleTapGapMsChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Double-tap window, in milliseconds"
+            disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
+          />
+        </div>
+        <p className="settings-hint">
+          How long the second tap has to land within, after the first. Longer also keeps the ripple below visibly
+          open longer (it uses the same window), trading fast double-tap reflexes for a slower, more deliberate
+          "tap, wait, tap again" feel.
         </p>
 
         <div

@@ -2,6 +2,8 @@ import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
 import {
   DOUBLE_TAP_HINT_MAX,
+  DOUBLE_TAP_GAP_MAX_MS,
+  DOUBLE_TAP_GAP_MIN_MS,
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
   DIAL_DRAG_MODES,
@@ -60,6 +62,13 @@ export interface PersistedAppState {
   // bpm/relativeDrag.ts. dialDoubleTapSet only acts in 'relative' mode.
   dialDragMode: DialDragMode;
   dialDoubleTapSet: boolean;
+  // How long the second tap has to land within, after the first one's
+  // pointerup -- see relativeDrag.ts's DOUBLE_TAP_GAP_MIN_MS/MAX_MS. Also how
+  // long the ripple ("hole") stays visibly open, since both are driven by the
+  // same timer (BPMDial.tsx's armTimerRef). Longer = more forgiving/
+  // deliberate, at the cost of a leftover single tap being more likely to be
+  // mistaken for the second half of an old double-tap.
+  dialDoubleTapGapMs: number;
   // The double-tap cues (a "Double-tap sets BPM" toast on the first few single
   // taps, and the ring arc staying dark while the double-tap window is open).
   // Only acts with relative mode + dialDoubleTapSet. dialDoubleTapHintsShown
@@ -137,6 +146,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // double-tap-to-set are opt-in test modes.
   dialDragMode: 'direct',
   dialDoubleTapSet: false,
+  // 450 from product direction (2026-09-21) -- more forgiving than the
+  // original fixed 300ms while still short enough to read as one gesture;
+  // see the field's own comment above.
+  dialDoubleTapGapMs: 450,
   dialDoubleTapHints: true,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
@@ -199,6 +212,7 @@ export const ADVANCED_DEFAULTS = {
   dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
   dialDragMode: DEFAULT_APP_STATE.dialDragMode,
   dialDoubleTapSet: DEFAULT_APP_STATE.dialDoubleTapSet,
+  dialDoubleTapGapMs: DEFAULT_APP_STATE.dialDoubleTapGapMs,
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
@@ -254,6 +268,10 @@ function isValidNoStartRadius(v: unknown): v is number {
 
 function isValidDialDragGain(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_DRAG_GAIN_MIN && v <= DIAL_DRAG_GAIN_MAX;
+}
+
+function isValidDoubleTapGapMs(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= DOUBLE_TAP_GAP_MIN_MS && v <= DOUBLE_TAP_GAP_MAX_MS;
 }
 
 function isValidOuterStartRadius(v: unknown): v is number {
@@ -365,6 +383,9 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.dialDragMode,
       dialDoubleTapSet:
         typeof p.dialDoubleTapSet === 'boolean' ? p.dialDoubleTapSet : DEFAULT_APP_STATE.dialDoubleTapSet,
+      dialDoubleTapGapMs: isValidDoubleTapGapMs(p.dialDoubleTapGapMs)
+        ? p.dialDoubleTapGapMs
+        : DEFAULT_APP_STATE.dialDoubleTapGapMs,
       dialDoubleTapHints:
         typeof p.dialDoubleTapHints === 'boolean' ? p.dialDoubleTapHints : DEFAULT_APP_STATE.dialDoubleTapHints,
       dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)

@@ -7,7 +7,6 @@ import {
   advanceRelativeDrag,
   DOUBLE_TAP_HINT_MAX,
   DOUBLE_TAP_HINT_TOAST_MS,
-  DOUBLE_TAP_MAX_GAP_MS,
   isSecondTap,
   qualifiesAsTap,
   RELATIVE_MIN_RADIUS,
@@ -211,6 +210,10 @@ interface BPMDialProps {
   doubleTapHints: boolean;
   doubleTapHintsShown: number;
   onDoubleTapHintsShownChange: (shown: number) => void;
+  // How long the second tap has to land within (DOUBLE_TAP_GAP_MIN_MS..MAX_MS
+  // in relativeDrag.ts) -- also how long the ripple stays visibly open, since
+  // both come from the same timer below.
+  doubleTapGapMs: number;
   dragGain: number;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
@@ -232,6 +235,7 @@ export function BPMDial({
   doubleTapHints,
   doubleTapHintsShown,
   onDoubleTapHintsShownChange,
+  doubleTapGapMs,
   dragGain,
   debugOverlay = false,
   onDebugInfoChange,
@@ -465,7 +469,8 @@ export function BPMDial({
         // ordinary drag from there -- with the thumb under the finger, that's
         // today's direct feel. Still kept out of the center's no-start zone so
         // a near-miss on Tap can't set the tempo.
-        const doubleTap = doubleTapSet && v.radius >= noStartRadius && isSecondTap(lastTapRef.current, now, v.x, v.y);
+        const doubleTap =
+          doubleTapSet && v.radius >= noStartRadius && isSecondTap(lastTapRef.current, now, v.x, v.y, doubleTapGapMs);
         // A new touch closes the cue window and dismisses the toast.
         clearHintTimers();
         setHintToast(false);
@@ -539,6 +544,7 @@ export function BPMDial({
       bpm,
       dragMode,
       doubleTapSet,
+      doubleTapGapMs,
       anchors,
       clearHintTimers,
       cancelRipple,
@@ -624,7 +630,7 @@ export function BPMDial({
             setHintToast(true);
             window.clearTimeout(toastTimerRef.current);
             toastTimerRef.current = window.setTimeout(() => setHintToast(false), DOUBLE_TAP_HINT_TOAST_MS);
-          }, DOUBLE_TAP_MAX_GAP_MS);
+          }, doubleTapGapMs);
         }
         reportDebug('up', v, committedValue, v.radius > outerStartRadius, release, {
           mode: 'relative',
@@ -650,6 +656,7 @@ export function BPMDial({
       dragging,
       doubleTapSet,
       doubleTapHints,
+      doubleTapGapMs,
       outerStartRadius,
       pointerVector,
       liveValueFromVector,

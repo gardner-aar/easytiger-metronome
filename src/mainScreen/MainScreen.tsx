@@ -64,6 +64,7 @@ export function MainScreen() {
   const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
   const [dialDragMode, setDialDragMode] = useState(persisted.dialDragMode);
   const [dialDoubleTapSet, setDialDoubleTapSet] = useState(persisted.dialDoubleTapSet);
+  const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
@@ -225,6 +226,7 @@ export function MainScreen() {
         dialOuterStartRadius,
         dialDragMode,
         dialDoubleTapSet,
+        dialDoubleTapGapMs,
         dialDoubleTapHints,
         dialDoubleTapHintsShown,
         dialDragGain,
@@ -260,6 +262,7 @@ export function MainScreen() {
     dialOuterStartRadius,
     dialDragMode,
     dialDoubleTapSet,
+    dialDoubleTapGapMs,
     dialDoubleTapHints,
     dialDoubleTapHintsShown,
     dialDragGain,
@@ -304,6 +307,7 @@ export function MainScreen() {
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
     setDialDragMode(ADVANCED_DEFAULTS.dialDragMode);
     setDialDoubleTapSet(ADVANCED_DEFAULTS.dialDoubleTapSet);
+    setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
@@ -575,6 +579,7 @@ export function MainScreen() {
         outerStartRadius={dialOuterStartRadius}
         dragMode={dialDragMode}
         doubleTapSet={dialDoubleTapSet}
+        doubleTapGapMs={dialDoubleTapGapMs}
         doubleTapHints={dialDoubleTapHints}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
@@ -634,6 +639,8 @@ export function MainScreen() {
             onDialDragModeChange={setDialDragMode}
             dialDoubleTapSet={dialDoubleTapSet}
             onDialDoubleTapSetChange={setDialDoubleTapSet}
+            dialDoubleTapGapMs={dialDoubleTapGapMs}
+            onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
             dialDragGain={dialDragGain}

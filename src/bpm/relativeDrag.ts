@@ -37,7 +37,15 @@ export const MAX_STEP_DEG = 90;
 export const DRAG_SLOP_PX = 6;
 
 export const TAP_MAX_MS = 250;
-export const DOUBLE_TAP_MAX_GAP_MS = 300;
+// How long the second tap of a double-tap has to land within, after the
+// first one's pointerup (Settings > Advanced > BPM Dial & Tap > Double-Tap
+// Window). Configurable (200-800ms, default 450) rather than a fixed
+// constant: a longer window gives the ripple -- which stays open for exactly
+// this long, see BPMDial.tsx's armTimerRef -- more time to visibly sit there
+// as "you can still tap again," trading double-tap reflexes for a slower,
+// more deliberate arm-then-confirm feel. Was a fixed 300ms.
+export const DOUBLE_TAP_GAP_MIN_MS = 200;
+export const DOUBLE_TAP_GAP_MAX_MS = 800;
 export const DOUBLE_TAP_MAX_DIST_PX = 30;
 
 // The "Double-tap sets BPM" toast: how many single taps show it before it
@@ -47,8 +55,8 @@ export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
 
 // The double-tap ripple (BPMDial.tsx, "Double-Tap Toast & Ripple"): a hole-
 // like circle appears at a qualifying single tap's location and sits open
-// while the double-tap window (DOUBLE_TAP_MAX_GAP_MS) is open, then -- if it
-// closes with no second tap -- shrinks to nothing and fades out over
+// while the double-tap window (see DOUBLE_TAP_GAP_MIN_MS/MAX_MS above) is
+// open, then -- if it closes with no second tap -- shrinks to nothing and fades out over
 // RIPPLE_CLOSE_MS, like the window itself closing. Any other tap, double-tap
 // or drag starting anywhere on the dial cluster cuts it short instead: a fast
 // fade over RIPPLE_CANCEL_MS from wherever it currently is, rather than
@@ -125,8 +133,10 @@ export function qualifiesAsTap(durationMs: number, travel: number): boolean {
   return durationMs <= TAP_MAX_MS && travel <= DRAG_SLOP_PX;
 }
 
-// Is a touchdown at (x, y) at time t the second tap of a double-tap?
-export function isSecondTap(prev: TapRecord | null, t: number, x: number, y: number): boolean {
+// Is a touchdown at (x, y) at time t the second tap of a double-tap? gapMs is
+// the caller's current Double-Tap Window setting (DOUBLE_TAP_GAP_MIN_MS..
+// DOUBLE_TAP_GAP_MAX_MS), not a fixed constant.
+export function isSecondTap(prev: TapRecord | null, t: number, x: number, y: number, gapMs: number): boolean {
   if (!prev) return false;
-  return t - prev.t <= DOUBLE_TAP_MAX_GAP_MS && Math.hypot(x - prev.x, y - prev.y) <= DOUBLE_TAP_MAX_DIST_PX;
+  return t - prev.t <= gapMs && Math.hypot(x - prev.x, y - prev.y) <= DOUBLE_TAP_MAX_DIST_PX;
 }

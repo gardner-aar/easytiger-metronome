@@ -98,11 +98,12 @@
   pointer-events: none;
 }
 
-/* Phase 1: the double-tap window (DOUBLE_TAP_MAX_GAP_MS) is open -- the
-   "hole" is at its resting open size. No transition of its own: this is the
-   class present from the moment the element is created (see key={ripple.id}
-   in BPMDial.tsx), and a freshly mounted element has no prior style to
-   animate from, so it simply appears already open. */
+/* Phase 1: the double-tap window (Settings > Advanced > BPM Dial & Tap >
+   Double-Tap Window, doubleTapGapMs in BPMDial.tsx) is open -- the "hole" is
+   at its resting open size. No transition of its own: this is the class
+   present from the moment the element is created (see key={ripple.id} in
+   BPMDial.tsx), and a freshly mounted element has no prior style to animate
+   from, so it simply appears already open. */
 .bpm-dial__ripple--open {
   opacity: 0.35;
   transform: translate(-50%, -50%) scale(2.6);
