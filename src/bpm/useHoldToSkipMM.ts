@@ -1,24 +1,19 @@
 import { useEffect, useRef } from 'react';
 import { adjacentMMTick } from './constants';
 
-// Two-phase repeat, matching the classic OS keyboard key-repeat pattern
-// (fixed initial delay, then a fixed steady rate) rather than an
-// accelerating curve -- the goal here is letting a human reliably get
-// exactly one skip via a deliberate hold-then-release, which an
-// acceleration curve doesn't serve (it's built for reaching far values
-// fast, a different goal). HOLD_DELAY_MS gates skip 1. The gap before
-// skip 2 deliberately matches HOLD_DELAY_MS too, instead of jumping
-// straight to the faster REPEAT_INTERVAL_MS: it gives the same reaction
-// window to react to skip 1 and let go as the user already had before it
-// fired at all, so a quick hold-then-release consistently lands on just
-// one MM tick instead of racing a skip 2 that arrives too soon to react
-// to. From skip 3 onward, REPEAT_INTERVAL_MS takes over for efficient
-// continuous scrolling, once a hold this long has clearly moved past a
-// single-skip attempt. All three picked by feel, not measured -- revisit
-// if a real hold ever feels off rather than guessing further.
-const HOLD_DELAY_MS = 400;
-const SECOND_SKIP_DELAY_MS = HOLD_DELAY_MS;
-const REPEAT_INTERVAL_MS = 180;
+// One consistent interval for every skip (1st, 2nd, 3rd, ...), deliberately
+// slower than the old two-phase pattern this replaced (400ms initial delay,
+// then an accelerating 180ms steady rate from skip 3 onward) -- product
+// direction (2026-09-22): now that relative-drag mode has made medium-sized
+// BPM changes easy to do accurately one-handed on the dial itself, this
+// hold no longer needs to be a fast way to cover a lot of ground. Its job is
+// narrower now -- nudging a few MM checkpoints from the current BPM -- and a
+// slower, single, predictable pace serves that better than an accelerating
+// one: every skip gets the same reaction window to let go on exactly the
+// tick you meant, not just the first one. 500ms (a little longer than the
+// old 400ms initial delay) picked by feel, not measured -- revisit if a
+// real hold ever feels off rather than guessing further.
+const MM_SKIP_INTERVAL_MS = 500;
 
 // Shared by the dial's -/+ steppers: starts repeating adjacentMMTick jumps
 // after a hold, stops on release. Callers still apply their own instant
@@ -30,14 +25,9 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
   const bpmRef = useRef(bpm);
   bpmRef.current = bpm;
 
-  const holdTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const repeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   function clearHold() {
-    if (holdTimeoutRef.current !== null) {
-      clearTimeout(holdTimeoutRef.current);
-      holdTimeoutRef.current = null;
-    }
     if (repeatIntervalRef.current !== null) {
       clearInterval(repeatIntervalRef.current);
       repeatIntervalRef.current = null;
@@ -50,15 +40,12 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
 
   function startHold(direction: 1 | -1) {
     clearHold();
-    holdTimeoutRef.current = setTimeout(() => {
-      onChange(adjacentMMTick(bpmRef.current, direction)); // skip 1
-      holdTimeoutRef.current = setTimeout(() => {
-        onChange(adjacentMMTick(bpmRef.current, direction)); // skip 2
-        repeatIntervalRef.current = setInterval(() => {
-          onChange(adjacentMMTick(bpmRef.current, direction)); // skip 3+
-        }, REPEAT_INTERVAL_MS);
-      }, SECOND_SKIP_DELAY_MS);
-    }, HOLD_DELAY_MS);
+    // setInterval's own first callback already waits a full interval before
+    // firing -- exactly "wait, then skip, then keep skipping at the same
+    // pace" with no separate initial-delay timer needed.
+    repeatIntervalRef.current = setInterval(() => {
+      onChange(adjacentMMTick(bpmRef.current, direction));
+    }, MM_SKIP_INTERVAL_MS);
   }
 
   return { startHold, clearHold };
