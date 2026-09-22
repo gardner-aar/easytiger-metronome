@@ -21,7 +21,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, resolveAnimationHue, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
-import { nextAppHeaderName, prevAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
+import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
 import { ColorExplorerStrip } from '../colorExplorer/ColorExplorerStrip';
 import { ColorExplorerSheet } from '../colorExplorer/ColorExplorerSheet';
@@ -38,17 +38,21 @@ const SAVE_DEBOUNCE_MS = 400;
 
 // Below this horizontal distance (px), a pointer down/up on the Animation
 // Area doesn't count as a swipe -- lets a stray tap/wobble pass through
-// without switching animations. Also reused by the header row's own
-// swipe-to-cycle gesture below -- both are full-width rows, so the same
-// threshold reads the same to a thumb either place.
+// without switching animations.
 const SWIPE_THRESHOLD_PX = 60;
 
-// The header row's double-tap-to-edit gesture (see onHeaderPointerUp): how
-// long the second tap has to land within, after the first, and how far a
-// touch may drift and still count as "a tap" rather than the start of a
-// swipe. Deliberately its own small, simple check rather than reusing the
-// BPM dial's double-tap machinery (relativeDrag.ts) -- there's no drag-hold
-// continuation here, just "was there a recent tap nearby".
+// The header row's tap/double-tap gestures (see onHeaderPointerUp): how long
+// a single tap waits to see whether a second one follows (it has to, since
+// unlike a swipe a single tap has a real, visible effect here -- cycling the
+// name -- so it can't just fire immediately the way the BPM dial's relative
+// mode gets away with, where a lone tap is a no-op), how far a touch may
+// drift and still count as "a tap" at all, and how far apart two taps may
+// land and still count as the same double-tap. Deliberately its own small,
+// simple check rather than reusing the BPM dial's double-tap machinery
+// (relativeDrag.ts) -- there's no drag-hold continuation here, just "was
+// there a recent tap nearby". Swipe-to-cycle was tried and dropped (too
+// awkward on this short row, 2026-09-21 feedback) in favor of the original
+// tap-to-cycle, kept alongside the double-tap-to-edit shortcut added after it.
 const HEADER_DOUBLE_TAP_MAX_GAP_MS = 300;
 const HEADER_TAP_MAX_TRAVEL_PX = 10;
 const HEADER_DOUBLE_TAP_MAX_DIST_PX = 40;
@@ -371,19 +375,27 @@ export function MainScreen() {
     setConsoleLoggingEnabledState(next);
   }
 
-  // The header row's own gesture handling: swipe left/right steps through
-  // the name cycle (the primary name, then the App Name Candidates typed in
-  // Settings > Advanced > Fonts & Header -- see appHeaderNames.ts); a plain
-  // tap does nothing; a double-tap (two clean taps close together) opens
-  // Settings straight onto that editor -- a shortcut for the same row there,
-  // which stays in place either way. Same down/up-only approach as the
-  // Animation Area's swipe below (no per-move tracking), plus a simple
-  // last-tap-time-and-place ref for the double-tap half -- deliberately not
-  // the BPM dial's double-tap machinery (relativeDrag.ts), which also has to
-  // handle a hold-and-drag continuation that doesn't apply here.
+  // The header row's own gesture handling: a single tap steps to the next
+  // name in the cycle (the primary name, then the App Name Candidates typed
+  // in Settings > Advanced > Fonts & Header -- see appHeaderNames.ts); a
+  // double-tap (two clean taps close together) instead opens Settings
+  // straight onto that editor -- a shortcut for the same row there, which
+  // stays in place either way. Swipe-to-cycle was tried and dropped (too
+  // awkward on this short row, 2026-09-21 feedback) in favor of this. Because
+  // a single tap here has a real, visible effect (unlike the BPM dial's
+  // relative mode, where a lone tap is a no-op and can fire the moment it
+  // qualifies), it can't commit immediately -- it has to wait out
+  // HEADER_DOUBLE_TAP_MAX_GAP_MS first, in case a second tap turns it into a
+  // double-tap instead. headerSingleTapTimerRef holds that pending timer;
+  // headerLastTapRef holds the previous tap's time/place for the double-tap
+  // check. Deliberately not the BPM dial's double-tap machinery
+  // (relativeDrag.ts), which also has to handle a hold-and-drag continuation
+  // that doesn't apply here.
   const headerRef = useRef<HTMLButtonElement | null>(null);
-  const headerSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const headerTapStartRef = useRef<{ x: number; y: number } | null>(null);
   const headerLastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
+  const headerSingleTapTimerRef = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(headerSingleTapTimerRef.current), []);
 
   // A real double-tap gesture is exactly what provokes iOS Safari's own
   // native double-tap-to-zoom, independent of our own JS handling of it --
@@ -409,34 +421,25 @@ export function MainScreen() {
   }, []);
 
   function onHeaderPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
-    headerSwipeStartRef.current = { x: e.clientX, y: e.clientY };
+    headerTapStartRef.current = { x: e.clientX, y: e.clientY };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
-      // Same as the Animation Area's swipe -- some pointer types can't be
-      // captured; the gesture still works from plain down/up coordinates.
+      // Some pointer types (e.g. synthetic events in tests) can't be
+      // captured -- the tap still works from plain down/up coordinates.
     }
   }
 
   function onHeaderPointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
-    const start = headerSwipeStartRef.current;
-    headerSwipeStartRef.current = null;
+    const start = headerTapStartRef.current;
+    headerTapStartRef.current = null;
     if (!start) return;
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
 
-    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
-      // A real swipe: step the cycle, and let go of any pending tap so it
-      // can't later combine with a NEW tap into an unintended double-tap.
-      headerLastTapRef.current = null;
-      const step = dx < 0 ? nextAppHeaderName : prevAppHeaderName;
-      setAppHeaderName((prev) => step(prev, appHeaderNamesCsv));
-      return;
-    }
-
     if (Math.hypot(dx, dy) > HEADER_TAP_MAX_TRAVEL_PX) {
-      // Drifted too far to be a clean tap, but never cleared the swipe
-      // threshold either (a stray wobble) -- ignore it, same as above.
+      // Drifted too far to be a clean tap (e.g. a stray drag) -- ignore it,
+      // and don't let it complete a pending double-tap either.
       headerLastTapRef.current = null;
       return;
     }
@@ -450,17 +453,28 @@ export function MainScreen() {
       Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) <= HEADER_DOUBLE_TAP_MAX_DIST_PX;
 
     if (isDoubleTap) {
+      // Cancel the pending single-tap cycle the FIRST tap scheduled below --
+      // it must not also fire -- and open the editor instead.
+      window.clearTimeout(headerSingleTapTimerRef.current);
       headerLastTapRef.current = null;
       setSettingsSheetOpen(true);
       setAppNamesEditorRequest((n) => n + 1);
       return;
     }
 
+    // Could be a lone tap, or the first half of a double-tap that hasn't
+    // arrived yet -- wait out the window before committing to the single-tap
+    // action, so a real double-tap never also cycles the name on its way in.
     headerLastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
+    window.clearTimeout(headerSingleTapTimerRef.current);
+    headerSingleTapTimerRef.current = window.setTimeout(() => {
+      headerLastTapRef.current = null;
+      setAppHeaderName((prev) => nextAppHeaderName(prev, appHeaderNamesCsv));
+    }, HEADER_DOUBLE_TAP_MAX_GAP_MS);
   }
 
   function onHeaderPointerCancel() {
-    headerSwipeStartRef.current = null;
+    headerTapStartRef.current = null;
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -567,10 +581,10 @@ export function MainScreen() {
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
           picker's font and the BPM display's own text color -- see
-          MainScreen.css. A button, not static text: swiping left/right
-          cycles through whichever App Name Candidates (Settings > Advanced >
-          Fonts & Header) are in the candidates list, and double-tapping it
-          jumps straight to that editor -- see appHeaderNames.ts and
+          MainScreen.css. A button, not static text: tapping it cycles
+          through whichever App Name Candidates (Settings > Advanced > Fonts &
+          Header) are in the candidates list, and double-tapping it jumps
+          straight to that editor instead -- see appHeaderNames.ts and
           onHeaderPointerUp above. */}
       <button
         ref={headerRef}
@@ -579,7 +593,7 @@ export function MainScreen() {
         onPointerDown={onHeaderPointerDown}
         onPointerUp={onHeaderPointerUp}
         onPointerCancel={onHeaderPointerCancel}
-        aria-label="App name -- swipe to cycle, double-tap to edit candidates"
+        aria-label="App name -- tap to cycle, double-tap to edit candidates"
       >
         {resolveAppHeaderName(appHeaderName, appHeaderNamesCsv)}
       </button>

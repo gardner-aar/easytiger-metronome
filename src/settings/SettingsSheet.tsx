@@ -1129,8 +1129,8 @@ export function SettingsSheet({
           </li>
         </ul>
         <p className="settings-hint">
-          Double-tapping the app name at the top of the main screen jumps straight here. Swiping it left/right
-          (instead of tapping) cycles through the candidates live.
+          Tapping the app name at the top of the main screen cycles through the candidates live. Double-tapping it
+          (instead) jumps straight here.
         </p>
 
         <AppNamesModal
