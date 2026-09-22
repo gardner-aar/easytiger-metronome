@@ -17,22 +17,25 @@
   font-size: 52px;
   font-weight: 600;
   line-height: 1.1;
-  letter-spacing: 0.12em;
-  /* Balances the trailing letter-spacing so the digits look centered. */
-  padding-left: 0.12em;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  display: flex;
+  gap: 0.1em;
 }
 
-.bpm-keypad__placeholder {
+/* Fixed-width cells so nothing shifts as digits replace the blanks. 0.8em
+   fits the widest digit among the BPM test fonts (digitBoxEm up to 0.73em
+   in testFonts.ts). */
+.bpm-keypad__cell {
+  width: 0.8em;
+  text-align: center;
   color: var(--text-secondary);
 }
 
-.bpm-keypad__typed {
+.bpm-keypad__cell--typed {
   color: var(--text-primary);
 }
 
-.bpm-keypad--invalid .bpm-keypad__typed {
+.bpm-keypad--invalid .bpm-keypad__cell--typed {
   color: var(--text-secondary);
 }
 
@@ -104,9 +107,9 @@
   height: 24px;
 }
 
-/* Both check keys (grid + header): muted until the entry is a usable BPM,
-   then the accent fill -- the "you can commit now" signal. Pressing a muted
-   one still works (empty = cancel, otherwise the shake). */
+/* The header's check key: muted until the entry is a usable BPM, then the
+   accent fill -- the "you can commit now" signal. Pressing it muted still
+   works (empty = cancel, otherwise the shake). */
 .bpm-keypad__check {
   color: var(--text-secondary);
 }

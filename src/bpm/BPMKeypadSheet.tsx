@@ -21,9 +21,8 @@ interface BPMKeypadSheetProps {
 // See docs/Features.md "BPM Keypad Sheet" -- the pointer-event handling
 // here is deliberate, not incidental: digit keys and Backspace fire on
 // pointerdown (immediate response, preventDefault suppresses the trailing
-// synthetic click/focus/scroll). Both check keys (the grid's, under the
-// thumb, and the header's) fire on pointerup instead, with their
-// pointerdown handler doing nothing but preventDefault -- if commit fired on
+// synthetic click/focus/scroll). The header's check (commit) key fires on
+// pointerup instead, with its pointerdown handler doing nothing but preventDefault -- if commit fired on
 // pointerdown, the sheet would unmount out from under the still-down finger
 // and the subsequent up/click would punch through to whatever's now
 // underneath (the transport buttons). Do not "simplify" this to onClick.
@@ -51,7 +50,7 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
   }, [isOpen]);
 
   const status = keypadStatus(digits, MIN_BPM, MAX_BPM);
-  const { placeholder, typed } = formatKeypadDisplay(digits);
+  const cells = formatKeypadDisplay(digits);
 
   function commit() {
     const result = evaluateKeypadCommit(digitsRef.current, MIN_BPM, MAX_BPM);
@@ -138,8 +137,11 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
             className={rejectCount > 0 ? 'bpm-keypad__display bpm-keypad__display--reject' : 'bpm-keypad__display'}
             aria-live="polite"
           >
-            <span className="bpm-keypad__placeholder">{placeholder}</span>
-            <span className="bpm-keypad__typed">{typed}</span>
+            {cells.map((cell, i) => (
+              <span key={i} className={cell.typed ? 'bpm-keypad__cell bpm-keypad__cell--typed' : 'bpm-keypad__cell'}>
+                {cell.char}
+              </span>
+            ))}
           </div>
 
           <div className="bpm-keypad__hint-row">
@@ -160,6 +162,12 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
                 {key}
               </button>
             ))}
+            {/* Bottom-left left blank and ⌫ bottom-right, like the iOS number
+                pad; commit lives only in the header. */}
+            <span />
+            <button type="button" className="bpm-keypad__key" onPointerDown={(e) => handleDigitPointerDown(e, '0')}>
+              0
+            </button>
             <button
               type="button"
               className="bpm-keypad__key bpm-keypad__key--backspace"
@@ -167,18 +175,6 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
               onPointerDown={handleBackspacePointerDown}
             >
               <BackspaceIcon className="bpm-keypad__key-icon" />
-            </button>
-            <button type="button" className="bpm-keypad__key" onPointerDown={(e) => handleDigitPointerDown(e, '0')}>
-              0
-            </button>
-            <button
-              type="button"
-              className={`bpm-keypad__key bpm-keypad__check${checkClass}`}
-              aria-label="Set BPM"
-              onPointerDown={handleCheckPointerDown}
-              onPointerUp={commit}
-            >
-              <CheckIcon className="bpm-keypad__key-icon" />
             </button>
           </div>
         </div>

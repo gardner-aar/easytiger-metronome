@@ -13,10 +13,15 @@ export function backspaceDigit(digits: string): string {
 }
 
 // "___" empty, digits fill the rightmost blanks first like a calculator
-// ("12" -> "_" + "12"). Split in two so the placeholder blanks and the
-// typed digits can be styled differently.
-export function formatKeypadDisplay(digits: string): { placeholder: string; typed: string } {
-  return { placeholder: '_'.repeat(MAX_DIGITS - digits.length), typed: digits };
+// ("12" -> "_", "1", "2"). Returned as 3 fixed cells so the display can
+// give each one the same width -- otherwise the blanks shift sideways as
+// digits replace them (an underscore and a digit are different widths in
+// most fonts).
+export function formatKeypadDisplay(digits: string): { char: string; typed: boolean }[] {
+  const blanks = MAX_DIGITS - digits.length;
+  return Array.from({ length: MAX_DIGITS }, (_, i) =>
+    i < blanks ? { char: '_', typed: false } : { char: digits[i - blanks], typed: true },
+  );
 }
 
 // BPM entry validation (BPMKeypadSheet.tsx) -- pure so it's usable both for
@@ -48,14 +53,18 @@ export function evaluateKeypadCommit(digits: string, minBpm: number, maxBpm: num
 // check. 'valid' is exactly what evaluateKeypadCommit accepts, so the two
 // can't disagree. 'partial' = not valid yet, but typing more digits (up to
 // 3 total) can still reach the range ("2" -> 200-240); 'invalid' = no
-// continuation can ("3", "25", "300"). Invalid is still recoverable --
-// the rolling buffer lets the next digits push the old ones out.
+// continuation can ("25", "300"). A single digit is never 'invalid', even
+// "3" (30-39 and 300+ are both out): warning after one digit felt jarring
+// on-device and made the user do the math, while two digits are easy to
+// reason about. Invalid is still recoverable -- the rolling buffer lets the
+// next digits push the old ones out.
 export type KeypadStatus = 'empty' | 'partial' | 'valid' | 'invalid';
 
 export function keypadStatus(digits: string, minBpm: number, maxBpm: number): KeypadStatus {
   const result = evaluateKeypadCommit(digits, minBpm, maxBpm);
   if (result.kind === 'cancel') return 'empty';
   if (result.kind === 'accept') return 'valid';
+  if (digits.length === 1) return 'partial';
   const value = parseInt(digits, 10);
   for (let extra = 1; digits.length + extra <= MAX_DIGITS; extra++) {
     const scale = 10 ** extra;

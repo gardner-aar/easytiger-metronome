@@ -112,9 +112,9 @@ digit string, never how it was typed, so it needs no further change if this is e
 BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
 
 **Key grid**
-Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / ⌫ 0 ✓`. ⌫ deletes the last typed digit. The grid's ✓ and the header's ✓ do exactly the same thing; the grid's is the fast path under the thumb (the reason the native-keyboard attempts were reverted).
+Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / (blank) 0 ⌫`. ⌫ deletes the last typed digit. Bottom-left blank and ⌫ bottom-right match the iOS number pad (Alarm, numeric fields). Commit is only the header's ✓ -- an earlier version (657ee2f) also had a ✓ key bottom-right in the grid; removed 2026-09-22 to test the standard layout on-device.
 
-**Live validation** (`keypadStatus` in `keypadLogic.ts`): while typing, the entry is empty, *partial* (can still reach 40-240 by typing more, e.g. `2`), *valid*, or *invalid* (no continuation can, e.g. `3`, `25`, `300`). Both ✓ keys are muted until the entry is valid, then filled with the accent. Invalid dims the digits and the range hint reads "Out of range · 40–240". Pressing ✓ on a partial/invalid entry keeps the sheet open, keeps the digits, and shakes the display (no toast).
+**Live validation** (`keypadStatus` in `keypadLogic.ts`): while typing, the entry is empty, *partial* (can still reach 40-240 by typing more, e.g. `2`), *valid*, or *invalid* (no continuation can, e.g. `25`, `300`). A single digit is never flagged invalid, even `3` -- a warning after one digit forced the user to do the math; two digits are easy to reason about. The ✓ is muted until the entry is valid, then filled with the accent. Invalid dims the digits and the range hint reads "Out of range · 40–240". Pressing ✓ on a partial/invalid entry keeps the sheet open, keeps the digits, and shakes the display (no toast).
 
 Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
 
@@ -122,7 +122,7 @@ Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing th
 
 **Digit keys and ⌫ fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
 
-**Both check (commit) keys are different: they fire on `pointerup`, and their `pointerdown` handler only calls `e.preventDefault()`.**
+**The check (commit) key is different: it fires on `pointerup`, and its `pointerdown` handler only calls `e.preventDefault()`.**
 Rationale: committing closes the sheet. If commit fired on pointerdown, the sheet would unmount under the still-down finger and the subsequent up/click would "punch through" to whatever control is now under that point (the transport buttons). Commit on pointerup + preventDefault on pointerdown means the sheet closes only after the finger lifts, and no phantom press reaches the layer below. Do not "simplify" this to onClick.
 
 **Digit entry — rolling 3-digit buffer:**
@@ -138,8 +138,9 @@ Always open with an empty buffer — never prefill the current BPM ("Now N" show
 Cancelling BPM Keypad (X, backdrop, swipe down, Escape) never changes App BPM.
 
 ## Acceptance checks
-- Typing `1 2 0` then ✓ (grid or header) sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
-- Typing `3` shows the invalid state immediately; ✓ keeps the sheet open, shakes the display, digits preserved.
+- Typing `1 2 0` then ✓ sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
+- Typing `3` shows no warning; typing `3 5` shows the invalid state; ✓ keeps the sheet open, shakes the display, digits preserved.
+- The blanks and digits don't shift sideways while typing (fixed-width cells).
 - Typing four digits leaves the last three; ⌫ removes the last one.
 - Reopening the sheet always shows `___` and the current BPM as "Now N".
 - Rapid ✓ / reopen cycles produce no BPM drift.
