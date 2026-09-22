@@ -1,5 +1,18 @@
 const MAX_DIGITS = 3;
 
+// How an empty digit slot is drawn in the keypad's display. A test setting
+// (Settings > Advanced > BPM Dial & Tap > Keypad Placeholder, 2026-09-22):
+// the original underscores read as heavy on-device, so the alternatives
+// are compared on a real phone before settling on one.
+export const KEYPAD_PLACEHOLDERS = ['line', 'dot', 'box', 'underscore'] as const;
+export type KeypadPlaceholder = (typeof KEYPAD_PLACEHOLDERS)[number];
+export const KEYPAD_PLACEHOLDER_OPTIONS: readonly { key: KeypadPlaceholder; label: string }[] = [
+  { key: 'line', label: 'Thin line' },
+  { key: 'dot', label: 'Dot' },
+  { key: 'box', label: 'Box around each digit' },
+  { key: 'underscore', label: 'Underscore (original)' },
+];
+
 // Rolling 3-digit buffer: a new digit always appends, and once at 3 digits
 // the oldest falls off the left (typing 1,2,0,5 leaves "205"). No leading
 // -zero special-casing -- keypadStatus/evaluateKeypadCommit judge the value.

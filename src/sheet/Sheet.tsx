@@ -15,6 +15,9 @@ interface SheetProps {
   // .sheet-overlay__content, NOT inside it -- see this file's own header
   // comment for why it can't just be a sticky child of the scrollable area.
   children: ReactNode | ((headerSlot: HTMLDivElement | null) => ReactNode);
+  // Extra class on the panel, e.g. to override its max-height
+  // (BPMKeypadSheet grows taller than Settings to line up with the BPM row).
+  panelClassName?: string;
 }
 
 // Generic bottom sheet per docs/Features.md: slides up from the bottom,
@@ -23,7 +26,7 @@ interface SheetProps {
 // main screen and Settings grew its own header/Done button instead -- see
 // SettingsSheet.tsx's SettingsPageShell) -- if a future sheet needs that
 // back, it's in git history at the commit removing it.
-export function Sheet({ isOpen, onClose, children }: SheetProps) {
+export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dragStartY = useRef<number | null>(null);
   // Exposed to children-as-a-function so a caller (SettingsPageShell) can
@@ -89,7 +92,7 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
       <div className="sheet-overlay__backdrop" onPointerDown={onClose} />
 
       <div className="sheet-overlay__slider">
-        <div ref={panelRef} className="sheet-overlay__panel">
+        <div ref={panelRef} className={panelClassName ? `sheet-overlay__panel ${panelClassName}` : 'sheet-overlay__panel'}>
           <div
             className="sheet-overlay__handle"
             onPointerDown={onHandlePointerDown}

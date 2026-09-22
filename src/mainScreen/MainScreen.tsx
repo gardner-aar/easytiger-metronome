@@ -81,6 +81,7 @@ export function MainScreen() {
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
+  const [keypadPlaceholder, setKeypadPlaceholder] = useState(persisted.keypadPlaceholder);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -110,6 +111,7 @@ export function MainScreen() {
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
+  const keypadAnchorRef = useRef<HTMLElement | null>(null);
   // AppNamesModal's own open state, owned here (not inside SettingsSheet) so
   // the header's swipe-right shortcut (see onHeaderPointerUp) can show just
   // the modal without also opening the whole Settings sheet underneath it --
@@ -250,6 +252,7 @@ export function MainScreen() {
         dialDoubleTapGapMs,
         dialDoubleTapHints,
         dialDoubleTapHintsShown,
+        keypadPlaceholder,
         dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
@@ -286,6 +289,7 @@ export function MainScreen() {
     dialDoubleTapGapMs,
     dialDoubleTapHints,
     dialDoubleTapHintsShown,
+    keypadPlaceholder,
     dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
@@ -331,6 +335,7 @@ export function MainScreen() {
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
+    setKeypadPlaceholder(ADVANCED_DEFAULTS.keypadPlaceholder);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -707,7 +712,10 @@ export function MainScreen() {
           <BpmStepperRow
             bpm={bpm}
             onChange={setBpm}
-            onOpenKeypad={() => setKeypadOpen(true)}
+            onOpenKeypad={(anchor) => {
+              keypadAnchorRef.current = anchor;
+              setKeypadOpen(true);
+            }}
             startHold={startHold}
             clearHold={clearHold}
             isPlaying={isPlaying}
@@ -762,6 +770,8 @@ export function MainScreen() {
             onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
+            keypadPlaceholder={keypadPlaceholder}
+            onKeypadPlaceholderChange={setKeypadPlaceholder}
             dialDragGain={dialDragGain}
             onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}
@@ -809,6 +819,8 @@ export function MainScreen() {
       <BPMKeypadSheet
         isOpen={isKeypadOpen}
         currentBpm={bpm}
+        placeholderStyle={keypadPlaceholder}
+        anchorRef={keypadAnchorRef}
         onClose={() => setKeypadOpen(false)}
         onCommit={setBpm}
       />

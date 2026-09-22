@@ -9,7 +9,9 @@ import './BpmStepperRow.css';
 interface BpmStepperRowProps {
   bpm: number;
   onChange: (bpm: number) => void;
-  onOpenKeypad: () => void;
+  // Receives the BPM number button, so the keypad can line its top key row
+  // up with it (see BPMKeypadSheet's anchorRef).
+  onOpenKeypad: (anchor: HTMLElement) => void;
   isPlaying: boolean;
   onPlayStop: () => void;
   // useHoldToSkipMM, owned by MainScreen.tsx (not here) -- it also needs
@@ -117,7 +119,7 @@ export function BpmStepperRow({
         <button
           type="button"
           className={debugOverlay ? 'bpm-row__value-btn debug-hit-target' : 'bpm-row__value-btn'}
-          onClick={onOpenKeypad}
+          onClick={(e) => onOpenKeypad(e.currentTarget)}
           aria-label="Enter BPM"
         >
           <span className="bpm-row__value">

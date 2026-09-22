@@ -1,10 +1,17 @@
-import { useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import { BackspaceIcon, CheckIcon, CloseIcon } from '../components/icons';
 import { Sheet } from '../sheet/Sheet';
 import { SheetHeader } from '../sheet/SheetHeader';
 import { MAX_BPM, MIN_BPM } from './constants';
-import { appendDigit, backspaceDigit, evaluateKeypadCommit, formatKeypadDisplay, keypadStatus } from './keypadLogic';
+import {
+  appendDigit,
+  backspaceDigit,
+  evaluateKeypadCommit,
+  formatKeypadDisplay,
+  keypadStatus,
+  type KeypadPlaceholder,
+} from './keypadLogic';
 import './BPMKeypadSheet.css';
 
 const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -14,6 +21,13 @@ interface BPMKeypadSheetProps {
   // Shown as "Now N" under the entry, since the open sheet covers the main
   // screen's own BPM number.
   currentBpm: number;
+  placeholderStyle: KeypadPlaceholder;
+  // The main screen's BPM number button (the control that opened the
+  // sheet). On open, the sheet grows a bottom spacer so the 1-2-3 row lands
+  // on that same row: the finger that just tapped the number is already
+  // where typing starts, and the whole grid sits higher, so the bottom rows
+  // are easier to reach one-handed.
+  anchorRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onCommit: (bpm: number) => void;
 }
@@ -26,7 +40,14 @@ interface BPMKeypadSheetProps {
 // pointerdown, the sheet would unmount out from under the still-down finger
 // and the subsequent up/click would punch through to whatever's now
 // underneath (the transport buttons). Do not "simplify" this to onClick.
-export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKeypadSheetProps) {
+export function BPMKeypadSheet({
+  isOpen,
+  currentBpm,
+  placeholderStyle,
+  anchorRef,
+  onClose,
+  onCommit,
+}: BPMKeypadSheetProps) {
   const [digits, setDigitsState] = useState('');
   // Mirror of `digits`, written at the same call site as the state (never
   // via an effect) so commit() always sees the latest entry -- even a
@@ -48,6 +69,38 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
       setRejectCount(0);
     }
   }, [isOpen]);
+
+  const firstKeyRef = useRef<HTMLButtonElement | null>(null);
+  const [anchorSpacer, setAnchorSpacer] = useState(0);
+  const anchorSpacerRef = useRef(0);
+
+  // Measured in a layout effect so the corrected spacer is in place before
+  // the first painted frame of the slide-up. Positions are converted to the
+  // sheet's resting (fully open) layout by removing the panel's current
+  // translateY, so it doesn't matter where the slide-in transition is. The
+  // spacer is clamped so the panel never exceeds its max-height (which
+  // would make the keypad scroll) and never goes negative (e.g. a wide,
+  // short desktop window where the number sits below the natural keypad).
+  useLayoutEffect(() => {
+    if (!isOpen) return;
+    const anchor = anchorRef.current;
+    const key = firstKeyRef.current;
+    const panel = key?.closest<HTMLElement>('.sheet-overlay__panel');
+    const overlay = key?.closest<HTMLElement>('.sheet-overlay');
+    if (!anchor || !key || !panel || !overlay) return;
+    const panelRect = panel.getBoundingClientRect();
+    const translate = panelRect.bottom - overlay.getBoundingClientRect().bottom;
+    const keyRect = key.getBoundingClientRect();
+    const keyCenter = keyRect.top + keyRect.height / 2 - translate;
+    const anchorRect = anchor.getBoundingClientRect();
+    const anchorCenter = anchorRect.top + anchorRect.height / 2;
+    const current = anchorSpacerRef.current;
+    const maxHeight = parseFloat(getComputedStyle(panel).maxHeight);
+    const room = Number.isFinite(maxHeight) ? maxHeight - (panelRect.height - current) : Infinity;
+    const next = Math.round(Math.max(0, Math.min(current + keyCenter - anchorCenter, room)));
+    anchorSpacerRef.current = next;
+    setAnchorSpacer(next);
+  }, [isOpen, anchorRef]);
 
   const status = keypadStatus(digits, MIN_BPM, MAX_BPM);
   const cells = formatKeypadDisplay(digits);
@@ -108,9 +161,9 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
   const checkClass = status === 'valid' ? ' bpm-keypad__check--ready' : '';
 
   return (
-    <Sheet isOpen={isOpen} onClose={onClose}>
+    <Sheet isOpen={isOpen} onClose={onClose} panelClassName="bpm-keypad-panel">
       {(headerSlot) => (
-        <div className={`bpm-keypad bpm-keypad--${status}`}>
+        <div className={`bpm-keypad bpm-keypad--${status}`} style={{ paddingBottom: anchorSpacer }}>
           <SheetHeader
             headerSlot={headerSlot}
             title="Set BPM"
@@ -134,7 +187,7 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
 
           <div
             key={rejectCount}
-            className={rejectCount > 0 ? 'bpm-keypad__display bpm-keypad__display--reject' : 'bpm-keypad__display'}
+            className={`bpm-keypad__display bpm-keypad__display--${placeholderStyle}${rejectCount > 0 ? ' bpm-keypad__display--reject' : ''}`}
             aria-live="polite"
           >
             {cells.map((cell, i) => (
@@ -155,6 +208,7 @@ export function BPMKeypadSheet({ isOpen, currentBpm, onClose, onCommit }: BPMKey
             {DIGIT_KEYS.map((key) => (
               <button
                 key={key}
+                ref={key === '1' ? firstKeyRef : undefined}
                 type="button"
                 className="bpm-keypad__key"
                 onPointerDown={(e) => handleDigitPointerDown(e, key)}

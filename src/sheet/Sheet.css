@@ -95,14 +95,14 @@
    Sheet.tsx on why a `position: sticky` header inside the scrollable area
    still got dragged along by iOS Safari's rubber-band overscroll bounce).
    Being outside the scroll area means it needs no sticky positioning --
-   just a normal static bar. Fixed 34px outer columns (matching
+   just a normal static bar. Fixed 40px outer columns (matching
    .sheet-header__btn's size) keep the title centered whether or not a side
    button is present (Settings' root page has no Back). background +
    border-bottom give it a solid edge against the content scrolling under
    it. */
 .sheet-header {
   display: grid;
-  grid-template-columns: 34px 1fr 34px;
+  grid-template-columns: 40px 1fr 40px;
   align-items: center;
   gap: 8px;
   padding: 10px 20px;
@@ -110,9 +110,13 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* 40px circle (was 34px -- felt small on-device, 2026-09-22), plus an
+   invisible ::after extending the touch target to 52px, well past the 44pt
+   minimum, without making the header any taller. */
 .sheet-header__btn {
-  width: 34px;
-  height: 34px;
+  position: relative;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: none;
   background: var(--surface);
@@ -124,9 +128,15 @@
   flex-shrink: 0;
 }
 
+.sheet-header__btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+}
+
 .sheet-header__icon {
-  width: 18px;
-  height: 18px;
+  width: 20px;
+  height: 20px;
 }
 
 .sheet-header__title {
