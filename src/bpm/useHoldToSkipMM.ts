@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { adjacentMMTick } from './constants';
 
 // One consistent interval for every skip (1st, 2nd, 3rd, ...), deliberately
@@ -10,10 +10,10 @@ import { adjacentMMTick } from './constants';
 // narrower now -- nudging a few MM checkpoints from the current BPM -- and a
 // slower, single, predictable pace serves that better than an accelerating
 // one: every skip gets the same reaction window to let go on exactly the
-// tick you meant, not just the first one. 500ms (a little longer than the
-// old 400ms initial delay) picked by feel, not measured -- revisit if a
-// real hold ever feels off rather than guessing further.
-const MM_SKIP_INTERVAL_MS = 500;
+// tick you meant, not just the first one. 600ms (bumped from an initial
+// 500ms the same day, still by feel) picked by feel, not measured -- revisit
+// if a real hold ever feels off rather than guessing further.
+const MM_SKIP_INTERVAL_MS = 600;
 
 // Shared by the dial's -/+ steppers: starts repeating adjacentMMTick jumps
 // after a hold, stops on release. Callers still apply their own instant
@@ -27,11 +27,22 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
 
   const repeatIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // True once the hold has actually started repeating -- i.e. the first
+  // skip has fired -- not from the moment of pointerdown, so a quick tap
+  // that releases before MM_SKIP_INTERVAL_MS never flips this at all. Drives
+  // the dial ring's "active" color (BPMDial.tsx's stepperHoldActive prop)
+  // while a hold is genuinely under way: the same visual cue real-time
+  // dragging the dial itself already uses, reinforcing that the two behave
+  // similarly and teaching the hold-to-skip affordance (product direction,
+  // 2026-09-22).
+  const [isHolding, setIsHolding] = useState(false);
+
   function clearHold() {
     if (repeatIntervalRef.current !== null) {
       clearInterval(repeatIntervalRef.current);
       repeatIntervalRef.current = null;
     }
+    setIsHolding(false);
   }
 
   // Stops any in-flight hold on unmount rather than leaving a timer running
@@ -44,9 +55,10 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
     // firing -- exactly "wait, then skip, then keep skipping at the same
     // pace" with no separate initial-delay timer needed.
     repeatIntervalRef.current = setInterval(() => {
+      setIsHolding(true);
       onChange(adjacentMMTick(bpmRef.current, direction));
     }, MM_SKIP_INTERVAL_MS);
   }
 
-  return { startHold, clearHold };
+  return { startHold, clearHold, isHolding };
 }

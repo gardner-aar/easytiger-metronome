@@ -3,7 +3,6 @@ import type { PointerEvent as ReactPointerEvent } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
-import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
 import type { StartStopSide } from '../persistence/appState';
 import './BpmStepperRow.css';
 
@@ -13,6 +12,12 @@ interface BpmStepperRowProps {
   onOpenKeypad: () => void;
   isPlaying: boolean;
   onPlayStop: () => void;
+  // useHoldToSkipMM, owned by MainScreen.tsx (not here) -- it also needs
+  // isHolding to color the dial ring while a hold is repeating (BPMDial.tsx,
+  // stepperHoldActive), and the dial and this row are siblings under it, not
+  // parent/child, so the hook has to live at their common ancestor.
+  startHold: (direction: 1 | -1) => void;
+  clearHold: () => void;
   isHidden?: boolean;
   debugOverlay?: boolean;
   // Settings > Start/Stop Location -- 'right' is the original layout;
@@ -37,12 +42,12 @@ export function BpmStepperRow({
   onOpenKeypad,
   isPlaying,
   onPlayStop,
+  startHold,
+  clearHold,
   isHidden = false,
   debugOverlay = false,
   startStopSide = 'right',
 }: BpmStepperRowProps) {
-  const { startHold, clearHold } = useHoldToSkipMM(bpm, onChange);
-
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
   // for a full press-release cycle -- same pattern as BPMKeypadSheet. A
@@ -52,12 +57,13 @@ export function BpmStepperRow({
     (e: ReactPointerEvent<HTMLButtonElement>, direction: 1 | -1) => {
       e.preventDefault();
       try {
-        // Keeps the hold tracked even if the finger drifts off the button
-        // before releasing. Guarded: setPointerCapture can throw if
-        // there's no active pointer session at this exact instant (e.g. a
-        // very fast repeated tap) -- rare, but letting that abort the
-        // rest of this handler would silently break the button's basic
-        // step entirely, not just the long-press.
+        // Kept so this still reliably receives pointerup/pointercancel no
+        // matter where the finger ends up (see onStepPointerMove below for
+        // why that's no longer "wherever" for the hold itself). Guarded:
+        // setPointerCapture can throw if there's no active pointer session
+        // at this exact instant (e.g. a very fast repeated tap) -- rare, but
+        // letting that abort the rest of this handler would silently break
+        // the button's basic step entirely, not just the long-press.
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
         // Ignored -- the step below still applies either way.
@@ -66,6 +72,23 @@ export function BpmStepperRow({
       startHold(direction);
     },
     [bpm, onChange, startHold],
+  );
+
+  // A held Minus/Plus is a button, not a drag surface -- unlike the dial,
+  // there's no meaning to "how far the finger traveled" here (the skip
+  // amount is fixed, the next MM tick), so dragging off it should just stop
+  // the repeat, matching how a native button cancels a hold when the finger
+  // leaves it. setPointerCapture above keeps delivering pointermove here
+  // regardless of where the finger actually is, so this checks the real
+  // geometry by hand rather than relying on pointerleave/pointerout, whose
+  // behavior under an active capture is inconsistent across engines.
+  const onStepPointerMove = useCallback(
+    (e: ReactPointerEvent<HTMLButtonElement>) => {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const inside = e.clientX >= rect.left && e.clientX <= rect.right && e.clientY >= rect.top && e.clientY <= rect.bottom;
+      if (!inside) clearHold();
+    },
+    [clearHold],
   );
 
   // Play/Stop reacts on pointerdown rather than waiting for click (which
@@ -122,6 +145,7 @@ export function BpmStepperRow({
           type="button"
           className={debugOverlay ? 'bpm-row__step-btn debug-hit-target' : 'bpm-row__step-btn'}
           onPointerDown={(e) => onStepPointerDown(e, -1)}
+          onPointerMove={onStepPointerMove}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}
           aria-label="Decrease tempo"
@@ -133,6 +157,7 @@ export function BpmStepperRow({
           type="button"
           className={debugOverlay ? 'bpm-row__step-btn debug-hit-target' : 'bpm-row__step-btn'}
           onPointerDown={(e) => onStepPointerDown(e, 1)}
+          onPointerMove={onStepPointerMove}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}
           aria-label="Increase tempo"

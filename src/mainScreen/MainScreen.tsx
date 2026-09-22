@@ -13,6 +13,7 @@ import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
+import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
@@ -497,6 +498,12 @@ export function MainScreen() {
 
   const { tap, toast: tapToast, undo: undoTap } = useTapTempo(tapTempoAlpha, bpm, setBpm);
 
+  // Owned here, not inside BpmStepperRow, because BPMDial also needs
+  // isHolding (to color the ring while a hold is repeating -- see its own
+  // stepperHoldActive prop comment) and the two are siblings under this
+  // component, not parent/child.
+  const { startHold, clearHold, isHolding: stepperHoldActive } = useHoldToSkipMM(bpm, setBpm);
+
   // Plays immediately (not through the scheduler -- see playTapClick) so it
   // feels instant regardless of whether the metronome itself is playing.
   // Always on -- the former Settings > Tap Click toggle is gone; hearing
@@ -686,6 +693,7 @@ export function MainScreen() {
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
         dragGain={dialDragGain}
+        stepperHoldActive={stepperHoldActive}
         debugOverlay={dialDebugOverlay}
         onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         topRow={
@@ -693,6 +701,8 @@ export function MainScreen() {
             bpm={bpm}
             onChange={setBpm}
             onOpenKeypad={() => setKeypadOpen(true)}
+            startHold={startHold}
+            clearHold={clearHold}
             isPlaying={isPlaying}
             onPlayStop={handlePlayStop}
             isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}

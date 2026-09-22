@@ -215,6 +215,16 @@ interface BPMDialProps {
   // both come from the same timer below.
   doubleTapGapMs: number;
   dragGain: number;
+  // True while the BPM row's Minus/Plus hold-to-skip-MM is actively
+  // repeating (useHoldToSkipMM.ts's isHolding, owned by MainScreen.tsx --
+  // the dial and BpmStepperRow are siblings under it, not parent/child, so
+  // it has to come in as a prop rather than being read directly). Colors
+  // the ring the same as a real-time drag (see progressClassName below) --
+  // product direction (2026-09-22): the two are similar BPM-adjustment
+  // behaviors, and the shared color reinforces that holding the stepper is
+  // an option, the same way the color already reads as "actively adjusting
+  // BPM" during a drag.
+  stepperHoldActive?: boolean;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -237,6 +247,7 @@ export function BPMDial({
   onDoubleTapHintsShownChange,
   doubleTapGapMs,
   dragGain,
+  stepperHoldActive = false,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
@@ -680,9 +691,13 @@ export function BPMDial({
   );
 
   // The arc's touched (dark) color while a finger is actually down -- real-
-  // time drag feedback only. A released tap no longer touches it (see the
-  // ripple above/below instead).
-  const progressClassName = ['bpm-dial__progress', dragging && 'bpm-dial__progress--active']
+  // time drag feedback -- or while the Minus/Plus hold-to-skip-MM is
+  // repeating (stepperHoldActive, see its own prop comment). A released tap
+  // no longer touches it (see the ripple above/below instead).
+  const progressClassName = [
+    'bpm-dial__progress',
+    (dragging || stepperHoldActive) && 'bpm-dial__progress--active',
+  ]
     .filter(Boolean)
     .join(' ');
 
