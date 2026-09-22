@@ -75,8 +75,8 @@ export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesMod
         />
         <p className="app-names-modal__hint">
           Separate names with commas. Use $ as shorthand for &ldquo;Metronome&rdquo;. Tapping the app name at the top
-          of the main screen cycles through them (&ldquo;Metronome for Teachers&rdquo; is always first);
-          double-tapping it jumps straight back here instead.
+          of the main screen cycles through them (&ldquo;Metronome for Teachers&rdquo; is always first); swiping it
+          right jumps straight back here instead.
         </p>
         <p className="app-names-modal__cycle">{appHeaderNameCycle(csv).join(' → ')}</p>
       </div>

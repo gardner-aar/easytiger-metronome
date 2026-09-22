@@ -18,6 +18,7 @@ import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
+import { AppNamesModal } from '../settings/AppNamesModal';
 import { applyHue, applyTheme, resolveAnimationHue, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
@@ -41,21 +42,17 @@ const SAVE_DEBOUNCE_MS = 400;
 // without switching animations.
 const SWIPE_THRESHOLD_PX = 60;
 
-// The header row's tap/double-tap gestures (see onHeaderPointerUp): how long
-// a single tap waits to see whether a second one follows (it has to, since
-// unlike a swipe a single tap has a real, visible effect here -- cycling the
-// name -- so it can't just fire immediately the way the BPM dial's relative
-// mode gets away with, where a lone tap is a no-op), how far a touch may
-// drift and still count as "a tap" at all, and how far apart two taps may
-// land and still count as the same double-tap. Deliberately its own small,
-// simple check rather than reusing the BPM dial's double-tap machinery
-// (relativeDrag.ts) -- there's no drag-hold continuation here, just "was
-// there a recent tap nearby". Swipe-to-cycle was tried and dropped (too
-// awkward on this short row, 2026-09-21 feedback) in favor of the original
-// tap-to-cycle, kept alongside the double-tap-to-edit shortcut added after it.
-const HEADER_DOUBLE_TAP_MAX_GAP_MS = 300;
+// The header row's own tap-vs-swipe gestures (see onHeaderPointerUp): a
+// plain tap cycles the app name, a rightward swipe (past SWIPE_THRESHOLD_PX,
+// reused from the Animation Area's swipe below) is a shortcut straight to
+// the App Name Candidates editor. Tried double-tap-for-the-shortcut first
+// (2026-09-21) -- dropped because it forced every single tap to wait out a
+// timeout to see whether a second tap was coming, before it could cycle;
+// swipe doesn't share a prefix with a tap the way a first tap does with a
+// double-tap, so there's nothing to disambiguate and a tap can cycle the
+// instant it qualifies. How far a touch may drift and still count as "a
+// tap" (rather than a swipe, or neither) is still needed either way.
 const HEADER_TAP_MAX_TRAVEL_PX = 10;
-const HEADER_DOUBLE_TAP_MAX_DIST_PX = 40;
 
 // Swipe order for the Animation Area (see onAnimationPointerUp) -- swiping
 // left advances, swiping right goes back, wrapping at either end.
@@ -112,11 +109,13 @@ export function MainScreen() {
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
-  // Bumped on the header's double-tap gesture (see onHeaderPointerUp) --
-  // a one-shot "open Settings on the App Name Candidates editor" signal for
-  // SettingsSheet, which otherwise stays on whatever page it last showed.
-  // Ephemeral, not persisted.
-  const [appNamesEditorRequest, setAppNamesEditorRequest] = useState(0);
+  // AppNamesModal's own open state, owned here (not inside SettingsSheet) so
+  // the header's swipe-right shortcut (see onHeaderPointerUp) can show just
+  // the modal without also opening the whole Settings sheet underneath it --
+  // the "get in, get out" quick-edit this shortcut is for. The Advanced >
+  // Fonts & Header > App Name Candidates row opens the exact same modal
+  // instance via onOpenAppNamesEditor below. Ephemeral, not persisted.
+  const [appNamesEditorOpen, setAppNamesEditorOpen] = useState(false);
 
   // Color Explorer (temporary beta feature, src/colorExplorer/, docs/color-explorer.md).
   // While it's open the explorer's combination is shown as a PREVIEW over the
@@ -377,35 +376,30 @@ export function MainScreen() {
 
   // The header row's own gesture handling: a single tap steps to the next
   // name in the cycle (the primary name, then the App Name Candidates typed
-  // in Settings > Advanced > Fonts & Header -- see appHeaderNames.ts); a
-  // double-tap (two clean taps close together) instead opens Settings
-  // straight onto that editor -- a shortcut for the same row there, which
-  // stays in place either way. Swipe-to-cycle was tried and dropped (too
-  // awkward on this short row, 2026-09-21 feedback) in favor of this. Because
-  // a single tap here has a real, visible effect (unlike the BPM dial's
-  // relative mode, where a lone tap is a no-op and can fire the moment it
-  // qualifies), it can't commit immediately -- it has to wait out
-  // HEADER_DOUBLE_TAP_MAX_GAP_MS first, in case a second tap turns it into a
-  // double-tap instead. headerSingleTapTimerRef holds that pending timer;
-  // headerLastTapRef holds the previous tap's time/place for the double-tap
-  // check. Deliberately not the BPM dial's double-tap machinery
+  // in Settings > Advanced > Fonts & Header -- see appHeaderNames.ts),
+  // firing the instant it qualifies -- there's no double-tap here anymore to
+  // disambiguate against (see the swipe-right branch below), so unlike the
+  // dropped double-tap design this never has to wait out a timeout first. A
+  // rightward swipe instead opens the App Name Candidates editor directly
+  // (AppNamesModal, owned by this component -- see appNamesEditorOpen above)
+  // -- a shortcut for the same row in Settings, which stays in place either
+  // way. Deliberately not the BPM dial's gesture machinery
   // (relativeDrag.ts), which also has to handle a hold-and-drag continuation
   // that doesn't apply here.
   const headerRef = useRef<HTMLButtonElement | null>(null);
   const headerTapStartRef = useRef<{ x: number; y: number } | null>(null);
-  const headerLastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
-  const headerSingleTapTimerRef = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(headerSingleTapTimerRef.current), []);
 
-  // A real double-tap gesture is exactly what provokes iOS Safari's own
-  // native double-tap-to-zoom, independent of our own JS handling of it --
-  // see the BPM dial cluster's identical guard (BPMDial.tsx) for the same
-  // problem there ("iOS Safari zoom on double-tap-and-hold kept appearing
-  // despite touch-action: none"). Same fix: a non-passive native touchstart
-  // listener that preventDefault()s (React's own touchstart is passive, so
-  // this can't be done as a normal prop), plus cancelling gesturestart/
-  // gesturechange. No interactive-target exemption needed here, unlike the
-  // dial cluster -- the whole button is the gesture surface.
+  // A double-tap isn't a gesture here anymore, but iOS Safari's own native
+  // double-tap-to-zoom detection operates on raw touches regardless of what
+  // our own JS does with them -- two quick taps to cycle twice could still
+  // trigger it without this guard. Same fix as the BPM dial cluster's
+  // identical guard (BPMDial.tsx) for the same problem there ("iOS Safari
+  // zoom on double-tap-and-hold kept appearing despite touch-action: none"):
+  // a non-passive native touchstart listener that preventDefault()s (React's
+  // own touchstart is passive, so this can't be done as a normal prop), plus
+  // cancelling gesturestart/gesturechange. No interactive-target exemption
+  // needed here, unlike the dial cluster -- the whole button is the gesture
+  // surface.
   useEffect(() => {
     const el = headerRef.current;
     if (!el) return;
@@ -426,7 +420,7 @@ export function MainScreen() {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
       // Some pointer types (e.g. synthetic events in tests) can't be
-      // captured -- the tap still works from plain down/up coordinates.
+      // captured -- the gesture still works from plain down/up coordinates.
     }
   }
 
@@ -437,40 +431,22 @@ export function MainScreen() {
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
 
+    if (dx >= SWIPE_THRESHOLD_PX && dx > Math.abs(dy)) {
+      // A rightward swipe: jump straight to the editor. Leftward swipes are
+      // deliberately unassigned (only one direction is a shortcut here,
+      // unlike the Animation Area's swipe below, which uses both).
+      setAppNamesEditorOpen(true);
+      return;
+    }
+
     if (Math.hypot(dx, dy) > HEADER_TAP_MAX_TRAVEL_PX) {
-      // Drifted too far to be a clean tap (e.g. a stray drag) -- ignore it,
-      // and don't let it complete a pending double-tap either.
-      headerLastTapRef.current = null;
+      // Drifted too far to be a clean tap, but never cleared the swipe
+      // threshold either (a stray wobble) -- ignore it.
       return;
     }
 
-    // A clean tap. Is it the second half of a double-tap?
-    const now = performance.now();
-    const prevTap = headerLastTapRef.current;
-    const isDoubleTap =
-      !!prevTap &&
-      now - prevTap.t <= HEADER_DOUBLE_TAP_MAX_GAP_MS &&
-      Math.hypot(e.clientX - prevTap.x, e.clientY - prevTap.y) <= HEADER_DOUBLE_TAP_MAX_DIST_PX;
-
-    if (isDoubleTap) {
-      // Cancel the pending single-tap cycle the FIRST tap scheduled below --
-      // it must not also fire -- and open the editor instead.
-      window.clearTimeout(headerSingleTapTimerRef.current);
-      headerLastTapRef.current = null;
-      setSettingsSheetOpen(true);
-      setAppNamesEditorRequest((n) => n + 1);
-      return;
-    }
-
-    // Could be a lone tap, or the first half of a double-tap that hasn't
-    // arrived yet -- wait out the window before committing to the single-tap
-    // action, so a real double-tap never also cycles the name on its way in.
-    headerLastTapRef.current = { t: now, x: e.clientX, y: e.clientY };
-    window.clearTimeout(headerSingleTapTimerRef.current);
-    headerSingleTapTimerRef.current = window.setTimeout(() => {
-      headerLastTapRef.current = null;
-      setAppHeaderName((prev) => nextAppHeaderName(prev, appHeaderNamesCsv));
-    }, HEADER_DOUBLE_TAP_MAX_GAP_MS);
+    // A clean tap: cycle immediately.
+    setAppHeaderName((prev) => nextAppHeaderName(prev, appHeaderNamesCsv));
   }
 
   function onHeaderPointerCancel() {
@@ -583,7 +559,7 @@ export function MainScreen() {
           picker's font and the BPM display's own text color -- see
           MainScreen.css. A button, not static text: tapping it cycles
           through whichever App Name Candidates (Settings > Advanced > Fonts &
-          Header) are in the candidates list, and double-tapping it jumps
+          Header) are in the candidates list, and swiping it right jumps
           straight to that editor instead -- see appHeaderNames.ts and
           onHeaderPointerUp above. */}
       <button
@@ -593,7 +569,7 @@ export function MainScreen() {
         onPointerDown={onHeaderPointerDown}
         onPointerUp={onHeaderPointerUp}
         onPointerCancel={onHeaderPointerCancel}
-        aria-label="App name -- tap to cycle, double-tap to edit candidates"
+        aria-label="App name -- tap to cycle, swipe right to edit candidates"
       >
         {resolveAppHeaderName(appHeaderName, appHeaderNamesCsv)}
       </button>
@@ -790,8 +766,7 @@ export function MainScreen() {
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
             appHeaderNamesCsv={appHeaderNamesCsv}
-            onAppHeaderNamesCsvChange={setAppHeaderNamesCsv}
-            openAppNamesEditorRequest={appNamesEditorRequest}
+            onOpenAppNamesEditor={() => setAppNamesEditorOpen(true)}
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
@@ -815,6 +790,17 @@ export function MainScreen() {
       </Sheet>
 
       <BPMKeypadSheet isOpen={isKeypadOpen} onClose={() => setKeypadOpen(false)} onCommit={setBpm} />
+
+      {/* Owned here (not inside SettingsSheet) so the header's swipe-right
+          shortcut can open just this, without isSettingsSheetOpen -- see
+          appNamesEditorOpen above. Settings' own "App Name Candidates" row
+          opens the exact same modal via onOpenAppNamesEditor. */}
+      <AppNamesModal
+        isOpen={appNamesEditorOpen}
+        csv={appHeaderNamesCsv}
+        onCsvChange={setAppHeaderNamesCsv}
+        onClose={() => setAppNamesEditorOpen(false)}
+      />
     </div>
   );
 }

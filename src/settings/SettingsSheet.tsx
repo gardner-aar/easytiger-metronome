@@ -40,7 +40,6 @@ import {
 } from '../bpm/relativeDrag';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
-import { AppNamesModal } from './AppNamesModal';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import './SettingsSheet.css';
@@ -207,19 +206,15 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  // Settings > Advanced > Fonts & Header > "App Name Candidates"
-  // (appHeaderNames.ts, AppNamesModal.tsx) -- the raw comma-separated text of
-  // the extra names the header row cycles through when tapped. The
-  // currently-*showing* name isn't needed here, only this text.
+  // Settings > Advanced > Fonts & Header > "App Name Candidates" -- just the
+  // summary text for this page's own row (appNameCandidatesSummary below).
+  // AppNamesModal itself (the actual editor) is owned and rendered by
+  // MainScreen.tsx, not here -- see onOpenAppNamesEditor -- so the same
+  // modal instance serves both this row AND the header's swipe-right
+  // shortcut, and the shortcut can open it WITHOUT also opening this whole
+  // sheet underneath it.
   appHeaderNamesCsv: string;
-  onAppHeaderNamesCsvChange: (csv: string) => void;
-  // Bumped by MainScreen.tsx every time the header row is double-tapped, as a
-  // one-shot "jump here" signal -- see the effect below. A plain boolean
-  // couldn't tell two double-taps in a row apart if this page was already
-  // showing; a monotonically-increasing number always looks "new" to the
-  // effect's ref check. Compared by value, not just presence, so it also
-  // fires correctly for the very first double-tap of a session (0 -> 1).
-  openAppNamesEditorRequest: number;
+  onOpenAppNamesEditor: () => void;
   // Settings > Advanced > Debug > "Console Debug Logging" (src/debug/log.ts) --
   // gates live console output for debug/info-level logs; info/error entries
   // are captured into the log buffer regardless of this flag (see Debug
@@ -314,8 +309,7 @@ export function SettingsSheet({
   bpmDialFontSize,
   onBpmDialFontSizeChange,
   appHeaderNamesCsv,
-  onAppHeaderNamesCsvChange,
-  openAppNamesEditorRequest,
+  onOpenAppNamesEditor,
   consoleLoggingEnabled,
   onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
@@ -324,23 +318,6 @@ export function SettingsSheet({
   const [page, setPage] = useState<SettingsPage>('root');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
-  const [appNamesModalOpen, setAppNamesModalOpen] = useState(false);
-
-  // The header's double-tap shortcut (MainScreen.tsx): jump straight to the
-  // App Name Candidates editor. This component stays mounted the whole time
-  // (Sheet.tsx renders children regardless of isOpen), so `page` isn't reset
-  // between opens -- a request has to compare against the LAST value it
-  // handled, not just "did this prop change since mount", or it would only
-  // ever fire once per page load. Seeded with the incoming value so mounting
-  // with a non-zero start (shouldn't happen, but cheap to guard) doesn't
-  // misfire on the very first render.
-  const lastAppNamesEditorRequestRef = useRef(openAppNamesEditorRequest);
-  useEffect(() => {
-    if (openAppNamesEditorRequest === lastAppNamesEditorRequestRef.current) return;
-    lastAppNamesEditorRequestRef.current = openAppNamesEditorRequest;
-    setPage('advFonts');
-    setAppNamesModalOpen(true);
-  }, [openAppNamesEditorRequest]);
 
   // The Click Sound picker's in-flight audio preview, if any -- see
   // clickPreview.ts. Held as a ref, not state: starting/canceling it is a
@@ -381,7 +358,6 @@ export function SettingsSheet({
   useEffect(() => {
     if (!isOpen) {
       stopClickPreview();
-      setAppNamesModalOpen(false);
     }
   }, [isOpen]);
 
@@ -1119,7 +1095,7 @@ export function SettingsSheet({
 
         <ul className="settings-list">
           <li>
-            <button type="button" className="settings-row" onClick={() => setAppNamesModalOpen(true)}>
+            <button type="button" className="settings-row" onClick={onOpenAppNamesEditor}>
               <span>App Name Candidates</span>
               <span className="settings-row__trailing">
                 <span className="settings-row__value">{appNameCandidatesSummary(appHeaderNamesCsv)}</span>
@@ -1129,16 +1105,9 @@ export function SettingsSheet({
           </li>
         </ul>
         <p className="settings-hint">
-          Tapping the app name at the top of the main screen cycles through the candidates live. Double-tapping it
+          Tapping the app name at the top of the main screen cycles through the candidates live. Swiping it right
           (instead) jumps straight here.
         </p>
-
-        <AppNamesModal
-          isOpen={appNamesModalOpen}
-          csv={appHeaderNamesCsv}
-          onCsvChange={onAppHeaderNamesCsvChange}
-          onClose={() => setAppNamesModalOpen(false)}
-        />
       </SettingsPageShell>
     );
   }
