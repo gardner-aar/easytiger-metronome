@@ -45,7 +45,13 @@ export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesMod
 
   return createPortal(
     <div className="app-names-modal" role="dialog" aria-modal="true" aria-label="App Name Candidates">
-      <div className="app-names-modal__backdrop" onClick={onClose} />
+      {/* onPointerDown, not onClick -- see Sheet.tsx's own backdrop comment
+          for the real-device bug this fixes: opening this modal via the
+          header's double-tap shortcut (MainScreen.tsx) puts this backdrop
+          directly under the finger, and the browser's delayed, re-hit-tested
+          "click" compatibility event for that same tap can land on it and
+          close the modal it just opened, a split second after it appeared. */}
+      <div className="app-names-modal__backdrop" onPointerDown={onClose} />
       <div className="app-names-modal__panel">
         <div className="app-names-modal__header">
           <span className="app-names-modal__title">App Name Candidates</span>

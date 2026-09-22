@@ -73,7 +73,20 @@ export function Sheet({ isOpen, onClose, children }: SheetProps) {
 
   return (
     <div className={isOpen ? 'sheet-overlay sheet-overlay--open' : 'sheet-overlay'} aria-hidden={!isOpen}>
-      <div className="sheet-overlay__backdrop" onClick={onClose} />
+      {/* onPointerDown, not onClick: a real touch fires pointerdown/up
+          immediately, in sync with the actual gesture, but the browser's
+          compatibility "click" event is synthesized separately afterward and
+          re-hit-tests the DOM at whatever point it actually fires -- if a tap
+          elsewhere just opened this sheet so the backdrop now covers that
+          same screen location (e.g. MainScreen's header double-tap, which
+          opens Settings right under the finger), that delayed click can land
+          on the backdrop instead of its original target and close the sheet
+          it just opened. Found 2026-09-21 via a real-device report: the App
+          Name Candidates editor "flashed and closed instantly" after its
+          double-tap shortcut -- see AppNamesModal.tsx's own backdrop, which
+          had the identical bug for the same reason. onPointerDown sidesteps
+          it entirely: it's the real event, not a synthesized one. */}
+      <div className="sheet-overlay__backdrop" onPointerDown={onClose} />
 
       <div className="sheet-overlay__slider">
         <div ref={panelRef} className="sheet-overlay__panel">

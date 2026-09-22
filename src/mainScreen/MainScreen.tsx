@@ -381,8 +381,32 @@ export function MainScreen() {
   // last-tap-time-and-place ref for the double-tap half -- deliberately not
   // the BPM dial's double-tap machinery (relativeDrag.ts), which also has to
   // handle a hold-and-drag continuation that doesn't apply here.
+  const headerRef = useRef<HTMLButtonElement | null>(null);
   const headerSwipeStartRef = useRef<{ x: number; y: number } | null>(null);
   const headerLastTapRef = useRef<{ t: number; x: number; y: number } | null>(null);
+
+  // A real double-tap gesture is exactly what provokes iOS Safari's own
+  // native double-tap-to-zoom, independent of our own JS handling of it --
+  // see the BPM dial cluster's identical guard (BPMDial.tsx) for the same
+  // problem there ("iOS Safari zoom on double-tap-and-hold kept appearing
+  // despite touch-action: none"). Same fix: a non-passive native touchstart
+  // listener that preventDefault()s (React's own touchstart is passive, so
+  // this can't be done as a normal prop), plus cancelling gesturestart/
+  // gesturechange. No interactive-target exemption needed here, unlike the
+  // dial cluster -- the whole button is the gesture surface.
+  useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
+    const preventDefault = (e: Event) => e.preventDefault();
+    el.addEventListener('touchstart', preventDefault, { passive: false });
+    el.addEventListener('gesturestart', preventDefault);
+    el.addEventListener('gesturechange', preventDefault);
+    return () => {
+      el.removeEventListener('touchstart', preventDefault);
+      el.removeEventListener('gesturestart', preventDefault);
+      el.removeEventListener('gesturechange', preventDefault);
+    };
+  }, []);
 
   function onHeaderPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
     headerSwipeStartRef.current = { x: e.clientX, y: e.clientY };
@@ -549,6 +573,7 @@ export function MainScreen() {
           jumps straight to that editor -- see appHeaderNames.ts and
           onHeaderPointerUp above. */}
       <button
+        ref={headerRef}
         type="button"
         className="main-screen__header-row"
         onPointerDown={onHeaderPointerDown}
