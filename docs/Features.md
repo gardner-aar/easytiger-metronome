@@ -93,43 +93,47 @@ User can drag the Thumb along the Dial to any BPM value.
 The current BPM value is displayed in large type in BPM Info row 
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
-## BPM Entry Row
-`src/bpm/BpmKeypadRow.tsx`. Tapping the BPM number replaces the Click/Count/Sub row
-(`PatternControlsRow`) with this row instead of opening a sheet -- never both at once, see
-`MainScreen.tsx`'s conditional render between them. Uses a real `<input inputMode="numeric"
-pattern="[0-9]*">` to bring up the phone's own native numeric keyboard, replacing the earlier
-custom on-screen digit grid (a bottom sheet, `BPMKeypadSheet.tsx`, removed 2026-09-21) -- the
-native keyboard covers the bottom of the screen, so a bottom sheet doesn't work as an entry
-surface for it; this row lives in the normal page flow near the top instead, the same fix
-`AppNamesModal.tsx` already uses for its own textarea.
+## BPM Entry Modal
+`src/bpm/BpmKeypadModal.tsx`. Tapping the BPM number opens this instead of a sheet -- a top-pinned
+modal (panel near the top of the screen, dimmed backdrop, portaled to `document.body`), the same
+shape as `AppNamesModal.tsx`. Uses a real `<input inputMode="numeric" pattern="[0-9]*">` to bring
+up the phone's own native numeric keyboard, replacing the earlier custom on-screen digit grid (a
+bottom sheet, `BPMKeypadSheet.tsx`, removed 2026-09-21) -- the native keyboard covers the bottom of
+the screen, so a bottom sheet doesn't work as an entry surface for it. A brief second design put
+the field inline in the main screen's own layout instead of a modal at all
+(`BpmKeypadRow.tsx`, replacing the Click/Count/Sub row); that felt visually jarring on a real
+device and was replaced by this top-pinned modal, which also gives more room for validation
+feedback (see below) and may become the pattern other modal-style features reuse later.
 
 **Opens prefilled with the current BPM, fully selected** (a real input can do this; the old grid,
-with no concept of "prefill", always opened empty) -- typing immediately replaces it.
+with no concept of "prefill", always opened empty) -- typing immediately replaces it. Re-seeds on
+every open, not just the first.
 
-**No dimmed backdrop.** This is a deliberate difference from a modal: the rest of the screen,
-including the dial and the real BPM number directly below this row, stays fully visible and
-interactive the whole time -- Play/Stop, Tap, the steppers and the dial all keep working. A small
-downward arrow/connector points from this row at the real BPM number below it, so it's visually
-obvious what the field sets; the connector's horizontal position tracks Settings > Start/Stop
-Location (it has to swap sides along with the real number when that setting flips).
+**Backdrop dims and blocks the rest of the screen** while open, standard modal behavior (unlike the
+brief inline-row design, which deliberately left everything else interactive). Tapping the backdrop
+cancels, same as `AppNamesModal`; also same as it, dismissal fires on `pointerdown`, not `click`, to
+avoid a real bug class: a delayed/synthesized click for the same tap that opened the modal can land
+on the backdrop that now covers that exact spot and close it again almost immediately (hit and
+fixed for `Sheet.tsx`/`AppNamesModal.tsx`'s own backdrops 2026-09-21 -- see their comments).
 
-**Validation:** the `[40-240]` range hint is always visible next to the field (unchanged from the
-old sheet). The Done (check) button is disabled in real time while the current value is out of
-range or empty -- new, and only possible with a real input (the old rolling-digit-buffer grid had
-no live value to check between keystrokes). Forcing a submit anyway while invalid (the keyboard's
-Go/Enter key) falls back to the same toast the old sheet used: "Invalid BPM. Use 40-240." for
-~2.5s, without clearing what was typed, so it can be corrected in place.
+**Validation:** the `[40-240]` range hint is always visible next to the field. Set BPM is disabled
+in real time while the current value is out of range or empty -- only possible with a real input
+(the old rolling-digit-buffer grid had no live value to check between keystrokes). A non-empty
+out-of-range value also shows a persistent inline message ("Enter a number from 40 to 240.") below
+the field -- not a timed toast (the old sheet's design): it stays up for as long as the value is
+actually invalid and clears itself the instant it isn't, rather than vanishing on a fixed timer
+whether or not the problem is fixed yet.
 
-Cancel (or an empty field's Enter/Go) closes the row without changing BPM, same as before.
+Cancel (or an empty field's Enter/Go, or the backdrop) closes the modal without changing BPM.
 
 ## Acceptance checks
-- Opening the row shows the current BPM, fully selected -- typing a new value replaces it at once.
-- Typing `120` then Done sets BPM to 120 and restores the Click/Count/Sub row.
-- Typing `30` disables Done; forcing Enter/Go anyway shows the range toast for ~2.5s, digits preserved.
-- Cancel (or an empty field's Enter/Go) restores the Click/Count/Sub row with BPM unchanged.
-- The connector arrow's horizontal position matches whichever side the real BPM number is
-  currently on (Settings > Start/Stop Location).
-- The dial, steppers, Play/Stop and Tap all remain fully usable while the row is open.
+- Opening the modal shows the current BPM, fully selected -- typing a new value replaces it at once.
+- Typing `120` then Set BPM sets BPM to 120 and closes the modal.
+- Typing `30` disables Set BPM and shows the persistent range message; fixing the value to `120`
+  clears the message and re-enables the button without any submit attempt needed.
+- Cancel, the backdrop, or an empty field's Enter/Go all close the modal with BPM unchanged.
+- Tapping the backdrop closes the modal immediately and it does not reopen or flicker (the
+  pointerdown-vs-click bug class noted above).
 
 
 ## Tap Tempo Algorithm
