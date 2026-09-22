@@ -45,9 +45,9 @@ export function BpmStepperRow({
 
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
-  // for a full press-release cycle. A hold past useHoldToSkipMM's delay
-  // layers a repeating MM-tick skip on top, without changing this instant
-  // first step at all.
+  // for a full press-release cycle -- same pattern as BPMKeypadSheet. A
+  // hold past useHoldToSkipMM's delay layers a repeating MM-tick skip on
+  // top, without changing this instant first step at all.
   const onStepPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLButtonElement>, direction: 1 | -1) => {
       e.preventDefault();

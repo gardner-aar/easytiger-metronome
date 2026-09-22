@@ -93,47 +93,54 @@ User can drag the Thumb along the Dial to any BPM value.
 The current BPM value is displayed in large type in BPM Info row 
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
-## BPM Entry Modal
-`src/bpm/BpmKeypadModal.tsx`. Tapping the BPM number opens this instead of a sheet -- a top-pinned
-modal (panel near the top of the screen, dimmed backdrop, portaled to `document.body`), the same
-shape as `AppNamesModal.tsx`. Uses a real `<input inputMode="numeric" pattern="[0-9]*">` to bring
-up the phone's own native numeric keyboard, replacing the earlier custom on-screen digit grid (a
-bottom sheet, `BPMKeypadSheet.tsx`, removed 2026-09-21) -- the native keyboard covers the bottom of
-the screen, so a bottom sheet doesn't work as an entry surface for it. A brief second design put
-the field inline in the main screen's own layout instead of a modal at all
-(`BpmKeypadRow.tsx`, replacing the Click/Count/Sub row); that felt visually jarring on a real
-device and was replaced by this top-pinned modal, which also gives more room for validation
-feedback (see below) and may become the pattern other modal-style features reuse later.
+## BPM Keypad Sheet
+See `docs/wireframe - bpm keypad sheet.png`
+Numeric BPM entry keypad as a bottom sheet. Match behavior especially for pointer-event details — they are there to fix real bugs.
 
-**Opens prefilled with the current BPM, fully selected** (a real input can do this; the old grid,
-with no concept of "prefill", always opened empty) -- typing immediately replaces it. Re-seeds on
-every open, not just the first.
+**Real-device history (2026-09-21), for whoever touches this next:** two native-keyboard redesigns
+of this feature were tried and reverted before settling back on the custom grid below -- (1) a real
+`<input>` inline in the main screen's own layout in place of the Click/Count/Sub row, felt visually
+jarring; (2) the same input in a top-pinned modal (AppNamesModal.tsx's own recipe), which fixed the
+visual issue but not the ergonomics one: a numeric-only native keyboard has no built-in commit key,
+so wherever the Set/Done button ended up it was a reach away from the keyboard, unlike this grid's
+own checkmark key, which sits right where the thumb already is. Both attempts kept
+`evaluateKeypadCommit` (`keypadLogic.ts`) unchanged throughout -- it only ever cared about the final
+digit string, never how it was typed, so it needs no further change if this is ever revisited.
 
-**Backdrop dims and blocks the rest of the screen** while open, standard modal behavior (unlike the
-brief inline-row design, which deliberately left everything else interactive). Tapping the backdrop
-cancels, same as `AppNamesModal`; also same as it, dismissal fires on `pointerdown`, not `click`, to
-avoid a real bug class: a delayed/synthesized click for the same tap that opened the modal can land
-on the backdrop that now covers that exact spot and close it again almost immediately (hit and
-fixed for `Sheet.tsx`/`AppNamesModal.tsx`'s own backdrops 2026-09-21 -- see their comments).
+BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
 
-**Validation:** the `[40-240]` range hint is always visible next to the field. Set BPM is disabled
-in real time while the current value is out of range or empty -- only possible with a real input
-(the old rolling-digit-buffer grid had no live value to check between keystrokes). A non-empty
-out-of-range value also shows a persistent inline message ("Enter a number from 40 to 240.") below
-the field -- not a timed toast (the old sheet's design): it stays up for as long as the value is
-actually invalid and clears itself the instant it isn't, rather than vanishing on a fixed timer
-whether or not the problem is fixed yet.
+**Key grid** 
+Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ✓`. 
 
-Cancel (or an empty field's Enter/Go, or the backdrop) closes the modal without changing BPM.
+If user Pressed Check/Enter on BPM value outside app range (40-240 inclusive) then display Toast that says "Invalid BPM. Use 40-240."
+
+Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
+
+**Digit keys and Clear fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
+
+**The check (commit) key is different: it fires on `pointerup`, and its `pointerdown` handler only calls `e.preventDefault()`.**
+Rationale: committing closes the sheet. If commit fired on pointerdown, the sheet would unmount under the still-down finger and the subsequent up/click would "punch through" to whatever control is now under that point (the transport buttons). Commit on pointerup + preventDefault on pointerdown means the sheet closes only after the finger lifts, and no phantom press reaches the layer below. Do not "simplify" this to onClick.
+
+**Digit entry — rolling 3-digit buffer:**
+At 3 digits a new digit shifts the oldest out (typing `1 2 0 5` leaves `205`). No leading-zero special-casing; validation happens at commit.
+
+**Clear** button empties/resets the BPM entry text box.
+
+**Check/Enter button (`onKeypadSet`):**
+- Empty buffer → treat as cancel: close the sheet, clear digits.
+- `parseInt(digits, 10)` in `[40, 240]` → accept.
+- Otherwise → **do not close**; show the toast (see above) and leave the digits so the user can correct them.
+
+Always open with an empty buffer — never prefill the current BPM.
+
+Cancelling BPM Keypad never changes App BPM.
 
 ## Acceptance checks
-- Opening the modal shows the current BPM, fully selected -- typing a new value replaces it at once.
-- Typing `120` then Set BPM sets BPM to 120 and closes the modal.
-- Typing `30` disables Set BPM and shows the persistent range message; fixing the value to `120`
-  clears the message and re-enables the button without any submit attempt needed.
-- Cancel, the backdrop, or an empty field's Enter/Go all close the modal with BPM unchanged.
-- Tapping the backdrop closes the modal immediately and it does not reopen or flicker (the
-  pointerdown-vs-click bug class noted above).
+- Typing `1 2 0` then ✓ sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
+- Typing `3 0` then ✓ keeps the sheet open, shows the red range toast for ~1.5s, digits preserved.
+- Typing four digits leaves the last three.
+- Reopening the sheet always shows `___`.
+- Rapid ✓ / reopen cycles produce no stray toast and no BPM drift.
 
 
 ## Tap Tempo Algorithm

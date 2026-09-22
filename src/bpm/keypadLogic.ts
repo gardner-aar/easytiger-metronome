@@ -1,10 +1,26 @@
-// BPM entry validation (BpmKeypadRow.tsx) -- pure so it's usable both for
-// the live Done-disabled check (called on every keystroke) and the actual
-// commit path, guaranteeing the two can never disagree about what counts as
-// valid. Used to also back BPMKeypadSheet's rolling-digit-buffer grid
-// (removed once BPM entry moved to a real native-keyboard input); the
-// function itself needed no change for that move -- it only ever cared
-// about the final digit string, never how it was typed.
+// Rolling 3-digit buffer: a new digit always appends, and once at 3 digits
+// the oldest falls off the left (typing 1,2,0,5 leaves "205"). No leading
+// -zero special-casing -- validation happens only at commit.
+export function appendDigit(digits: string, digit: string): string {
+  return (digits + digit).slice(-3);
+}
+
+// "___" empty, digits fill the rightmost blanks first (padStart naturally
+// gives this: "12" -> "_12", "120" -> "120").
+export function formatKeypadDisplay(digits: string): string {
+  return digits.padStart(3, '_');
+}
+
+// BPM entry validation (BPMKeypadSheet.tsx) -- pure so it's usable both for
+// the live commit-disabled check and the actual commit path, guaranteeing
+// the two can never disagree about what counts as valid. Also backed two
+// short-lived native-keyboard redesigns of this feature (2026-09-21,
+// BpmKeypadRow.tsx then BpmKeypadModal.tsx -- both reverted: a real numeric
+// keyboard has no built-in commit key, so wherever the commit button ended
+// up, it was a reach away from the keyboard itself, unlike this grid's own
+// checkmark key, which sits right where the thumb already is). The function
+// itself needed no change across any of that -- it only ever cared about
+// the final digit string, never how it was typed.
 export type KeypadCommitResult =
   | { kind: 'cancel' }
   | { kind: 'accept'; bpm: number }

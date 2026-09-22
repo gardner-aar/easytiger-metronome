@@ -8,14 +8,12 @@ const TAP_MOVEMENT_THRESHOLD_PX = 6;
 interface SheetProps {
   isOpen: boolean;
   onClose: () => void;
-  // Either plain content (no fixed header, just its own in-flow layout --
-  // nothing currently uses this form, since BPM entry moved off Sheet
-  // entirely into BpmKeypadRow.tsx, but it's still supported), or a render
-  // function that receives the header slot DOM node below so a caller with
-  // its own header (SettingsSheet's SettingsPageShell) can React-portal into
-  // it. That slot is a sibling of .sheet-overlay__content, NOT inside it --
-  // see this file's own header comment for why it can't just be a sticky
-  // child of the scrollable area.
+  // Either plain content (BPMKeypadSheet -- no fixed header, just its own
+  // in-flow layout), or a render function that receives the header slot DOM
+  // node below so a caller with its own header (SettingsSheet's
+  // SettingsPageShell) can React-portal into it. That slot is a sibling of
+  // .sheet-overlay__content, NOT inside it -- see this file's own header
+  // comment for why it can't just be a sticky child of the scrollable area.
   children: ReactNode | ((headerSlot: HTMLDivElement | null) => ReactNode);
 }
 

@@ -11,7 +11,7 @@ import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
-import { BpmKeypadModal } from '../bpm/BpmKeypadModal';
+import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
@@ -719,11 +719,7 @@ export function MainScreen() {
             onOpenKeypad={() => setKeypadOpen(true)}
             isPlaying={isPlaying}
             onPlayStop={handlePlayStop}
-            // isKeypadOpen deliberately NOT included here -- BpmKeypadModal's
-            // own backdrop already dims and blocks touches to everything
-            // beneath it (same as AppNamesModal never hides SettingsSheet
-            // behind it either), so there's nothing more for this to do.
-            isHidden={isSettingsSheetOpen || isExplorerSheetOpen}
+            isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
           />
@@ -818,15 +814,7 @@ export function MainScreen() {
         )}
       </Sheet>
 
-      <BpmKeypadModal
-        isOpen={isKeypadOpen}
-        bpm={bpm}
-        onCommit={(next) => {
-          setBpm(next);
-          setKeypadOpen(false);
-        }}
-        onClose={() => setKeypadOpen(false)}
-      />
+      <BPMKeypadSheet isOpen={isKeypadOpen} onClose={() => setKeypadOpen(false)} onCommit={setBpm} />
     </div>
   );
 }
