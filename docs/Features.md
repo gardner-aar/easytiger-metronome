@@ -93,44 +93,43 @@ User can drag the Thumb along the Dial to any BPM value.
 The current BPM value is displayed in large type in BPM Info row 
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
-## BPM Keypad Sheet
-See `docs/wireframe - bpm keypad sheet.png`
-Numeric BPM entry keypad as a bottom sheet. Match behavior especially for pointer-event details — they are there to fix real bugs.
+## BPM Entry Row
+`src/bpm/BpmKeypadRow.tsx`. Tapping the BPM number replaces the Click/Count/Sub row
+(`PatternControlsRow`) with this row instead of opening a sheet -- never both at once, see
+`MainScreen.tsx`'s conditional render between them. Uses a real `<input inputMode="numeric"
+pattern="[0-9]*">` to bring up the phone's own native numeric keyboard, replacing the earlier
+custom on-screen digit grid (a bottom sheet, `BPMKeypadSheet.tsx`, removed 2026-09-21) -- the
+native keyboard covers the bottom of the screen, so a bottom sheet doesn't work as an entry
+surface for it; this row lives in the normal page flow near the top instead, the same fix
+`AppNamesModal.tsx` already uses for its own textarea.
 
-BPM Entry Text Box uses 3 underscore characters ___ to indicate it's empty and ready for input. Each typed digit replace an underscore from right to left in the display (like a physical calculator).
+**Opens prefilled with the current BPM, fully selected** (a real input can do this; the old grid,
+with no concept of "prefill", always opened empty) -- typing immediately replaces it.
 
-**Key grid** 
-Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ✓`. 
+**No dimmed backdrop.** This is a deliberate difference from a modal: the rest of the screen,
+including the dial and the real BPM number directly below this row, stays fully visible and
+interactive the whole time -- Play/Stop, Tap, the steppers and the dial all keep working. A small
+downward arrow/connector points from this row at the real BPM number below it, so it's visually
+obvious what the field sets; the connector's horizontal position tracks Settings > Start/Stop
+Location (it has to swap sides along with the real number when that setting flips).
 
-If user Pressed Check/Enter on BPM value outside app range (40-240 inclusive) then display Toast that says "Invalid BPM. Use 40-240."
+**Validation:** the `[40-240]` range hint is always visible next to the field (unchanged from the
+old sheet). The Done (check) button is disabled in real time while the current value is out of
+range or empty -- new, and only possible with a real input (the old rolling-digit-buffer grid had
+no live value to check between keystrokes). Forcing a submit anyway while invalid (the keyboard's
+Go/Enter key) falls back to the same toast the old sheet used: "Invalid BPM. Use 40-240." for
+~2.5s, without clearing what was typed, so it can be corrected in place.
 
-Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
-
-**Digit keys and Clear fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
-
-**The check (commit) key is different: it fires on `pointerup`, and its `pointerdown` handler only calls `e.preventDefault()`.**
-Rationale: committing closes the sheet. If commit fired on pointerdown, the sheet would unmount under the still-down finger and the subsequent up/click would "punch through" to whatever control is now under that point (the transport buttons). Commit on pointerup + preventDefault on pointerdown means the sheet closes only after the finger lifts, and no phantom press reaches the layer below. Do not "simplify" this to onClick.
-
-**Digit entry — rolling 3-digit buffer:**
-At 3 digits a new digit shifts the oldest out (typing `1 2 0 5` leaves `205`). No leading-zero special-casing; validation happens at commit.
-
-**Clear** button empties/resets the BPM entry text box.
-
-**Check/Enter button (`onKeypadSet`):**
-- Empty buffer → treat as cancel: close the sheet, clear digits.
-- `parseInt(digits, 10)` in `[40, 240]` → accept.
-- Otherwise → **do not close**; show the toast (see above) and leave the digits so the user can correct them.
-
-Always open with an empty buffer — never prefill the current BPM.
-
-Cancelling BPM Keypad never changes App BPM.
+Cancel (or an empty field's Enter/Go) closes the row without changing BPM, same as before.
 
 ## Acceptance checks
-- Typing `1 2 0` then ✓ sets BPM to 120; sheet closes on finger lift, and no control beneath the check key activates.
-- Typing `3 0` then ✓ keeps the sheet open, shows the red range toast for ~1.5s, digits preserved.
-- Typing four digits leaves the last three.
-- Reopening the sheet always shows `___`.
-- Rapid ✓ / reopen cycles produce no stray toast and no BPM drift.
+- Opening the row shows the current BPM, fully selected -- typing a new value replaces it at once.
+- Typing `120` then Done sets BPM to 120 and restores the Click/Count/Sub row.
+- Typing `30` disables Done; forcing Enter/Go anyway shows the range toast for ~2.5s, digits preserved.
+- Cancel (or an empty field's Enter/Go) restores the Click/Count/Sub row with BPM unchanged.
+- The connector arrow's horizontal position matches whichever side the real BPM number is
+  currently on (Settings > Start/Stop Location).
+- The dial, steppers, Play/Stop and Tap all remain fully usable while the row is open.
 
 
 ## Tap Tempo Algorithm

@@ -1,16 +1,10 @@
-// Rolling 3-digit buffer: a new digit always appends, and once at 3 digits
-// the oldest falls off the left (typing 1,2,0,5 leaves "205"). No leading
-// -zero special-casing -- validation happens only at commit.
-export function appendDigit(digits: string, digit: string): string {
-  return (digits + digit).slice(-3);
-}
-
-// "___" empty, digits fill the rightmost blanks first (padStart naturally
-// gives this: "12" -> "_12", "120" -> "120").
-export function formatKeypadDisplay(digits: string): string {
-  return digits.padStart(3, '_');
-}
-
+// BPM entry validation (BpmKeypadRow.tsx) -- pure so it's usable both for
+// the live Done-disabled check (called on every keystroke) and the actual
+// commit path, guaranteeing the two can never disagree about what counts as
+// valid. Used to also back BPMKeypadSheet's rolling-digit-buffer grid
+// (removed once BPM entry moved to a real native-keyboard input); the
+// function itself needed no change for that move -- it only ever cared
+// about the final digit string, never how it was typed.
 export type KeypadCommitResult =
   | { kind: 'cancel' }
   | { kind: 'accept'; bpm: number }

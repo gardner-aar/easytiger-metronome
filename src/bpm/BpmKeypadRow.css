@@ -1,0 +1,183 @@
+/* Occupies the exact slot PatternControlsRow normally does (MainScreen.tsx
+   swaps one for the other, never both) -- same padding/flex-shrink so
+   nothing below it (the dial cluster) reflows when the swap happens. See
+   BpmKeypadRow.tsx's own comment for why this is a plain inline row, not an
+   overlay. */
+/* justify-content: flex-start, not space-between/stretch: the field cluster
+   and Cancel/Done are meant to sit close together as one compact group (see
+   the approved mockup), not spread edge-to-edge across the row with a big
+   empty gap between them -- there's no third element to justify stretching
+   it, unlike PatternControlsRow's own 3 equal-width grid columns. */
+.bpm-keypad-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 16px;
+  width: 100%;
+  padding: 6px 16px 0;
+  flex-shrink: 0;
+}
+
+.bpm-keypad-row__field-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+
+.bpm-keypad-row__label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-primary);
+  flex-shrink: 0;
+}
+
+/* Same visual language as PatternControlsRow's own buttons (--accent-muted
+   pill, 14px radius) it's standing in for, not the old BPMKeypadSheet's
+   plain --bg/--border display -- this row lives on the main screen now,
+   not inside a sheet. */
+.bpm-keypad-row__input {
+  width: 3.6em;
+  min-width: 0;
+  border: none;
+  border-radius: 14px;
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  /* >=16px, or iOS Safari zooms the whole page in on focus -- see
+     AppNamesModal.css's identical note on its own textarea. */
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  padding: 8px 4px;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.bpm-keypad-row__input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: -1px;
+}
+
+.bpm-keypad-row__range {
+  font-size: 12px;
+  color: var(--text-secondary);
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.bpm-keypad-row__cancel {
+  border: none;
+  background: none;
+  padding: 6px 4px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  cursor: pointer;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Same treatment as the old BPMKeypadSheet's check key (--inverse-bg/
+   --inverse-fg filled circle) -- the one piece of that design worth
+   carrying over unchanged, since it's already this app's established
+   "commit" affordance (see also AppNamesModal's Done, though that one's a
+   text button -- this row already has a text Cancel next to it, so pairing
+   it with an icon Done keeps the two visually distinct at a glance). */
+.bpm-keypad-row__done {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bpm-keypad-row__done:active {
+  transform: scale(0.94);
+}
+
+/* Disabled while the live value is out of range or empty (see
+   evaluateKeypadCommit in BpmKeypadRow.tsx) -- real-time feedback a plain
+   HTML input makes possible that the old rolling-digit-buffer grid never
+   could (there was nothing to "check as you type" there). */
+.bpm-keypad-row__done:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.bpm-keypad-row__done-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Points down at the real BPM number in BpmStepperRow directly below --
+   the ~26px gap it spans is .main-screen__dial-cluster's own top padding
+   (MainScreen.css), so this never overlaps real content, just that blank
+   strip. Horizontal position mirrors .bpm-row--start-left's own logic
+   (BpmStepperRow.css): the number sits in the row's left third by default,
+   or the right third when Settings > Start/Stop Location is 'left' -- see
+   the --start-left modifier below. Percentages, not a fixed px, so it
+   tracks PatternControlsRow/this row's own responsive width the same way
+   the number's column does. */
+.bpm-keypad-row__connector {
+  position: absolute;
+  top: 100%;
+  left: 16.5%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 22px;
+  background: var(--accent);
+  pointer-events: none;
+}
+
+.bpm-keypad-row__connector::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 50%;
+  transform: translateX(-50%);
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid var(--accent);
+}
+
+.bpm-keypad-row__connector--start-left {
+  left: auto;
+  right: 16.5%;
+  transform: translateX(50%);
+}
+
+/* Repositioned from the old BPMKeypadSheet's viewport-bottom-fixed toast
+   (that positioning existed only to escape .sheet-overlay__content's own
+   overflow:hidden clipping -- this row isn't inside a sheet, so there's
+   nothing to escape). Floats just ABOVE the row, into the Animation Area's
+   own bottom padding -- not below, which is where the connector arrow and
+   the real BPM number are, and where this would otherwise sit on top of
+   them. Same "float above the control it's about" convention BPMDial.css
+   already uses for its own tap-toast/hint-toast (bottom: calc(100% + Npx)),
+   and the same --inverse-bg/--inverse-fg pill styling as every toast in
+   this app (see this file's own note on there being no error/danger color
+   anywhere in the palette system). */
+.bpm-keypad-row__toast {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 16px;
+  right: 16px;
+  z-index: 2;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 10px;
+  text-align: center;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}

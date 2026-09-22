@@ -11,7 +11,7 @@ import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
-import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
+import { BpmKeypadRow } from '../bpm/BpmKeypadRow';
 import { useTapTempo } from '../bpm/useTapTempo';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
@@ -679,16 +679,31 @@ export function MainScreen() {
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
 
-      <PatternControlsRow
-        soundMode={soundMode}
-        onSoundModeChange={setSoundMode}
-        clickConfig={clickConfig}
-        onClickConfigChange={setClickConfig}
-        drumGrooveKey={drumGrooveKey}
-        onDrumGrooveChange={setDrumGrooveKey}
-        pending={pendingTransition}
-        getScheduler={getScheduler}
-      />
+      {/* BpmKeypadRow takes over this exact slot while BPM entry is active,
+          instead of PatternControlsRow -- never both. See its own comment
+          for why this is a plain inline swap, not an overlay. */}
+      {isKeypadOpen ? (
+        <BpmKeypadRow
+          bpm={bpm}
+          onCommit={(next) => {
+            setBpm(next);
+            setKeypadOpen(false);
+          }}
+          onCancel={() => setKeypadOpen(false)}
+          startStopSide={startStopSide}
+        />
+      ) : (
+        <PatternControlsRow
+          soundMode={soundMode}
+          onSoundModeChange={setSoundMode}
+          clickConfig={clickConfig}
+          onClickConfigChange={setClickConfig}
+          drumGrooveKey={drumGrooveKey}
+          onDrumGrooveChange={setDrumGrooveKey}
+          pending={pendingTransition}
+          getScheduler={getScheduler}
+        />
+      )}
 
       {/* BPMDial renders the .main-screen__dial-cluster surface itself (it owns
           the gesture handlers), with the BPM row above the ring inside it so
@@ -719,7 +734,11 @@ export function MainScreen() {
             onOpenKeypad={() => setKeypadOpen(true)}
             isPlaying={isPlaying}
             onPlayStop={handlePlayStop}
-            isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
+            // isKeypadOpen deliberately NOT included here (unlike the old
+            // BPMKeypadSheet, which was a covering overlay) -- BpmKeypadRow's
+            // whole design depends on the real BPM number staying visible
+            // right below it, connected by its arrow. See BpmKeypadRow.tsx.
+            isHidden={isSettingsSheetOpen || isExplorerSheetOpen}
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
           />
@@ -813,8 +832,6 @@ export function MainScreen() {
           />
         )}
       </Sheet>
-
-      <BPMKeypadSheet isOpen={isKeypadOpen} onClose={() => setKeypadOpen(false)} onCommit={setBpm} />
     </div>
   );
 }
