@@ -879,10 +879,10 @@ export function SettingsSheet({
           </button>
         </div>
         <p className="settings-hint">
-          Needs Double-Tap to Set. After a single tap, a ripple grows from where you touched while a double-tap is
-          still possible; if it closes with no second tap, the ripple keeps growing and fades out, and a "Double-tap
-          sets BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the
-          ripple instead -- so does any other tap or drag). Restore Defaults brings the toast back.
+          Needs Double-Tap to Set. After a single tap, a hole opens where you touched while a double-tap is still
+          possible; if it closes with no second tap, the hole shrinks shut and fades out, and a "Double-tap sets
+          BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the ripple
+          instead -- so does any other tap or drag). Restore Defaults brings the toast back.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>

@@ -12,7 +12,7 @@ import {
   qualifiesAsTap,
   RELATIVE_MIN_RADIUS,
   RIPPLE_CANCEL_MS,
-  RIPPLE_RELEASE_MS,
+  RIPPLE_CLOSE_MS,
   startRelativeDrag,
   type DialDragMode,
   type RelativeDragState,
@@ -114,7 +114,7 @@ interface RippleState {
   id: number;
   x: number;
   y: number;
-  phase: 'grow' | 'release' | 'cancel';
+  phase: 'open' | 'closing' | 'cancel';
 }
 
 // Reported live (gated behind debugOverlay, see BPMDialProps) so
@@ -257,14 +257,15 @@ export function BPMDial({
     onHintsShownChangeRef.current = onDoubleTapHintsShownChange;
   }, [doubleTapHintsShown, onDoubleTapHintsShownChange]);
 
-  // The ripple that grows from a qualifying single tap (see RIPPLE_RELEASE_MS/
-  // RIPPLE_CANCEL_MS in relativeDrag.ts and .bpm-dial__ripple* in BPMDial.css).
-  // `id` lets a stale timer recognize it's no longer talking about the ripple
-  // it was scheduled for, after a newer one replaced it. rippleRef mirrors the
-  // state SYNCHRONOUSLY (written at the same call site as setRipple, not via a
-  // useEffect) so a same-tick read -- e.g. a real double-tap's second
-  // pointerdown cancelling the first tap's still-growing ripple -- never sees
-  // a stale value while React's effects are still pending.
+  // The ripple ("hole") that opens at a qualifying single tap (see
+  // RIPPLE_CLOSE_MS/RIPPLE_CANCEL_MS in relativeDrag.ts and
+  // .bpm-dial__ripple* in BPMDial.css). `id` lets a stale timer recognize
+  // it's no longer talking about the ripple it was scheduled for, after a
+  // newer one replaced it. rippleRef mirrors the state SYNCHRONOUSLY (written
+  // at the same call site as setRipple, not via a useEffect) so a same-tick
+  // read -- e.g. a real double-tap's second pointerdown cancelling the first
+  // tap's still-open ripple -- never sees a stale value while React's
+  // effects are still pending.
   const [ripple, setRipple] = useState<RippleState | null>(null);
   const rippleRef = useRef<RippleState | null>(null);
   const applyRipple = useCallback((next: RippleState | null) => {
@@ -601,22 +602,22 @@ export function BPMDial({
         const isTap = !g.doubleTap && qualifiesAsTap(now - g.downT, g.rel.travel);
         lastTapRef.current = doubleTapSet && isTap ? { t: now, x: v.x, y: v.y } : null;
         if (doubleTapSet && doubleTapHints && isTap) {
-          // Phase 1: grow from the tap point while the double-tap window is
-          // open (see .bpm-dial__ripple--grow).
+          // Phase 1: open at the tap point and sit there while the double-tap
+          // window is open (see .bpm-dial__ripple--open).
           const id = ++rippleIdRef.current;
           window.clearTimeout(rippleClearTimerRef.current);
-          applyRipple({ id, x: v.x, y: v.y, phase: 'grow' });
+          applyRipple({ id, x: v.x, y: v.y, phase: 'open' });
           window.clearTimeout(armTimerRef.current);
           armTimerRef.current = window.setTimeout(() => {
-            // Phase 2: the window closed with no second tap -- keep growing
-            // and fade out (--release), then remove it once that finishes.
+            // Phase 2: the window closed with no second tap -- shrink shut
+            // and fade out (--closing), then remove it once that finishes.
             // Guarded by id in case a newer ripple already replaced this one.
             if (rippleRef.current && rippleRef.current.id === id) {
-              applyRipple({ ...rippleRef.current, phase: 'release' });
+              applyRipple({ ...rippleRef.current, phase: 'closing' });
             }
             rippleClearTimerRef.current = window.setTimeout(() => {
               if (rippleRef.current && rippleRef.current.id === id) applyRipple(null);
-            }, RIPPLE_RELEASE_MS);
+            }, RIPPLE_CLOSE_MS);
             const shown = hintsShownRef.current;
             if (shown >= DOUBLE_TAP_HINT_MAX) return;
             onHintsShownChangeRef.current(shown + 1);
@@ -828,7 +829,7 @@ export function BPMDial({
               label below, positioned from the tap's SVG-local x/y (offset
               from center, same units as pointerVector) as a % of this ring
               box. key={ripple.id} forces a fresh element per ripple, so a
-              brand-new tap's grow-in never inherits an old one's mid-
+              brand-new tap's open never inherits an old one's mid-
               transition state. */}
           {ripple && (
             <div

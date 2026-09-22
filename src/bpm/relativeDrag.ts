@@ -45,14 +45,15 @@ export const DOUBLE_TAP_MAX_DIST_PX = 30;
 export const DOUBLE_TAP_HINT_MAX = 3;
 export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
 
-// The double-tap ripple (BPMDial.tsx, "Double-Tap Toast & Ripple"): a circle
-// grows from a qualifying single tap's location. It grows modestly while the
-// double-tap window (DOUBLE_TAP_MAX_GAP_MS) is open, then -- if it closes
-// with no second tap -- keeps growing and fades out over RIPPLE_RELEASE_MS.
-// Any other tap, double-tap or drag starting anywhere on the dial cluster
-// cuts it short instead: a fast fade over RIPPLE_CANCEL_MS from wherever it
-// currently is, rather than finishing naturally.
-export const RIPPLE_RELEASE_MS = 500;
+// The double-tap ripple (BPMDial.tsx, "Double-Tap Toast & Ripple"): a hole-
+// like circle appears at a qualifying single tap's location and sits open
+// while the double-tap window (DOUBLE_TAP_MAX_GAP_MS) is open, then -- if it
+// closes with no second tap -- shrinks to nothing and fades out over
+// RIPPLE_CLOSE_MS, like the window itself closing. Any other tap, double-tap
+// or drag starting anywhere on the dial cluster cuts it short instead: a fast
+// fade over RIPPLE_CANCEL_MS from wherever it currently is, rather than
+// finishing naturally.
+export const RIPPLE_CLOSE_MS = 500;
 export const RIPPLE_CANCEL_MS = 120;
 
 export interface RelativeDragState {
