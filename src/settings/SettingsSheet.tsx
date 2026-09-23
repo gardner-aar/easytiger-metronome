@@ -233,6 +233,8 @@ interface SettingsSheetProps {
   onBpmDialFontSizeChange: (size: number) => void;
   bpmNumberStrongColor: boolean;
   onBpmNumberStrongColorChange: (strong: boolean) => void;
+  dialThumbStrongColor: boolean;
+  onDialThumbStrongColorChange: (strong: boolean) => void;
   bpmNumberWeight: number;
   onBpmNumberWeightChange: (weight: number) => void;
   bpmNumberSize: number;
@@ -431,6 +433,8 @@ export function SettingsSheet({
   onBpmDialFontSizeChange,
   bpmNumberStrongColor,
   onBpmNumberStrongColorChange,
+  dialThumbStrongColor,
+  onDialThumbStrongColorChange,
   bpmNumberWeight,
   onBpmNumberWeightChange,
   bpmNumberSize,
@@ -845,6 +849,12 @@ export function SettingsSheet({
   if (page === 'advDial') {
     return (
       <SettingsPageShell title="BPM Dial & Tap" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <LookToggle label="Thumb: Strong Color" on={dialThumbStrongColor} onChange={onDialThumbStrongColorChange} />
+        <p className="settings-hint">
+          Draws the thumb's outline in the strong accent shade (darker in Light, brighter in Dark), the same
+          shade as BPM Number: Strong Color.
+        </p>
+
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Tap Tempo Alpha</span>

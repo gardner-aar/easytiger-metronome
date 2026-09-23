@@ -104,6 +104,10 @@ export interface PersistedAppState {
   // (px; still capped so 3 digits fit, see .bpm-row__value). Same
   // temporary-tool rationale as bpmFontKey above.
   bpmNumberStrongColor: boolean;
+  // Settings > Advanced > BPM Dial & Tap -- the dial thumb's outline in the
+  // Strong shade (--accent-text, as BPM Number: Strong Color) instead of
+  // --accent.
+  dialThumbStrongColor: boolean;
   bpmNumberWeight: number;
   bpmNumberSize: number;
   // Settings > Advanced > BPM Dial & Tap > Space Above Dial -- px added to
@@ -198,6 +202,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
   bpmNumberStrongColor: false,
+  dialThumbStrongColor: false,
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
   bpmRowDialOffset: 0,
@@ -273,6 +278,7 @@ export const ADVANCED_DEFAULTS = {
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
   bpmNumberStrongColor: DEFAULT_APP_STATE.bpmNumberStrongColor,
+  dialThumbStrongColor: DEFAULT_APP_STATE.dialThumbStrongColor,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
   bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
@@ -475,6 +481,8 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.bpmDialFontSize,
       bpmNumberStrongColor:
         typeof p.bpmNumberStrongColor === 'boolean' ? p.bpmNumberStrongColor : DEFAULT_APP_STATE.bpmNumberStrongColor,
+      dialThumbStrongColor:
+        typeof p.dialThumbStrongColor === 'boolean' ? p.dialThumbStrongColor : DEFAULT_APP_STATE.dialThumbStrongColor,
       bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
       bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
       bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)
