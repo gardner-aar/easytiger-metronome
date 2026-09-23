@@ -79,6 +79,10 @@ export interface PersistedAppState {
   // Play/Stop look tests -- see .bpm-row__play-btn--ring / --side-lit.
   playRing: boolean;
   playSideLit: boolean;
+  playBoldIcon: boolean;
+  playFlat: boolean;
+  playStrongFill: boolean;
+  playRunningLook: boolean;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   pendulumArcWidth: number;
@@ -158,6 +162,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDragGain: 1,
   playRing: false,
   playSideLit: false,
+  playBoldIcon: false,
+  playFlat: false,
+  playStrongFill: false,
+  playRunningLook: false,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -223,6 +231,10 @@ export const ADVANCED_DEFAULTS = {
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   playRing: DEFAULT_APP_STATE.playRing,
   playSideLit: DEFAULT_APP_STATE.playSideLit,
+  playBoldIcon: DEFAULT_APP_STATE.playBoldIcon,
+  playFlat: DEFAULT_APP_STATE.playFlat,
+  playStrongFill: DEFAULT_APP_STATE.playStrongFill,
+  playRunningLook: DEFAULT_APP_STATE.playRunningLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
@@ -401,6 +413,10 @@ export function loadPersistedState(): PersistedAppState {
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
       playRing: typeof p.playRing === 'boolean' ? p.playRing : DEFAULT_APP_STATE.playRing,
       playSideLit: typeof p.playSideLit === 'boolean' ? p.playSideLit : DEFAULT_APP_STATE.playSideLit,
+      playBoldIcon: typeof p.playBoldIcon === 'boolean' ? p.playBoldIcon : DEFAULT_APP_STATE.playBoldIcon,
+      playFlat: typeof p.playFlat === 'boolean' ? p.playFlat : DEFAULT_APP_STATE.playFlat,
+      playStrongFill: typeof p.playStrongFill === 'boolean' ? p.playStrongFill : DEFAULT_APP_STATE.playStrongFill,
+      playRunningLook: typeof p.playRunningLook === 'boolean' ? p.playRunningLook : DEFAULT_APP_STATE.playRunningLook,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,

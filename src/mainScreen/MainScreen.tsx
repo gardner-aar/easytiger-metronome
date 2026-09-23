@@ -83,6 +83,10 @@ export function MainScreen() {
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [playRing, setPlayRing] = useState(persisted.playRing);
   const [playSideLit, setPlaySideLit] = useState(persisted.playSideLit);
+  const [playBoldIcon, setPlayBoldIcon] = useState(persisted.playBoldIcon);
+  const [playFlat, setPlayFlat] = useState(persisted.playFlat);
+  const [playStrongFill, setPlayStrongFill] = useState(persisted.playStrongFill);
+  const [playRunningLook, setPlayRunningLook] = useState(persisted.playRunningLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -255,6 +259,10 @@ export function MainScreen() {
         dialDoubleTapHintsShown,
         playRing,
         playSideLit,
+        playBoldIcon,
+        playFlat,
+        playStrongFill,
+        playRunningLook,
         dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
@@ -293,6 +301,10 @@ export function MainScreen() {
     dialDoubleTapHintsShown,
     playRing,
     playSideLit,
+    playBoldIcon,
+    playFlat,
+    playStrongFill,
+    playRunningLook,
     dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
@@ -340,6 +352,10 @@ export function MainScreen() {
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setPlayRing(ADVANCED_DEFAULTS.playRing);
     setPlaySideLit(ADVANCED_DEFAULTS.playSideLit);
+    setPlayBoldIcon(ADVANCED_DEFAULTS.playBoldIcon);
+    setPlayFlat(ADVANCED_DEFAULTS.playFlat);
+    setPlayStrongFill(ADVANCED_DEFAULTS.playStrongFill);
+    setPlayRunningLook(ADVANCED_DEFAULTS.playRunningLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -734,6 +750,10 @@ export function MainScreen() {
             startStopSide={startStopSide}
             playRing={playRing}
             playSideLit={playSideLit}
+            playBoldIcon={playBoldIcon}
+            playFlat={playFlat}
+            playStrongFill={playStrongFill}
+            playRunningLook={playRunningLook}
           />
         }
       />
@@ -785,6 +805,14 @@ export function MainScreen() {
             onPlayRingChange={setPlayRing}
             playSideLit={playSideLit}
             onPlaySideLitChange={setPlaySideLit}
+            playBoldIcon={playBoldIcon}
+            onPlayBoldIconChange={setPlayBoldIcon}
+            playFlat={playFlat}
+            onPlayFlatChange={setPlayFlat}
+            playStrongFill={playStrongFill}
+            onPlayStrongFillChange={setPlayStrongFill}
+            playRunningLook={playRunningLook}
+            onPlayRunningLookChange={setPlayRunningLook}
             dialDragGain={dialDragGain}
             onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}

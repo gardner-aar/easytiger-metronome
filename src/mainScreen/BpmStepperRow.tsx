@@ -31,6 +31,10 @@ interface BpmStepperRowProps {
   // .bpm-row__play-btn--ring / --side-lit in BpmStepperRow.css).
   playRing?: boolean;
   playSideLit?: boolean;
+  playBoldIcon?: boolean;
+  playFlat?: boolean;
+  playStrongFill?: boolean;
+  playRunningLook?: boolean;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -55,6 +59,10 @@ export function BpmStepperRow({
   startStopSide = 'right',
   playRing = false,
   playSideLit = false,
+  playBoldIcon = false,
+  playFlat = false,
+  playStrongFill = false,
+  playRunningLook = false,
 }: BpmStepperRowProps) {
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
@@ -180,6 +188,10 @@ export function BpmStepperRow({
           'bpm-row__play-btn',
           playRing && 'bpm-row__play-btn--ring',
           playSideLit && 'bpm-row__play-btn--side-lit',
+          playBoldIcon && 'bpm-row__play-btn--bold-icon',
+          playFlat && 'bpm-row__play-btn--flat',
+          playStrongFill && 'bpm-row__play-btn--strong-fill',
+          playRunningLook && isPlaying && 'bpm-row__play-btn--running',
           debugOverlay && 'debug-hit-target',
         ]
           .filter(Boolean)

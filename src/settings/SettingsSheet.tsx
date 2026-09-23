@@ -188,6 +188,14 @@ interface SettingsSheetProps {
   onPlayRingChange: (enabled: boolean) => void;
   playSideLit: boolean;
   onPlaySideLitChange: (enabled: boolean) => void;
+  playBoldIcon: boolean;
+  onPlayBoldIconChange: (enabled: boolean) => void;
+  playFlat: boolean;
+  onPlayFlatChange: (enabled: boolean) => void;
+  playStrongFill: boolean;
+  onPlayStrongFillChange: (enabled: boolean) => void;
+  playRunningLook: boolean;
+  onPlayRunningLookChange: (enabled: boolean) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
@@ -296,6 +304,14 @@ export function SettingsSheet({
   onPlayRingChange,
   playSideLit,
   onPlaySideLitChange,
+  playBoldIcon,
+  onPlayBoldIconChange,
+  playFlat,
+  onPlayFlatChange,
+  playStrongFill,
+  onPlayStrongFillChange,
+  playRunningLook,
+  onPlayRunningLookChange,
   dialDragGain,
   onDialDragGainChange,
   dialDebugOverlay,
@@ -984,6 +1000,58 @@ export function SettingsSheet({
           Shades the button as if seen straight on, lit from above the middle of the screen: the shadow falls down
           and outward, and flips with Start/Stop Location.
         </p>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Bold Icon (test)</span>
+          <button
+            type="button"
+            className={playBoldIcon ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onPlayBoldIconChange(!playBoldIcon)}
+            aria-pressed={playBoldIcon}
+            aria-label="Toggle a bigger Start/Stop icon"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">A bigger play/stop icon (34px instead of 28px).</p>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Flat (test)</span>
+          <button
+            type="button"
+            className={playFlat ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onPlayFlatChange(!playFlat)}
+            aria-pressed={playFlat}
+            aria-label="Toggle flat Start/Stop button"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">Removes the inner dome shading (most of the soft, puffy look) but keeps the drop shadow.</p>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Strong Fill (test)</span>
+          <button
+            type="button"
+            className={playStrongFill ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onPlayStrongFillChange(!playStrongFill)}
+            aria-pressed={playStrongFill}
+            aria-label="Toggle strong fill on the Start/Stop button"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">Fills the button with the strong accent shade (darker in Light, brighter in Dark) so it clearly outranks -/+ and Tap.</p>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Running Look (test)</span>
+          <button
+            type="button"
+            className={playRunningLook ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onPlayRunningLookChange(!playRunningLook)}
+            aria-pressed={playRunningLook}
+            aria-label="Toggle hollow running look on the Start/Stop button"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">While playing, the button turns hollow: a thick accent ring around the stop square, so "running" reads at a glance.</p>
 
       </SettingsPageShell>
     );

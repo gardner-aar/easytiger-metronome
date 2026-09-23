@@ -266,54 +266,64 @@
      directly below for grounding. The inset highlight/shade pair fake the
      dome's own curvature -- lighter near the top where it'd catch light,
      darker near the bottom edge. */
-  /* Split into two custom properties so the two Settings tests below can
-     each swap their part independently: --play-ring (an outline, none by
-     default) is listed first so it paints on top of --play-shadow. */
+  /* Split into custom properties so each Settings > Advanced > BPM Dial &
+     Tap > Start/Stop Button test below swaps only its own part: --play-ring
+     (an outline, none by default) is listed first so it paints on top, then
+     the drop shadow outside the button, then the inner dome shading. */
   --play-ring: 0 0 0 0 transparent;
-  --play-shadow:
+  --play-drop:
     0 3px 10px rgba(0, 0, 0, 0.3),
-    0 8px 20px rgba(0, 0, 0, 0.22),
+    0 8px 20px rgba(0, 0, 0, 0.22);
+  --play-inner:
     inset 0 3px 4px rgba(255, 255, 255, 0.35),
     inset 0 -4px 6px rgba(0, 0, 0, 0.18);
-  box-shadow: var(--play-ring), var(--play-shadow);
+  box-shadow: var(--play-ring), var(--play-drop), var(--play-inner);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 .bpm-row__play-btn:active {
   transform: translateY(2px);
-  --play-shadow:
+  --play-drop:
     0 1px 4px rgba(0, 0, 0, 0.3),
-    0 3px 8px rgba(0, 0, 0, 0.2),
+    0 3px 8px rgba(0, 0, 0, 0.2);
+  --play-inner:
     inset 0 3px 4px rgba(255, 255, 255, 0.3),
     inset 0 -3px 5px rgba(0, 0, 0, 0.18);
 }
 
-/* Test (Settings > Advanced > BPM Dial & Tap > Play Button Ring): a crisp
-   outer ring with a page-colored gap, like a camera shutter button, so the
-   button reads as a defined object rather than a soft blob. --accent-text,
-   not --accent: it's a thin line and needs the stronger contrast. */
+.bpm-row__play-btn svg {
+  width: 28px;
+  height: 28px;
+}
+
+/* Test: Ring. A crisp outer ring with a page-colored gap, like a camera
+   shutter button, so the button reads as a defined object rather than a
+   soft blob. --accent-text, not --accent: it's a thin line and needs the
+   stronger contrast. */
 .bpm-row__play-btn--ring {
   --play-ring: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent-text);
 }
 
-/* Test (Play Button Side Light): seen straight on, lit from above the
-   middle of the screen rather than from overhead. The shadow falls down
-   and away from the center, and the rim highlight sits on the inner top
-   edge facing the light -- so both flip with Start/Stop Location via
-   --play-light (1 = button on the right, the default; -1 on the left). */
+/* Test: Side Light. Seen straight on, lit from above the middle of the
+   screen rather than from overhead. The shadow falls down and away from the
+   center, and the rim highlight sits on the inner top edge facing the light
+   -- so both flip with Start/Stop Location via --play-light (1 = button on
+   the right, the default; -1 on the left). */
 .bpm-row__play-btn--side-lit {
   --play-light: 1;
-  --play-shadow:
+  --play-drop:
     calc(var(--play-light) * 3px) 5px 5px rgba(0, 0, 0, 0.32),
-    calc(var(--play-light) * 6px) 10px 16px rgba(0, 0, 0, 0.2),
+    calc(var(--play-light) * 6px) 10px 16px rgba(0, 0, 0, 0.2);
+  --play-inner:
     inset calc(var(--play-light) * 2px) 3px 3px rgba(255, 255, 255, 0.4),
     inset calc(var(--play-light) * -3px) -4px 6px rgba(0, 0, 0, 0.2);
 }
 
 .bpm-row__play-btn--side-lit:active {
-  --play-shadow:
+  --play-drop:
     calc(var(--play-light) * 1px) 2px 3px rgba(0, 0, 0, 0.32),
-    calc(var(--play-light) * 2px) 4px 8px rgba(0, 0, 0, 0.2),
+    calc(var(--play-light) * 2px) 4px 8px rgba(0, 0, 0, 0.2);
+  --play-inner:
     inset calc(var(--play-light) * 2px) 3px 3px rgba(255, 255, 255, 0.35),
     inset calc(var(--play-light) * -3px) -3px 5px rgba(0, 0, 0, 0.2);
 }
@@ -322,7 +332,38 @@
   --play-light: -1;
 }
 
-.bpm-row__play-btn svg {
-  width: 28px;
-  height: 28px;
+/* Test: Bold Icon. The icon is what the eye locks onto; a bigger one makes
+   the whole button feel firmer. */
+.bpm-row__play-btn--bold-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+/* Test: Flat. Drops the inner dome shading (most of the "puffy" feel) but
+   keeps the drop shadow. Doubled class so it also wins over Side Light's
+   own inner shading, :active included. */
+.bpm-row__play-btn.bpm-row__play-btn--flat,
+.bpm-row__play-btn.bpm-row__play-btn--flat:active {
+  --play-inner: 0 0 0 0 transparent;
+}
+
+/* Test: Strong Fill. --accent-text fill with a --bg icon instead of the pale
+   --accent: the generator derives --accent-text to 4.5:1 against --bg, so
+   the icon is guaranteed readable in every Color and mode, and the button
+   clearly outranks the pale -/+ and Tap. (Deeper in Light, brighter in
+   Dark -- more contrast with the page either way.) */
+.bpm-row__play-btn--strong-fill {
+  background: var(--accent-text);
+  color: var(--bg);
+}
+
+/* Test: Running Look. While playing, the button turns hollow -- a thick
+   --accent-text ring around a page-colored center with the stop square --
+   so "it's running" reads at a glance instead of only from the icon. After
+   the fill tests above so it wins while playing. */
+.bpm-row__play-btn.bpm-row__play-btn--running {
+  background: var(--bg);
+  color: var(--accent-text);
+  --play-drop: 0 0 0 0 transparent;
+  --play-inner: inset 0 0 0 4px var(--accent-text);
 }
