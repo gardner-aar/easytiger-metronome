@@ -11,6 +11,14 @@ import {
 import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { playClickPreview } from '../audio/clickPreview';
 import { DARKEN_MAX, DARKEN_MIN } from '../audio/outputBus';
+import {
+  DETENT_LEVEL_MAX_DB,
+  DETENT_LEVEL_MIN_DB,
+  DIAL_DETENT_SOUND_OPTIONS,
+  playDialDetentPreview,
+  type DialDetentSound,
+} from '../audio/dialDetent';
+import { MM_HIGHLIGHT_OPTIONS, type MmHighlight } from '../bpm/dialDetent';
 import { whenKitReady } from '../audio/sampleBank';
 import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { SheetHeader } from '../sheet/SheetHeader';
@@ -184,6 +192,12 @@ interface SettingsSheetProps {
   onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
+  dialDetentSound: DialDetentSound;
+  onDialDetentSoundChange: (sound: DialDetentSound) => void;
+  dialDetentLevelDb: number;
+  onDialDetentLevelDbChange: (db: number) => void;
+  dialMmHighlight: MmHighlight;
+  onDialMmHighlightChange: (highlight: MmHighlight) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
@@ -288,6 +302,12 @@ export function SettingsSheet({
   onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
   onDialDoubleTapHintsChange,
+  dialDetentSound,
+  onDialDetentSoundChange,
+  dialDetentLevelDb,
+  onDialDetentLevelDbChange,
+  dialMmHighlight,
+  onDialMmHighlightChange,
   dialDragGain,
   onDialDragGainChange,
   dialDebugOverlay,
@@ -401,6 +421,20 @@ export function SettingsSheet({
     await whenKitReady(getAudioContext(), kit);
     if (previewRequestIdRef.current !== requestId) return;
     previewCancelRef.current = playClickPreview(getAudioContext(), kit, volume, clickRoleGainsDb).cancel;
+  }
+
+  // Dial Detent Sound: picking a sound, or releasing its level slider, plays
+  // a few detents. Awaits resume first (both are completed gestures) so the
+  // little timeline isn't computed on a frozen clock.
+  async function previewDetent(sound: DialDetentSound, levelDb: number) {
+    if (sound === 'off') return;
+    try {
+      await resumeAudioContext();
+    } catch (err) {
+      logError('[SettingsSheet] detent preview resume failed', err);
+      return;
+    }
+    playDialDetentPreview(getAudioContext(), sound, levelDb, volume);
   }
 
   // Releasing the Filter slider re-plays the preview so the change can be
@@ -945,6 +979,68 @@ export function SettingsSheet({
             disabled={dialDragMode !== 'relative'}
           />
         </div>
+
+        <h3 className="settings-section-title">Dial Detent Sound (test)</h3>
+        <ul className="settings-list">
+          {DIAL_DETENT_SOUND_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className="settings-row"
+                onClick={() => {
+                  onDialDetentSoundChange(key);
+                  void previewDetent(key, dialDetentLevelDb);
+                }}
+              >
+                <span>{label}</span>
+                {dialDetentSound === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <div className={dialDetentSound === 'off' ? 'settings-slider-row settings-row--disabled' : 'settings-slider-row'}>
+          <div className="settings-slider-row__header">
+            <span>Detent Level</span>
+            <span className="settings-slider-row__value">{dialDetentLevelDb} dB</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Quieter</span>
+            <span>Louder</span>
+          </div>
+          <input
+            type="range"
+            min={DETENT_LEVEL_MIN_DB}
+            max={DETENT_LEVEL_MAX_DB}
+            step={1}
+            value={dialDetentLevelDb}
+            onChange={(e) => onDialDetentLevelDbChange(Number(e.target.value))}
+            onPointerUp={(e) => void previewDetent(dialDetentSound, Number(e.currentTarget.value))}
+            className="settings-slider"
+            aria-label="Dial detent level"
+            disabled={dialDetentSound === 'off'}
+          />
+        </div>
+        <p className="settings-hint">
+          A quiet mechanical tick each time a turn of the dial lands on an MM value (the numbered ones a little
+          firmer), like a clicky rotary dial. Only turning the dial makes it -- not -/+, the keypad or Tap. Scaled by
+          Volume.
+        </p>
+
+        <h3 className="settings-section-title">MM Highlight (test)</h3>
+        <ul className="settings-list">
+          {MM_HIGHLIGHT_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onDialMmHighlightChange(key)}>
+                <span>{label}</span>
+                {dialMmHighlight === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">
+          When the BPM is an MM value, its tick mark (and its number, if it has one) turns the accent color. The
+          Thumb option also fills in the thumb.
+        </p>
 
       </SettingsPageShell>
     );

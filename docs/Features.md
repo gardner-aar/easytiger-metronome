@@ -93,6 +93,11 @@ User can drag the Thumb along the Dial to any BPM value.
 The current BPM value is displayed in large type in BPM Info row 
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
+### Detent sound and MM highlight (tests, 2026-09-22)
+Settings > Advanced > BPM Dial & Tap.
+- **Dial Detent Sound** (Off / Detent / Soft Tick, plus a Detent Level slider): a quiet mechanical tick each time *turning the dial* lands on or passes an MM value, standing in for the haptics a PWA can't do. Numbered MM ticks play a slightly firmer variant. The -/+ steppers, the Keypad and Tap never make it. It's unpitched and ~20ms long, peaks around -21dBFS at full Volume, and has no energy in the hi-hat's range, so it can't be mistaken for a click or drum. At most one detent per pointer event, 35ms apart at most, and hovering on a tick doesn't repeat it (rules in `src/bpm/dialDetent.ts`, sound in `src/audio/dialDetent.ts`). Picking a sound, or releasing the level slider, plays a preview.
+- **MM Highlight** (Off / Tick + Label / Tick + Label + Thumb): when the BPM is an MM value, that tick turns the accent color and reaches a bit further in; if it has a number, the number turns accent and bold. Only 1 in 3 MM ticks has a number (60, 96, 120 don't), which is why the tick carries the cue. The Thumb option also fills in the thumb.
+
 ## BPM Keypad Sheet
 See `docs/wireframe - bpm keypad sheet.png`
 Numeric BPM entry keypad as a bottom sheet. Match behavior especially for pointer-event details — they are there to fix real bugs.

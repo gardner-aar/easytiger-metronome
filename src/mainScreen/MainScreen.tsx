@@ -4,11 +4,13 @@ import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
+import { playDialDetent } from '../audio/dialDetent';
 import { setOutputDarken } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
+import { LABELED_MM_TICKS } from '../bpm/dialGeometry';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
@@ -81,6 +83,9 @@ export function MainScreen() {
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
+  const [dialDetentSound, setDialDetentSound] = useState(persisted.dialDetentSound);
+  const [dialDetentLevelDb, setDialDetentLevelDb] = useState(persisted.dialDetentLevelDb);
+  const [dialMmHighlight, setDialMmHighlight] = useState(persisted.dialMmHighlight);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -251,6 +256,9 @@ export function MainScreen() {
         dialDoubleTapGapMs,
         dialDoubleTapHints,
         dialDoubleTapHintsShown,
+        dialDetentSound,
+        dialDetentLevelDb,
+        dialMmHighlight,
         dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
@@ -287,6 +295,9 @@ export function MainScreen() {
     dialDoubleTapGapMs,
     dialDoubleTapHints,
     dialDoubleTapHintsShown,
+    dialDetentSound,
+    dialDetentLevelDb,
+    dialMmHighlight,
     dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
@@ -332,6 +343,9 @@ export function MainScreen() {
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
+    setDialDetentSound(ADVANCED_DEFAULTS.dialDetentSound);
+    setDialDetentLevelDb(ADVANCED_DEFAULTS.dialDetentLevelDb);
+    setDialMmHighlight(ADVANCED_DEFAULTS.dialMmHighlight);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -510,6 +524,17 @@ export function MainScreen() {
     isHolding: stepperHoldActive,
     skipPulseId: stepperSkipPulseId,
   } = useHoldToSkipMM(bpm, setBpm);
+
+  // The dial's detent (Settings > Advanced > BPM Dial & Tap > Dial Detent
+  // Sound): the dial reports which MM tick a turn landed on; numbered ticks
+  // get the firmer variant. playDialDetent drops it if the context isn't
+  // running yet -- see its own comment.
+  const handleDialDetent = useCallback(
+    (tick: number) => {
+      playDialDetent(getAudioContext(), dialDetentSound, LABELED_MM_TICKS.has(tick), dialDetentLevelDb, volume);
+    },
+    [dialDetentSound, dialDetentLevelDb, volume],
+  );
 
   // Plays immediately (not through the scheduler -- see playTapClick) so it
   // feels instant regardless of whether the metronome itself is playing.
@@ -699,6 +724,8 @@ export function MainScreen() {
         doubleTapHints={dialDoubleTapHints}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
+        onDetent={dialDetentSound === 'off' ? undefined : handleDialDetent}
+        mmHighlight={dialMmHighlight}
         dragGain={dialDragGain}
         stepperHoldActive={stepperHoldActive}
         stepperSkipPulseId={stepperSkipPulseId}
@@ -766,6 +793,12 @@ export function MainScreen() {
             onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
+            dialDetentSound={dialDetentSound}
+            onDialDetentSoundChange={setDialDetentSound}
+            dialDetentLevelDb={dialDetentLevelDb}
+            onDialDetentLevelDbChange={setDialDetentLevelDb}
+            dialMmHighlight={dialMmHighlight}
+            onDialMmHighlightChange={setDialMmHighlight}
             dialDragGain={dialDragGain}
             onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}

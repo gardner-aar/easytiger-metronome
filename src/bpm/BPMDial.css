@@ -189,6 +189,25 @@
   stroke-width: 3;
 }
 
+/* MM Highlight (Settings > Advanced > BPM Dial & Tap): the BPM is sitting on
+   an MM value. --accent-text, not --accent, on the tick: it's a thin line and
+   needs text-level contrast (the pastel Light accents are 1.5-2.9:1 as a
+   stroke). No transition -- it has to track the thumb during a drag. */
+.bpm-dial__tick--current {
+  stroke: var(--accent-text);
+  stroke-width: 3;
+}
+
+.bpm-dial__tick-label--current {
+  fill: var(--accent-text);
+  font-weight: 700;
+}
+
+/* "Seated" variant: the thumb fills in, as if clicked into the detent. */
+.bpm-dial__thumb--seated {
+  fill: var(--accent);
+}
+
 .bpm-dial__debug-hit-area {
   fill: rgba(255, 0, 170, 0.35);
   pointer-events: none;

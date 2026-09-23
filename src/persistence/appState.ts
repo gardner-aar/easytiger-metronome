@@ -9,6 +9,14 @@ import {
   DIAL_DRAG_MODES,
   type DialDragMode,
 } from '../bpm/relativeDrag';
+import { isMmHighlight, type MmHighlight } from '../bpm/dialDetent';
+import {
+  DEFAULT_DETENT_LEVEL_DB,
+  DETENT_LEVEL_MAX_DB,
+  DETENT_LEVEL_MIN_DB,
+  isDialDetentSound,
+  type DialDetentSound,
+} from '../audio/dialDetent';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
 import {
@@ -76,6 +84,11 @@ export interface PersistedAppState {
   dialDoubleTapHints: boolean;
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
+  // Dial detent sound and MM highlight tests -- see audio/dialDetent.ts and
+  // bpm/dialDetent.ts. Level is dB (DETENT_LEVEL_MIN_DB..MAX_DB).
+  dialDetentSound: DialDetentSound;
+  dialDetentLevelDb: number;
+  dialMmHighlight: MmHighlight;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   pendulumArcWidth: number;
@@ -153,6 +166,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHints: true,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
+  dialDetentSound: 'detent',
+  dialDetentLevelDb: DEFAULT_DETENT_LEVEL_DB,
+  dialMmHighlight: 'tick',
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -216,6 +232,9 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
+  dialDetentSound: DEFAULT_APP_STATE.dialDetentSound,
+  dialDetentLevelDb: DEFAULT_APP_STATE.dialDetentLevelDb,
+  dialMmHighlight: DEFAULT_APP_STATE.dialMmHighlight,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
@@ -272,6 +291,10 @@ function isValidDialDragGain(v: unknown): v is number {
 
 function isValidDoubleTapGapMs(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DOUBLE_TAP_GAP_MIN_MS && v <= DOUBLE_TAP_GAP_MAX_MS;
+}
+
+function isValidDetentLevelDb(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= DETENT_LEVEL_MIN_DB && v <= DETENT_LEVEL_MAX_DB;
 }
 
 function isValidOuterStartRadius(v: unknown): v is number {
@@ -392,6 +415,11 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialDoubleTapHintsShown
         : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
+      dialDetentSound: isDialDetentSound(p.dialDetentSound) ? p.dialDetentSound : DEFAULT_APP_STATE.dialDetentSound,
+      dialDetentLevelDb: isValidDetentLevelDb(p.dialDetentLevelDb)
+        ? p.dialDetentLevelDb
+        : DEFAULT_APP_STATE.dialDetentLevelDb,
+      dialMmHighlight: isMmHighlight(p.dialMmHighlight) ? p.dialMmHighlight : DEFAULT_APP_STATE.dialMmHighlight,
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
