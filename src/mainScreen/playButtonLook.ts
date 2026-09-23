@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 import type { StartStopSide } from '../persistence/appState';
 
 // Settings > Advanced > Start/Stop Button: live-tunable look tests for the
@@ -114,3 +114,22 @@ export function playButtonLookProps(
   } as CSSProperties;
   return { className, style };
 }
+
+// The pressed look (sink + Press Squish, BpmStepperRow.css) keys off
+// data-pressed, set straight from the pointer events, rather than :active
+// alone: iOS Safari applies :active to a touch late or not at all, so a held
+// button didn't squish right away. A data attribute rather than a class so a
+// re-render (the tap itself toggles isPlaying) can't wipe it.
+function setPressed(e: ReactPointerEvent<HTMLElement>, pressed: boolean) {
+  if (pressed) e.currentTarget.dataset.pressed = '';
+  else delete e.currentTarget.dataset.pressed;
+}
+
+export const playButtonPressHandlers = {
+  onPointerDown: (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.button === 0) setPressed(e, true);
+  },
+  onPointerUp: (e: ReactPointerEvent<HTMLElement>) => setPressed(e, false),
+  onPointerCancel: (e: ReactPointerEvent<HTMLElement>) => setPressed(e, false),
+  onPointerLeave: (e: ReactPointerEvent<HTMLElement>) => setPressed(e, false),
+};

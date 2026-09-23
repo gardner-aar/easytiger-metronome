@@ -259,6 +259,8 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+  /* iOS's default grey tap highlight showed during a press-and-hold. */
+  -webkit-tap-highlight-color: transparent;
   color: var(--on-accent);
   background: var(--accent);
   /* Seen roughly straight on: a soft drop shadow (a tight key shadow plus a
@@ -286,8 +288,11 @@
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
-/* Press Squish (0 = the original press, a 2px sink only). */
-.bpm-row__play-btn:active {
+/* Press Squish (0 = the original press, a 2px sink only). data-pressed is
+   set from the pointer events (playButtonPressHandlers) -- :active alone
+   lags or never applies to a touch on iOS. */
+.bpm-row__play-btn:active,
+.bpm-row__play-btn[data-pressed] {
   transform: translateY(2px) scale(var(--play-squish, 1));
   --play-press: 0.4;
 }

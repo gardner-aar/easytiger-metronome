@@ -113,6 +113,10 @@
 .settings-slider {
   width: 100%;
   accent-color: var(--accent);
+  /* Touch drags are handled by useTouchSliders.ts; this just removes iOS's
+     grey tap flash and keeps the touch from scrolling the sheet. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: none;
 }
 
 .settings-slider-row__scale {

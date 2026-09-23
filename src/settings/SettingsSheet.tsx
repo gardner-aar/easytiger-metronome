@@ -14,6 +14,7 @@ import { DARKEN_MAX, DARKEN_MIN } from '../audio/outputBus';
 import { whenKitReady } from '../audio/sampleBank';
 import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { SheetHeader } from '../sheet/SheetHeader';
+import { useTouchSliders } from './useTouchSliders';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -32,6 +33,7 @@ import {
   DEFAULT_PLAY_LOOK,
   PLAY_LOOK_RANGES,
   playButtonLookProps,
+  playButtonPressHandlers,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
 import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, isExplorerHue, type AnimationHue, type HueTheme, type Theme } from './theme';
@@ -285,6 +287,7 @@ function StartStopPreview({ look, side }: { look: PlayButtonLook; side: StartSto
         type="button"
         className={button.className}
         style={button.style}
+        {...playButtonPressHandlers}
         onClick={() => setShowStop((v) => !v)}
         aria-label="Preview: tap to switch between Play and Stop"
       >
@@ -1513,8 +1516,10 @@ interface SettingsPageShellProps {
 // Exported for the Color Explorer's sheet (colorExplorer/ColorExplorerSheet.tsx), which is
 // laid out like a Settings page.
 export function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  useTouchSliders(pageRef);
   return (
-    <div className="settings-page">
+    <div className="settings-page" ref={pageRef}>
       <SheetHeader
         headerSlot={headerSlot}
         title={title}

@@ -4,7 +4,7 @@ import { resumeAudioContext } from '../audio/audioEngine';
 import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import type { StartStopSide } from '../persistence/appState';
-import { DEFAULT_PLAY_LOOK, playButtonLookProps, type PlayButtonLook } from './playButtonLook';
+import { DEFAULT_PLAY_LOOK, playButtonLookProps, playButtonPressHandlers, type PlayButtonLook } from './playButtonLook';
 import './BpmStepperRow.css';
 
 interface BpmStepperRowProps {
@@ -178,7 +178,9 @@ export function BpmStepperRow({
         type="button"
         className={debugOverlay ? `${playButton.className} debug-hit-target` : playButton.className}
         style={playButton.style}
+        {...playButtonPressHandlers}
         onPointerDown={(e) => {
+          playButtonPressHandlers.onPointerDown(e);
           if (e.button !== 0) return;
           playPointerHandledRef.current = true;
           onPlayStop();
