@@ -15,7 +15,7 @@ interface SheetHeaderProps {
 }
 
 // The Back/X -- Title -- Done/check bar shared by Settings pages
-// (SettingsPageShell), the Color Explorer and the BPM Keypad, so every
+// (SettingsPageShell) and the BPM Keypad, so every
 // sheet's header looks the same by construction. Buttons in the side slots
 // use the .sheet-header__btn / .sheet-header__icon classes.
 export function SheetHeader({ headerSlot, title, left, right }: SheetHeaderProps) {

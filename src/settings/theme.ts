@@ -1,5 +1,5 @@
-import { PALETTES, PARTNER_HUE, type Palette } from './palettes';
-import { ALL_KEYS, explorerPartner, isExplorerKey, isPaletteKey, type PaletteKey } from './explorerPalettes';
+import { PARTNER_HUE } from './palettes';
+import { ALL_KEYS, ALL_PALETTES, explorerPartner, isExplorerKey, isPaletteKey, type PaletteKey } from './explorerPalettes';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -23,43 +23,27 @@ export function applyTheme(theme: Theme): void {
 // so existing installs (persisted state with no hueTheme yet) see zero visual
 // change until they explicitly pick something else.
 //
-// HueTheme also covers the Color Explorer's generated palettes (see
-// explorerPalettes.ts), so a tester can keep one with "Use this". They have
-// their own [data-hue] rules in the generated CSS but are deliberately NOT in
-// HUE_OPTIONS below, which is the plain Settings > Color list: the explorer is
-// how you browse them, and a saved one that no longer exists falls back to
-// apricot in appState.ts's validation like any unknown key.
+// HueTheme covers every Color in Settings > Color: the 6 Classics plus the
+// generated candidates (explorerPalettes.ts). A saved one that no longer
+// exists falls back to apricot in appState.ts's validation like any unknown key.
 export type HueTheme = PaletteKey;
 
 // Every valid HueTheme, for validating saved state.
 export const HUE_KEYS: readonly HueTheme[] = ALL_KEYS;
 export const isHueTheme = (v: unknown): v is HueTheme => isPaletteKey(v);
-export const isExplorerHue = (hue: HueTheme): boolean => isExplorerKey(hue);
 
-// In palettes.ts order -- the Classics only (see the HueTheme comment). The
-// swatch is the Color's --highlight.
-export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = (
-  Object.entries<Palette>(PALETTES) as [HueTheme, Palette][]
-).map(([key, p]) => ({ key, label: p.label, swatch: p.highlight }));
+// Settings > Color's list: the Classics first (palettes.ts order), then the
+// generated candidates. The swatch is the Color's --highlight.
+export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = ALL_KEYS.map((key) => ({
+  key,
+  label: ALL_PALETTES[key].label,
+  swatch: ALL_PALETTES[key].highlight,
+}));
 
-// Which Color the animation area (Pendulum / Box-Dots / Orbit) runs, set in
-// Settings > Advanced > Animations. 'match' (the default) is the same Color as
-// the rest of the UI; 'partner' is that Color's PARTNER_HUE; or any Color.
-export type AnimationHue = 'match' | 'partner' | HueTheme;
-
-export const isAnimationHue = (v: unknown): v is AnimationHue => v === 'match' || v === 'partner' || isPaletteKey(v);
-
-export const ANIMATION_HUE_OPTIONS: readonly { key: AnimationHue; label: string; swatch?: string }[] = [
-  { key: 'match', label: 'Match Color' },
-  { key: 'partner', label: 'Partner Color' },
-  ...HUE_OPTIONS,
-];
-
-// The value for the animation area's data-anim-hue attribute, or undefined
-// when it should simply follow the page's Color.
-export function resolveAnimationHue(animationHue: AnimationHue, hue: HueTheme): HueTheme | undefined {
-  if (animationHue === 'match') return undefined;
-  if (animationHue !== 'partner') return animationHue;
+// A Color's color-wheel partner. Only used to carry over a saved
+// animationHue of 'partner' from before Settings > Color had its own
+// animation-area picker (appState.ts).
+export function partnerHue(hue: HueTheme): HueTheme {
   return isExplorerKey(hue) ? explorerPartner(hue) : PARTNER_HUE[hue];
 }
 

@@ -43,8 +43,8 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
-import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, isExplorerHue, type AnimationHue, type HueTheme, type Theme } from './theme';
-import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
+import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
+import { paletteLabel } from './explorerPalettes';
 import {
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
@@ -109,6 +109,10 @@ const RESTORE_STATUS_DURATION_MS = 2000;
 
 type UpdateCheckStatus = 'idle' | 'checking' | 'checked' | 'error';
 
+// Settings > Color's two pickers (the animation area's only with Separate
+// Animation Area Color on).
+type ColorArea = 'main' | 'anim';
+
 const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
@@ -131,7 +135,6 @@ type SettingsPage =
   | 'advDial'
   | 'advStartStop'
   | 'advAnimations'
-  | 'animationColor'
   | 'advAudio'
   | 'advFonts'
   | 'advDebug'
@@ -179,9 +182,12 @@ interface SettingsSheetProps {
   onThemeChange: (theme: Theme) => void;
   hueTheme: HueTheme;
   onHueThemeChange: (hue: HueTheme) => void;
-  // Settings > Advanced > Animations > Animation Color -- see theme.ts's AnimationHue.
-  animationHue: AnimationHue;
-  onAnimationHueChange: (hue: AnimationHue) => void;
+  // Settings > Color > Separate Animation Area Color, and the animation area's
+  // own Color while it's on.
+  separateAnimationHue: boolean;
+  onSeparateAnimationHueChange: (separate: boolean) => void;
+  animationHue: HueTheme;
+  onAnimationHueChange: (hue: HueTheme) => void;
   tapTempoAlpha: number;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
@@ -249,23 +255,16 @@ interface SettingsSheetProps {
   consoleLoggingEnabled: boolean;
   onConsoleLoggingEnabledChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
-  // Opens the Color Explorer (a temporary beta feature, see
-  // src/colorExplorer/): closes Settings and puts the explorer over the main screen.
-  onOpenColorExplorer: () => void;
 }
 
 function themeLabel(theme: Theme): string {
   return THEME_OPTIONS.find((o) => o.key === theme)?.label ?? 'System';
 }
 
-function hueLabel(hue: HueTheme): string {
-  return paletteLabel(hue);
-}
-
-function animationHueLabel(hue: AnimationHue): string {
-  if (hue === 'match') return 'Match Color';
-  if (hue === 'partner') return 'Partner Color';
-  return paletteLabel(hue);
+// Settings > Color's row value, in on-screen order (animation area first).
+function colorLabel(hue: HueTheme, separateAnimationHue: boolean, animationHue: HueTheme): string {
+  if (!separateAnimationHue || animationHue === hue) return paletteLabel(hue);
+  return `${paletteLabel(animationHue)} · ${paletteLabel(hue)}`;
 }
 
 function clickKitLabel(clickKit: ClickKitKey): string {
@@ -386,6 +385,8 @@ export function SettingsSheet({
   onThemeChange,
   hueTheme,
   onHueThemeChange,
+  separateAnimationHue,
+  onSeparateAnimationHueChange,
   animationHue,
   onAnimationHueChange,
   tapTempoAlpha,
@@ -441,9 +442,9 @@ export function SettingsSheet({
   consoleLoggingEnabled,
   onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
-  onOpenColorExplorer,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
+  const [openColorArea, setOpenColorArea] = useState<ColorArea | null>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
 
@@ -639,83 +640,65 @@ export function SettingsSheet({
   }
 
   if (page === 'color') {
+    const areas: { key: ColorArea; label: string; value: HueTheme; onPick: (hue: HueTheme) => void }[] = [
+      ...(separateAnimationHue
+        ? [{ key: 'anim' as const, label: 'Animation area', value: animationHue, onPick: onAnimationHueChange }]
+        : []),
+      { key: 'main', label: 'Main area', value: hueTheme, onPick: onHueThemeChange },
+    ];
     return (
       <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          {/* A Color kept from the Color Explorer isn't one of the Classics below,
-              so show it (selected) on top rather than leaving nothing checked. */}
-          {isExplorerHue(hueTheme) && (
-            <li>
-              <button type="button" className="settings-row" onClick={() => onHueThemeChange(hueTheme)}>
-                <span className="settings-row__leading">
-                  <span
-                    className="settings-row__swatch"
-                    style={{ background: ALL_PALETTES[hueTheme].highlight }}
-                    aria-hidden="true"
-                  />
-                  {paletteLabel(hueTheme)}
-                </span>
-                <CheckIcon className="settings-row__check" />
-              </button>
-            </li>
-          )}
-          {HUE_OPTIONS.map(({ key, label, swatch }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onHueThemeChange(key)}>
-                <span className="settings-row__leading">
-                  <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />
-                  {label}
-                </span>
-                {hueTheme === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="settings-restore">
-          <button type="button" className="settings-restore__btn" onClick={onOpenColorExplorer}>
-            Color Explorer (beta)
-          </button>
-          <span className="settings-restore__status">Try lots of Color combinations and vote on them</span>
-        </div>
-      </SettingsPageShell>
-    );
-  }
-
-  if (page === 'animationColor') {
-    return (
-      <SettingsPageShell title="Animation Color" onBack={() => setPage('advAnimations')} onDone={onClose} headerSlot={headerSlot}>
+        <LookToggle
+          label="Separate Animation Area Color"
+          on={separateAnimationHue}
+          onChange={onSeparateAnimationHueChange}
+        />
         <p className="settings-hint">
-          Which Color the animation area uses. "Match Color" follows the Color setting; "Partner Color" uses its color-wheel
-          partner (Apricot and Teal, Forest Green and Burgundy, Deep Indigo and Antique Brass); or pick any Color.
+          {separateAnimationHue
+            ? 'The animation area and the rest of the screen each have their own Color.'
+            : 'One Color for the whole screen, animation area included.'}
         </p>
-        <ul className="settings-list">
-          {animationHue !== 'match' && animationHue !== 'partner' && isExplorerHue(animationHue) && (
-            <li>
-              <button type="button" className="settings-row" onClick={() => onAnimationHueChange(animationHue)}>
-                <span className="settings-row__leading">
-                  <span
-                    className="settings-row__swatch"
-                    style={{ background: ALL_PALETTES[animationHue].highlight }}
-                    aria-hidden="true"
-                  />
-                  {paletteLabel(animationHue)}
-                </span>
-                <CheckIcon className="settings-row__check" />
-              </button>
-            </li>
-          )}
-          {ANIMATION_HUE_OPTIONS.map(({ key, label, swatch }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onAnimationHueChange(key)}>
-                <span className="settings-row__leading">
-                  {swatch && <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />}
-                  {label}
-                </span>
-                {animationHue === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
+        {areas.map(({ key, label, value, onPick }) => (
+          <div key={key} className="settings-color-area">
+            <button
+              type="button"
+              className="settings-color-area__btn"
+              onClick={() => setOpenColorArea(openColorArea === key ? null : key)}
+              aria-expanded={openColorArea === key}
+            >
+              <span className="settings-row__leading">
+                <span
+                  className="settings-row__swatch"
+                  style={{ background: HUE_OPTIONS.find((o) => o.key === value)?.swatch }}
+                  aria-hidden="true"
+                />
+                {label}: {paletteLabel(value)}
+              </span>
+              <ChevronRightIcon
+                className={
+                  openColorArea === key
+                    ? 'settings-row__chevron settings-color-area__chevron--open'
+                    : 'settings-row__chevron'
+                }
+              />
+            </button>
+            {openColorArea === key && (
+              <ul className="settings-list settings-color-area__list">
+                {HUE_OPTIONS.map(({ key: hue, label: hueName, swatch }) => (
+                  <li key={hue}>
+                    <button type="button" className="settings-row" onClick={() => onPick(hue)}>
+                      <span className="settings-row__leading">
+                        <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />
+                        {hueName}
+                      </span>
+                      {value === hue && <CheckIcon className="settings-row__check" />}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        ))}
       </SettingsPageShell>
     );
   }
@@ -850,12 +833,6 @@ export function SettingsSheet({
             </li>
           ))}
         </ul>
-        <div className="settings-restore">
-          <button type="button" className="settings-restore__btn" onClick={onOpenColorExplorer}>
-            Color Explorer (beta)
-          </button>
-          <span className="settings-restore__status">Try lots of Color combinations and vote on them</span>
-        </div>
       </SettingsPageShell>
     );
   }
@@ -1183,18 +1160,6 @@ export function SettingsSheet({
   if (page === 'advAnimations') {
     return (
       <SettingsPageShell title="Animations" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          <li>
-            <button type="button" className="settings-row" onClick={() => setPage('animationColor')}>
-              <span>Animation Color</span>
-              <span className="settings-row__trailing">
-                <span className="settings-row__value">{animationHueLabel(animationHue)}</span>
-                <ChevronRightIcon className="settings-row__chevron" />
-              </span>
-            </button>
-          </li>
-        </ul>
-
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Pendulum Arc Width</span>
@@ -1492,7 +1457,7 @@ export function SettingsSheet({
           <button type="button" className="settings-row" onClick={() => setPage('color')}>
             <span>Color</span>
             <span className="settings-row__trailing">
-              <span className="settings-row__value">{hueLabel(hueTheme)}</span>
+              <span className="settings-row__value">{colorLabel(hueTheme, separateAnimationHue, animationHue)}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
           </button>
@@ -1545,9 +1510,7 @@ interface SettingsPageShellProps {
   children: ReactNode;
 }
 
-// Exported for the Color Explorer's sheet (colorExplorer/ColorExplorerSheet.tsx), which is
-// laid out like a Settings page.
-export function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
+function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
   const pageRef = useRef<HTMLDivElement | null>(null);
   useTouchSliders(pageRef);
   return (

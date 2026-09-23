@@ -1,9 +1,10 @@
-// The Color Explorer's palettes (Settings > Advanced > Color Explorer, a
-// temporary beta-testing feature -- see docs/color-explorer.md): 12 hues x 2
-// vividness levels, generated from a recipe, next to the 6 hand-tuned Colors in
-// palettes.ts (the "Classics"). 24 + 6 = 30 palettes, and testers pick from
-// them rather than creating colors, so every combination can be checked ahead
-// of time (scripts/auditPalette.ts enumerates them all).
+// The generated candidate Colors (first browsed in the Color Explorer beta,
+// removed 2026-09-23; now listed in Settings > Color -- see
+// docs/color-candidates.md): 12 hues x 2 vividness levels, generated from a
+// recipe, next to the 6 hand-tuned Colors in palettes.ts (the "Classics").
+// 24 + 6 = 30 palettes, and people pick from them rather than creating colors,
+// so every combination can be checked ahead of time (scripts/auditPalette.ts
+// enumerates them all).
 //
 // The recipe follows the OKLCH pattern the Classics were tuned to (see
 // docs/color-audit.md): Light bg is white, Light surface L ~.97, Dark bg L
@@ -24,7 +25,7 @@
 //
 // To promote a winner into a permanent, hand-tunable Color: copy its values
 // (printed by `npm run palette -- --print h165-rich`) into a new PALETTES entry
-// in palettes.ts, add a PARTNER_HUE row, and drop the explorer.
+// in palettes.ts and add a PARTNER_HUE row.
 
 import { oklchToHex, hexToOklch } from './colorMath.ts';
 import { failures } from './paletteChecks.ts';
@@ -157,7 +158,7 @@ function nudged(hex: string, direction: 1 | -1): string {
 // (Light backgrounds are bright, so ink and fills go darker; Dark, lighter).
 // Pairings that have no entry here are derived tokens (fixed by construction)
 // or aren't affected by a single nudge; those leave the palette as generated and
-// the explorer's gate (isReadable) keeps it out of the deck.
+// `npm run audit:palette -- --strict` reports it.
 function culprit(label: string): 'textPrimary' | 'textSecondary' | 'accent' | 'highlight' | 'highlightSoft' | null {
   if (label.startsWith('text-primary')) return 'textPrimary';
   if (label.startsWith('text-secondary') || label.startsWith('anim-count-off')) return 'textSecondary';

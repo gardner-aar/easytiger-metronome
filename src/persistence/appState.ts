@@ -23,7 +23,7 @@ import {
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
-import { isAnimationHue, isHueTheme, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
+import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
@@ -47,8 +47,11 @@ export interface PersistedAppState {
   drumGrooveKey: DrumGrooveKey;
   theme: Theme;
   hueTheme: HueTheme;
-  // Which Color the animation area runs -- see settings/theme.ts's AnimationHue.
-  animationHue: AnimationHue;
+  // Settings > Color > Separate Animation Area Color. Off: the animation
+  // area runs hueTheme too. On: it runs animationHue, which is kept while
+  // it's off so turning it back on restores the last pick.
+  separateAnimationHue: boolean;
+  animationHue: HueTheme;
   tapTempoAlpha: number;
   dialTickSpacing: number;
   dialCutoutPercent: number;
@@ -139,7 +142,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // rules of its own in index.css.
   hueTheme: 'apricot',
   // Same Color as the rest of the UI, until someone picks otherwise.
-  animationHue: 'match',
+  separateAnimationHue: false,
+  animationHue: 'apricot',
   tapTempoAlpha: 0.2,
   dialTickSpacing: 0.6,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
@@ -228,11 +232,26 @@ export const BPM_NUMBER_SIZE_MAX = 80;
 export const BPM_ROW_DIAL_OFFSET_MIN = -10;
 export const BPM_ROW_DIAL_OFFSET_MAX = 20;
 
+// Before Settings > Color had the Separate Animation Area Color toggle,
+// animationHue (set in Settings > Advanced > Animations) was 'match' (follow
+// the Color), 'partner' (its color-wheel partner) or a Color, and there was no
+// separateAnimationHue. Those carry over as the same look.
+function normalizeAnimationHue(
+  p: Record<string, unknown>,
+  hueTheme: HueTheme,
+): Pick<PersistedAppState, 'separateAnimationHue' | 'animationHue'> {
+  if (typeof p.separateAnimationHue === 'boolean') {
+    return { separateAnimationHue: p.separateAnimationHue, animationHue: isHueTheme(p.animationHue) ? p.animationHue : hueTheme };
+  }
+  if (p.animationHue === 'partner') return { separateAnimationHue: true, animationHue: partnerHue(hueTheme) };
+  if (isHueTheme(p.animationHue)) return { separateAnimationHue: true, animationHue: p.animationHue };
+  return { separateAnimationHue: false, animationHue: hueTheme };
+}
+
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
 // theme, etc, which that button intentionally leaves untouched).
 export const ADVANCED_DEFAULTS = {
-  animationHue: DEFAULT_APP_STATE.animationHue,
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
@@ -411,9 +430,9 @@ export function loadPersistedState(): PersistedAppState {
         ? (p.drumGrooveKey as DrumGrooveKey)
         : DEFAULT_APP_STATE.drumGrooveKey,
       theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
-      // Any Color the app knows, including the Color Explorer's; one that no longer exists falls back.
+      // Any Color the app knows; one that no longer exists falls back.
       hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
-      animationHue: isAnimationHue(p.animationHue) ? p.animationHue : DEFAULT_APP_STATE.animationHue,
+      ...normalizeAnimationHue(p, isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme),
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)

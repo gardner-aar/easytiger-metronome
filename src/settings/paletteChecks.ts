@@ -2,11 +2,10 @@
 // pairing the app's CSS really uses, and a token model that resolves them for
 // any (main palette, animation palette, Light/Dark) combination.
 //
-// Used by scripts/auditPalette.ts (which enumerates every combination the
-// Color Explorer can show and fails if any is unreadable), by the generator of
-// the explorer palettes (settings/explorerPalettes.ts, which fits its colors to
-// these bars), and by the explorer itself as a last-line gate before it shows
-// a combination. Pure: no `document`, relative `.ts` imports only, so the
+// Used by scripts/auditPalette.ts (which enumerates every combination
+// Settings > Color can make and fails if any is unreadable) and by the
+// generator of the candidate palettes (settings/explorerPalettes.ts, which
+// fits its colors to these bars). Pure: no `document`, relative `.ts` imports only, so the
 // node-side scripts can load it.
 //
 // The token model mirrors index.css + the generated palette CSS. The audit
@@ -15,8 +14,7 @@
 // the audit tells you if the model and the CSS have drifted apart.
 //
 // Two areas: the page ("main") and the animation area, which can run its own
-// palette (Settings > Advanced > Animations > Animation Color, and the Color
-// Explorer). The animation area re-declares --surface/--text-*/--accent*/
+// palette (Settings > Color > Separate Animation Area Color). The animation area re-declares --surface/--text-*/--accent*/
 // --highlight* on its own element, so every --anim-* token comes from the
 // animation palette, while --bg (the page it sits on) always comes from the
 // main palette. A pairing like "anim-line on bg" is therefore a CROSS pairing.
@@ -176,9 +174,9 @@ export function evaluate(tokens: Tokens, floors: ReadonlyMap<string, number> = d
 }
 
 // For each 'decor' pairing, the lowest ratio over every combination of the
-// shipped Colors (PALETTES) in Light and Dark -- Animation Color already lets
-// any of them mix, so this is the worst the app can look today. Explorer
-// palettes are held to it: a new Color may be as faint as the faintest shipped
+// shipped Colors (PALETTES) in Light and Dark -- the animation area's own Color
+// already let any of them mix, so this is the worst the app could look before
+// the generated candidates. Those are held to it: a new Color may be as faint as the faintest shipped
 // one, never fainter.
 let floorCache: Map<string, number> | undefined;
 export function decorFloors(): ReadonlyMap<string, number> {
@@ -204,10 +202,4 @@ export function decorFloors(): ReadonlyMap<string, number> {
 // The pairings a combination fails, in one mode.
 export function failures(main: Palette, anim: Palette, mode: Mode): PairResult[] {
   return evaluate(comboTokens(main, anim, mode)).filter((r) => !r.ok);
-}
-
-// Readable in BOTH Light and Dark -- what the explorer requires before it will
-// show a combination, since the tester can flip the mode at any time.
-export function isReadable(main: Palette, anim: Palette): boolean {
-  return (['light', 'dark'] as const).every((mode) => failures(main, anim, mode).length === 0);
 }

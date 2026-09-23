@@ -44,7 +44,7 @@ The readability pairings (`PAIRS`) and the derived-token code now live in `src/s
 and `paletteDerive.ts` (moved out of the scripts so the app can share them), with `colorMath.ts` beside
 them. `audit:palette` additionally (5) checks that model against the cascaded CSS and (6) enumerates every
 main x animation x Light/Dark combination of the 30 palettes; the 'decor' tier now has a floor (never fainter
-than the faintest combination the 6 Classics can already make). See `docs/color-explorer.md`.
+than the faintest combination the 6 Classics can already make). See `docs/color-candidates.md`.
 
 ## Token reference
 
@@ -149,7 +149,7 @@ follow the picked Color; the audit checks they still match `palettes.ts`).
 
 ## Not done
 
-- The permanent "More Colors" picker / Surprise Me for end users. What exists instead, for the beta:
-  the temporary Color Explorer (`docs/color-explorer.md`) -- 24 generated palettes, voting, share-back.
+- Choosing the final Colors. For now Settings > Color lists all 30 candidates (`docs/color-candidates.md`);
+  the Color Explorer beta (voting, share-back) was removed 2026-09-23.
 - Real-device check of the changes above (especially Dark-mode legibility and the deeper Light accent ink),
   and of iOS 16.x.

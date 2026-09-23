@@ -13,7 +13,7 @@
 //      current, and the apricot values in index.html / the manifest still match,
 //   4. lists hardcoded color literals outside index.css,
 //   5. checks the token model in settings/paletteChecks.ts gives the same contrast as the real CSS,
-//   6. enumerates EVERY combination the Color Explorer can show (main palette x animation
+//   6. enumerates EVERY combination Settings > Color can make (main palette x animation
 //      palette x Light/Dark) against the same pairings, so an unreadable one can't ship.
 //
 // When a component starts using a token in a new way, add its pairing to PAIRS
@@ -122,7 +122,7 @@ function contrast(fg: RGBA, bg: RGBA): number {
 // The pairings live in settings/paletteChecks.ts (PAIRS), shared with the app.
 
 const PARTNER_KEYS = Object.keys(PARTNER_HUE) as HueKey[];
-// Every Color, the Classics and the Color Explorer's generated ones; the default has no data-hue rules.
+// Every Color, the Classics and the generated candidates; the default has no data-hue rules.
 const HUES: (string | undefined)[] = ALL_KEYS.map((k) => (k === DEFAULT_HUE ? undefined : k));
 const hueName = (h: string | undefined) => h ?? 'apricot';
 
@@ -202,11 +202,11 @@ const check = (ok: boolean, what: string) => {
 };
 check(
   readFileSync(join(SRC, 'palette.generated.css'), 'utf8') === generatePaletteCss(),
-  'src/palette.generated.css matches palettes.ts + the explorer palettes (else run `npm run palette`)',
+  'src/palette.generated.css matches palettes.ts + the candidate palettes (else run `npm run palette`)',
 );
 check(
   Object.keys(ALL_PALETTES).join() === HUES.map(hueName).join(),
-  'this script models every Color (palettes.ts + the explorer set)',
+  'this script models every Color (palettes.ts + the candidates)',
 );
 check(
   PARTNER_KEYS.length === Object.keys(PALETTES).length && PARTNER_KEYS.every((k) => PARTNER_HUE[PARTNER_HUE[k]] === k),
@@ -217,7 +217,7 @@ check(
     const key = k as keyof typeof EXPLORER_PALETTES;
     return explorerPartner(explorerPartner(key)) !== key ? true : explorerPartner(key) in EXPLORER_PALETTES;
   }),
-  'every explorer palette has a partner that exists',
+  'every candidate palette has a partner that exists',
 );
 // The animation stylesheets read ONLY --anim-* colors (the whole point of the role tokens): a raw --accent or a
 // hardcoded hex in there would silently ignore the Animation Color setting.
@@ -281,12 +281,12 @@ for (const pal of palettes) {
 console.log(modelDrift ? `${modelDrift} pairing(s) differ` : 'ok   model and CSS agree on every pairing');
 
 // ---------------------------------------------------------------------------
-// 6. Every combination the Color Explorer can show
+// 6. Every combination Settings > Color can make
 // ---------------------------------------------------------------------------
 
-console.log(`\n=== 6. Every explorer combination: ${ALL_KEYS.length} main x ${ALL_KEYS.length} animation x light/dark ===`);
+console.log(`\n=== 6. Every combination: ${ALL_KEYS.length} main x ${ALL_KEYS.length} animation x light/dark ===`);
 const floors = decorFloors();
-console.log('decor floors (the faintest the shipped Colors already make; explorer palettes may not go below):');
+console.log('decor floors (the faintest the shipped Colors already make; candidates may not go below):');
 for (const [label, v] of floors) console.log(`       ${v.toFixed(2)}  ${label}`);
 let combos = 0;
 let combosBad = 0;

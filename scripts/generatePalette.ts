@@ -4,7 +4,7 @@
 //
 //   npm run palette              (re)write src/palette.generated.css
 //   npm run palette -- --check   exit 1 if the committed file is stale
-//   npm run palette -- --print h165-rich   print one Color as a palettes.ts entry (to promote an explorer winner)
+//   npm run palette -- --print h165-rich   print one Color as a palettes.ts entry (to promote a candidate)
 //
 // The output is deliberately plain CSS custom properties in the 4-block
 // structure the app has always used, NOT light-dark(): the app's browser floor

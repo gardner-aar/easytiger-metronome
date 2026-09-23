@@ -20,14 +20,11 @@ import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { AppNamesModal } from '../settings/AppNamesModal';
-import { applyHue, applyTheme, resolveAnimationHue, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
+import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
 import { bpmNumberFitCqw, digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
-import { ColorExplorerStrip } from '../colorExplorer/ColorExplorerStrip';
-import { ColorExplorerSheet } from '../colorExplorer/ColorExplorerSheet';
-import { useColorExplorer } from '../colorExplorer/useColorExplorer';
 import { BpmStepperRow } from './BpmStepperRow';
 import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
@@ -70,7 +67,8 @@ export function MainScreen() {
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
   const [theme, setTheme] = useState<Theme>(persisted.theme);
   const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
-  const [animationHue, setAnimationHue] = useState<AnimationHue>(persisted.animationHue);
+  const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
+  const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
@@ -124,15 +122,8 @@ export function MainScreen() {
   // instance via onOpenAppNamesEditor below. Ephemeral, not persisted.
   const [appNamesEditorOpen, setAppNamesEditorOpen] = useState(false);
 
-  // Color Explorer (temporary beta feature, src/colorExplorer/, docs/color-explorer.md).
-  // While it's open the explorer's combination is shown as a PREVIEW over the
-  // saved Color settings; nothing is written to them unless "Use this".
-  const explorer = useColorExplorer();
-  const [isExplorerSheetOpen, setExplorerSheetOpen] = useState(false);
-  const savedAnimationHue = resolveAnimationHue(animationHue, hueTheme);
-  const shownHue = explorer.current?.main ?? hueTheme;
-  const shownAnimationHue = explorer.current ? explorer.current.anim : savedAnimationHue;
-  const shownTheme = explorer.active ? explorer.themePick : theme;
+  // data-anim-hue on the animation area; unset, it follows the page's Color.
+  const shownAnimationHue = separateAnimationHue ? animationHue : undefined;
 
   const {
     isPlaying,
@@ -200,12 +191,12 @@ export function MainScreen() {
   }, [drumGrooveKey, setGroove]);
 
   useEffect(() => {
-    applyTheme(shownTheme);
-  }, [shownTheme]);
+    applyTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
-    applyHue(shownHue);
-  }, [shownHue]);
+    applyHue(hueTheme);
+  }, [hueTheme]);
 
   // Font-testing tool (Settings > Advanced > BPM Font) -- see testFonts.ts.
   // Sets CSS custom properties directly rather than threading props down
@@ -261,6 +252,7 @@ export function MainScreen() {
         drumGrooveKey,
         theme,
         hueTheme,
+        separateAnimationHue,
         animationHue,
         tapTempoAlpha,
         dialTickSpacing,
@@ -302,6 +294,7 @@ export function MainScreen() {
     drumGrooveKey,
     theme,
     hueTheme,
+    separateAnimationHue,
     animationHue,
     tapTempoAlpha,
     dialTickSpacing,
@@ -370,7 +363,6 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
-    setAnimationHue(ADVANCED_DEFAULTS.animationHue);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -384,27 +376,6 @@ export function MainScreen() {
     // declaration above) -- reset directly for consistency with every other
     // Advanced toggle this button resets.
     handleConsoleLoggingEnabledChange(false);
-  }
-
-  function handleOpenColorExplorer() {
-    setSettingsSheetOpen(false);
-    explorer.begin({ main: hueTheme, anim: savedAnimationHue ?? hueTheme, theme });
-  }
-
-  // Keeps the combination on screen as the tester's own Color + Animation Color
-  // (the Theme setting stays as it was), then closes the explorer.
-  function handleUseExplorerCombination() {
-    const c = explorer.current;
-    if (c) {
-      setHueTheme(c.main);
-      setAnimationHue(c.anim === c.main ? 'match' : c.anim);
-    }
-    handleCloseColorExplorer();
-  }
-
-  function handleCloseColorExplorer() {
-    setExplorerSheetOpen(false);
-    explorer.end();
   }
 
   function handleConsoleLoggingEnabledChange(next: boolean) {
@@ -757,7 +728,7 @@ export function MainScreen() {
             clearHold={clearHold}
             isPlaying={isPlaying}
             onPlayStop={handlePlayStop}
-            isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
+            isHidden={isSettingsSheetOpen || isKeypadOpen}
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
             startStopLook={startStopLook}
@@ -788,6 +759,8 @@ export function MainScreen() {
             onThemeChange={setTheme}
             hueTheme={hueTheme}
             onHueThemeChange={setHueTheme}
+            separateAnimationHue={separateAnimationHue}
+            onSeparateAnimationHueChange={setSeparateAnimationHue}
             animationHue={animationHue}
             onAnimationHueChange={setAnimationHue}
             tapTempoAlpha={tapTempoAlpha}
@@ -843,21 +816,6 @@ export function MainScreen() {
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-            onOpenColorExplorer={handleOpenColorExplorer}
-          />
-        )}
-      </Sheet>
-
-      {explorer.active && <ColorExplorerStrip explorer={explorer} onOpenSheet={() => setExplorerSheetOpen(true)} />}
-      <Sheet isOpen={isExplorerSheetOpen} onClose={() => setExplorerSheetOpen(false)}>
-        {(headerSlot) => (
-          <ColorExplorerSheet
-            explorer={explorer}
-            headerSlot={headerSlot}
-            using={`${hueTheme}|${savedAnimationHue ?? hueTheme}|${theme}`}
-            onUse={handleUseExplorerCombination}
-            onExit={handleCloseColorExplorer}
-            onClose={() => setExplorerSheetOpen(false)}
           />
         )}
       </Sheet>

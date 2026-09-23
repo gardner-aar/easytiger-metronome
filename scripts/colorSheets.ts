@@ -1,5 +1,5 @@
-// Renders the Color Explorer's combinations to PDFs you can open offline, on
-// any monitor or device (docs/color-explorer.md, "Offline color sheets").
+// Renders every Settings > Color combination to PDFs you can open offline, on
+// any monitor or device (docs/color-candidates.md, "Offline color sheets").
 //
 //   npm run sheets                      everything: 30 mains x 30 animations x Light/Dark
 //   npm run sheets -- --only h165-rich  just some mains (comma-separated palette keys)
@@ -389,13 +389,13 @@ function indexDocument(): string {
   const legendH = 250 + ALL_KEYS.length * 26;
 
   const legend = `<section class="page" style="page:p${legendW}x${legendH};width:${legendW}px;height:${legendH}px">
-    <header><h1>Color Explorer sheets &mdash; index</h1></header>
+    <header><h1>Color sheets &mdash; index</h1></header>
     <p class="note">Every screen is the real app: Count 3, Sub @2, the Box-Dots animation, frozen on beat 2. A label like <b>M07-A12-L</b> is
-    Main <b>M07</b> + Animation <b>A12</b> in <b>L</b>ight (<b>D</b> = Dark) &mdash; the same combination the Color Explorer votes on.
+    Main <b>M07</b> + Animation <b>A12</b> in <b>L</b>ight (<b>D</b> = Dark).
     One PDF per main palette (M24_emerald-rich.pdf, ...): overview pages first, then one page per combination.
     A frozen frame can't show motion, and every screen renders it a little differently &mdash; that difference is what
     you're comparing.</p>
-    <table><tr><th>ID</th><th>Color</th><th>Explorer key</th><th>Sheet</th></tr>
+    <table><tr><th>ID</th><th>Color</th><th>Key</th><th>Sheet</th></tr>
     ${ALL_KEYS.map((k, i) => `<tr><td><b>${mainId(i)} / ${animId(i)}</b></td><td>${swatch(k)}${esc(paletteLabel(k))}</td><td><code>${k}</code></td><td><code>${pdfName(i)}</code></td></tr>`).join('')}
     </table></section>`;
 
