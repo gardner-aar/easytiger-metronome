@@ -194,8 +194,8 @@ interface SettingsSheetProps {
   onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
-  playLook: PlayButtonLook;
-  onPlayLookChange: (look: PlayButtonLook) => void;
+  startStopLook: PlayButtonLook;
+  onStartStopLookChange: (look: PlayButtonLook) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
@@ -272,7 +272,7 @@ function startStopSideLabel(side: StartStopSide): string {
 // flips its own icon -- it never starts the metronome.
 function StartStopPreview({ look, side }: { look: PlayButtonLook; side: StartStopSide }) {
   const [showStop, setShowStop] = useState(false);
-  const button = playButtonLookProps(look, side);
+  const button = playButtonLookProps(look);
   return (
     <div className={side === 'left' ? 'settings-play-preview settings-play-preview--left' : 'settings-play-preview'}>
       <div className="bpm-row__stepper" aria-hidden="true">
@@ -291,7 +291,7 @@ function StartStopPreview({ look, side }: { look: PlayButtonLook; side: StartSto
         onClick={() => setShowStop((v) => !v)}
         aria-label="Preview: tap to switch between Play and Stop"
       >
-        {showStop ? <StopIcon /> : <PlayIcon className="bpm-row__play-icon" />}
+        {showStop ? <StopIcon /> : <PlayIcon />}
       </button>
     </div>
   );
@@ -388,8 +388,8 @@ export function SettingsSheet({
   onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
   onDialDoubleTapHintsChange,
-  playLook,
-  onPlayLookChange,
+  startStopLook,
+  onStartStopLookChange,
   dialDragGain,
   onDialDragGainChange,
   dialDebugOverlay,
@@ -1054,114 +1054,51 @@ export function SettingsSheet({
 
   if (page === 'advStartStop') {
     const set = <K extends keyof PlayButtonLook>(key: K, value: PlayButtonLook[K]) =>
-      onPlayLookChange({ ...playLook, [key]: value });
+      onStartStopLookChange({ ...startStopLook, [key]: value });
     const R = PLAY_LOOK_RANGES;
     return (
       <SettingsPageShell title="Start/Stop Button" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <StartStopPreview look={playLook} side={startStopSide} />
+        <StartStopPreview look={startStopLook} side={startStopSide} />
 
-        <h3 className="settings-section-title">Size &amp; Icon</h3>
         <LookSlider
           label="Button Size"
-          value={playLook.size}
-          display={`${playLook.size}px`}
+          value={startStopLook.size}
+          display={`${startStopLook.size}px`}
           range={R.size}
           scale={['Smaller', 'Larger']}
           onChange={(v) => set('size', v)}
         />
-        <LookSlider
-          label="Play Icon Nudge"
-          value={playLook.iconNudge}
-          display={offOr(playLook.iconNudge, `${playLook.iconNudge > 0 ? '+' : ''}${playLook.iconNudge}px`)}
-          range={R.iconNudge}
-          scale={['Left', 'Right']}
-          onChange={(v) => set('iconNudge', v)}
-        />
-        <p className="settings-hint">
-          Shifts the play triangle sideways. A triangle centered by its box tends to look off-center to the eye;
-          designers often nudge it a little toward its point.
-        </p>
 
-        <h3 className="settings-section-title">Fill</h3>
-        <LookToggle label="Strong Fill" on={playLook.strongFill} onChange={(v) => set('strongFill', v)} />
+        <LookToggle label="Strong Fill" on={startStopLook.strongFill} onChange={(v) => set('strongFill', v)} />
         <p className="settings-hint">
           Fills the button with the strong accent shade (darker in Light, brighter in Dark) so it clearly outranks
           -/+ and Tap.
         </p>
-        <LookSlider
-          label="Inner Dome"
-          value={playLook.innerDome}
-          display={offOr(playLook.innerDome, `${playLook.innerDome}%`)}
-          range={R.innerDome}
-          scale={['Flat', 'Puffy']}
-          onChange={(v) => set('innerDome', v)}
-        />
 
         <h3 className="settings-section-title">Ring</h3>
-        <LookToggle label="Ring" on={playLook.ring} onChange={(v) => set('ring', v)} />
+        <LookToggle label="Ring" on={startStopLook.ring} onChange={(v) => set('ring', v)} />
         <LookSlider
           label="Ring Thickness"
-          value={playLook.ringWidth}
-          display={`${playLook.ringWidth}px`}
+          value={startStopLook.ringWidth}
+          display={`${startStopLook.ringWidth}px`}
           range={R.ringWidth}
-          disabled={!playLook.ring}
+          disabled={!startStopLook.ring}
           onChange={(v) => set('ringWidth', v)}
         />
         <LookSlider
           label="Ring Gap"
-          value={playLook.ringGap}
-          display={`${playLook.ringGap}px`}
+          value={startStopLook.ringGap}
+          display={`${startStopLook.ringGap}px`}
           range={R.ringGap}
-          disabled={!playLook.ring}
+          disabled={!startStopLook.ring}
           onChange={(v) => set('ringGap', v)}
         />
 
-        <h3 className="settings-section-title">Shadow</h3>
-        <LookSlider
-          label="Shadow Depth"
-          value={playLook.shadowDepth}
-          display={offOr(playLook.shadowDepth, `${playLook.shadowDepth}px`)}
-          range={R.shadowDepth}
-          scale={['Off', 'Deeper']}
-          onChange={(v) => set('shadowDepth', v)}
-        />
-        <LookSlider
-          label="Shadow Blur"
-          value={playLook.shadowBlur}
-          display={`${playLook.shadowBlur}px`}
-          range={R.shadowBlur}
-          scale={['Crisp', 'Soft']}
-          disabled={playLook.shadowDepth === 0}
-          onChange={(v) => set('shadowBlur', v)}
-        />
-        <LookSlider
-          label="Light Direction"
-          value={playLook.lightAngle}
-          display={playLook.lightAngle === 0 ? 'Overhead' : `${playLook.lightAngle}\u00b0`}
-          range={R.lightAngle}
-          scale={['Overhead', 'From the side']}
-          disabled={playLook.shadowDepth === 0 && playLook.innerDome === 0}
-          onChange={(v) => set('lightAngle', v)}
-        />
-        <p className="settings-hint">
-          Tilting the light toward the middle of the screen makes the shadow fall down and outward, and moves the dome's
-          highlight to face it. Flips with Start/Stop Location.
-        </p>
-
-        <h3 className="settings-section-title">Extras</h3>
-        <LookSlider
-          label="Accent Glow"
-          value={playLook.glow}
-          display={offOr(playLook.glow, `${playLook.glow}px`)}
-          range={R.glow}
-          scale={['Off', 'Wider']}
-          onChange={(v) => set('glow', v)}
-        />
-        <p className="settings-hint">A soft halo in the accent color around the button. Tends to suit Dark mode best.</p>
+        <h3 className="settings-section-title">Press</h3>
         <LookSlider
           label="Press Squish"
-          value={playLook.pressSquish}
-          display={offOr(playLook.pressSquish, `${playLook.pressSquish}%`)}
+          value={startStopLook.pressSquish}
+          display={offOr(startStopLook.pressSquish, `${startStopLook.pressSquish}%`)}
           range={R.pressSquish}
           scale={['Off', 'Squishier']}
           onChange={(v) => set('pressSquish', v)}
@@ -1169,7 +1106,7 @@ export function SettingsSheet({
         <p className="settings-hint">How much the button shrinks under your finger, on top of its small sink. Try it on the preview.</p>
 
         <div className="settings-restore">
-          <button type="button" className="settings-restore__btn" onClick={() => onPlayLookChange(DEFAULT_PLAY_LOOK)}>
+          <button type="button" className="settings-restore__btn" onClick={() => onStartStopLookChange(DEFAULT_PLAY_LOOK)}>
             Reset Start/Stop Look
           </button>
         </div>

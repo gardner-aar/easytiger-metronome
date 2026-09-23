@@ -78,7 +78,7 @@ export interface PersistedAppState {
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
-  playLook: PlayButtonLook;
+  startStopLook: PlayButtonLook;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   pendulumArcWidth: number;
@@ -156,7 +156,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHints: true,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
-  playLook: DEFAULT_PLAY_LOOK,
+  startStopLook: DEFAULT_PLAY_LOOK,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -220,7 +220,7 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
-  playLook: DEFAULT_APP_STATE.playLook,
+  startStopLook: DEFAULT_APP_STATE.startStopLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
@@ -397,7 +397,7 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialDoubleTapHintsShown
         : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
-      playLook: normalizePlayLook(p.playLook, { ring: p.playRing, strongFill: p.playStrongFill }),
+      startStopLook: normalizePlayLook(p.startStopLook),
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,

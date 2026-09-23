@@ -29,7 +29,7 @@ interface BpmStepperRowProps {
   // left-handed players. The Minus/Plus pair stays centered either way.
   startStopSide?: StartStopSide;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
-  playLook?: PlayButtonLook;
+  startStopLook?: PlayButtonLook;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -52,7 +52,7 @@ export function BpmStepperRow({
   isHidden = false,
   debugOverlay = false,
   startStopSide = 'right',
-  playLook = DEFAULT_PLAY_LOOK,
+  startStopLook = DEFAULT_PLAY_LOOK,
 }: BpmStepperRowProps) {
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
@@ -117,7 +117,7 @@ export function BpmStepperRow({
     .filter(Boolean)
     .join(' ');
 
-  const playButton = playButtonLookProps(playLook, startStopSide);
+  const playButton = playButtonLookProps(startStopLook);
 
   return (
     <div className={rowClassName} aria-hidden={isHidden}>
@@ -219,7 +219,7 @@ export function BpmStepperRow({
         aria-label={isPlaying ? 'Stop' : 'Play'}
         aria-pressed={isPlaying}
       >
-        {isPlaying ? <StopIcon /> : <PlayIcon className="bpm-row__play-icon" />}
+        {isPlaying ? <StopIcon /> : <PlayIcon />}
       </button>
     </div>
   );

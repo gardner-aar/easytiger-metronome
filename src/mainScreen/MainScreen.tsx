@@ -81,7 +81,7 @@ export function MainScreen() {
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
-  const [playLook, setPlayLook] = useState(persisted.playLook);
+  const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -252,7 +252,7 @@ export function MainScreen() {
         dialDoubleTapGapMs,
         dialDoubleTapHints,
         dialDoubleTapHintsShown,
-        playLook,
+        startStopLook,
         dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
@@ -289,7 +289,7 @@ export function MainScreen() {
     dialDoubleTapGapMs,
     dialDoubleTapHints,
     dialDoubleTapHintsShown,
-    playLook,
+    startStopLook,
     dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
@@ -335,7 +335,7 @@ export function MainScreen() {
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-    setPlayLook(ADVANCED_DEFAULTS.playLook);
+    setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -728,7 +728,7 @@ export function MainScreen() {
             isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
-            playLook={playLook}
+            startStopLook={startStopLook}
           />
         }
       />
@@ -776,8 +776,8 @@ export function MainScreen() {
             onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
-            playLook={playLook}
-            onPlayLookChange={setPlayLook}
+            startStopLook={startStopLook}
+            onStartStopLookChange={setStartStopLook}
             dialDragGain={dialDragGain}
             onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}

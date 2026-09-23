@@ -250,8 +250,8 @@
   justify-self: center;
   /* --play-* come from playButtonLook.ts (Settings > Advanced > Start/Stop
      Button), set inline; the fallbacks are its defaults. */
-  width: var(--play-size, 68px);
-  height: var(--play-size, 68px);
+  width: var(--play-size, 66px);
+  height: var(--play-size, 66px);
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
@@ -263,28 +263,11 @@
   -webkit-tap-highlight-color: transparent;
   color: var(--on-accent);
   background: var(--accent);
-  /* Seen roughly straight on: a soft drop shadow (a tight key shadow plus a
-     wider ambient one, 8/3 its offset and twice its blur) with inset
-     highlight/shade faking the dome's curvature. --play-sx/--play-sy point
-     away from the light (Light Direction: 0deg = overhead; tilting it moves
-     the light toward the screen's middle, so the shadow falls outward and
-     flips with Start/Stop Location), and the highlight faces the light.
-     Split into parts so each test swaps only its own: --play-ring (on top),
-     then the accent glow, the drop shadow, and the inner dome. --play-press
-     shrinks the drop shadow while pressed. */
-  --play-press: 1;
-  --play-d: calc(var(--play-depth, 3px) * var(--play-press));
-  --play-b: calc(var(--play-blur, 10px) * var(--play-press));
+  /* Flat: no drop shadow, dome shading or glow (settled on-device,
+     2026-09-23). --play-ring is the Ring (Settings > Advanced > Start/Stop
+     Button). */
   --play-ring: 0 0 0 0 transparent;
-  --play-halo: 0 0 var(--play-glow, 0px) calc(var(--play-glow, 0px) / 4) var(--accent);
-  --play-drop:
-    calc(var(--play-sx, 0) * var(--play-d)) calc(var(--play-sy, 1) * var(--play-d)) var(--play-b) rgba(0, 0, 0, 0.3),
-    calc(var(--play-sx, 0) * var(--play-d) * 8 / 3) calc(var(--play-sy, 1) * var(--play-d) * 8 / 3)
-      calc(var(--play-b) * 2) rgba(0, 0, 0, 0.22);
-  --play-inner:
-    inset calc(var(--play-sx, 0) * 3px) calc(var(--play-sy, 1) * 3px) 4px var(--play-hi, rgba(255, 255, 255, 0.35)),
-    inset calc(var(--play-sx, 0) * -4px) calc(var(--play-sy, 1) * -4px) 6px var(--play-lo, rgba(0, 0, 0, 0.18));
-  box-shadow: var(--play-ring), var(--play-halo), var(--play-drop), var(--play-inner);
+  box-shadow: var(--play-ring);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
@@ -294,25 +277,12 @@
 .bpm-row__play-btn:active,
 .bpm-row__play-btn[data-pressed] {
   transform: translateY(2px) scale(var(--play-squish, 1));
-  --play-press: 0.4;
 }
 
-/* Shadow Depth 0: no drop shadow at all (blur alone would otherwise leave a
-   centered halo). */
-.bpm-row__play-btn--no-drop {
-  --play-drop: 0 0 0 0 transparent;
-}
-
-/* Half the diameter -- the old Bold Icon test (34px at 68px), now always on. */
+/* Half the diameter -- the old Bold Icon test, now always on. */
 .bpm-row__play-btn svg {
-  width: calc(var(--play-size, 68px) / 2);
-  height: calc(var(--play-size, 68px) / 2);
-}
-
-/* Play Icon Nudge: optical centering for the triangle only, not the stop
-   square. */
-.bpm-row__play-btn .bpm-row__play-icon {
-  transform: translateX(var(--play-nudge, 0px));
+  width: calc(var(--play-size, 66px) / 2);
+  height: calc(var(--play-size, 66px) / 2);
 }
 
 /* Ring: a crisp outline with a page-colored gap, like a camera shutter
