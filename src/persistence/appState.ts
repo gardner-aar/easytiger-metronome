@@ -96,6 +96,13 @@ export interface PersistedAppState {
   // Settings > Advanced > BPM Dial Font Size -- px size of the dial's tick
   // labels, same temporary-tool rationale as bpmFontKey above.
   bpmDialFontSize: number;
+  // Settings > Advanced > Fonts & Header -- the BPM number's color (Strong =
+  // --accent-text instead of --text-primary), weight, and preferred size
+  // (px; still capped so 3 digits fit, see .bpm-row__value). Same
+  // temporary-tool rationale as bpmFontKey above.
+  bpmNumberStrongColor: boolean;
+  bpmNumberWeight: number;
+  bpmNumberSize: number;
   startStopSide: StartStopSide;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" (see
   // appHeaderNames.ts) -- the name currently showing in the header row above
@@ -182,6 +189,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
+  bpmNumberStrongColor: false,
+  bpmNumberWeight: 800,
+  bpmNumberSize: 58,
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
@@ -203,6 +213,13 @@ export const DIAL_OUTER_START_RADIUS_MAX = 220;
 
 export const BPM_DIAL_FONT_SIZE_MIN = 8;
 export const BPM_DIAL_FONT_SIZE_MAX = 24;
+
+// Every test font's Google Fonts request (testFonts.ts) loads this whole
+// weight range.
+export const BPM_NUMBER_WEIGHT_MIN = 300;
+export const BPM_NUMBER_WEIGHT_MAX = 800;
+export const BPM_NUMBER_SIZE_MIN = 40;
+export const BPM_NUMBER_SIZE_MAX = 80;
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
@@ -229,6 +246,9 @@ export const ADVANCED_DEFAULTS = {
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
+  bpmNumberStrongColor: DEFAULT_APP_STATE.bpmNumberStrongColor,
+  bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
+  bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
   appHeaderName: DEFAULT_APP_STATE.appHeaderName,
   appHeaderNamesCsv: DEFAULT_APP_STATE.appHeaderNamesCsv,
 } as const;
@@ -308,6 +328,14 @@ function isValidClickRoleGainsDb(v: unknown): v is ClickRoleGainsDb {
   if (typeof v !== 'object' || v === null) return false;
   const g = v as Record<string, unknown>;
   return isValidRoleGainDb(g.accent) && isValidRoleGainDb(g.beat) && isValidRoleGainDb(g.sub);
+}
+
+function isValidBpmNumberWeight(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= BPM_NUMBER_WEIGHT_MIN && v <= BPM_NUMBER_WEIGHT_MAX;
+}
+
+function isValidBpmNumberSize(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= BPM_NUMBER_SIZE_MIN && v <= BPM_NUMBER_SIZE_MAX;
 }
 
 function isValidBpmDialFontSize(v: unknown): v is number {
@@ -414,6 +442,10 @@ export function loadPersistedState(): PersistedAppState {
       bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
         ? p.bpmDialFontSize
         : DEFAULT_APP_STATE.bpmDialFontSize,
+      bpmNumberStrongColor:
+        typeof p.bpmNumberStrongColor === 'boolean' ? p.bpmNumberStrongColor : DEFAULT_APP_STATE.bpmNumberStrongColor,
+      bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
+      bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
       startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
         ? (p.startStopSide as StartStopSide)
         : DEFAULT_APP_STATE.startStopSide,

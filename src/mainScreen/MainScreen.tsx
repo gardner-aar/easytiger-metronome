@@ -22,7 +22,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { AppNamesModal } from '../settings/AppNamesModal';
 import { applyHue, applyTheme, resolveAnimationHue, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
-import { digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
+import { bpmNumberFitCqw, digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
 import { ColorExplorerStrip } from '../colorExplorer/ColorExplorerStrip';
@@ -94,6 +94,9 @@ export function MainScreen() {
   const [darken, setDarken] = useState(persisted.darken);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
+  const [bpmNumberStrongColor, setBpmNumberStrongColor] = useState(persisted.bpmNumberStrongColor);
+  const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
+  const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
   const [appHeaderName, setAppHeaderName] = useState(persisted.appHeaderName);
   const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
@@ -214,7 +217,18 @@ export function MainScreen() {
     ensureTestFontLoaded(font);
     document.documentElement.style.setProperty('--bpm-font-family', font.cssFamily);
     document.documentElement.style.setProperty('--bpm-digit-min-width', `${digitBoxEm(font)}em`);
+    document.documentElement.style.setProperty('--bpm-number-fit', `${bpmNumberFitCqw(font).toFixed(1)}cqw`);
   }, [bpmFontKey]);
+
+  // Settings > Advanced > Fonts & Header > BPM Number Color/Weight/Size --
+  // same direct-custom-property approach as the font above.
+  useEffect(() => {
+    const root = document.documentElement;
+    if (bpmNumberStrongColor) root.dataset.bpmNumberColor = 'strong';
+    else delete root.dataset.bpmNumberColor;
+    root.style.setProperty('--bpm-number-weight', String(bpmNumberWeight));
+    root.style.setProperty('--bpm-number-size', `${bpmNumberSize}px`);
+  }, [bpmNumberStrongColor, bpmNumberWeight, bpmNumberSize]);
 
   // Settings > Advanced > BPM Dial Font Size -- the dial's own tick labels
   // (BPMDial.css) pick up --bpm-font-family above too, so both settings
@@ -263,6 +277,9 @@ export function MainScreen() {
         darken,
         bpmFontKey,
         bpmDialFontSize,
+        bpmNumberStrongColor,
+        bpmNumberWeight,
+        bpmNumberSize,
         startStopSide,
         appHeaderName,
         appHeaderNamesCsv,
@@ -300,6 +317,9 @@ export function MainScreen() {
     darken,
     bpmFontKey,
     bpmDialFontSize,
+    bpmNumberStrongColor,
+    bpmNumberWeight,
+    bpmNumberSize,
     startStopSide,
     appHeaderName,
     appHeaderNamesCsv,
@@ -346,6 +366,9 @@ export function MainScreen() {
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
+    setBpmNumberStrongColor(ADVANCED_DEFAULTS.bpmNumberStrongColor);
+    setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
+    setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
     setAppHeaderName(ADVANCED_DEFAULTS.appHeaderName);
     setAppHeaderNamesCsv(ADVANCED_DEFAULTS.appHeaderNamesCsv);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
@@ -798,6 +821,12 @@ export function MainScreen() {
             onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
+            bpmNumberStrongColor={bpmNumberStrongColor}
+            onBpmNumberStrongColorChange={setBpmNumberStrongColor}
+            bpmNumberWeight={bpmNumberWeight}
+            onBpmNumberWeightChange={setBpmNumberWeight}
+            bpmNumberSize={bpmNumberSize}
+            onBpmNumberSizeChange={setBpmNumberSize}
             appHeaderNamesCsv={appHeaderNamesCsv}
             onOpenAppNamesEditor={() => setAppNamesEditorOpen(true)}
             consoleLoggingEnabled={consoleLoggingEnabled}

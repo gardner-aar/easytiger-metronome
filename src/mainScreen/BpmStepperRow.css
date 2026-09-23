@@ -97,6 +97,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Settings > Advanced > Fonts & Header > BPM Number Color: Strong. */
+:root[data-bpm-number-color='strong'] .bpm-row__value-btn {
+  color: var(--accent-text);
+}
+
 .bpm-row__value-btn:active {
   transform: scale(0.98);
 }
@@ -126,9 +131,16 @@
      Settings > Advanced > BPM Font) defaults to this same system stack --
      see testFonts.ts for why this is a temporary testing tool, not a
      permanent feature. */
-  font-size: 58px;
-  font-size: clamp(32px, 44cqw, 58px);
-  font-weight: 800;
+  /* Settings > Advanced > Fonts & Header (MainScreen.tsx sets these on
+     :root): --bpm-number-size is the preferred size (58px by default) and
+     --bpm-number-fit replaces the fixed 44cqw above with the same bound
+     worked out for the selected font's own digit width (testFonts.ts's
+     bpmNumberFitCqw -- 44cqw is still its value for the widest font). So the
+     size slider sets what you get wherever it fits, and the number still
+     shrinks rather than wraps on a narrow phone. */
+  font-size: var(--bpm-number-size, 58px);
+  font-size: clamp(32px, var(--bpm-number-fit, 44cqw), var(--bpm-number-size, 58px));
+  font-weight: var(--bpm-number-weight, 800);
   font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   /* Unitless, not a fixed px matching 58px's old 68px line box -- scales
      down along with font-size above instead of leaving a tall, mostly

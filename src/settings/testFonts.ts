@@ -41,28 +41,28 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     key: 'inter',
     label: 'Inter',
     cssFamily: '"Inter", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@700;800&display=swap',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap',
     digitBoxEm: 0.72,
   },
   {
     key: 'lexend',
     label: 'Lexend',
     cssFamily: '"Lexend", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Lexend:wght@700;800&display=swap',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Lexend:wght@300;400;500;600;700;800&display=swap',
     digitBoxEm: 0.73,
   },
   {
     key: 'montserrat',
     label: 'Montserrat',
     cssFamily: '"Montserrat", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800&display=swap',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700;800&display=swap',
     digitBoxEm: 0.73,
   },
   {
     key: 'openSans',
     label: 'Open Sans',
     cssFamily: '"Open Sans", sans-serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@700;800&display=swap',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@300;400;500;600;700;800&display=swap',
     // Already genuinely tabular by default (measured all 10 digits at
     // exactly 28.13px, 48px/weight 800) -- this box just needs to fit that
     // one width, no proportional-width slack to cover.
@@ -72,7 +72,7 @@ export const TEST_FONT_OPTIONS: readonly TestFontOption[] = [
     key: 'spectral',
     label: 'Spectral',
     cssFamily: '"Spectral", serif',
-    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Spectral:wght@700;800&display=swap',
+    googleFontsUrl: 'https://fonts.googleapis.com/css2?family=Spectral:wght@300;400;500;600;700;800&display=swap',
     // Same as Open Sans -- already tabular by default (all 10 digits
     // measured at exactly 28.81px, 48px/weight 800).
     digitBoxEm: 0.63,
@@ -83,9 +83,21 @@ export function digitBoxEm(font: TestFontOption): number {
   return font.digitBoxEm ?? DEFAULT_DIGIT_BOX_EM;
 }
 
+// The largest BPM number font-size (in cqw of .bpm-row__number-col) at which
+// 3 digits still fit on one line in this font: each digit's box is
+// digitBoxEm em wide (BpmStepperRow.css's .bpm-row__digit), so 3 * box *
+// fontSize <= column width gives 100 / (3 * box) cqw. 0.96 leaves a small
+// margin (for the widest font, 0.73em, this is the 44cqw that used to be
+// hardcoded for every font). Feeds --bpm-number-fit, the cap under the BPM
+// Number Size slider. digitBoxEm was measured at weight 800; lighter weights
+// have narrower digits, so this stays safe at every BPM Number Weight.
+export function bpmNumberFitCqw(font: TestFontOption): number {
+  return (100 / (3 * digitBoxEm(font))) * 0.96;
+}
+
 export const TEST_FONT_KEYS: readonly string[] = TEST_FONT_OPTIONS.map((f) => f.key);
 
-export const DEFAULT_TEST_FONT_KEY = 'montserrat';
+export const DEFAULT_TEST_FONT_KEY = 'openSans';
 
 export function testFontByKey(key: string): TestFontOption {
   return TEST_FONT_OPTIONS.find((f) => f.key === key) ?? TEST_FONT_OPTIONS[0];

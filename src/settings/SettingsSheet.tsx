@@ -21,6 +21,10 @@ import {
   BEAT_BOX_SCALE_MIN,
   BPM_DIAL_FONT_SIZE_MAX,
   BPM_DIAL_FONT_SIZE_MIN,
+  BPM_NUMBER_SIZE_MAX,
+  BPM_NUMBER_SIZE_MIN,
+  BPM_NUMBER_WEIGHT_MAX,
+  BPM_NUMBER_WEIGHT_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
   DIAL_OUTER_START_RADIUS_MAX,
@@ -218,6 +222,12 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
+  bpmNumberStrongColor: boolean;
+  onBpmNumberStrongColorChange: (strong: boolean) => void;
+  bpmNumberWeight: number;
+  onBpmNumberWeightChange: (weight: number) => void;
+  bpmNumberSize: number;
+  onBpmNumberSizeChange: (size: number) => void;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" -- just the
   // summary text for this page's own row (appNameCandidatesSummary below).
   // AppNamesModal itself (the actual editor) is owned and rendered by
@@ -410,6 +420,12 @@ export function SettingsSheet({
   onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
+  bpmNumberStrongColor,
+  onBpmNumberStrongColorChange,
+  bpmNumberWeight,
+  onBpmNumberWeightChange,
+  bpmNumberSize,
+  onBpmNumberSizeChange,
   appHeaderNamesCsv,
   onOpenAppNamesEditor,
   consoleLoggingEnabled,
@@ -560,6 +576,21 @@ export function SettingsSheet({
   // entries -- debug-level tracing is console-only, never captured here
   // (see src/debug/log.ts).
   const logEntries = useLogBuffer(page === 'infoLogs');
+
+  // The BPM number's real rendered size, shown beside BPM Number Size: the
+  // fit cap (.bpm-row__value) can hold it below the slider's value on a
+  // narrow phone, which would otherwise look like the slider doing nothing.
+  // Read after a tick, since MainScreen's effects (which set the custom
+  // properties) run after this one.
+  const [bpmNumberRenderedPx, setBpmNumberRenderedPx] = useState<number | null>(null);
+  useEffect(() => {
+    if (page !== 'advFonts') return;
+    const timer = setTimeout(() => {
+      const el = document.querySelector('.bpm-row__value');
+      setBpmNumberRenderedPx(el ? parseFloat(getComputedStyle(el).fontSize) : null);
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [page, bpmNumberSize, bpmFontKey]);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   useEffect(() => {
@@ -1240,6 +1271,35 @@ export function SettingsSheet({
             </button>
           </li>
         </ul>
+
+        <LookToggle label="BPM Number: Strong Color" on={bpmNumberStrongColor} onChange={onBpmNumberStrongColorChange} />
+        <p className="settings-hint">
+          Draws the BPM number in the strong accent shade instead of the primary text color.
+        </p>
+        <LookSlider
+          label="BPM Number Weight"
+          value={bpmNumberWeight}
+          display={String(bpmNumberWeight)}
+          range={{ min: BPM_NUMBER_WEIGHT_MIN, max: BPM_NUMBER_WEIGHT_MAX, step: 100 }}
+          scale={['Light', 'Extra Bold']}
+          onChange={onBpmNumberWeightChange}
+        />
+        <LookSlider
+          label="BPM Number Size"
+          value={bpmNumberSize}
+          display={
+            bpmNumberRenderedPx !== null && bpmNumberRenderedPx < bpmNumberSize - 0.5
+              ? `${bpmNumberSize}px (fits ${Math.round(bpmNumberRenderedPx)})`
+              : `${bpmNumberSize}px`
+          }
+          range={{ min: BPM_NUMBER_SIZE_MIN, max: BPM_NUMBER_SIZE_MAX, step: 2 }}
+          scale={['Smaller', 'Larger']}
+          onChange={onBpmNumberSizeChange}
+        />
+        <p className="settings-hint">
+          The size you'd like. It's still capped so 3 digits fit on one line in the selected font; when the cap is
+          holding it smaller, the size you actually get shows in brackets.
+        </p>
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
