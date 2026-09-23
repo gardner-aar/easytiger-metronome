@@ -184,6 +184,10 @@ interface SettingsSheetProps {
   onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
+  playRing: boolean;
+  onPlayRingChange: (enabled: boolean) => void;
+  playSideLit: boolean;
+  onPlaySideLitChange: (enabled: boolean) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
@@ -288,6 +292,10 @@ export function SettingsSheet({
   onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
   onDialDoubleTapHintsChange,
+  playRing,
+  onPlayRingChange,
+  playSideLit,
+  onPlaySideLitChange,
   dialDragGain,
   onDialDragGainChange,
   dialDebugOverlay,
@@ -945,6 +953,37 @@ export function SettingsSheet({
             disabled={dialDragMode !== 'relative'}
           />
         </div>
+
+        <h3 className="settings-section-title">Start/Stop Button</h3>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Ring (test)</span>
+          <button
+            type="button"
+            className={playRing ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onPlayRingChange(!playRing)}
+            aria-pressed={playRing}
+            aria-label="Toggle the ring around the Start/Stop button"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">A crisp outline around the button, with a small gap, like a camera shutter.</p>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Side Light (test)</span>
+          <button
+            type="button"
+            className={playSideLit ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onPlaySideLitChange(!playSideLit)}
+            aria-pressed={playSideLit}
+            aria-label="Toggle side-lit shadow on the Start/Stop button"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">
+          Shades the button as if seen straight on, lit from above the middle of the screen: the shadow falls down
+          and outward, and flips with Start/Stop Location.
+        </p>
 
       </SettingsPageShell>
     );

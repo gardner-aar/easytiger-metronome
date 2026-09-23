@@ -266,21 +266,60 @@
      directly below for grounding. The inset highlight/shade pair fake the
      dome's own curvature -- lighter near the top where it'd catch light,
      darker near the bottom edge. */
-  box-shadow:
+  /* Split into two custom properties so the two Settings tests below can
+     each swap their part independently: --play-ring (an outline, none by
+     default) is listed first so it paints on top of --play-shadow. */
+  --play-ring: 0 0 0 0 transparent;
+  --play-shadow:
     0 3px 10px rgba(0, 0, 0, 0.3),
     0 8px 20px rgba(0, 0, 0, 0.22),
     inset 0 3px 4px rgba(255, 255, 255, 0.35),
     inset 0 -4px 6px rgba(0, 0, 0, 0.18);
+  box-shadow: var(--play-ring), var(--play-shadow);
   transition: transform 0.08s ease, box-shadow 0.08s ease;
 }
 
 .bpm-row__play-btn:active {
   transform: translateY(2px);
-  box-shadow:
+  --play-shadow:
     0 1px 4px rgba(0, 0, 0, 0.3),
     0 3px 8px rgba(0, 0, 0, 0.2),
     inset 0 3px 4px rgba(255, 255, 255, 0.3),
     inset 0 -3px 5px rgba(0, 0, 0, 0.18);
+}
+
+/* Test (Settings > Advanced > BPM Dial & Tap > Play Button Ring): a crisp
+   outer ring with a page-colored gap, like a camera shutter button, so the
+   button reads as a defined object rather than a soft blob. --accent-text,
+   not --accent: it's a thin line and needs the stronger contrast. */
+.bpm-row__play-btn--ring {
+  --play-ring: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent-text);
+}
+
+/* Test (Play Button Side Light): seen straight on, lit from above the
+   middle of the screen rather than from overhead. The shadow falls down
+   and away from the center, and the rim highlight sits on the inner top
+   edge facing the light -- so both flip with Start/Stop Location via
+   --play-light (1 = button on the right, the default; -1 on the left). */
+.bpm-row__play-btn--side-lit {
+  --play-light: 1;
+  --play-shadow:
+    calc(var(--play-light) * 3px) 5px 5px rgba(0, 0, 0, 0.32),
+    calc(var(--play-light) * 6px) 10px 16px rgba(0, 0, 0, 0.2),
+    inset calc(var(--play-light) * 2px) 3px 3px rgba(255, 255, 255, 0.4),
+    inset calc(var(--play-light) * -3px) -4px 6px rgba(0, 0, 0, 0.2);
+}
+
+.bpm-row__play-btn--side-lit:active {
+  --play-shadow:
+    calc(var(--play-light) * 1px) 2px 3px rgba(0, 0, 0, 0.32),
+    calc(var(--play-light) * 2px) 4px 8px rgba(0, 0, 0, 0.2),
+    inset calc(var(--play-light) * 2px) 3px 3px rgba(255, 255, 255, 0.35),
+    inset calc(var(--play-light) * -3px) -3px 5px rgba(0, 0, 0, 0.2);
+}
+
+.bpm-row--start-left .bpm-row__play-btn--side-lit {
+  --play-light: -1;
 }
 
 .bpm-row__play-btn svg {

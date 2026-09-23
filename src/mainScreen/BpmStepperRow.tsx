@@ -27,6 +27,10 @@ interface BpmStepperRowProps {
   // .bpm-row--start-left in BpmStepperRow.css) for easier one-handed use by
   // left-handed players. The Minus/Plus pair stays centered either way.
   startStopSide?: StartStopSide;
+  // Settings > Advanced > BPM Dial & Tap tests for a crisper Play/Stop (see
+  // .bpm-row__play-btn--ring / --side-lit in BpmStepperRow.css).
+  playRing?: boolean;
+  playSideLit?: boolean;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -49,6 +53,8 @@ export function BpmStepperRow({
   isHidden = false,
   debugOverlay = false,
   startStopSide = 'right',
+  playRing = false,
+  playSideLit = false,
 }: BpmStepperRowProps) {
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
@@ -170,7 +176,14 @@ export function BpmStepperRow({
 
       <button
         type="button"
-        className={debugOverlay ? 'bpm-row__play-btn debug-hit-target' : 'bpm-row__play-btn'}
+        className={[
+          'bpm-row__play-btn',
+          playRing && 'bpm-row__play-btn--ring',
+          playSideLit && 'bpm-row__play-btn--side-lit',
+          debugOverlay && 'debug-hit-target',
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           playPointerHandledRef.current = true;
