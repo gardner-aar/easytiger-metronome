@@ -81,7 +81,7 @@ export function PatternControlsRow({
     <div className="pattern-controls">
       <div className="pattern-controls__col pattern-controls__col--mode">
         <InlinePicker
-          triggerClassName="pattern-controls__btn pattern-controls__btn--mode"
+          triggerClassName="pattern-controls__btn"
           panelClassName="pattern-controls__mode-panel"
           triggerContent={
             <>
@@ -121,9 +121,14 @@ export function PatternControlsRow({
               triggerContent={
                 <>
                   <QueuedFill active={pendingSubdivisionLabel !== undefined} getScheduler={getScheduler} />
-                  {/* "Sub " prefix on the button only -- the dropdown's own
-                      entries (subdivisionItems below) stay unprefixed. */}
-                  <span className="pattern-controls__label">{`Sub ${currentSubdivisionLabel}`}</span>
+                  {/* "Sub" prefix on the button only -- the dropdown's own
+                      entries (subdivisionItems below) stay unprefixed. Value
+                      first in the DOM on purpose: if both don't fit, the
+                      prefix is what drops out (see .pattern-controls__label--split). */}
+                  <span className="pattern-controls__label pattern-controls__label--split">
+                    <span className="pattern-controls__label-value">{currentSubdivisionLabel}</span>
+                    <span className="pattern-controls__label-prefix">Sub</span>
+                  </span>
                   <ChevronDownIcon className="pattern-controls__chevron" />
                 </>
               }

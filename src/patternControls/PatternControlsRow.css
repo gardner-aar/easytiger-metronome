@@ -41,7 +41,9 @@
   border-radius: 14px;
   background: var(--accent-muted);
   color: var(--text-primary);
-  padding: 10px 16px;
+  /* 12px, not 16: "Sub @2s"/"Sub @4s" need 64px of label, and at 16px a
+     375px-wide phone left 58 (measured 2026-09-22). */
+  padding: 10px 12px;
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
@@ -49,10 +51,6 @@
 
 .pattern-controls__btn:active {
   transform: scale(0.97);
-}
-
-.pattern-controls__btn--mode {
-  padding: 10px 14px;
 }
 
 /* "Tap to see option list" affordance, on all four of this row's
@@ -74,6 +72,34 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+/* Sub's label, backstop for a phone where even the 12px padding isn't
+   enough: the "Sub" prefix drops out first and the value ("@2s") stays --
+   '@' is this app's own shorthand for Sub, so the value alone still reads.
+   CSS only: a one-line-tall wrapping row laid out right to left with the
+   value first in the DOM, so when both don't fit it's the prefix that
+   wraps onto the second, clipped line. The value keeps an ellipsis as the
+   last resort. */
+.pattern-controls__label--split {
+  display: flex;
+  flex-direction: row-reverse;
+  flex-wrap: wrap;
+  justify-content: center;
+  height: 1.2em;
+  line-height: 1.2em;
+  overflow: hidden;
+  min-width: 0;
+}
+
+.pattern-controls__label-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pattern-controls__label-prefix {
+  margin-right: 0.25em;
 }
 
 /* InlinePicker's default panel is centered under its trigger (left: 50%;
