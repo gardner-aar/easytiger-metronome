@@ -103,9 +103,13 @@ export function PatternControlsRow({
               triggerContent={
                 <>
                   <QueuedFill active={pendingCount !== undefined} getScheduler={getScheduler} />
-                  {/* "Count " prefix on the button only -- the dropdown's own
-                      entries (countItems below) stay unprefixed. */}
-                  <span className="pattern-controls__label">{`Count ${displayCount(clickConfig.count)}`}</span>
+                  {/* "Count" prefix on the button only -- the dropdown's own
+                      entries (countItems below) stay unprefixed. Same
+                      drop-the-prefix backstop as Sub below. */}
+                  <span className="pattern-controls__label pattern-controls__label--split">
+                    <span className="pattern-controls__label-value">{displayCount(clickConfig.count)}</span>
+                    <span className="pattern-controls__label-prefix">Count</span>
+                  </span>
                   <ChevronDownIcon className="pattern-controls__chevron" />
                 </>
               }

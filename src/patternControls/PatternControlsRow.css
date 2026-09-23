@@ -74,9 +74,10 @@
   white-space: nowrap;
 }
 
-/* Sub's label, backstop for a phone where even the 12px padding isn't
-   enough: the "Sub" prefix drops out first and the value ("@2s") stays --
-   '@' is this app's own shorthand for Sub, so the value alone still reads.
+/* Count's and Sub's labels, backstop for a phone where even the 12px
+   padding isn't enough: the "Count"/"Sub" prefix drops out first and the
+   value ("4", "@2s") stays -- '@' is this app's own shorthand for Sub, so
+   that value alone still reads.
    CSS only: a one-line-tall wrapping row laid out right to left with the
    value first in the DOM, so when both don't fit it's the prefix that
    wraps onto the second, clipped line. The value keeps an ellipsis as the
