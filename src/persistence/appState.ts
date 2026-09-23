@@ -26,6 +26,7 @@ import type { SoundMode, CountValue } from '../audio/scheduler';
 import { isAnimationHue, isHueTheme, type AnimationHue, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
+import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -76,13 +77,8 @@ export interface PersistedAppState {
   dialDoubleTapHints: boolean;
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
-  // Play/Stop look tests -- see .bpm-row__play-btn--ring / --side-lit.
-  playRing: boolean;
-  playSideLit: boolean;
-  playBoldIcon: boolean;
-  playFlat: boolean;
-  playStrongFill: boolean;
-  playRunningLook: boolean;
+  // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
+  playLook: PlayButtonLook;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   pendulumArcWidth: number;
@@ -160,12 +156,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHints: true,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
-  playRing: false,
-  playSideLit: false,
-  playBoldIcon: false,
-  playFlat: false,
-  playStrongFill: false,
-  playRunningLook: false,
+  playLook: DEFAULT_PLAY_LOOK,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -229,12 +220,7 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
-  playRing: DEFAULT_APP_STATE.playRing,
-  playSideLit: DEFAULT_APP_STATE.playSideLit,
-  playBoldIcon: DEFAULT_APP_STATE.playBoldIcon,
-  playFlat: DEFAULT_APP_STATE.playFlat,
-  playStrongFill: DEFAULT_APP_STATE.playStrongFill,
-  playRunningLook: DEFAULT_APP_STATE.playRunningLook,
+  playLook: DEFAULT_APP_STATE.playLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
@@ -411,12 +397,7 @@ export function loadPersistedState(): PersistedAppState {
         ? p.dialDoubleTapHintsShown
         : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
-      playRing: typeof p.playRing === 'boolean' ? p.playRing : DEFAULT_APP_STATE.playRing,
-      playSideLit: typeof p.playSideLit === 'boolean' ? p.playSideLit : DEFAULT_APP_STATE.playSideLit,
-      playBoldIcon: typeof p.playBoldIcon === 'boolean' ? p.playBoldIcon : DEFAULT_APP_STATE.playBoldIcon,
-      playFlat: typeof p.playFlat === 'boolean' ? p.playFlat : DEFAULT_APP_STATE.playFlat,
-      playStrongFill: typeof p.playStrongFill === 'boolean' ? p.playStrongFill : DEFAULT_APP_STATE.playStrongFill,
-      playRunningLook: typeof p.playRunningLook === 'boolean' ? p.playRunningLook : DEFAULT_APP_STATE.playRunningLook,
+      playLook: normalizePlayLook(p.playLook, { ring: p.playRing, strongFill: p.playStrongFill }),
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,

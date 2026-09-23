@@ -4,6 +4,7 @@ import { resumeAudioContext } from '../audio/audioEngine';
 import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import type { StartStopSide } from '../persistence/appState';
+import { DEFAULT_PLAY_LOOK, playButtonLookProps, type PlayButtonLook } from './playButtonLook';
 import './BpmStepperRow.css';
 
 interface BpmStepperRowProps {
@@ -27,14 +28,8 @@ interface BpmStepperRowProps {
   // .bpm-row--start-left in BpmStepperRow.css) for easier one-handed use by
   // left-handed players. The Minus/Plus pair stays centered either way.
   startStopSide?: StartStopSide;
-  // Settings > Advanced > BPM Dial & Tap tests for a crisper Play/Stop (see
-  // .bpm-row__play-btn--ring / --side-lit in BpmStepperRow.css).
-  playRing?: boolean;
-  playSideLit?: boolean;
-  playBoldIcon?: boolean;
-  playFlat?: boolean;
-  playStrongFill?: boolean;
-  playRunningLook?: boolean;
+  // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
+  playLook?: PlayButtonLook;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -57,12 +52,7 @@ export function BpmStepperRow({
   isHidden = false,
   debugOverlay = false,
   startStopSide = 'right',
-  playRing = false,
-  playSideLit = false,
-  playBoldIcon = false,
-  playFlat = false,
-  playStrongFill = false,
-  playRunningLook = false,
+  playLook = DEFAULT_PLAY_LOOK,
 }: BpmStepperRowProps) {
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
@@ -127,6 +117,8 @@ export function BpmStepperRow({
     .filter(Boolean)
     .join(' ');
 
+  const playButton = playButtonLookProps(playLook, startStopSide);
+
   return (
     <div className={rowClassName} aria-hidden={isHidden}>
       <div className="bpm-row__number-col">
@@ -184,18 +176,8 @@ export function BpmStepperRow({
 
       <button
         type="button"
-        className={[
-          'bpm-row__play-btn',
-          playRing && 'bpm-row__play-btn--ring',
-          playSideLit && 'bpm-row__play-btn--side-lit',
-          playBoldIcon && 'bpm-row__play-btn--bold-icon',
-          playFlat && 'bpm-row__play-btn--flat',
-          playStrongFill && 'bpm-row__play-btn--strong-fill',
-          playRunningLook && isPlaying && 'bpm-row__play-btn--running',
-          debugOverlay && 'debug-hit-target',
-        ]
-          .filter(Boolean)
-          .join(' ')}
+        className={debugOverlay ? `${playButton.className} debug-hit-target` : playButton.className}
+        style={playButton.style}
         onPointerDown={(e) => {
           if (e.button !== 0) return;
           playPointerHandledRef.current = true;
@@ -235,7 +217,7 @@ export function BpmStepperRow({
         aria-label={isPlaying ? 'Stop' : 'Play'}
         aria-pressed={isPlaying}
       >
-        {isPlaying ? <StopIcon /> : <PlayIcon />}
+        {isPlaying ? <StopIcon /> : <PlayIcon className="bpm-row__play-icon" />}
       </button>
     </div>
   );

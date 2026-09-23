@@ -81,12 +81,7 @@ export function MainScreen() {
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
-  const [playRing, setPlayRing] = useState(persisted.playRing);
-  const [playSideLit, setPlaySideLit] = useState(persisted.playSideLit);
-  const [playBoldIcon, setPlayBoldIcon] = useState(persisted.playBoldIcon);
-  const [playFlat, setPlayFlat] = useState(persisted.playFlat);
-  const [playStrongFill, setPlayStrongFill] = useState(persisted.playStrongFill);
-  const [playRunningLook, setPlayRunningLook] = useState(persisted.playRunningLook);
+  const [playLook, setPlayLook] = useState(persisted.playLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -257,12 +252,7 @@ export function MainScreen() {
         dialDoubleTapGapMs,
         dialDoubleTapHints,
         dialDoubleTapHintsShown,
-        playRing,
-        playSideLit,
-        playBoldIcon,
-        playFlat,
-        playStrongFill,
-        playRunningLook,
+        playLook,
         dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
@@ -299,12 +289,7 @@ export function MainScreen() {
     dialDoubleTapGapMs,
     dialDoubleTapHints,
     dialDoubleTapHintsShown,
-    playRing,
-    playSideLit,
-    playBoldIcon,
-    playFlat,
-    playStrongFill,
-    playRunningLook,
+    playLook,
     dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
@@ -350,12 +335,7 @@ export function MainScreen() {
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-    setPlayRing(ADVANCED_DEFAULTS.playRing);
-    setPlaySideLit(ADVANCED_DEFAULTS.playSideLit);
-    setPlayBoldIcon(ADVANCED_DEFAULTS.playBoldIcon);
-    setPlayFlat(ADVANCED_DEFAULTS.playFlat);
-    setPlayStrongFill(ADVANCED_DEFAULTS.playStrongFill);
-    setPlayRunningLook(ADVANCED_DEFAULTS.playRunningLook);
+    setPlayLook(ADVANCED_DEFAULTS.playLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -748,12 +728,7 @@ export function MainScreen() {
             isHidden={isSettingsSheetOpen || isKeypadOpen || isExplorerSheetOpen}
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
-            playRing={playRing}
-            playSideLit={playSideLit}
-            playBoldIcon={playBoldIcon}
-            playFlat={playFlat}
-            playStrongFill={playStrongFill}
-            playRunningLook={playRunningLook}
+            playLook={playLook}
           />
         }
       />
@@ -801,18 +776,8 @@ export function MainScreen() {
             onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
-            playRing={playRing}
-            onPlayRingChange={setPlayRing}
-            playSideLit={playSideLit}
-            onPlaySideLitChange={setPlaySideLit}
-            playBoldIcon={playBoldIcon}
-            onPlayBoldIconChange={setPlayBoldIcon}
-            playFlat={playFlat}
-            onPlayFlatChange={setPlayFlat}
-            playStrongFill={playStrongFill}
-            onPlayStrongFillChange={setPlayStrongFill}
-            playRunningLook={playRunningLook}
-            onPlayRunningLookChange={setPlayRunningLook}
+            playLook={playLook}
+            onPlayLookChange={setPlayLook}
             dialDragGain={dialDragGain}
             onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}
