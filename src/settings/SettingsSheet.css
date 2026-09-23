@@ -300,13 +300,80 @@
   flex-direction: row-reverse;
 }
 
-.settings-row__swatch--small {
-  width: 16px;
-  height: 16px;
+/* Settings > Color: the area buttons (tabs when Separate Animation Area Color
+   is on) above a swatch grid, sectioned Classic / Soft / Rich. Swatches have
+   no visible name -- the selected area's button names the pick, and desktop
+   gets it on hover via title. */
+.settings-color-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
-/* Settings > Color's pickers: 30 Colors, so tighter rows than a normal list. */
-.settings-color-list .settings-row {
-  padding-top: 10px;
-  padding-bottom: 10px;
+.settings-color-area {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 15px;
+  font-weight: 600;
+  padding: 14px 18px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.settings-color-area--selected {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.settings-color-area__name {
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.settings-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings-swatches__title {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+/* 6 across: 12 per row would shrink a swatch below a comfortable tap. */
+.settings-swatches__grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 8px;
+  justify-items: center;
+}
+
+.settings-swatch {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--swatch);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A ring with a page-colored gap, so it reads on any swatch color. */
+.settings-swatch--selected {
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 5px var(--text-primary);
 }

@@ -1,5 +1,15 @@
+import { hexToOklch } from './colorMath';
 import { PARTNER_HUE } from './palettes';
-import { ALL_KEYS, ALL_PALETTES, explorerPartner, isExplorerKey, isPaletteKey, type PaletteKey } from './explorerPalettes';
+import {
+  ALL_KEYS,
+  ALL_PALETTES,
+  CLASSIC_KEYS,
+  EXPLORER_PALETTES,
+  explorerPartner,
+  isExplorerKey,
+  isPaletteKey,
+  type PaletteKey,
+} from './explorerPalettes';
 
 export type Theme = 'light' | 'dark' | 'system';
 
@@ -32,13 +42,30 @@ export type HueTheme = PaletteKey;
 export const HUE_KEYS: readonly HueTheme[] = ALL_KEYS;
 export const isHueTheme = (v: unknown): v is HueTheme => isPaletteKey(v);
 
-// Settings > Color's list: the Classics first (palettes.ts order), then the
-// generated candidates. The swatch is the Color's --highlight.
-export const HUE_OPTIONS: readonly { key: HueTheme; label: string; swatch: string }[] = ALL_KEYS.map((key) => ({
+export interface HueOption {
+  key: HueTheme;
+  label: string;
+  swatch: string; // the Color's --highlight
+}
+
+const option = (key: HueTheme): HueOption => ({
   key,
   label: ALL_PALETTES[key].label,
   swatch: ALL_PALETTES[key].highlight,
-}));
+});
+
+// Settings > Color's swatch grid, one section per group. Soft and Rich are
+// the same 12 hues in wheel order, so a hue sits in the same spot in both;
+// the Classics are sorted round the wheel too (by their swatch's hue).
+const byHue = (keys: readonly HueTheme[]) =>
+  [...keys].sort((a, b) => hexToOklch(ALL_PALETTES[a].highlight)[2] - hexToOklch(ALL_PALETTES[b].highlight)[2]);
+const explorerKeys = Object.keys(EXPLORER_PALETTES) as HueTheme[];
+
+export const HUE_GROUPS: readonly { label: string; options: readonly HueOption[] }[] = [
+  { label: 'Classic', options: byHue(CLASSIC_KEYS).map(option) },
+  { label: 'Soft', options: explorerKeys.filter((k) => k.endsWith('-soft')).map(option) },
+  { label: 'Rich', options: explorerKeys.filter((k) => k.endsWith('-rich')).map(option) },
+];
 
 // A Color's color-wheel partner. Only used to carry over a saved
 // animationHue of 'partner' from before Settings > Color had its own

@@ -14,9 +14,12 @@ voting on them and sharing the votes back. On 2026-09-23 the voting, the strip, 
 The **main area** (the page) and the **animation area** are two separate color areas. Settings > Color:
 
 - **Separate Animation Area Color** (off by default, `separateAnimationHue`). Off: one picker,
-  "Main area", sets both areas. On: an "Animation area" picker appears above it (the order they
+  "Main area", sets both areas. On: an "Animation area" button appears above it (the order they
   are on screen), and the animation area runs `animationHue`.
-- Each picker is a row ("Main area  ● Apricot ›") that opens its own page listing all 30.
+- The area buttons ("Main area: Apricot") pick which area the swatch grid below sets; the name
+  shows there since swatches are unlabeled (desktop also gets it on hover). The grid is all 30
+  in three sections, 6 across (`HUE_GROUPS` in `theme.ts`): Classic (sorted by hue), Soft and
+  Rich (the same 12 hues in wheel order, so a hue sits in the same spot in both).
 - `animationHue` is kept while the toggle is off, so turning it back on restores the last pick.
 - Saved state from before (`animationHue` of `'match'`/`'partner'`/a key, set in the old Settings >
   Advanced > Animations > Animation Color, now removed) carries over as the same look
