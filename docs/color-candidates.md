@@ -16,7 +16,7 @@ The **main area** (the page) and the **animation area** are two separate color a
 - **Separate Animation Area Color** (off by default, `separateAnimationHue`). Off: one picker,
   "Main area", sets both areas. On: an "Animation area" picker appears above it (the order they
   are on screen), and the animation area runs `animationHue`.
-- Each picker is a button ("Main area: Apricot") that opens the list of all 30 below it.
+- Each picker is a row ("Main area  ● Apricot ›") that opens its own page listing all 30.
 - `animationHue` is kept while the toggle is off, so turning it back on restores the last pick.
 - Saved state from before (`animationHue` of `'match'`/`'partner'`/a key, set in the old Settings >
   Advanced > Animations > Animation Color, now removed) carries over as the same look
