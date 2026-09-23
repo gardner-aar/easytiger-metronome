@@ -738,7 +738,7 @@ export function BPMDial({
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
-  const thumbGeo = thumbGeometry(look, dragging);
+  const thumbGeo = thumbGeometry(dragging);
 
   // iOS Safari kept showing its zoom view on a double-tap-and-hold here even
   // with touch-action: none, so also cancel the touch itself (React's own
@@ -836,15 +836,25 @@ export function BPMDial({
                 );
               })}
 
-            {look.thumbGap && (
-              <circle
-                cx={thumb.x}
-                cy={thumb.y}
-                r={thumbGeo.r}
-                strokeWidth={thumbGeo.haloWidth}
-                className="bpm-dial__thumb-halo"
-              />
-            )}
+            {look.thumbGap &&
+              (look.thumbGapHigherOnly ? (
+                // BPM rises with the angle, so the higher side is the half
+                // from the outward radius (currentAngle) round to the inward
+                // one (+180): the filled arc behind stays joined to the thumb.
+                <path
+                  d={arcPath(thumb.x, thumb.y, thumbGeo.r, currentAngle, currentAngle + 180)}
+                  strokeWidth={thumbGeo.haloWidth}
+                  className="bpm-dial__thumb-halo bpm-dial__thumb-halo--half"
+                />
+              ) : (
+                <circle
+                  cx={thumb.x}
+                  cy={thumb.y}
+                  r={thumbGeo.r}
+                  strokeWidth={thumbGeo.haloWidth}
+                  className="bpm-dial__thumb-halo"
+                />
+              ))}
             <circle
               cx={thumb.x}
               cy={thumb.y}

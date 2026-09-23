@@ -4,14 +4,16 @@
 export interface DialLook {
   thumbFilled: boolean; // solid Strong dot instead of a page-colored center
   thumbGap: boolean; // page-colored ring around the thumb, lifting it off the arc
-  thumbBig: boolean; // bigger thumb, thicker outline
+  // Gap only on the higher-BPM side, so the thumb stays joined to the filled
+  // arc behind it and reads as its leading edge. Only acts with thumbGap.
+  thumbGapHigherOnly: boolean;
   arcStrong: boolean; // progress arc in the Strong shade too, one gauge with the thumb
 }
 
 export const DEFAULT_DIAL_LOOK: DialLook = {
   thumbFilled: false,
   thumbGap: false,
-  thumbBig: false,
+  thumbGapHigherOnly: false,
   arcStrong: false,
 };
 
@@ -26,9 +28,9 @@ export function normalizeDialLook(v: unknown): DialLook {
 }
 
 // Thumb geometry in SVG units (the dial's viewBox is 320 across).
-export function thumbGeometry(look: DialLook, dragging: boolean) {
-  const r = (look.thumbBig ? 13 : 10) + (dragging ? 2 : 0);
-  const stroke = look.thumbBig ? 4 : 3;
+export function thumbGeometry(dragging: boolean) {
+  const r = dragging ? 12 : 10;
+  const stroke = 3;
   // The gap ring: a --bg stroke behind the thumb reaching GAP past its outline.
   const GAP = 3;
   return { r, stroke, haloWidth: stroke + 2 * GAP };

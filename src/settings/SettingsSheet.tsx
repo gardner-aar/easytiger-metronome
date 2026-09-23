@@ -857,9 +857,9 @@ export function SettingsSheet({
           onChange={(v) => onDialLookChange({ ...dialLook, thumbGap: v })}
         />
         <LookToggle
-          label="Thumb: Bigger"
-          on={dialLook.thumbBig}
-          onChange={(v) => onDialLookChange({ ...dialLook, thumbBig: v })}
+          label="Thumb: Gap Higher Side Only"
+          on={dialLook.thumbGapHigherOnly}
+          onChange={(v) => onDialLookChange({ ...dialLook, thumbGapHigherOnly: v })}
         />
         <LookToggle
           label="Arc: Strong Color"
@@ -867,8 +867,9 @@ export function SettingsSheet({
           onChange={(v) => onDialLookChange({ ...dialLook, arcStrong: v })}
         />
         <p className="settings-hint">
-          Filled: a solid dot in the strong shade. Gap Ring: a page-colored ring lifts the thumb off the arc.
-          Bigger: 13 instead of 10, thicker outline. Arc: the filled part of the arc in the strong shade too.
+          Filled: a solid dot in the strong shade. Gap Ring: a page-colored ring lifts the thumb off the arc;
+          Higher Side Only (needs Gap Ring) keeps the gap ahead of the thumb, so it stays joined to the filled
+          arc. Arc: the filled part of the arc in the strong shade too.
         </p>
 
         <div className="settings-slider-row">
