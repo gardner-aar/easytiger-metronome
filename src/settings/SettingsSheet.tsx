@@ -44,7 +44,7 @@ import {
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
 import { HUE_OPTIONS, type HueTheme, type Theme } from './theme';
-import { paletteLabel } from './explorerPalettes';
+import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
 import {
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
@@ -109,10 +109,6 @@ const RESTORE_STATUS_DURATION_MS = 2000;
 
 type UpdateCheckStatus = 'idle' | 'checking' | 'checked' | 'error';
 
-// Settings > Color's two pickers (the animation area's only with Separate
-// Animation Area Color on).
-type ColorArea = 'main' | 'anim';
-
 const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'light', label: 'Light' },
   { key: 'dark', label: 'Dark' },
@@ -130,6 +126,10 @@ type SettingsPage =
   | 'root'
   | 'theme'
   | 'color'
+  // Settings > Color's pickers (the animation area's only with Separate
+  // Animation Area Color on).
+  | 'colorMain'
+  | 'colorAnim'
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
   | 'advDial'
@@ -444,7 +444,6 @@ export function SettingsSheet({
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
-  const [openColorArea, setOpenColorArea] = useState<ColorArea | null>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
 
@@ -640,11 +639,9 @@ export function SettingsSheet({
   }
 
   if (page === 'color') {
-    const areas: { key: ColorArea; label: string; value: HueTheme; onPick: (hue: HueTheme) => void }[] = [
-      ...(separateAnimationHue
-        ? [{ key: 'anim' as const, label: 'Animation area', value: animationHue, onPick: onAnimationHueChange }]
-        : []),
-      { key: 'main', label: 'Main area', value: hueTheme, onPick: onHueThemeChange },
+    const areas: { page: SettingsPage; label: string; value: HueTheme }[] = [
+      ...(separateAnimationHue ? [{ page: 'colorAnim' as const, label: 'Animation area', value: animationHue }] : []),
+      { page: 'colorMain', label: 'Main area', value: hueTheme },
     ];
     return (
       <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
@@ -658,47 +655,52 @@ export function SettingsSheet({
             ? 'The animation area and the rest of the screen each have their own Color.'
             : 'One Color for the whole screen, animation area included.'}
         </p>
-        {areas.map(({ key, label, value, onPick }) => (
-          <div key={key} className="settings-color-area">
-            <button
-              type="button"
-              className="settings-color-area__btn"
-              onClick={() => setOpenColorArea(openColorArea === key ? null : key)}
-              aria-expanded={openColorArea === key}
-            >
-              <span className="settings-row__leading">
-                <span
-                  className="settings-row__swatch"
-                  style={{ background: HUE_OPTIONS.find((o) => o.key === value)?.swatch }}
-                  aria-hidden="true"
-                />
-                {label}: {paletteLabel(value)}
-              </span>
-              <ChevronRightIcon
-                className={
-                  openColorArea === key
-                    ? 'settings-row__chevron settings-color-area__chevron--open'
-                    : 'settings-row__chevron'
-                }
-              />
-            </button>
-            {openColorArea === key && (
-              <ul className="settings-list settings-color-area__list">
-                {HUE_OPTIONS.map(({ key: hue, label: hueName, swatch }) => (
-                  <li key={hue}>
-                    <button type="button" className="settings-row" onClick={() => onPick(hue)}>
-                      <span className="settings-row__leading">
-                        <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />
-                        {hueName}
-                      </span>
-                      {value === hue && <CheckIcon className="settings-row__check" />}
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        ))}
+        <ul className="settings-list">
+          {areas.map(({ page: areaPage, label, value }) => (
+            <li key={areaPage}>
+              <button type="button" className="settings-row" onClick={() => setPage(areaPage)}>
+                <span>{label}</span>
+                <span className="settings-row__trailing">
+                  <span
+                    className="settings-row__swatch settings-row__swatch--small"
+                    style={{ background: ALL_PALETTES[value].highlight }}
+                    aria-hidden="true"
+                  />
+                  <span className="settings-row__value">{paletteLabel(value)}</span>
+                  <ChevronRightIcon className="settings-row__chevron" />
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'colorMain' || page === 'colorAnim') {
+    const isAnim = page === 'colorAnim';
+    const value = isAnim ? animationHue : hueTheme;
+    const onPick = isAnim ? onAnimationHueChange : onHueThemeChange;
+    return (
+      <SettingsPageShell
+        title={isAnim ? 'Animation Area' : 'Main Area'}
+        onBack={() => setPage('color')}
+        onDone={onClose}
+        headerSlot={headerSlot}
+      >
+        <ul className="settings-list settings-color-list">
+          {HUE_OPTIONS.map(({ key, label, swatch }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onPick(key)}>
+                <span className="settings-row__leading">
+                  <span className="settings-row__swatch" style={{ background: swatch }} aria-hidden="true" />
+                  {label}
+                </span>
+                {value === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
       </SettingsPageShell>
     );
   }
