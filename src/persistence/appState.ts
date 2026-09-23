@@ -26,6 +26,7 @@ import type { SoundMode, CountValue } from '../audio/scheduler';
 import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
+import { DEFAULT_DIAL_LOOK, normalizeDialLook, type DialLook } from '../bpm/dialLook';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -82,6 +83,8 @@ export interface PersistedAppState {
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
   startStopLook: PlayButtonLook;
+  // Settings > Advanced > BPM Dial & Tap's thumb/arc look tests (dialLook.ts).
+  dialLook: DialLook;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   pendulumArcWidth: number;
@@ -99,15 +102,9 @@ export interface PersistedAppState {
   // Settings > Advanced > BPM Dial Font Size -- px size of the dial's tick
   // labels, same temporary-tool rationale as bpmFontKey above.
   bpmDialFontSize: number;
-  // Settings > Advanced > Fonts & Header -- the BPM number's color (Strong =
-  // --accent-text instead of --text-primary), weight, and preferred size
+  // Settings > Advanced > Fonts & Header -- the BPM number's weight and preferred size
   // (px; still capped so 3 digits fit, see .bpm-row__value). Same
   // temporary-tool rationale as bpmFontKey above.
-  bpmNumberStrongColor: boolean;
-  // Settings > Advanced > BPM Dial & Tap -- the dial thumb's outline in the
-  // Strong shade (--accent-text, as BPM Number: Strong Color) instead of
-  // --accent.
-  dialThumbStrongColor: boolean;
   bpmNumberWeight: number;
   bpmNumberSize: number;
   // Settings > Advanced > BPM Dial & Tap > Space Above Dial -- px added to
@@ -176,6 +173,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
   startStopLook: DEFAULT_PLAY_LOOK,
+  dialLook: DEFAULT_DIAL_LOOK,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -201,8 +199,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
-  bpmNumberStrongColor: false,
-  dialThumbStrongColor: false,
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
   bpmRowDialOffset: 0,
@@ -269,6 +265,7 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   startStopLook: DEFAULT_APP_STATE.startStopLook,
+  dialLook: DEFAULT_APP_STATE.dialLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
@@ -277,8 +274,6 @@ export const ADVANCED_DEFAULTS = {
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
-  bpmNumberStrongColor: DEFAULT_APP_STATE.bpmNumberStrongColor,
-  dialThumbStrongColor: DEFAULT_APP_STATE.dialThumbStrongColor,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
   bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
@@ -463,6 +458,7 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
       dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
       startStopLook: normalizePlayLook(p.startStopLook),
+      dialLook: normalizeDialLook(p.dialLook),
       dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
       queueDebugOverlay:
         typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
@@ -479,10 +475,6 @@ export function loadPersistedState(): PersistedAppState {
       bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
         ? p.bpmDialFontSize
         : DEFAULT_APP_STATE.bpmDialFontSize,
-      bpmNumberStrongColor:
-        typeof p.bpmNumberStrongColor === 'boolean' ? p.bpmNumberStrongColor : DEFAULT_APP_STATE.bpmNumberStrongColor,
-      dialThumbStrongColor:
-        typeof p.dialThumbStrongColor === 'boolean' ? p.dialThumbStrongColor : DEFAULT_APP_STATE.dialThumbStrongColor,
       bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
       bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
       bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)

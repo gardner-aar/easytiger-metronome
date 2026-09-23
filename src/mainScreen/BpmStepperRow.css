@@ -98,14 +98,10 @@
   border: none;
   background: none;
   padding: 0;
-  color: var(--text-primary);
+  /* The Strong shade, like the dial thumb's outline: they're the same value. */
+  color: var(--accent-text);
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Settings > Advanced > Fonts & Header > BPM Number Color: Strong. */
-:root[data-bpm-number-color='strong'] .bpm-row__value-btn {
-  color: var(--accent-text);
 }
 
 .bpm-row__value-btn:active {

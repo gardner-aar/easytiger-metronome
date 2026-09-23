@@ -43,6 +43,7 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
+import type { DialLook } from '../bpm/dialLook';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
 import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
 import {
@@ -231,10 +232,8 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  bpmNumberStrongColor: boolean;
-  onBpmNumberStrongColorChange: (strong: boolean) => void;
-  dialThumbStrongColor: boolean;
-  onDialThumbStrongColorChange: (strong: boolean) => void;
+  dialLook: DialLook;
+  onDialLookChange: (look: DialLook) => void;
   bpmNumberWeight: number;
   onBpmNumberWeightChange: (weight: number) => void;
   bpmNumberSize: number;
@@ -431,10 +430,8 @@ export function SettingsSheet({
   onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
-  bpmNumberStrongColor,
-  onBpmNumberStrongColorChange,
-  dialThumbStrongColor,
-  onDialThumbStrongColorChange,
+  dialLook,
+  onDialLookChange,
   bpmNumberWeight,
   onBpmNumberWeightChange,
   bpmNumberSize,
@@ -849,10 +846,29 @@ export function SettingsSheet({
   if (page === 'advDial') {
     return (
       <SettingsPageShell title="BPM Dial & Tap" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <LookToggle label="Thumb: Strong Color" on={dialThumbStrongColor} onChange={onDialThumbStrongColorChange} />
+        <LookToggle
+          label="Thumb: Filled"
+          on={dialLook.thumbFilled}
+          onChange={(v) => onDialLookChange({ ...dialLook, thumbFilled: v })}
+        />
+        <LookToggle
+          label="Thumb: Gap Ring"
+          on={dialLook.thumbGap}
+          onChange={(v) => onDialLookChange({ ...dialLook, thumbGap: v })}
+        />
+        <LookToggle
+          label="Thumb: Bigger"
+          on={dialLook.thumbBig}
+          onChange={(v) => onDialLookChange({ ...dialLook, thumbBig: v })}
+        />
+        <LookToggle
+          label="Arc: Strong Color"
+          on={dialLook.arcStrong}
+          onChange={(v) => onDialLookChange({ ...dialLook, arcStrong: v })}
+        />
         <p className="settings-hint">
-          Draws the thumb's outline in the strong accent shade (darker in Light, brighter in Dark), the same
-          shade as BPM Number: Strong Color.
+          Filled: a solid dot in the strong shade. Gap Ring: a page-colored ring lifts the thumb off the arc.
+          Bigger: 13 instead of 10, thicker outline. Arc: the filled part of the arc in the strong shade too.
         </p>
 
         <div className="settings-slider-row">
@@ -1287,10 +1303,6 @@ export function SettingsSheet({
           </li>
         </ul>
 
-        <LookToggle label="BPM Number: Strong Color" on={bpmNumberStrongColor} onChange={onBpmNumberStrongColorChange} />
-        <p className="settings-hint">
-          Draws the BPM number in the strong accent shade instead of the primary text color.
-        </p>
         <LookSlider
           label="BPM Number Weight"
           value={bpmNumberWeight}

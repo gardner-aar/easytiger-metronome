@@ -80,6 +80,7 @@ export function MainScreen() {
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
+  const [dialLook, setDialLook] = useState(persisted.dialLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -92,8 +93,6 @@ export function MainScreen() {
   const [darken, setDarken] = useState(persisted.darken);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
-  const [bpmNumberStrongColor, setBpmNumberStrongColor] = useState(persisted.bpmNumberStrongColor);
-  const [dialThumbStrongColor, setDialThumbStrongColor] = useState(persisted.dialThumbStrongColor);
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
   const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
@@ -213,21 +212,13 @@ export function MainScreen() {
     document.documentElement.style.setProperty('--bpm-number-fit', `${bpmNumberFitCqw(font).toFixed(1)}cqw`);
   }, [bpmFontKey]);
 
-  // Settings > Advanced > Fonts & Header > BPM Number Color/Weight/Size --
-  // same direct-custom-property approach as the font above.
+  // Settings > Advanced > Fonts & Header > BPM Number Weight/Size -- same
+  // direct-custom-property approach as the font above.
   useEffect(() => {
     const root = document.documentElement;
-    if (bpmNumberStrongColor) root.dataset.bpmNumberColor = 'strong';
-    else delete root.dataset.bpmNumberColor;
     root.style.setProperty('--bpm-number-weight', String(bpmNumberWeight));
     root.style.setProperty('--bpm-number-size', `${bpmNumberSize}px`);
-  }, [bpmNumberStrongColor, bpmNumberWeight, bpmNumberSize]);
-
-  // Settings > Advanced > BPM Dial & Tap > Thumb: Strong Color.
-  useEffect(() => {
-    if (dialThumbStrongColor) document.documentElement.dataset.dialThumbColor = 'strong';
-    else delete document.documentElement.dataset.dialThumbColor;
-  }, [dialThumbStrongColor]);
+  }, [bpmNumberWeight, bpmNumberSize]);
 
   // Settings > Advanced > BPM Dial & Tap > Space Above Dial.
   useEffect(() => {
@@ -272,6 +263,7 @@ export function MainScreen() {
         dialDoubleTapHints,
         dialDoubleTapHintsShown,
         startStopLook,
+        dialLook,
         dialDragGain,
         dialDebugOverlay,
         queueDebugOverlay,
@@ -282,8 +274,6 @@ export function MainScreen() {
         darken,
         bpmFontKey,
         bpmDialFontSize,
-        bpmNumberStrongColor,
-        dialThumbStrongColor,
         bpmNumberWeight,
         bpmNumberSize,
         bpmRowDialOffset,
@@ -315,6 +305,7 @@ export function MainScreen() {
     dialDoubleTapHints,
     dialDoubleTapHintsShown,
     startStopLook,
+    dialLook,
     dialDragGain,
     dialDebugOverlay,
     queueDebugOverlay,
@@ -325,8 +316,6 @@ export function MainScreen() {
     darken,
     bpmFontKey,
     bpmDialFontSize,
-    bpmNumberStrongColor,
-    dialThumbStrongColor,
     bpmNumberWeight,
     bpmNumberSize,
     bpmRowDialOffset,
@@ -366,6 +355,7 @@ export function MainScreen() {
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
+    setDialLook(ADVANCED_DEFAULTS.dialLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -375,8 +365,6 @@ export function MainScreen() {
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
-    setBpmNumberStrongColor(ADVANCED_DEFAULTS.bpmNumberStrongColor);
-    setDialThumbStrongColor(ADVANCED_DEFAULTS.dialThumbStrongColor);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
     setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
@@ -707,6 +695,7 @@ export function MainScreen() {
           a drag can start anywhere in the cluster but never over these controls. */}
       <BPMDial
         bpm={bpm}
+        look={dialLook}
         onChange={setBpm}
         onTap={handleTap}
         tapToast={tapToast}
@@ -813,10 +802,8 @@ export function MainScreen() {
             onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
-            bpmNumberStrongColor={bpmNumberStrongColor}
-            onBpmNumberStrongColorChange={setBpmNumberStrongColor}
-            dialThumbStrongColor={dialThumbStrongColor}
-            onDialThumbStrongColorChange={setDialThumbStrongColor}
+            dialLook={dialLook}
+            onDialLookChange={setDialLook}
             bpmNumberWeight={bpmNumberWeight}
             onBpmNumberWeightChange={setBpmNumberWeight}
             bpmNumberSize={bpmNumberSize}

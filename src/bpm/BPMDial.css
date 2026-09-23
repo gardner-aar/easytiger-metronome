@@ -64,14 +64,20 @@
 }
 
 .bpm-dial__progress {
+  /* Settings > Advanced > BPM Dial & Tap > Arc: Strong Color swaps this. */
+  --dial-arc: var(--accent);
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--dial-arc);
   stroke-width: 10;
   stroke-linecap: round;
 }
 
+.bpm-dial__progress--strong {
+  --dial-arc: var(--accent-text);
+}
+
 .bpm-dial__progress--active {
-  stroke: color-mix(in srgb, var(--accent) 80%, black);
+  stroke: color-mix(in srgb, var(--dial-arc) 80%, black);
 }
 
 /* Layered on top of --active above (BPMDial.tsx retriggers this on every
@@ -90,7 +96,7 @@
 @keyframes bpm-dial-skip-flash {
   0%,
   100% {
-    stroke: color-mix(in srgb, var(--accent) 80%, black);
+    stroke: color-mix(in srgb, var(--dial-arc) 80%, black);
   }
   40% {
     stroke: var(--highlight);
@@ -183,15 +189,22 @@
   font-family: var(--bpm-font-family, ui-serif, Georgia, serif);
 }
 
+/* The outline is the Strong shade, matching the BPM number (the same value).
+   Radius and stroke width come from thumbGeometry() in dialLook.ts. */
 .bpm-dial__thumb {
   fill: var(--bg);
-  stroke: var(--accent);
-  stroke-width: 3;
+  stroke: var(--accent-text);
 }
 
-/* Settings > Advanced > BPM Dial & Tap > Thumb: Strong Color. */
-:root[data-dial-thumb-color='strong'] .bpm-dial__thumb {
-  stroke: var(--accent-text);
+/* Settings > Advanced > BPM Dial & Tap > Thumb: Filled. */
+.bpm-dial__thumb--filled {
+  fill: var(--accent-text);
+}
+
+/* Thumb: Gap Ring -- drawn behind the thumb, covering the arc around it. */
+.bpm-dial__thumb-halo {
+  fill: var(--bg);
+  stroke: var(--bg);
 }
 
 .bpm-dial__debug-hit-area {

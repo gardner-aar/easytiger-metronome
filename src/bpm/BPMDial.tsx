@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { thumbGeometry, type DialLook } from './dialLook';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import { clampBpm } from './constants';
@@ -174,6 +175,8 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
 
 interface BPMDialProps {
   bpm: number;
+  // Settings > Advanced > BPM Dial & Tap's thumb/arc look tests.
+  look: DialLook;
   onChange: (bpm: number) => void;
   onTap: () => void;
   // Tap session status (see useTapTempo.ts) -- rendered as a small toast
@@ -238,6 +241,7 @@ interface BPMDialProps {
 
 export function BPMDial({
   bpm,
+  look,
   onChange,
   onTap,
   tapToast,
@@ -705,6 +709,7 @@ export function BPMDial({
   // no longer touches it (see the ripple above/below instead).
   const progressClassName = [
     'bpm-dial__progress',
+    look.arcStrong && 'bpm-dial__progress--strong',
     (dragging || stepperHoldActive) && 'bpm-dial__progress--active',
   ]
     .filter(Boolean)
@@ -733,6 +738,7 @@ export function BPMDial({
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
+  const thumbGeo = thumbGeometry(look, dragging);
 
   // iOS Safari kept showing its zoom view on a double-tap-and-hold here even
   // with touch-action: none, so also cancel the touch itself (React's own
@@ -830,7 +836,22 @@ export function BPMDial({
                 );
               })}
 
-            <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
+            {look.thumbGap && (
+              <circle
+                cx={thumb.x}
+                cy={thumb.y}
+                r={thumbGeo.r}
+                strokeWidth={thumbGeo.haloWidth}
+                className="bpm-dial__thumb-halo"
+              />
+            )}
+            <circle
+              cx={thumb.x}
+              cy={thumb.y}
+              r={thumbGeo.r}
+              strokeWidth={thumbGeo.stroke}
+              className={look.thumbFilled ? 'bpm-dial__thumb bpm-dial__thumb--filled' : 'bpm-dial__thumb'}
+            />
 
             {/* Settings > Advanced > Debug Drag Overlay: shades where a touch can
                 START a dial gesture -- a circle of outerStartRadius around the
