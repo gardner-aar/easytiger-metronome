@@ -474,6 +474,11 @@ export function MainScreen() {
   }
 
   function onAnimationPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
+    // A press on a button inside the area (the stopped-state chevrons) is
+    // that button's, not a swipe. Capturing it here sent a mouse's pointerup
+    // -- and so its click -- to this div instead, so the chevrons did nothing
+    // with a mouse (touch still worked).
+    if ((e.target as Element).closest('button')) return;
     swipeStartRef.current = { x: e.clientX, y: e.clientY };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
