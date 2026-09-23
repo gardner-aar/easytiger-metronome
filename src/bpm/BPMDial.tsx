@@ -1,8 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
-import { clampBpm, MM_TICKS } from './constants';
-import { detentOnJump, detentOnMove, initialDetentState, type MmHighlight } from './dialDetent';
+import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
 import {
   advanceRelativeDrag,
@@ -233,20 +232,9 @@ interface BPMDialProps {
   // a skip actually happens on top of it -- "I'm in this mode" plus "a
   // change just happened," rather than one replacing the other.
   stepperSkipPulseId?: number;
-  // Settings > Advanced > BPM Dial & Tap > Dial Detent Sound: called with
-  // the MM tick a turn just landed on (see dialDetent.ts for the rules), so
-  // MainScreen can play the detent. Undefined = off; the dial then also
-  // skips its resumeAudioContext() calls.
-  onDetent?: (tick: number) => void;
-  // Settings > Advanced > BPM Dial & Tap > MM Highlight: marks the current
-  // BPM's tick (and its label, if it has one) when it's an MM value; 'thumb'
-  // also fills the thumb.
-  mmHighlight?: MmHighlight;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
-
-const MM_TICK_SET = new Set(MM_TICKS);
 
 export function BPMDial({
   bpm,
@@ -268,41 +256,10 @@ export function BPMDial({
   dragGain,
   stepperHoldActive = false,
   stepperSkipPulseId = 0,
-  onDetent,
-  mmHighlight = 'off',
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
   const svgRef = useRef<SVGSVGElement | null>(null);
-
-  // Detent state lives in refs, updated at the same call site as onChange
-  // (never via an effect), so two pointer events in one tick still see each
-  // other's values. lastValueRef is reset to the bpm prop at each touchdown.
-  const detentRef = useRef(initialDetentState());
-  const lastValueRef = useRef(bpm);
-  const onDetentRef = useRef(onDetent);
-  useEffect(() => {
-    onDetentRef.current = onDetent;
-  });
-  const detentStep = useCallback((value: number, kind: 'jump' | 'move') => {
-    const prev = lastValueRef.current;
-    lastValueRef.current = value;
-    const cb = onDetentRef.current;
-    if (!cb) return;
-    const now = performance.now();
-    const tick =
-      kind === 'jump'
-        ? detentOnJump(detentRef.current, prev, value, now)
-        : detentOnMove(detentRef.current, prev, value, now);
-    if (tick !== null) cb(tick);
-  }, []);
-  // The detent is this control's own sound, so the dial's own gesture
-  // handlers resume the context (CLAUDE.md autoplay rules): pointerdown for
-  // Chrome, pointerup as the iOS "completed gesture" companion. Independent
-  // calls, never coalesced.
-  const resumeForDetent = useCallback(() => {
-    if (onDetentRef.current) void resumeAudioContext();
-  }, []);
   const clusterRef = useRef<HTMLDivElement | null>(null);
   const progressPathRef = useRef<SVGPathElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -537,11 +494,8 @@ export function BPMDial({
         // A new touch closes the cue window and dismisses the toast.
         clearHintTimers();
         setHintToast(false);
-        resumeForDetent();
-        lastValueRef.current = bpm;
         if (doubleTap) {
           value = liveValueFromVector(v);
-          detentStep(value, 'jump');
           onChange(value);
           // They've found it: no more toasts.
           if (hintsShownRef.current < DOUBLE_TAP_HINT_MAX) onHintsShownChangeRef.current(DOUBLE_TAP_HINT_MAX);
@@ -597,9 +551,6 @@ export function BPMDial({
       setDragging(true);
       const value = liveValueFromVector(v);
       historyRef.current = [{ t: performance.now(), bpm: value, x: v.x, y: v.y }];
-      resumeForDetent();
-      lastValueRef.current = bpm;
-      detentStep(value, 'jump');
       onChange(value);
       reportDebug('down', v, value, false);
     },
@@ -617,8 +568,6 @@ export function BPMDial({
       anchors,
       clearHintTimers,
       cancelRipple,
-      resumeForDetent,
-      detentStep,
     ],
   );
 
@@ -630,7 +579,6 @@ export function BPMDial({
         const v = pointerVector(e);
         const value = relativeValue(g, v);
         pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
-        detentStep(value, 'move');
         onChange(value);
         reportDebug('move', v, value, v.radius > outerStartRadius, undefined, {
           mode: 'relative',
@@ -648,12 +596,10 @@ export function BPMDial({
       // onPointerDown), never one already in progress.
       const value = liveValueFromVector(v);
       pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
-      detentStep(value, 'move');
       onChange(value);
       reportDebug('move', v, value, beyondRing);
     },
     [
-      detentStep,
       dragMode,
       dragging,
       outerStartRadius,
@@ -675,7 +621,6 @@ export function BPMDial({
         const now = performance.now();
         const finalValue = relativeValue(g, v);
         const { committedValue, release } = resolveRelease(v, finalValue, now);
-        resumeForDetent();
         onChange(committedValue);
         // A short touch that barely moved is a tap: it never turned the thumb
         // (see DRAG_SLOP_PX), and it's the first half of a possible
@@ -722,7 +667,6 @@ export function BPMDial({
       const beyondRing = v.radius > outerStartRadius;
       const finalValue = liveValueFromVector(v);
       const { committedValue, release } = resolveRelease(v, finalValue, performance.now());
-      resumeForDetent();
       onChange(committedValue);
       reportDebug('up', v, committedValue, beyondRing, release);
       setDragging(false);
@@ -741,7 +685,6 @@ export function BPMDial({
       onChange,
       reportDebug,
       applyRipple,
-      resumeForDetent,
     ],
   );
 
@@ -790,10 +733,6 @@ export function BPMDial({
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
-  // The MM tick the BPM is sitting on, if any (see mmHighlight). Only 1 in 3
-  // MM ticks has a number (LABELED_MM_TICKS) -- 60, 96, 120 don't -- so the
-  // cue lives on the tick itself, with the label as a bonus.
-  const currentMmTick = mmHighlight !== 'off' && MM_TICK_SET.has(bpm) ? bpm : null;
 
   // iOS Safari kept showing its zoom view on a double-tap-and-hold here even
   // with touch-action: none, so also cancel the touch itself (React's own
@@ -843,10 +782,7 @@ export function BPMDial({
 
             {anchors.map(({ bpm: tick, angle }) => {
               const isLabeled = labeledTicks.has(tick);
-              const isCurrent = tick === currentMmTick;
-              // The current one reaches further in, as if the thumb had
-              // clicked into its slot.
-              const innerRadius = TICK_OUTER_RADIUS - (isLabeled ? 16 : 9) - (isCurrent ? 5 : 0);
+              const innerRadius = TICK_OUTER_RADIUS - (isLabeled ? 16 : 9);
               const p0 = polar(CENTER, CENTER, TICK_OUTER_RADIUS, angle);
               const p1 = polar(CENTER, CENTER, innerRadius, angle);
               return (
@@ -856,13 +792,7 @@ export function BPMDial({
                   y1={p0.y}
                   x2={p1.x}
                   y2={p1.y}
-                  className={[
-                    'bpm-dial__tick',
-                    isLabeled && 'bpm-dial__tick--major',
-                    isCurrent && 'bpm-dial__tick--current',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
+                  className={isLabeled ? 'bpm-dial__tick bpm-dial__tick--major' : 'bpm-dial__tick'}
                 />
               );
             })}
@@ -893,25 +823,14 @@ export function BPMDial({
                     y={p.y}
                     textAnchor="middle"
                     dominantBaseline="middle"
-                    className={
-                      tick === currentMmTick ? 'bpm-dial__tick-label bpm-dial__tick-label--current' : 'bpm-dial__tick-label'
-                    }
+                    className="bpm-dial__tick-label"
                   >
                     {tick}
                   </text>
                 );
               })}
 
-            <circle
-              cx={thumb.x}
-              cy={thumb.y}
-              r={dragging ? 12 : 10}
-              className={
-                mmHighlight === 'thumb' && currentMmTick !== null
-                  ? 'bpm-dial__thumb bpm-dial__thumb--seated'
-                  : 'bpm-dial__thumb'
-              }
-            />
+            <circle cx={thumb.x} cy={thumb.y} r={dragging ? 12 : 10} className="bpm-dial__thumb" />
 
             {/* Settings > Advanced > Debug Drag Overlay: shades where a touch can
                 START a dial gesture -- a circle of outerStartRadius around the
