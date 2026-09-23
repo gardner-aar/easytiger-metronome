@@ -97,6 +97,7 @@ export function MainScreen() {
   const [bpmNumberStrongColor, setBpmNumberStrongColor] = useState(persisted.bpmNumberStrongColor);
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
+  const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
   const [appHeaderName, setAppHeaderName] = useState(persisted.appHeaderName);
   const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
@@ -230,6 +231,11 @@ export function MainScreen() {
     root.style.setProperty('--bpm-number-size', `${bpmNumberSize}px`);
   }, [bpmNumberStrongColor, bpmNumberWeight, bpmNumberSize]);
 
+  // Settings > Advanced > BPM Dial & Tap > Space Above Dial.
+  useEffect(() => {
+    document.documentElement.style.setProperty('--bpm-row-dial-offset', `${bpmRowDialOffset}px`);
+  }, [bpmRowDialOffset]);
+
   // Settings > Advanced > BPM Dial Font Size -- the dial's own tick labels
   // (BPMDial.css) pick up --bpm-font-family above too, so both settings
   // together let the dial's numbers match the BPM display's font/size.
@@ -280,6 +286,7 @@ export function MainScreen() {
         bpmNumberStrongColor,
         bpmNumberWeight,
         bpmNumberSize,
+        bpmRowDialOffset,
         startStopSide,
         appHeaderName,
         appHeaderNamesCsv,
@@ -320,6 +327,7 @@ export function MainScreen() {
     bpmNumberStrongColor,
     bpmNumberWeight,
     bpmNumberSize,
+    bpmRowDialOffset,
     startStopSide,
     appHeaderName,
     appHeaderNamesCsv,
@@ -369,6 +377,7 @@ export function MainScreen() {
     setBpmNumberStrongColor(ADVANCED_DEFAULTS.bpmNumberStrongColor);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
+    setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
     setAppHeaderName(ADVANCED_DEFAULTS.appHeaderName);
     setAppHeaderNamesCsv(ADVANCED_DEFAULTS.appHeaderNamesCsv);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
@@ -827,6 +836,8 @@ export function MainScreen() {
             onBpmNumberWeightChange={setBpmNumberWeight}
             bpmNumberSize={bpmNumberSize}
             onBpmNumberSizeChange={setBpmNumberSize}
+            bpmRowDialOffset={bpmRowDialOffset}
+            onBpmRowDialOffsetChange={setBpmRowDialOffset}
             appHeaderNamesCsv={appHeaderNamesCsv}
             onOpenAppNamesEditor={() => setAppNamesEditorOpen(true)}
             consoleLoggingEnabled={consoleLoggingEnabled}

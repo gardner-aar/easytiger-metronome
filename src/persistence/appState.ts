@@ -103,6 +103,10 @@ export interface PersistedAppState {
   bpmNumberStrongColor: boolean;
   bpmNumberWeight: number;
   bpmNumberSize: number;
+  // Settings > Advanced > BPM Dial & Tap > Space Above Dial -- px added to
+  // the BPM row's bottom margin (BpmStepperRow.css, --bpm-row-dial-offset),
+  // i.e. how far the dial sits below the -/+ pill. Tuning tool.
+  bpmRowDialOffset: number;
   startStopSide: StartStopSide;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" (see
   // appHeaderNames.ts) -- the name currently showing in the header row above
@@ -192,6 +196,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   bpmNumberStrongColor: false,
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
+  bpmRowDialOffset: 0,
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
@@ -220,6 +225,8 @@ export const BPM_NUMBER_WEIGHT_MIN = 300;
 export const BPM_NUMBER_WEIGHT_MAX = 800;
 export const BPM_NUMBER_SIZE_MIN = 40;
 export const BPM_NUMBER_SIZE_MAX = 80;
+export const BPM_ROW_DIAL_OFFSET_MIN = -10;
+export const BPM_ROW_DIAL_OFFSET_MAX = 20;
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
@@ -249,6 +256,7 @@ export const ADVANCED_DEFAULTS = {
   bpmNumberStrongColor: DEFAULT_APP_STATE.bpmNumberStrongColor,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
+  bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
   appHeaderName: DEFAULT_APP_STATE.appHeaderName,
   appHeaderNamesCsv: DEFAULT_APP_STATE.appHeaderNamesCsv,
 } as const;
@@ -336,6 +344,10 @@ function isValidBpmNumberWeight(v: unknown): v is number {
 
 function isValidBpmNumberSize(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BPM_NUMBER_SIZE_MIN && v <= BPM_NUMBER_SIZE_MAX;
+}
+
+function isValidBpmRowDialOffset(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= BPM_ROW_DIAL_OFFSET_MIN && v <= BPM_ROW_DIAL_OFFSET_MAX;
 }
 
 function isValidBpmDialFontSize(v: unknown): v is number {
@@ -446,6 +458,9 @@ export function loadPersistedState(): PersistedAppState {
         typeof p.bpmNumberStrongColor === 'boolean' ? p.bpmNumberStrongColor : DEFAULT_APP_STATE.bpmNumberStrongColor,
       bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
       bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
+      bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)
+        ? p.bpmRowDialOffset
+        : DEFAULT_APP_STATE.bpmRowDialOffset,
       startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
         ? (p.startStopSide as StartStopSide)
         : DEFAULT_APP_STATE.startStopSide,

@@ -25,6 +25,8 @@ import {
   BPM_NUMBER_SIZE_MIN,
   BPM_NUMBER_WEIGHT_MAX,
   BPM_NUMBER_WEIGHT_MIN,
+  BPM_ROW_DIAL_OFFSET_MAX,
+  BPM_ROW_DIAL_OFFSET_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
   DIAL_OUTER_START_RADIUS_MAX,
@@ -228,6 +230,8 @@ interface SettingsSheetProps {
   onBpmNumberWeightChange: (weight: number) => void;
   bpmNumberSize: number;
   onBpmNumberSizeChange: (size: number) => void;
+  bpmRowDialOffset: number;
+  onBpmRowDialOffsetChange: (offset: number) => void;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" -- just the
   // summary text for this page's own row (appNameCandidatesSummary below).
   // AppNamesModal itself (the actual editor) is owned and rendered by
@@ -426,6 +430,8 @@ export function SettingsSheet({
   onBpmNumberWeightChange,
   bpmNumberSize,
   onBpmNumberSizeChange,
+  bpmRowDialOffset,
+  onBpmRowDialOffsetChange,
   appHeaderNamesCsv,
   onOpenAppNamesEditor,
   consoleLoggingEnabled,
@@ -955,6 +961,18 @@ export function SettingsSheet({
         <p className="settings-hint">
           How far from the dial's center a touch can start steering it (the yellow dotted circle in Debug Drag Overlay).
           Play/Stop, the -/+ rocker, the BPM number and Tap always win over a drag that starts under them.
+        </p>
+
+        <LookSlider
+          label="Space Above Dial"
+          value={bpmRowDialOffset}
+          display={bpmRowDialOffset === 0 ? 'Default' : `${bpmRowDialOffset > 0 ? '+' : ''}${bpmRowDialOffset}px`}
+          range={{ min: BPM_ROW_DIAL_OFFSET_MIN, max: BPM_ROW_DIAL_OFFSET_MAX, step: 1 }}
+          scale={['Tighter', 'Looser']}
+          onChange={onBpmRowDialOffsetChange}
+        />
+        <p className="settings-hint">
+          Moves the dial up or down under the BPM row: the gap between the -/+ pill and the top of the ring.
         </p>
 
         <div className="settings-toggle-row">
