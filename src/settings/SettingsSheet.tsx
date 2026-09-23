@@ -40,6 +40,7 @@ import {
   PLAY_LOOK_RANGES,
   playButtonLookProps,
   playButtonPressHandlers,
+  playDropStyle,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
 import { ANIMATION_HUE_OPTIONS, HUE_OPTIONS, isExplorerHue, type AnimationHue, type HueTheme, type Theme } from './theme';
@@ -288,7 +289,10 @@ function StartStopPreview({ look, side }: { look: PlayButtonLook; side: StartSto
   const [showStop, setShowStop] = useState(false);
   const button = playButtonLookProps(look);
   return (
-    <div className={side === 'left' ? 'settings-play-preview settings-play-preview--left' : 'settings-play-preview'}>
+    <div
+      className={side === 'left' ? 'settings-play-preview settings-play-preview--left' : 'settings-play-preview'}
+      style={playDropStyle(look)}
+    >
       <div className="bpm-row__stepper" aria-hidden="true">
         <span className="bpm-row__step-btn">
           <MinusIcon className="bpm-row__step-icon" />
@@ -1122,6 +1126,19 @@ export function SettingsSheet({
         <p className="settings-hint">
           Fills the button with the strong accent shade (darker in Light, brighter in Dark) so it clearly outranks
           -/+ and Tap.
+        </p>
+
+        <LookSlider
+          label="Drop Below Row"
+          value={startStopLook.drop}
+          display={offOr(startStopLook.drop, `${startStopLook.drop}px`)}
+          range={R.drop}
+          scale={['In line', 'Lower']}
+          onChange={(v) => set('drop', v)}
+        />
+        <p className="settings-hint">
+          Sets Start/Stop lower than the BPM number and -/+. They rise to meet it (up to 14px, which puts the -/+ the
+          same distance below Click/Count/Sub as Start/Stop is now) and the button drops the rest. The dial stays put.
         </p>
 
         <h3 className="settings-section-title">Ring</h3>

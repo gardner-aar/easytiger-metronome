@@ -40,7 +40,16 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  margin-bottom: calc(-3px + var(--bpm-row-dial-offset, 0px));
+  /* Settings > Advanced > Start/Stop Button > Drop Below Row: --play-drop
+     (set inline, playButtonLook.ts) is how far Start/Stop sits below the
+     number and pill. The whole row rises by half of it, capped at 14px --
+     the point where the pill's gap up to Click/Count/Sub (about 32px
+     in line) matches the ring's 17px -- and the button (top: below) drops
+     by the full amount relative to the row, so it moves down by the rest.
+     margin-bottom gives the rise back, so the dial doesn't move. */
+  --bpm-row-rise: min(calc(var(--play-drop, 0px) / 2), 14px);
+  margin-top: calc(-1 * var(--bpm-row-rise));
+  margin-bottom: calc(-3px + var(--bpm-row-dial-offset, 0px) + var(--bpm-row-rise));
   opacity: 1;
   transition: opacity 0.2s ease;
 }
@@ -259,6 +268,9 @@
   position: relative;
   z-index: 1;
   justify-self: center;
+  /* Drop Below Row (see .bpm-row). Relative offset, so neither the row's
+     height nor its other items move with it -- and the hit area does. */
+  top: var(--play-drop, 0px);
   /* --play-* come from playButtonLook.ts (Settings > Advanced > Start/Stop
      Button), set inline; the fallbacks are its defaults. */
   width: var(--play-size, 66px);

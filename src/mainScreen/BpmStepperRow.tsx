@@ -4,7 +4,13 @@ import { resumeAudioContext } from '../audio/audioEngine';
 import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import type { StartStopSide } from '../persistence/appState';
-import { DEFAULT_PLAY_LOOK, playButtonLookProps, playButtonPressHandlers, type PlayButtonLook } from './playButtonLook';
+import {
+  DEFAULT_PLAY_LOOK,
+  playButtonLookProps,
+  playButtonPressHandlers,
+  playDropStyle,
+  type PlayButtonLook,
+} from './playButtonLook';
 import './BpmStepperRow.css';
 
 interface BpmStepperRowProps {
@@ -120,7 +126,7 @@ export function BpmStepperRow({
   const playButton = playButtonLookProps(startStopLook);
 
   return (
-    <div className={rowClassName} aria-hidden={isHidden}>
+    <div className={rowClassName} style={playDropStyle(startStopLook)} aria-hidden={isHidden}>
       <div className="bpm-row__number-col">
         <button
           type="button"

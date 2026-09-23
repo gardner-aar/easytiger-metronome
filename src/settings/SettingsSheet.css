@@ -291,7 +291,8 @@
   justify-content: center;
   gap: 28px;
   min-height: 120px;
-  padding: 16px 0;
+  /* Room below for Start/Stop > Drop Below Row. */
+  padding: 16px 0 calc(16px + var(--play-drop, 0px));
   background: var(--bg);
 }
 
