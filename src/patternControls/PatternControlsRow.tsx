@@ -117,6 +117,7 @@ export function PatternControlsRow({
           <div className="pattern-controls__col">
             <InlinePicker
               triggerClassName="pattern-controls__btn"
+              panelClassName="pattern-controls__sub-panel"
               triggerContent={
                 <>
                   <QueuedFill active={pendingSubdivisionLabel !== undefined} getScheduler={getScheduler} />

@@ -87,3 +87,13 @@
   left: 0;
   transform: none;
 }
+
+/* Mirror image of the Mode panel: Sub is the row's rightmost trigger, and a
+   160px panel centered under it ran to the screen's right edge on a phone.
+   Anchored to the trigger's right edge it grows leftward, keeping the
+   row's own 16px gutter on the right. */
+.pattern-controls__sub-panel {
+  left: auto;
+  right: 0;
+  transform: none;
+}
