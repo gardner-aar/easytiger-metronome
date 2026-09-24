@@ -1,258 +1,227 @@
-# Keyboard Shortcuts Spec (desktop / hardware keyboard)
+# Keyboard Shortcuts (desktop / hardware keyboard)
 
-Status: phases 1-2 implemented 2026-09-24 (everything below except the phase 3 hints) -- verified in desktop Chrome with synthetic events; not yet on a real keyboard/device.
-Code: `src/keyboard/` (`shortcuts.ts` registry, `useKeyboardShortcuts.ts` dispatcher, `ShortcutHelp.tsx`
-overlay), actions in `MainScreen.tsx`'s `handleShortcut`.
+Status: **done** (2026-09-24), except the discoverability hints (see "Not done"). Tested in desktop
+Chrome with script-dispatched key events only -- not yet with a real keyboard; see "Verification".
 Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, discoverable via `?`.
 
-## Goals
+## Code map
 
-- Every common metronome function is reachable from the keyboard when the app runs in a desktop
-  browser (or an iPad with a hardware keyboard).
-- A `?` overlay lists all shortcuts, grouped.
-- A Settings switch turns shortcuts off entirely.
-- Nothing about this may affect click timing (CLAUDE.md priority #1). Shortcuts call the same
-  handlers the UI does; they never touch the scheduler directly.
+| File | Role |
+|---|---|
+| `src/keyboard/shortcuts.ts` | The registry: every binding, grouped for the `?` list, with its scope and repeat flag. Single source of truth for dispatch **and** the overlay. |
+| `src/keyboard/useKeyboardShortcuts.ts` | The one capture-phase `window` keydown/keyup dispatcher: ignore rules, scopes, repeat, the keyup audio-unlock companion. |
+| `src/mainScreen/MainScreen.tsx` `handleShortcut` | What each shortcut does -- always through the same setters/handlers the on-screen controls use. Also owns `shortcutScope` and the Click Sound toast state. |
+| `src/keyboard/ShortcutHelp.tsx` (+ `.css`) | The `?` overlay, rendered from the registry. |
+| `src/keyboard/useSettingsKeyboardNav.ts` | Settings' own navigation keys (arrows, vim h/j/k/l, Esc, Home/End). |
+| `src/keyboard/inputModality.ts` | `lastInputWasKeyboard()` (only move focus for keyboard users) and `tabbables()`. |
+| `src/keyboard/useRestoreFocus.ts` | Modals hand focus back on close (shortcut list, AppNamesModal). |
+| `src/sheet/Sheet.tsx` | Every sheet: `inert` while closed, Tab wraps while open, focus returned on close. |
+| `src/bpm/BPMKeypadSheet.tsx` | `initialDigits` (digit opens it pre-typed); ignores key events from before it opened. |
+| `src/patternControls/PatternControlsRow.tsx` | `modeToast`: the Click Sound toast above the Click/Drums button. |
+| `src/persistence/appState.ts` | `keyboardShortcuts: boolean` (default `true`). |
+| `src/index.css` | Global `:focus-visible` ring. |
 
 ## Decisions
 
-- **Keymap revision (2026-09-24, after first desktop use):** `J`/`K` and `-`/`=` join `↓`/`↑` for
-  BPM -1/+1; their Shift versions (`Shift+J`/`K`, `_`/`+`, `Shift+↓`/`↑`) skip MM marks. Left/Right
-  arrows are unbound, and the +-10 BPM step is gone (Shift+arrows now skip MM marks). With `K` taken,
-  Click Sound moved to `V` (the spec's first draft had it on `K`), then to `W` ("W for Wood", easier
-  to remember).
-- **Animations (2026-09-24, second revision):** `A` / `Shift+A` and `→` / `←` for next / previous;
-  `N` / `P` removed. The main-screen arrows are free for this because Settings, where ←/→ mean
-  back/open, has its own navigation (below).
-
-- **Space = Play/Stop, `T` = Tap tempo** (2026-09-24). Space used to be Tap; changed to match the
-  convention of practically every desktop audio/video tool. Tap is used rarely enough.
-- **Digits open the BPM Keypad with that digit already typed** (2026-09-24, to try). Doesn't conflict
-  with the Keypad's "never prefill the current BPM" rule -- the digit is the user's first keystroke,
-  not the current BPM. The Keypad's own hardware keys (digits, Backspace, Delete, Enter, Escape) take
-  over from there.
-- **Single keys, Shift reverses.** No Gmail-style two-key sequences (`g` then `i`): the function set
-  is small enough that they'd add learning cost with no benefit.
+- **Space = Play/Stop, `T` = Tap tempo.** Space used to be Tap; changed to the convention of
+  practically every desktop audio/video tool. Tap is rare enough.
+- **Digits open the BPM Keypad with that digit already typed.** Doesn't conflict with the Keypad's
+  "never prefill the current BPM" rule -- the digit is the user's own first keystroke.
+- **Single keys, Shift reverses.** No Gmail-style two-key sequences (`g` then `i`): the function set is
+  small enough that they'd add learning cost for no benefit.
+- **vim-friendly:** `J`/`K` are down/up for BPM on the main screen, and `h`/`j`/`k`/`l` navigate
+  Settings like the arrows.
 - **Never hijack modifier combos.** Anything with Ctrl, Cmd (Meta) or Alt held is ignored, so browser
   shortcuts (Cmd+R, Cmd+L, Cmd+W...) always work.
+- **Held keys repeat at the OS rate**, including MM-mark skipping. The -/+ buttons' 600ms hold pace
+  exists so a finger has time to let go on the right mark; a keyboard user just presses once per mark.
+- **Nothing affects click timing** (CLAUDE.md priority #1): shortcuts only call the same handlers the
+  UI does, never the scheduler directly.
 
-## Keymap
+## Keymap (main screen)
 
-| Group | Key | Action | Repeat when held? |
+| Group | Keys | Action | Repeats when held |
 |---|---|---|---|
 | Transport | `Space` | Play / Stop | no |
-| | `T` | Tap tempo | no |
-| | `Esc` | Close topmost overlay/sheet; else end tap session | no |
-| Tempo | `J` / `K`, `-` / `=`, `↓` / `↑` | BPM -1 / +1 (numpad `-`/`+` too) | yes (OS repeat) |
-| | `Shift+J` / `Shift+K`, `_` / `+`, `Shift+↓` / `Shift+↑` | Previous / next MM mark | yes, at the OS key-repeat rate |
+| | `T` | Tap tempo (timestamped with the key event's own `timeStamp`) | no |
+| | `Esc` | Close the shortcut list; otherwise end a tap session | no |
+| Tempo | `J` / `K`, `-` / `=`, `↓` / `↑` (numpad `-` / `+` too) | BPM -1 / +1, clamped to 40-240 | yes |
+| | `Shift+J` / `Shift+K`, `_` / `+`, `Shift+↓` / `Shift+↑` | Previous / next MM mark | yes |
 | | `0`-`9` (incl. numpad) | Open BPM Keypad with that digit typed | no |
 | | `B` | Open BPM Keypad empty | no |
-| Pattern | `C` / `Shift+C` | Cycle Count forward / back (`-` 2 3 4) | no |
-| | `S` / `Shift+S` | Cycle Subdivision forward / back (`SUBDIVISION_OPTIONS` order: @- @2 @2s @3 @4 @4s) | no |
-| | `D` | Switch Click <-> Drums mode | no |
-| | `G` / `Shift+G` | Cycle Drum Groove forward / back (`DRUM_GROOVE_ORDER`) | no |
-| Sound | `]` / `[` | Volume up / down, 5% steps (the focused slider's own arrows stay 1%) | yes |
-| | `W` / `Shift+W` | Cycle Click Sound forward / back (Click mode), with a toast above the Click button (W for Wood) | no |
+| Pattern | `D` | Switch Click <-> Drums | no |
+| | `C` / `Shift+C` | Cycle Count (`-` 2 3 4) -- Click mode only | no |
+| | `S` / `Shift+S` | Cycle Subdivision (@- @2 @2s @3 @4 @4s) -- Click mode only | no |
+| | `G` / `Shift+G` | Cycle Drum Groove (`DRUM_GROOVE_ORDER`) -- Drums mode only | no |
+| Sound | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
+| | `W` / `Shift+W` | Cycle Click Sound (W for Wood) -- Click mode only; shows "Click Sound: Wood" above the Click button for 1.5s | no |
 | View | `A` / `Shift+A`, `→` / `←` | Next / previous animation (same as a swipe) | no |
-| App | `?` | Toggle shortcut overlay | no |
+| App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
 
-Notes:
-- BPM changes clamp to 40-240. Count/Subdivision/Groove/Mode changes while playing go through the
-  existing handlers, so they queue exactly as taps do (pending transitions, `useActivePattern`).
-- Stop's "reset Count/Subdivision or Groove" behavior comes free by calling the same Play/Stop handler.
-- Any shortcut other than `T` ends a tap session, same as "any other control ends the session" in
-  `useTapSession.ts`.
-- Cycling Subdivision into an option with swing sets swing too (the merged list already encodes it).
-- `C`/`S` only act in Click mode and `G` only in Drums mode (those controls are what's on screen);
-  otherwise they do nothing.
+- Count/Subdivision/Groove/Mode changes while playing queue exactly as taps do (pending transitions,
+  `useActivePattern`); Stop's reset of Count/Subdivision or Groove comes from the same Play/Stop handler.
+- Any shortcut other than `T` ends a tap session, like any other control (`useTapSession`'s
+  `endSession`).
+- Only the Click Sound gets a toast: everything else a shortcut changes is already visible (BPM,
+  pattern row, animation, the footer volume slider).
 
-## Architecture
-
-### One dispatcher, one registry
-
-Today there are four independent `keydown` listeners (`MainScreen.tsx` Space->tap,
-`BPMKeypadSheet.tsx`, `InlinePicker.tsx` Escape, `VolumeSlider.tsx` arrows on focus). Replace the
-window-level ones with a single capture-phase listener.
-
-- `src/keyboard/shortcuts.ts` -- declarative definitions: `{ id, keys, label, group, scope, repeat }`.
-  This is the single source of truth for **both** dispatch and the `?` overlay, so the overlay can't
-  drift from the real bindings.
-- `useKeyboardShortcuts(handlers: Record<ShortcutId, (e) => void>)` -- called from `MainScreen.tsx`
-  (the common ancestor that owns BPM, pattern, tap and play state), maps ids to the same callbacks
-  the UI controls use. Never `setState` directly.
-
-### Scopes
-
-A small scope stack: **main -> sheet -> modal/overlay**. The topmost scope gets first refusal.
-
-- Transport keys (`Space`, `T`) are global: they work with a sheet open, since the Play button stays
-  visible above sheets.
-- `Esc` closes the topmost layer only (fixes the current picker-and-sheet double-close).
-- Everything else is main-scope only.
-- The BPM Keypad keeps its own digit/Backspace/Enter handling as its scope.
-- While the `?` overlay is open, only `?`, `Esc` and `Space` act.
-
-### Ignore rules (checked first)
-
-Skip the event (let the browser handle it) when:
-- `e.ctrlKey || e.metaKey || e.altKey`
-- `e.isComposing` (IME)
-- the target is a text field: `input` (other than range/checkbox/radio/button types), `textarea`,
-  `select`, `[contenteditable]` (e.g. AppNamesModal's textarea)
-- the target is a slider (`[role="slider"]`, `input[type=range]`) and the key is one it uses itself
-  (arrows, Home/End, PageUp/PageDown) -- other keys, like Space, still work while it has focus
-- the key is Space and the target is a button/link that matches `:focus-visible` (someone Tabbed to
-  it, so Space activates it as usual)
-- the setting is off (the listener isn't attached at all)
-
-### Space and focus
-
-After a mouse click on Play the button keeps focus, so Space would fire the button natively **and**
-the shortcut (a double toggle). The current handler avoids this with `activeElement === body`, which
-also means Space silently does nothing half the time. Instead: the capture-phase handler owns Space
-outright -- `preventDefault()` on keydown and keyup, and run Play/Stop -- unless the ignore rules
-apply. The exception is a control reached with Tab (`:focus-visible`): Space presses that control, as
-keyboard users expect. A mouse-clicked button doesn't match `:focus-visible`, so it doesn't steal Space.
-
-### Key matching and layouts
-
-- Use `e.key` for symbols (`?`, `[`, `]`, `,`) so non-US layouts work. Accept `=`/`+`
-  interchangeably if a +/- binding is ever added.
-- Letters: match `e.key` case-insensitively; fall back to `e.code` (`KeyC` etc.) when `e.key` isn't
-  Latin (e.g. a Cyrillic layout).
-- Digits: `Digit0-9` and `Numpad0-9`; numpad Enter commits in the Keypad.
-- `e.repeat`: ignored except for bindings marked repeatable, which repeat at the OS rate. MM-mark
-  skipping was first throttled to the -/+ buttons' 600ms hold pace (`MM_SKIP_INTERVAL_MS`); removed
-  2026-09-24 as too slow on a desktop. That pace exists so a finger has time to let go on the right
-  mark; a keyboard user just presses the key once per mark.
-
-### Tap timing
-
-`tap()` currently timestamps with `performance.now()` at handler time. For a key, `e.timeStamp` is the
-moment of the physical keypress (same clock) and is immune to main-thread delay before the handler
-runs. Pass it through.
-
-## Audio unlock (read CLAUDE.md "AudioContext autoplay unlock" first)
-
-- By spec `keydown` is a user-activation event (except `Esc` and modifier keys), so the `Space` and `T`
-  handlers must call `resumeAudioContext()` **directly and synchronously** inside the handler -- never
-  deferred, never from a generic listener.
-- iOS needed a "completed gesture" companion (`click` after `pointerdown`). The keyboard analog: a
-  second, **independent** `resumeAudioContext()` on `keyup` of the same key, not touching the real
-  action. Keep calls independent -- never coalesce them (see CLAUDE.md).
-- Synthetic `KeyboardEvent`s in Chrome automation have `isTrusted: false` and will never unlock audio.
-  Automation can test dispatch logic; unlock must be verified with a real keyboard (desktop Chrome,
-  desktop Safari, iPad + hardware keyboard).
-
-## Keyboard detection and the setting
-
-There is **no reliable web API for "a physical keyboard is attached"**:
-- `(hover: hover) and (pointer: fine)` detects a mouse/trackpad, not a keyboard; an iPad with a
-  keyboard but no trackpad reports `coarse`.
-- `navigator.keyboard` is Chromium-only and exists without a keyboard; `userAgentData.mobile` is
-  Chromium-only.
-
-Detection isn't needed to *disable* anything: without a keyboard, `keydown` only arrives from an
-on-screen keyboard while a text field has focus, which the ignore rules already skip. An idle listener
-costs nothing.
-
-Detection is used only for **discoverability**: show hints (a small "? Shortcuts" chip, key names in
-tooltips like "Play (Space)") when a fine pointer is present **or** a real keydown has ever been seen
-(persist `keyboardSeen`).
-
-**Setting:** Settings (main list, not Advanced) > "Keyboard Shortcuts" page: an On/Off toggle, default
-**On**, and a "View Shortcuts" row that opens the overlay. Persisted in `appState.ts`
-(`keyboardShortcuts: boolean`). A main setting like Theme, so Advanced > Restore Defaults leaves it alone. It also
-satisfies WCAG 2.1.4 (single-character shortcuts must be switchable off).
-
-## `?` overlay
-
-- A centered modal card (portaled to `<body>`, above the Settings sheet). At phone widths the same card
-  fills the width and scrolls -- a separate Sheet version wasn't worth it for a list that's reached
-  there only from Settings.
-- Groups (Transport, Tempo, Pattern, Sound, View, App) in columns, like Gmail's.
-- Keys drawn as `<kbd>` chips using role tokens (e.g. `--accent-muted` fill + `--accent-text`, or
-  `--inverse-*`) -- no raw colors (see "Color palette" in CLAUDE.md).
-- Rendered from the registry in `shortcuts.ts`.
-- `Esc` or `?` closes. Footer: "Shortcuts can be turned off in Settings."
-- Also reachable from a "View shortcuts" row in Settings -- the only way in on touch devices.
-
-## Feedback for invisible changes
-
-Changes with no visible trace on the main screen get a brief toast, reusing the double-tap hint's
-toast styling. Only the Click Sound actually needs one -- "Click Sound: Wood", shown above the
-Click/Drums button (`PatternControlsRow`'s `modeToast`) for 1.5s -- volume moves the
-visible footer slider, and BPM, Count, Subdivision, Mode, Groove and animation are all on screen.
-
-## Phases
-
-1. Done: dispatcher + scopes + ignore rules, setting, Transport and Tempo keys (incl. digits ->
-   Keypad), `?` overlay. The old Space->tap listener is gone.
-2. Done: Pattern, Volume, Click Sound (`V`, with its toast) and View keys.
-3. Done: Settings keyboard navigation (above).
-4. To do: discoverability -- hint chip, tooltips with key names, `keyboardSeen`.
+**While the BPM Keypad is open** (its own keys, `BPMKeypadSheet.tsx`): digits type, `Enter` sets,
+`Backspace` deletes the last digit, `Delete` clears, `Esc` cancels.
 
 ## Settings keyboard navigation
 
-Implemented 2026-09-24. Shortcuts don't reach into Settings (Gmail's don't reach its settings either);
-instead the sheet behaves like a standard keyboard-navigable dialog. `useSettingsKeyboardNav.ts`:
+Shortcuts don't reach into Settings (Gmail's don't reach its settings either); the sheet behaves like a
+standard keyboard-navigable dialog instead (`useSettingsKeyboardNav.ts`):
 
-| Key | In Settings |
+| Keys | In Settings |
 |---|---|
-| `↑` / `↓`, or vim's `k` / `j` | Previous / next control, by on-screen position (so it moves by row in the Color swatch grid) |
-| `←` / `→`, or vim's `h` / `l` | In a grid (`[data-kbd-grid]`: the swatches, the Main/Animation area tabs): previous / next item. Elsewhere `←` goes back a page and `→` opens a row with a chevron |
+| `↑` / `↓`, or `k` / `j` | Previous / next control, by on-screen position (so it moves by row in the Color swatch grid) |
+| `←` / `→`, or `h` / `l` | In a grid (`[data-kbd-grid]`: the Color swatches and the Main/Animation area tabs), previous / next item. Elsewhere `←` goes back a page and `→` opens a row with a chevron |
 | `Home` / `End` | First / last control |
 | `Esc` | Back a page; on the top page, close |
 | `Enter` / `Space` | Activate the focused control (Space only on a control focused by keyboard -- see "Space and focus") |
 | `Tab` / `Shift+Tab` | Every control, including the header's Back / Done, wrapping within the sheet |
 
 - A focused slider keeps `←` / `→` / `Home` / `End` for its value; `↑` / `↓` still move on. `h` / `l`
-  step a slider the same way (`stepUp`/`stepDown` plus `input` and `change` events, as the native
-  arrows fire). vim keys are unshifted only, and match by physical key on non-Latin layouts.
-- The `?` list shows these keys as a display-only "Settings" group.
-- Back and close click the header's own Back / Done buttons, so they behave exactly like a tap.
-- Focus moves on its own only for a keyboard user (`inputModality.ts`, last input keyboard vs.
-  pointer): into the first control on opening (e.g. with `,`), onto the first control of a new page,
-  and back onto the row you came from when going back (recorded when a row is *activated*, not on
-  `focusin` -- Chrome holds back focus events while its window isn't focused). A tap never focuses
-  anything.
-- These are the sheet's own keys, not shortcuts, so they work with Keyboard Shortcuts off. Esc in
-  Settings is no longer a shortcut (the dispatcher's `sheet` scope leaves it alone).
-- Every sheet (`Sheet.tsx`): `inert` while closed (it stays mounted, just off-screen -- before this,
-  Tab could land on a closed sheet's hidden buttons, and a focused button inside it kept focus after
-  closing), Tab wraps inside while open, and closing hands focus back to where it was before opening
-  (keyboard users) or drops it. AppNamesModal and the shortcut list hand focus back on close too
-  (`useRestoreFocus.ts`).
-- Focus ring: a global `:focus-visible` outline in `--accent-text` (`index.css`); Settings rows use
-  it inset, since their list clips its rows. `:focus-visible` never matches a tap.
+  step a slider too (`stepUp`/`stepDown` plus the `input` and `change` events the native arrows fire,
+  so React's `onChange` and release handlers like the Filter preview behave normally).
+- vim keys are unshifted only, and match by physical key on non-Latin layouts.
+- Back and close click the header's own Back / Done buttons, so they do exactly what a tap does.
+- Focus moves on its own only for a keyboard user (`lastInputWasKeyboard()`): into the first control
+  on opening, onto the first control of a new page, and back onto the row you came from when going
+  back. A tap or click never moves focus.
+- These are the sheet's own keys, not shortcuts, so they work with Keyboard Shortcuts off.
+- The `?` list shows them as a display-only "Settings" group (and the Keypad's keys as "BPM Keypad").
 
-## Bug found on first desktop use: digit typed twice
+## How it works
 
-A digit on the main screen opened the Keypad showing it twice ("_99"), in Safari and Chrome on macOS.
-With a real keypress the browser runs a microtask checkpoint after each listener, so React committed the
-open Keypad -- and its effect attached the Keypad's own `keydown` listener -- *while the same event was
-still dispatching*; that listener then got the digit too. Script-dispatched `KeyboardEvent`s (the only
-kind the automated test tab can deliver) don't hit a checkpoint mid-dispatch, so testing missed it. Fix:
-the Keypad ignores any key event whose `timeStamp` is before it opened. Any new layer opened by a key
-and listening for keys itself needs the same guard.
+### Scopes
 
-## Out of scope (separate tasks)
+`MainScreen` computes the topmost layer and passes it to the dispatcher; each binding works in
+`main` plus any scopes in its `alsoIn`:
 
-- Main-screen Tab order and a focus ring review there (the global ring applies, unreviewed).
+| Scope | When | What the dispatcher does |
+|---|---|---|
+| `main` | nothing open | every shortcut |
+| `sheet` | Settings open | `Space`, `T`, `?` (Settings' own keys handle the rest, including `Esc`) |
+| `keypad` | BPM Keypad open | `Space`, `T` (the Keypad handles digits/Enter/Backspace/Delete/Esc) |
+| `help` | `?` list open | `Space`, `?`, `Esc` |
+| `modal` | AppNamesModal open | nothing |
+
+### Ignore rules
+
+The dispatcher leaves a key to the browser (or the focused control) when:
+- Ctrl, Cmd or Alt is held, or `e.isComposing` (IME);
+- the target is a text field (`input` other than range/checkbox/radio/button types, `textarea`,
+  `select`, `[contenteditable]`);
+- the target is a slider (`[role="slider"]`, `input[type=range]`) and the key is one it uses itself
+  (arrows, Home/End, PageUp/PageDown) -- Space and letters still work while it has focus;
+- the key is Space on a button/link matching `:focus-visible` (reached by keyboard);
+- the setting is off (the listener isn't attached at all).
+
+A matched key is `preventDefault()`ed even when a non-repeating binding swallows the repeat, so a held
+Space never scrolls or presses a focused button.
+
+### Space and focus
+
+A mouse-clicked button keeps focus (Chrome), so Space would press it natively *and* run the shortcut.
+The capture-phase dispatcher claims Space (`preventDefault()` on keydown and keyup) and runs
+Play/Stop -- unless the focused control matches `:focus-visible`, i.e. was reached by keyboard, where
+Space presses that control as keyboard users expect. A mouse-clicked button doesn't match
+`:focus-visible`, so it never steals Space.
+
+### Key matching
+
+- Symbols by `e.key` (`?`, `[`, `]`, `,`, `-`, `=`, `_`, `+`), so they follow the user's layout.
+  Numpad `+` (`NumpadAdd`) is BPM +1, not an MM skip.
+- Letters by `e.key`, case-insensitive with the Shift state checked separately; falls back to `e.code`
+  (`KeyC`...) when `e.key` isn't Latin (e.g. a Cyrillic layout).
+- Digits by `e.key` with no Shift check (on AZERTY the digits are the shifted characters).
+
+### Audio unlock (read CLAUDE.md "AudioContext autoplay unlock" first)
+
+- `keydown` is a user-activation event, so `Space` (via `play()`) and `T` call `resumeAudioContext()`
+  synchronously inside the keydown handler.
+- The keyboard twin of the Play/Tap buttons' `onClick` companion: a second, **independent**
+  `resumeAudioContext()` on the same key's `keyup`. Never coalesced.
+- Script-dispatched `KeyboardEvent`s are untrusted and never unlock audio.
+
+### Dialog behavior of sheets and modals
+
+- Every `Sheet` stays mounted when closed (just slid off-screen), so it's `inert` then -- otherwise Tab
+  could land on its hidden buttons, and a focused button inside it would keep focus after closing.
+- While open, Tab / Shift+Tab wrap inside the panel.
+- Closing hands focus back to where it was before opening (keyboard users) or drops it. The shortcut
+  list and AppNamesModal do the same (`useRestoreFocus`).
+- Focus ring: a global `:focus-visible` outline in `--accent-text` (`index.css`; `--accent` is too faint
+  as ink in Light). Settings rows draw it inset, since `.settings-list` clips its rows.
+
+### A layer opened by a key must ignore that key
+
+With a real keypress the browser runs a microtask checkpoint after each listener, so React can commit
+a newly opened layer -- and attach that layer's own `keydown` listener -- *while the same event is still
+dispatching*; the new listener then receives the key that opened it. This typed every digit twice in
+the Keypad (fixed: it ignores events whose `timeStamp` is before it opened). Any future layer that is
+opened by a key and listens for keys itself needs the same guard. Script-dispatched events don't
+reproduce this.
+
+## Setting and keyboard detection
+
+Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On) and a "View Shortcuts" row
+that opens the `?` list -- the only way to see it on a touch device. A main setting like Theme, so
+Advanced > Restore Defaults leaves it alone. The switch satisfies WCAG 2.1.4 (single-character
+shortcuts must be switchable off). With it off, the Keypad's and Settings' own keys still work.
+
+There is no reliable web API for "a physical keyboard is attached" (`(pointer: fine)` detects a mouse,
+not a keyboard; `navigator.keyboard` and `userAgentData.mobile` are Chromium-only). None is needed to
+*disable* anything: without a keyboard, `keydown` only comes from an on-screen keyboard while a text
+field has focus, which the ignore rules skip. Detection would only matter for the hints below.
+
+## Verification
+
+Tested in desktop Chrome (automated tab, script-dispatched events): every binding, scopes, ignore rules,
+Settings navigation (arrows, hjkl, grid, sliders, back-to-the-row, Tab wrap), the setting and its
+persistence, the overlay at 375px wide.
+
+Still needs a real keyboard / device:
+- Space and `T` starting audio from a fresh load (untrusted events can't unlock audio) -- desktop
+  Chrome, desktop Safari, iPad with a keyboard.
+- The digit-typed-once fix (the bug only happens with real keypresses).
+- The focus ring's look in Light and Dark, and Space pressing a keyboard-focused Settings row instead
+  of playing (the automated tab never matches `:focus`/`:focus-visible` -- its window isn't focused).
+
+## Not done
+
+- **Discoverability hints:** a small "? Shortcuts" chip and key names in button tooltips ("Play
+  (Space)"), shown when a fine pointer is present or a real keydown has ever been seen (a persisted
+  `keyboardSeen`).
+- Main-screen Tab order and a review of the focus ring there (the global ring applies, unreviewed).
 - A desktop-optimized layout (larger BPM number / animation on a laptop on the piano).
 - User-remappable keys.
 
 ## Acceptance checks
 
-- Space starts and stops playback from a fresh load (real keyboard, trusted event), including right
-  after the Play button was clicked with the mouse (no double toggle).
-- `T` taps; holding `T` doesn't register repeat taps; any other shortcut ends the tap session.
-- `↑` held ramps BPM by 1s and clamps at 240; `Shift+↑` held steps MM marks at the OS repeat rate.
-- A digit key opens the Keypad showing that digit **once** (real keypresses; see the bug note below).
-- Typing `1 2 0 Enter` on the main screen sets 120 BPM; `3 5 Enter` shakes the Keypad.
-- Cmd+R / Ctrl+R still reload; typing in the AppNames textarea never triggers shortcuts.
-- `Esc` with the Count picker open over a sheet closes only the picker.
-- With the setting off, no key does anything outside the Keypad's own entry.
-- `?` overlay lists exactly the bindings in `shortcuts.ts`.
-- Unverified until tested on device: audio unlock via keyboard on desktop Safari and iPad + keyboard.
+- Space starts and stops playback from a fresh load (real keyboard), including right after the Play
+  button was clicked with the mouse (no double toggle).
+- `T` taps; holding `T` doesn't add taps; any other shortcut ends the tap session.
+- `K` / `↑` held ramps BPM by 1s and clamps at 240; `Shift+K` held steps MM marks at the OS repeat rate.
+- A digit opens the Keypad showing that digit once; `1 2 0 Enter` sets 120; `3 5 Enter` shakes it.
+- `W` cycles the Click Sound with the toast (Click mode only); `A` / `→` switch animations.
+- Cmd+R / Ctrl+R still reload; typing in the App Names textarea never triggers shortcuts.
+- `,` then `j j l` opens the third Settings row's page; `Esc` returns to that row; `Esc` again closes.
+- With the shortcut list open over Settings, `Esc` closes only the list and focus returns to "View
+  Shortcuts".
+- With the setting off, no shortcut acts; the Keypad's and Settings' own keys still do.
+- The `?` list shows exactly the bindings in `shortcuts.ts`.
+
+## History (2026-09-24)
+
+1. Spec and first build: one dispatcher, `?` overlay, setting; Space moved from Tap to Play/Stop.
+   Initial keymap had `←`/`→` for MM marks, `Shift+↑`/`↓` for ±10 BPM, `N`/`P` for animations.
+2. First desktop use: fixed the digit-typed-twice bug. Keymap revision: `J`/`K` and `-`/`=` added for
+   ±1, their Shift forms for MM marks; ±10 dropped; Click Sound shortcut added (`V`, with its toast).
+3. Settings keyboard navigation and sheet dialog behavior; animations moved to `A` / `Shift+A` and
+   `→` / `←`; `N`/`P` removed.
+4. vim `h/j/k/l` in Settings; Click Sound moved to `W`.
+5. MM-mark skipping switched from a 600ms throttle to the OS key-repeat rate.

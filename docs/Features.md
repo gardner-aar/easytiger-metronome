@@ -120,7 +120,7 @@ Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ⌫`. ⌫ deletes
 
 Pressing Check/Enter with empty BPM Text Box is the same as canceling/closing the Keypad sheet.
 
-**Hardware keyboard** while open: digits, Backspace, Delete (clear), Enter (commit), Escape (cancel).
+**Hardware keyboard** while open: digits, Backspace, Delete (clear), Enter (commit), Escape (cancel). On the main screen, typing a digit opens the keypad with that digit already entered (and `B` opens it empty) -- see Keyboard Shortcuts below.
 
 **Digit keys, Clear and ⌫ fire on `pointerdown` with `e.preventDefault()`.** Immediate response, and preventDefault stops synthetic mouse events / focus / scroll from following.
 
@@ -135,7 +135,7 @@ At 3 digits a new digit shifts the oldest out (typing `1 2 0 5` leaves `205`). N
 - `parseInt(digits, 10)` in `[40, 240]` → accept.
 - Otherwise → **do not close**; shake the display and leave the digits so the user can correct them.
 
-Always open with an empty buffer — never prefill the current BPM ("Now N" shows it for reference).
+Always open with an empty buffer — never prefill the current BPM ("Now N" shows it for reference). The one exception is opening it by typing a digit on a hardware keyboard: that digit is the user's own first keystroke, so it's already in.
 
 Cancelling BPM Keypad (X, backdrop, swipe down, Escape) never changes App BPM.
 
@@ -162,7 +162,7 @@ Tapping happens on the dial's center Tap button, on the main screen; there is no
 - Every tap logs a `[tap]` line to Info Logs (event, phase, raw BPM, estimate, BPM) for tuning the settings on a device.
 
 ## Keyboard Shortcuts
-For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, W = Click Sound (with a toast above the Click button), [ ] = volume, A/Shift+A or the left/right arrows = animation, `?` = the shortcut list, `,` = Settings). Inside Settings the arrows (or vim's h/j/k/l) move between rows (and through the Color swatches), right/Enter opens a row, left/Esc goes back a page, Esc on the top page closes. Settings > Keyboard Shortcuts turns them off (default on) and has a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
+For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, W = Click Sound (with a toast above the Click button), [ ] = volume, A/Shift+A or the left/right arrows = animation, `?` = the shortcut list, `,` = Settings, Esc = close the shortcut list or end a tap session). Inside Settings the arrows (or vim's h/j/k/l) move between rows (and through the Color swatches), right/Enter opens a row, left/Esc goes back a page, Esc on the top page closes. Settings > Keyboard Shortcuts turns them off (default on; the Keypad's and Settings' own keys keep working) and has a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
 
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.
