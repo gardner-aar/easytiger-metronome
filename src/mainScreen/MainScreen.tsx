@@ -969,7 +969,6 @@ export function MainScreen() {
             clearHold={clearHold}
             isPlaying={isPlaying}
             onPlayStop={handlePlayStop}
-            isHidden={isSettingsSheetOpen || isKeypadOpen}
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
             startStopLook={startStopLook}

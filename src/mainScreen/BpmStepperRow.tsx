@@ -28,7 +28,6 @@ interface BpmStepperRowProps {
   // parent/child, so the hook has to live at their common ancestor.
   startHold: (direction: 1 | -1) => void;
   clearHold: () => void;
-  isHidden?: boolean;
   debugOverlay?: boolean;
   // Settings > Start/Stop Location -- 'right' is the original layout;
   // 'left' swaps the BPM number and Play/Stop columns (see
@@ -56,7 +55,6 @@ export function BpmStepperRow({
   onPlayStop,
   startHold,
   clearHold,
-  isHidden = false,
   debugOverlay = false,
   startStopSide = 'right',
   startStopLook = DEFAULT_PLAY_LOOK,
@@ -122,7 +120,6 @@ export function BpmStepperRow({
 
   const rowClassName = [
     'bpm-row',
-    isHidden && 'bpm-row--hidden',
     startStopSide === 'left' && 'bpm-row--start-left',
   ]
     .filter(Boolean)
@@ -131,7 +128,7 @@ export function BpmStepperRow({
   const playButton = playButtonLookProps(startStopLook);
 
   return (
-    <div className={rowClassName} style={playDropStyle(startStopLook)} aria-hidden={isHidden}>
+    <div className={rowClassName} style={playDropStyle(startStopLook)}>
       <div className="bpm-row__number-col">
         <button
           type="button"

@@ -50,13 +50,6 @@
   --bpm-row-rise: min(calc(var(--play-drop, 0px) / 2), 14px);
   margin-top: calc(-1 * var(--bpm-row-rise));
   margin-bottom: calc(-3px + var(--bpm-row-dial-offset, 0px) + var(--bpm-row-rise));
-  opacity: 1;
-  transition: opacity 0.2s ease;
-}
-
-.bpm-row--hidden {
-  opacity: 0;
-  pointer-events: none;
 }
 
 /* Settings > Start/Stop Location: 'left' swaps the BPM number and Play/Stop
