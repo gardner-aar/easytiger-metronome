@@ -20,6 +20,7 @@ import { useKeyboardShortcuts } from '../keyboard/useKeyboardShortcuts';
 import { ShortcutHelp } from '../keyboard/ShortcutHelp';
 import { keysFor, type ShortcutId, type ShortcutScope } from '../keyboard/shortcuts';
 import { ShortcutHintsContext } from '../keyboard/shortcutHints';
+import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
@@ -744,6 +745,9 @@ export function MainScreen() {
         break;
       case 'settings':
         setSettingsSheetOpen(true);
+        break;
+      case 'appUpdate':
+        requestUpdateKey();
         break;
     }
   }

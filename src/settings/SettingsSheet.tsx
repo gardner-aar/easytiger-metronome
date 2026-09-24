@@ -65,6 +65,7 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
+import { useShortcutTitle } from '../keyboard/shortcutHints';
 import './SettingsSheet.css';
 
 
@@ -492,6 +493,7 @@ export function SettingsSheet({
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
   const [colorArea, setColorArea] = useState<ColorArea>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
+  const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
 
   // The Click Sound picker's in-flight audio preview, if any -- see
@@ -1647,6 +1649,7 @@ export function SettingsSheet({
           className="settings-update__btn"
           onClick={handleCheckForUpdate}
           disabled={updateCheckStatus === 'checking'}
+          title={updateCheckTitle}
         >
           {updateCheckStatus === 'checking' ? 'Checking…' : 'Check for Updates'}
         </button>

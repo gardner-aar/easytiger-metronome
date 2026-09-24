@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { error as logError, info } from '../debug/log';
+import { UPDATE_KEY_EVENT } from './updateKey';
 import './PwaUpdatePrompt.css';
 
 const OFFLINE_TOAST_DURATION_MS = 4000;
@@ -10,6 +11,8 @@ const RELOAD_MAX_WAIT_MS = 5000;
 // between this app and, say, a tuner app all lesson shouldn't fire a
 // registration.update() network request on every single tab-back.
 const MIN_CHECK_INTERVAL_MS = 60_000;
+// How long the R key's "Checking..." result toast stays up.
+const KEY_TOAST_DURATION_MS = 2500;
 
 function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
@@ -98,6 +101,55 @@ export function PwaUpdatePrompt() {
     window.location.reload();
   }
 
+  // The R shortcut (updateKey.ts). One key, two meanings, never ambiguous:
+  // - banner showing: Reload, exactly like its button (the only way R
+  //   reloads -- so it can't swap the app out when you didn't see a banner);
+  // - a new version already waiting but its banner was dismissed: show the
+  //   banner again rather than reload;
+  // - otherwise: check now, like Settings > Check for Updates, with a toast
+  //   for the result. A found update brings up the banner through the
+  //   normal onNeedRefresh path, and pressing R again reloads.
+  const [keyToast, setKeyToast] = useState<string | null>(null);
+  const onUpdateKeyRef = useRef<() => void>(() => {});
+  onUpdateKeyRef.current = () => {
+    if (needRefresh) {
+      void handleReload();
+      return;
+    }
+    const registration = registrationRef.current;
+    if (registration?.waiting) {
+      setNeedRefresh(true);
+      return;
+    }
+    if (!registration) {
+      setKeyToast("Couldn't check for updates");
+      return;
+    }
+    setKeyToast('Checking for updates…');
+    lastCheckRef.current = Date.now();
+    registration
+      .update()
+      .then(() => {
+        info('[PWA] update check (R key) completed');
+        // A new worker is downloading/installing: the banner will follow.
+        setKeyToast(registration.installing || registration.waiting ? null : "You're on the latest version");
+      })
+      .catch((err: unknown) => {
+        logError('[PWA] update check (R key) failed', err);
+        setKeyToast("Couldn't check for updates");
+      });
+  };
+  useEffect(() => {
+    const onKey = () => onUpdateKeyRef.current();
+    window.addEventListener(UPDATE_KEY_EVENT, onKey);
+    return () => window.removeEventListener(UPDATE_KEY_EVENT, onKey);
+  }, []);
+  useEffect(() => {
+    if (!keyToast || keyToast === 'Checking for updates…') return;
+    const timer = setTimeout(() => setKeyToast(null), KEY_TOAST_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [keyToast]);
+
   if (needRefresh) {
     return (
       <div className="pwa-banner">
@@ -115,6 +167,14 @@ export function PwaUpdatePrompt() {
             &times;
           </button>
         </div>
+      </div>
+    );
+  }
+
+  if (keyToast) {
+    return (
+      <div className="pwa-toast" role="status">
+        {keyToast}
       </div>
     );
   }

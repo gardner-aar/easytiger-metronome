@@ -29,7 +29,8 @@ export type ShortcutId =
   | 'themeNext'
   | 'themePrev'
   | 'help'
-  | 'settings';
+  | 'settings'
+  | 'appUpdate';
 
 // Which layer is on top. The topmost scope decides what a key does:
 // - main: nothing open, every shortcut.
@@ -259,6 +260,12 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         keySets: [[{ id: 'help', keys: ['?'], match: (e) => e.key === '?', alsoIn: ['sheet', 'help'] }]],
       },
       { label: 'Settings', keySets: [[{ id: 'settings', keys: [','], match: (e) => e.key === ',' }]] },
+      {
+        // One key for both: R only reloads while the "new version" banner
+        // is showing, so it can't swap the app out unexpectedly.
+        label: 'Check for update / reload to the new version',
+        keySets: [[{ id: 'appUpdate', keys: ['R'], match: plainLetter('r'), alsoIn: ['sheet'] }]],
+      },
       {
         // Z for zzz: night mode.
         label: 'Theme: Light → Dark → System',
