@@ -77,8 +77,9 @@ export function useTapSession({ config, volume, setBpm }: Options) {
   // Timing capture never waits on audio: the click is best-effort feedback
   // (see CLAUDE.md "AudioContext autoplay unlock"), played first so nothing
   // else delays it.
-  // `at` is the moment of the press on performance.now()'s clock -- a key's
-  // e.timeStamp, which isn't delayed by whatever ran before this handler.
+  // `at` is the moment of the press on performance.now()'s clock -- the
+  // pointer or key event's e.timeStamp, which isn't delayed by whatever ran
+  // before this handler.
   const tap = useCallback((at?: number) => {
     const { config: c, volume: vol, setBpm: set } = latest.current;
     const ctx = getAudioContext();

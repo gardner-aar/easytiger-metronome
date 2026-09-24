@@ -1,6 +1,6 @@
 export interface TapSessionOptions {
-  // The BPM is the average of this many most recent gaps' BPMs (fewer while
-  // the session has fewer).
+  // The BPM comes from the average length of this many most recent gaps
+  // (fewer while the session has fewer).
   averageGaps: number;
   // Taps (not gaps) before the session starts setting the live BPM; at
   // least 2, since one tap has no gap.
@@ -26,7 +26,7 @@ export interface TapResult {
   tapsToGo: number;
   // The BPM to show, or null before minTaps.
   bpm: number | null;
-  // The unrounded average, or null before the first gap.
+  // The unrounded BPM of the average gap, or null before the first gap.
   average: number | null;
   // This tap's own gap as a BPM, or null for a start/mistap.
   rawBpm: number | null;
@@ -38,17 +38,19 @@ const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.lengt
 // timeout and UI). Pure: no timers or DOM, so it can be driven with scripted
 // timestamps.
 //
-// Deliberately simple: each gap between taps is a BPM, and the session's BPM
-// is the average of the last `averageGaps` of them, applied from the
-// `minTaps`th tap on. No outlier handling -- aimed at finding the rough
+// Deliberately simple: the session's BPM is 60000 / the average length of the
+// last `averageGaps` gaps between taps, applied from the `minTaps`th tap on.
+// Gap lengths, not per-gap BPMs, are averaged: a late tap followed by an
+// early one cancels out exactly, where averaging their BPMs reads high. Full
+// float precision (sub-ms event timestamps) all the way; only the shown BPM
+// is rounded. No outlier handling -- aimed at finding the rough
 // tempo of a steady recording, where a stray tap only nudges the average and
 // ages out after `averageGaps` more taps.
 export class TapSession {
   private readonly o: TapSessionOptions;
   private lastTapTime: number | null = null;
   private taps = 0;
-  private gapBpms: number[] = [];
-  private lastGapMs: number | null = null;
+  private gapsMs: number[] = [];
 
   constructor(options: TapSessionOptions) {
     this.o = options;
@@ -60,13 +62,11 @@ export class TapSession {
   }
 
   // Dynamic timeout: silence longer than `beats` of the tapped tempo (the
-  // running average, or the only gap so far) ends the session, never under
-  // minMs. After the first tap there's no beat yet, so it's a little longer
+  // average gap) ends the session, never under minMs. After the first tap there's no beat yet, so it's a little longer
   // than the slowest gap in range.
   beatTimeoutMs(beats: number, minMs: number): number {
-    const beat = this.gapBpms.length ? 60000 / mean(this.gapBpms) : this.lastGapMs;
-    if (beat === null) return Math.max(minMs, 60000 / this.o.minBpm + 500);
-    return Math.max(minMs, beats * beat);
+    if (!this.gapsMs.length) return Math.max(minMs, 60000 / this.o.minBpm + 500);
+    return Math.max(minMs, beats * mean(this.gapsMs));
   }
 
   registerTap(now: number): TapResult {
@@ -78,15 +78,14 @@ export class TapSession {
     const dt = now - this.lastTapTime;
     if (60000 / dt > this.o.maxBpm) return this.result('mistap', null);
     this.lastTapTime = now;
-    this.lastGapMs = dt;
     this.taps += 1;
-    this.gapBpms = [...this.gapBpms, 60000 / dt].slice(-this.o.averageGaps);
+    this.gapsMs = [...this.gapsMs, dt].slice(-this.o.averageGaps);
     const event = !this.isLive ? 'counting' : this.taps === this.o.minTaps ? 'set' : 'update';
     return this.result(event, 60000 / dt);
   }
 
   private result(event: TapEvent, rawBpm: number | null): TapResult {
-    const average = this.gapBpms.length ? mean(this.gapBpms) : null;
+    const average = this.gapsMs.length ? 60000 / mean(this.gapsMs) : null;
     return {
       event,
       tapsToGo: Math.max(0, this.o.minTaps - this.taps),

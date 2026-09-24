@@ -193,7 +193,8 @@ interface BPMDialProps {
   // tapButtonRef lets the session tell Tap from other controls.
   tapSession: TapSessionState;
   tapActiveSize: number;
-  onTap: () => void;
+  // `at`: the press's own event timestamp (performance.now()'s clock).
+  onTap: (at: number) => void;
   tapButtonRef?: RefObject<HTMLButtonElement | null>;
   dialTickSpacing: number;
   dialCutoutPercent: number;
@@ -990,7 +991,7 @@ export function BPMDial({
               onPointerDown={(e) => {
                 if (e.button !== 0) return;
                 e.preventDefault();
-                onTap();
+                onTap(e.timeStamp);
               }}
               onClick={() => void resumeAudioContext()}
             >
