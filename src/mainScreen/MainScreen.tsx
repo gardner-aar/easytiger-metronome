@@ -642,8 +642,8 @@ export function MainScreen() {
         break;
       }
       case 'escape':
+        // Settings handles its own Esc (back a page, then close).
         if (isShortcutHelpOpen) setShortcutHelpOpen(false);
-        else if (isSettingsSheetOpen) setSettingsSheetOpen(false);
         break;
       case 'bpmUp':
         setBpm((b) => clampBpm(b + 1));

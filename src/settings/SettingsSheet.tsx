@@ -15,6 +15,7 @@ import { whenKitReady } from '../audio/sampleBank';
 import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
+import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -481,6 +482,7 @@ export function SettingsSheet({
   onRestoreAdvancedDefaults,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
+  useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
   const [colorArea, setColorArea] = useState<ColorArea>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
@@ -697,7 +699,7 @@ export function SettingsSheet({
             ? 'Pick an area, then its Color below.'
             : 'One Color for the whole screen, animation area included.'}
         </p>
-        <div className="settings-color-areas" role={separateAnimationHue ? 'tablist' : undefined}>
+        <div className="settings-color-areas" role={separateAnimationHue ? 'tablist' : undefined} data-kbd-grid>
           {areas.map(({ key, label, value }) => (
             <button
               key={key}
@@ -723,7 +725,7 @@ export function SettingsSheet({
         {HUE_GROUPS.map(({ label, options }) => (
           <div key={label} className="settings-swatches">
             <h3 className="settings-swatches__title">{label}</h3>
-            <div className="settings-swatches__grid">
+            <div className="settings-swatches__grid" data-kbd-grid>
               {options.map(({ key, label: name, swatch }) => (
                 <button
                   key={key}

@@ -33,7 +33,8 @@ export type ShortcutId =
 
 // Which layer is on top. The topmost scope decides what a key does:
 // - main: nothing open, every shortcut.
-// - sheet: Settings open -- transport keys, `?`, and Esc (closes it).
+// - sheet: Settings open -- transport keys and `?`; its own arrow/Esc
+//   navigation is useSettingsKeyboardNav.ts.
 // - keypad: the BPM Keypad owns digits/Enter/Backspace/Esc itself
 //   (BPMKeypadSheet.tsx); only transport keys pass through.
 // - help: the `?` overlay -- Space, `?` and Esc.
@@ -108,7 +109,9 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       },
       {
         label: 'Close / end tap session',
-        keySets: [[{ id: 'escape', keys: ['Esc'], match: (e) => e.key === 'Escape', alsoIn: ['sheet', 'help'] }]],
+        // In Settings, Esc is the sheet's own (back a page, then close --
+        // useSettingsKeyboardNav.ts), so it isn't a shortcut there.
+        keySets: [[{ id: 'escape', keys: ['Esc'], match: (e) => e.key === 'Escape', alsoIn: ['help'] }]],
       },
     ],
   },
@@ -214,11 +217,15 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         ],
       },
       {
-        label: 'Next / previous animation',
+        label: 'Previous / next animation',
         keySets: [
           [
-            { id: 'animNext', keys: ['N'], match: plainLetter('n') },
-            { id: 'animPrev', keys: ['P'], match: plainLetter('p') },
+            { id: 'animPrev', keys: ['Shift', 'A'], match: shiftLetter('a') },
+            { id: 'animNext', keys: ['A'], match: plainLetter('a') },
+          ],
+          [
+            { id: 'animPrev', keys: ['←'], match: plainKey('ArrowLeft') },
+            { id: 'animNext', keys: ['→'], match: plainKey('ArrowRight') },
           ],
         ],
       },

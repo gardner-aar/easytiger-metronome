@@ -162,7 +162,7 @@ Tapping happens on the dial's center Tap button, on the main screen; there is no
 - Every tap logs a `[tap]` line to Info Logs (event, phase, raw BPM, estimate, BPM) for tuning the settings on a device.
 
 ## Keyboard Shortcuts
-For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, V = Click Sound (with a toast above the Click button), [ ] = volume, N/P = animation, `?` = the shortcut list, `,` = Settings, Esc closes the top layer). Settings > Keyboard Shortcuts turns them off (default on) and has a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
+For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, V = Click Sound (with a toast above the Click button), [ ] = volume, A/Shift+A or the left/right arrows = animation, `?` = the shortcut list, `,` = Settings). Inside Settings the arrows move between rows (and through the Color swatches), right/Enter opens a row, left/Esc goes back a page, Esc on the top page closes. Settings > Keyboard Shortcuts turns them off (default on) and has a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
 
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.

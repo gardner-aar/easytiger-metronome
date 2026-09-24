@@ -142,3 +142,12 @@ button {
   outline: 2px dashed #ff00aa;
   outline-offset: -1px;
 }
+
+/* Keyboard focus ring (docs/keyboard-shortcuts-spec.md). :focus-visible only
+   matches keyboard use -- never a tap or a click -- so touch users never see
+   it. --accent-text, not --accent: a ring is read like ink, and the pastel
+   Light accents are too faint on the page. */
+:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: 2px;
+}

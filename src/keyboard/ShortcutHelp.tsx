@@ -2,6 +2,7 @@ import { Fragment, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CloseIcon } from '../components/icons';
 import { SHORTCUT_GROUPS } from './shortcuts';
+import { useRestoreFocus } from './useRestoreFocus';
 import './ShortcutHelp.css';
 
 interface ShortcutHelpProps {
@@ -17,6 +18,7 @@ interface ShortcutHelpProps {
 // AppNamesModal, so it sits above the Settings sheet it can be opened from.
 export function ShortcutHelp({ isOpen, onClose }: ShortcutHelpProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
+  useRestoreFocus(isOpen);
 
   useEffect(() => {
     if (isOpen) panelRef.current?.focus();

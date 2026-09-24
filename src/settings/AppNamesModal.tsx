@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { appHeaderNameCycle } from './appHeaderNames';
+import { useRestoreFocus } from '../keyboard/useRestoreFocus';
 import './AppNamesModal.css';
 
 interface AppNamesModalProps {
@@ -23,6 +24,7 @@ interface AppNamesModalProps {
 // modal, pinning it to the sheet instead of the viewport.
 export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesModalProps) {
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  useRestoreFocus(isOpen);
 
   // Opens with the keyboard already up. (iOS may not honor a focus() made
   // outside the tap's own call stack -- if not, tapping the box still works.)

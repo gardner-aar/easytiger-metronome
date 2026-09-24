@@ -377,3 +377,10 @@
     0 0 0 3px var(--bg),
     0 0 0 5px var(--text-primary);
 }
+
+/* Inset: .settings-list clips its rows (overflow: hidden, for the rounded
+   corners), which would cut off an outside ring. */
+.settings-row:focus-visible {
+  outline-offset: -3px;
+  border-radius: 12px;
+}

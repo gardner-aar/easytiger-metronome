@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { lastInputWasKeyboard, tabbables } from '../keyboard/inputModality';
 import './Sheet.css';
 
 const DRAG_DISMISS_THRESHOLD_PX = 90;
@@ -45,6 +46,55 @@ export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps)
     if (panelRef.current) panelRef.current.style.transform = '';
   }, [isOpen]);
 
+  // Keyboard behavior of a modal dialog (docs/keyboard-shortcuts-spec.md,
+  // "Settings keyboard navigation"). The sheet stays mounted when closed
+  // (just slid off-screen), so it's `inert` then (see the JSX) -- otherwise
+  // Tab could land on its hidden buttons, and a button focused inside it
+  // would keep focus after closing. While open, Tab and Shift+Tab wrap
+  // within the panel. On close, focus goes back to where it was before
+  // opening, for a keyboard user; otherwise it's just dropped. Which element
+  // gets focus on open is up to the sheet's content (SettingsSheet).
+  const focusBeforeOpenRef = useRef<Element | null>(null);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel) return;
+    if (!isOpen) {
+      const before = focusBeforeOpenRef.current;
+      focusBeforeOpenRef.current = null;
+      if (panel.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+      if (before instanceof HTMLElement && before !== document.body && before.isConnected && lastInputWasKeyboard()) {
+        before.focus({ preventScroll: true });
+      }
+      return;
+    }
+    focusBeforeOpenRef.current = document.activeElement;
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Tab' || !panel) return;
+      const els = tabbables(panel);
+      if (els.length === 0) return;
+      const i = els.indexOf(document.activeElement as HTMLElement);
+      if (i === -1) {
+        // Focus isn't in the sheet yet (e.g. opened with a tap): start there.
+        // A modal on top of the sheet (AppNamesModal, the shortcut list)
+        // manages its own focus.
+        if (document.activeElement !== document.body && !panel.contains(document.activeElement)) {
+          const inOverlay = (document.activeElement as Element | null)?.closest('[aria-modal="true"]');
+          if (inOverlay) return;
+        }
+        e.preventDefault();
+        els[e.shiftKey ? els.length - 1 : 0].focus();
+      } else if (!e.shiftKey && i === els.length - 1) {
+        e.preventDefault();
+        els[0].focus();
+      } else if (e.shiftKey && i === 0) {
+        e.preventDefault();
+        els[els.length - 1].focus();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen]);
+
   const onHandlePointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
     e.currentTarget.setPointerCapture(e.pointerId);
     dragStartY.current = e.clientY;
@@ -75,7 +125,7 @@ export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps)
   );
 
   return (
-    <div className={isOpen ? 'sheet-overlay sheet-overlay--open' : 'sheet-overlay'} aria-hidden={!isOpen}>
+    <div className={isOpen ? 'sheet-overlay sheet-overlay--open' : 'sheet-overlay'} aria-hidden={!isOpen} inert={!isOpen}>
       {/* onPointerDown, not onClick: a real touch fires pointerdown/up
           immediately, in sync with the actual gesture, but the browser's
           compatibility "click" event is synthesized separately afterward and

@@ -19,7 +19,10 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 - **Keymap revision (2026-09-24, after first desktop use):** `J`/`K` and `-`/`=` join `↓`/`↑` for
   BPM -1/+1; their Shift versions (`Shift+J`/`K`, `_`/`+`, `Shift+↓`/`↑`) skip MM marks. Left/Right
   arrows are unbound, and the +-10 BPM step is gone (Shift+arrows now skip MM marks). With `K` taken,
-  Click Sound moved to `V` (the spec's first draft had it on `K`). `N`/`P` stay on animations.
+  Click Sound moved to `V` (the spec's first draft had it on `K`).
+- **Animations (2026-09-24, second revision):** `A` / `Shift+A` and `→` / `←` for next / previous;
+  `N` / `P` removed. The main-screen arrows are free for this because Settings, where ←/→ mean
+  back/open, has its own navigation (below).
 
 - **Space = Play/Stop, `T` = Tap tempo** (2026-09-24). Space used to be Tap; changed to match the
   convention of practically every desktop audio/video tool. Tap is used rarely enough.
@@ -49,7 +52,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `G` / `Shift+G` | Cycle Drum Groove forward / back (`DRUM_GROOVE_ORDER`) | no |
 | Sound | `]` / `[` | Volume up / down, 5% steps (the focused slider's own arrows stay 1%) | yes |
 | | `V` / `Shift+V` | Cycle Click Sound forward / back (Click mode), with a toast above the Click button | no |
-| View | `N` / `P` | Next / previous animation (same as a swipe) | no |
+| View | `A` / `Shift+A`, `→` / `←` | Next / previous animation (same as a swipe) | no |
 | App | `?` | Toggle shortcut overlay | no |
 | | `,` | Open Settings | no |
 
@@ -184,7 +187,39 @@ visible footer slider, and BPM, Count, Subdivision, Mode, Groove and animation a
 1. Done: dispatcher + scopes + ignore rules, setting, Transport and Tempo keys (incl. digits ->
    Keypad), `?` overlay. The old Space->tap listener is gone.
 2. Done: Pattern, Volume, Click Sound (`V`, with its toast) and View keys.
-3. To do: discoverability -- hint chip, tooltips with key names, `keyboardSeen`.
+3. Done: Settings keyboard navigation (above).
+4. To do: discoverability -- hint chip, tooltips with key names, `keyboardSeen`.
+
+## Settings keyboard navigation
+
+Implemented 2026-09-24. Shortcuts don't reach into Settings (Gmail's don't reach its settings either);
+instead the sheet behaves like a standard keyboard-navigable dialog. `useSettingsKeyboardNav.ts`:
+
+| Key | In Settings |
+|---|---|
+| `↑` / `↓` | Previous / next control, by on-screen position (so it moves by row in the Color swatch grid) |
+| `←` / `→` | In a grid (`[data-kbd-grid]`: the swatches, the Main/Animation area tabs): previous / next item. Elsewhere `←` goes back a page and `→` opens a row with a chevron |
+| `Home` / `End` | First / last control |
+| `Esc` | Back a page; on the top page, close |
+| `Enter` / `Space` | Activate the focused control (Space only on a control focused by keyboard -- see "Space and focus") |
+| `Tab` / `Shift+Tab` | Every control, including the header's Back / Done, wrapping within the sheet |
+
+- A focused slider keeps `←` / `→` / `Home` / `End` for its value; `↑` / `↓` still move on.
+- Back and close click the header's own Back / Done buttons, so they behave exactly like a tap.
+- Focus moves on its own only for a keyboard user (`inputModality.ts`, last input keyboard vs.
+  pointer): into the first control on opening (e.g. with `,`), onto the first control of a new page,
+  and back onto the row you came from when going back (recorded when a row is *activated*, not on
+  `focusin` -- Chrome holds back focus events while its window isn't focused). A tap never focuses
+  anything.
+- These are the sheet's own keys, not shortcuts, so they work with Keyboard Shortcuts off. Esc in
+  Settings is no longer a shortcut (the dispatcher's `sheet` scope leaves it alone).
+- Every sheet (`Sheet.tsx`): `inert` while closed (it stays mounted, just off-screen -- before this,
+  Tab could land on a closed sheet's hidden buttons, and a focused button inside it kept focus after
+  closing), Tab wraps inside while open, and closing hands focus back to where it was before opening
+  (keyboard users) or drops it. AppNamesModal and the shortcut list hand focus back on close too
+  (`useRestoreFocus.ts`).
+- Focus ring: a global `:focus-visible` outline in `--accent-text` (`index.css`); Settings rows use
+  it inset, since their list clips its rows. `:focus-visible` never matches a tap.
 
 ## Bug found on first desktop use: digit typed twice
 
@@ -198,7 +233,7 @@ and listening for keys itself needs the same guard.
 
 ## Out of scope (separate tasks)
 
-- Tab / `:focus-visible` navigation and focus-ring styling.
+- Main-screen Tab order and a focus ring review there (the global ring applies, unreviewed).
 - A desktop-optimized layout (larger BPM number / animation on a laptop on the piano).
 - User-remappable keys.
 
