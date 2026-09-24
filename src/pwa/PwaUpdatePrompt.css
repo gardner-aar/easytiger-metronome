@@ -64,3 +64,20 @@
   white-space: nowrap;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
+
+/* Desktop browser: the app is a 480px card (MainScreen.css), and this
+   banner lives outside it (App.tsx), so line it up with the card's top and
+   width instead of spanning the window (BUG-004). */
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px) {
+  .pwa-banner {
+    left: 50%;
+    right: auto;
+    width: 448px;
+    margin-left: -224px;
+    top: calc((100lvh - var(--card-height)) / 2 + 12px);
+  }
+
+  .pwa-toast {
+    top: calc((100lvh - var(--card-height)) / 2 + 12px);
+  }
+}

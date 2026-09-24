@@ -144,3 +144,42 @@
   background: var(--accent);
   color: var(--on-accent);
 }
+
+/* Phone landscape (MainScreen.css): the stacked keypad (~475px) doesn't fit
+   a 375-390px-tall screen, so the entry display and hint sit beside the
+   key grid instead of above it, and the keys are a little smaller. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .bpm-keypad {
+    --keypad-width: 240px;
+    display: grid;
+    grid-template-columns: auto var(--keypad-width);
+    grid-template-areas:
+      'display grid'
+      'hint grid';
+    justify-content: center;
+    column-gap: 20px;
+    row-gap: 4px;
+  }
+
+  .bpm-keypad__display {
+    grid-area: display;
+    align-self: end;
+  }
+
+  .bpm-keypad__hint-row {
+    grid-area: hint;
+    align-self: start;
+    width: auto;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .bpm-keypad__grid {
+    grid-area: grid;
+  }
+
+  .bpm-keypad__key {
+    height: 48px;
+  }
+}

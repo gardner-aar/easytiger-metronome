@@ -796,7 +796,7 @@ export function MainScreen() {
 
   return (
     <ShortcutHintsContext value={hintsActive}>
-    <div className="main-screen">
+    <div className="main-screen" data-hand={startStopSide}>
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
           picker's font and the BPM display's own text color -- see

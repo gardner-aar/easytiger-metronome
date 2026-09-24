@@ -11,6 +11,7 @@ import {
   formatKeypadDisplay,
   keypadStatus,
 } from './keypadLogic';
+import { isPhoneLandscape } from '../mainScreen/layout';
 import './BPMKeypadSheet.css';
 
 const DIGIT_KEYS = ['1', '2', '3', '4', '5', '6', '7', '8', '9'] as const;
@@ -97,6 +98,13 @@ export function BPMKeypadSheet({
   // short desktop window where the number sits below the natural keypad).
   useLayoutEffect(() => {
     if (!isOpen) return;
+    // Phone landscape: the display sits beside the keys in a side panel
+    // (BPMKeypadSheet.css), so there's no row to line up with.
+    if (isPhoneLandscape()) {
+      anchorSpacerRef.current = 0;
+      setAnchorSpacer(0);
+      return;
+    }
     const anchor = anchorRef.current;
     const target = displayRef.current;
     const panel = target?.closest<HTMLElement>('.sheet-overlay__panel');

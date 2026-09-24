@@ -17,6 +17,11 @@ Areas from top to bottom:
 - **Dial cluster** -- the BPM row (BPM number, the -/+ pill, Start/Stop; Settings > Button Layout puts Start/Stop on the left or right) above the BPM Dial, with the Tap button in the dial's center.
 - **Footer row** -- Volume slider and the Settings (gear) button, centered together.
 
+### Layout: phone landscape and desktop (2026-09-24)
+- **Phone landscape** (landscape and at most 500px tall, so iPads keep the portrait layout): two columns. The dial cluster (BPM row, dial, Tap) gets its own column on the dominant-hand side -- the same side as Start/Stop in Settings > Button Layout, so right-handed puts it on the right, under the holding hand's thumb. Header, Animation Area, Pattern row and Footer row stack on the other side. It's CSS grid areas only (`MainScreen.css`); the DOM and Tab order are the same as portrait. The dial is sized by the screen's height (`--dial-width`, `index.css`), which still comes out at the full 320px on current phones. Left/right safe areas are padded, since the notch can be on either side. Sheets become a near-full-height panel over the dial column (`Sheet.css`), and the BPM Keypad puts its display and hint beside the key grid, with 48px keys, and skips its line-up-with-the-BPM-number spacer.
+- **Desktop browser** (mouse/trackpad, window at least 600x600): the app is a phone-sized card (480px wide, up to 900px tall, rounded, shadow and hairline) centered on a surround that's darker than the app in both themes (`--surround`, derived from each Color: a muted darker tint in Light, near-black in Dark). An inverted (light) surround in Dark mode was considered and rejected: on a laptop it's most of the screen, a big bright field in a dim room. The card clips and contains fixed-position children, so sheets and their backdrop open inside it; the update banner and toast line up with its top and width (was BUG-004). A Portrait/Landscape choice for the desktop card is a possible later step.
+- Neither is verified on a real device yet (rotation while playing, the notch side, the Keypad in landscape).
+
 ## Pattern Row (Click / Drums)
 Three buttons under the Animation Area, each opening a small list anchored below it (`PatternControlsRow.tsx`, `InlinePicker` + `SelectList`); picking a row applies it and closes the list. These replaced the Click Config and Drums Config sheets on 2026-09-13.
 - **Click / Drums** -- the sound mode.
@@ -64,7 +69,7 @@ Snare = counts 2 and 3
 Kick = every count
 
 ## Sheets
-Settings and the BPM Keypad are bottom sheets (`Sheet.tsx`): they slide up from the bottom and can be swiped down, or closed by tapping the dimmed area above them.
+Settings and the BPM Keypad are bottom sheets (`Sheet.tsx`): they slide up from the bottom and can be swiped down, or closed by tapping the dimmed area above them. In phone landscape they're a side panel over the dial column; on the desktop card they open inside the card (see Layout above).
 While a sheet is open, the whole main screen -- including the BPM number, -/+ and Start/Stop row -- stays in place and visible, dimmed behind the sheet's backdrop; a tap there hits the backdrop (closing the sheet), never the control under it. Start/Stop stays reachable with Space on a keyboard. (Originally the plan was for Start/Stop and the BPM number to move up above an open sheet; a floating BPM/Play bar did that until 2026-09-15. Until 2026-09-24 the BPM row was still hidden while a sheet was open, which left an empty strip above short Settings pages like Button Layout.)
 
 ## Animation Area

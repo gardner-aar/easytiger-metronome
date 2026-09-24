@@ -82,6 +82,43 @@
   --dial-ring-width: calc(var(--dial-width) * 0.83125);
 }
 
+/* Phone landscape (MainScreen.css): the dial is sized by the screen's
+   height, not its width -- 84vw is far wider than a 375-390px-tall screen
+   can hold. 99px is the dial cluster's own padding (21px) plus the BPM row
+   (78px); 0.8 is the dial's visible height per unit of width (BPMDial.css's
+   -26px/-38px margins at 320px). On today's phones this still comes out at
+   the full 320px; the height term only matters on shorter screens. */
+@media (orientation: landscape) and (max-height: 500px) {
+  :root {
+    --dial-width: min(320px, calc((100lvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 99px) / 0.8));
+  }
+}
+
+/* Desktop browser (see the card rules in MainScreen.css): the page around
+   the app. Darker than the app in BOTH themes -- a recessed-card look that
+   reads as "background" without inverting: a light surround around a Dark
+   app would be a big bright field in a dim room, the opposite of why
+   someone picked Dark. Derived from each Color's own tokens, so it follows
+   all 30 without palette authoring. Same selector pattern as the generated
+   palette: System = no data-theme, Light/Dark = explicit. */
+:root {
+  --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --surround: color-mix(in srgb, var(--bg), black 55%);
+  }
+}
+
+:root[data-theme='light'] {
+  --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
+}
+
+:root[data-theme='dark'] {
+  --surround: color-mix(in srgb, var(--bg), black 55%);
+}
+
 * {
   box-sizing: border-box;
 }
@@ -117,6 +154,28 @@ body {
   -webkit-touch-callout: none;
   -webkit-user-select: none;
   user-select: none;
+}
+
+/* Desktop browser: the app is a phone-sized card centered on --surround
+   (MainScreen.css has the card itself). Only where there's a mouse or
+   trackpad and room for it, so phones and iPads (coarse pointer) never see
+   this -- the viewport-height chain rule above is untouched there. The
+   min-height also keeps it disjoint from the phone-landscape layout
+   (max-height: 500px). --card-height is shared with .main-screen and the
+   update banner (PwaUpdatePrompt.css). */
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px) {
+  :root {
+    --card-height: min(100lvh - 48px, 900px);
+  }
+
+  body {
+    background: var(--surround);
+  }
+
+  #root {
+    display: grid;
+    place-items: center;
+  }
 }
 
 button {

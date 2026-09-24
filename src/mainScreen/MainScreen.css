@@ -233,3 +233,89 @@
   min-width: 12px;
   text-align: center;
 }
+
+/* Phone landscape (docs/Features.md "Layout"). Two columns instead of one:
+   the dial cluster (BPM row + dial + Tap) gets its own column on the
+   dominant-hand side -- data-hand, from Settings > Button Layout (the
+   Start/Stop side) -- where the holding hand's thumb reaches it; the header,
+   animation, pattern row and footer stack on the other side. Only CSS moves
+   things (grid areas), never the DOM, so portrait is untouched and the Tab
+   order stays the same. max-height: 500px keeps iPads (744px+ tall in
+   landscape) on the portrait layout. The same query is in index.css,
+   BPMDial.css, Sheet.css, BPMKeypadSheet.css and PHONE_LANDSCAPE_QUERY
+   (mainScreen/layout.ts) -- keep them in sync. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .main-screen {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-areas:
+      'header controls'
+      'anim controls'
+      'pattern controls'
+      'footer controls';
+    max-width: 1000px;
+    /* The notch/Dynamic Island sits on the left or the right depending on
+       which way the phone is turned (iOS insets both sides). */
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+
+  .main-screen[data-hand='left'] {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'controls header'
+      'controls anim'
+      'controls pattern'
+      'controls footer';
+  }
+
+  .main-screen__header {
+    grid-area: header;
+  }
+
+  .main-screen__animation {
+    grid-area: anim;
+  }
+
+  .main-screen > .pattern-controls {
+    grid-area: pattern;
+  }
+
+  .main-screen > .footer-row {
+    grid-area: footer;
+  }
+
+  /* An explicit width rather than the column sizing to its content: the
+     dial's SVG is width: 100% and has no intrinsic width of its own. The
+     24px sides are extra drag-start area (the gesture surface is this whole
+     box, see BPMDial.tsx). Centered vertically in the full height. */
+  .main-screen__dial-cluster {
+    grid-area: controls;
+    align-self: center;
+    width: calc(var(--dial-width) + 48px);
+    padding: 17px 24px calc(4px + env(safe-area-inset-bottom));
+  }
+}
+
+/* Desktop browser (index.css has the query's reasoning and --surround): a
+   phone-sized card instead of a strip on a same-colored page. The one place
+   .main-screen is shorter than the viewport -- a deliberate, desktop-only
+   exception to the equal-height chain (CLAUDE.md), which exists for iOS
+   Safari and never applies here. Capped at 900px so a tall monitor doesn't
+   stretch the animation area into a huge empty box. contain: paint makes
+   the card the containing block for its position: fixed descendants, so
+   the sheets (and their backdrop) open inside the card instead of from the
+   bottom of the window. */
+@media (hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px) {
+  .main-screen {
+    height: var(--card-height);
+    margin: 0;
+    background: var(--bg);
+    border-radius: 24px;
+    box-shadow:
+      0 0 0 1px var(--border),
+      0 16px 48px rgba(0, 0, 0, 0.3);
+    contain: layout paint;
+  }
+}
