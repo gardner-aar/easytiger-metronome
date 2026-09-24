@@ -158,8 +158,11 @@ Tapping happens on the dial's center Tap button, on the main screen; there is no
 - Taps faster than 240 BPM are dropped as mistaps; an interval slower than 40 BPM clears the anchor window.
 - **Ending:** no tap for Session Timeout beats (default 2.5, never under 1.2s; 2s after only one tap), or any press outside the Tap button (Start/Stop, -/+, the BPM number, the dial, Settings...) -- a capture `pointerdown` listener ends the session before that control acts. An anchored session keeps its BPM, so "tap, then Start" starts at the tapped tempo. A running metronome keeps playing and follows the tapped BPM once it anchors.
 - **UI:** during a session the button grows to Active Tap Size (72-160px, default 120) -- a bigger target, and the sign a session is on -- and shrinks back when it ends. While anchoring it shows one dot per tap needed, filled as taps agree (they reset on a re-anchor); anchored, the dots go and the border turns Strong. Each tap flashes the button. If a session times out without anchoring, "Keep tapping to set BPM" shows, the first 3 times only (reset by Restore Defaults).
-- Each tap plays the high 3000Hz "ping" (separate from every Click Sound, not affected by the Filter), on pointerdown, with a click-tied resume() for iOS. Keyboard: Space taps when nothing is focused.
+- Each tap plays the high 3000Hz "ping" (separate from every Click Sound, not affected by the Filter), on pointerdown, with a click-tied resume() for iOS. Keyboard: `T` taps (it used to be Space, which is now Play/Stop); any other shortcut ends the session.
 - Every tap logs a `[tap]` line to Info Logs (event, phase, raw BPM, estimate, BPM) for tuning the settings on a device.
+
+## Keyboard Shortcuts
+For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, arrows = tempo, digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, [ ] = volume, N/P = animation, `?` = the shortcut list, `,` = Settings, Esc closes the top layer). Settings > Keyboard Shortcuts turns them off (default on) and has a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
 
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.
@@ -173,6 +176,7 @@ Currently whole-app only (one Color for the entire UI) -- a possible future dire
 - App Volume: Slider. Use standard Speaker icon to the left. If volume set to 0 (Mute) Speaker icon should change to muted version.
 - Theme: Light, Dark, System/Auto
 - Color: Apricot, Forest Green, Deep Indigo, Antique Brass, Burgundy, Teal
+- Keyboard Shortcuts: On/Off toggle (default on) and View Shortcuts -- see Keyboard Shortcuts above.
 - Tap Click: Toggle. On by default -- plays the distinct tap click sound described under Tap Tempo Algorithm above.
 
 ### Advanced Sub-Section

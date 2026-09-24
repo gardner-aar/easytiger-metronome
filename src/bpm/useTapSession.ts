@@ -53,7 +53,7 @@ interface Options {
 // the capture listener below, so Start, -/+, the dial, Settings... all end
 // it before their own handlers run. An anchored session keeps its BPM; there
 // is no undo. Owned by MainScreen (like useHoldToSkipMM) because it needs
-// setBpm and the Space key, and the dial only renders it.
+// setBpm and the keyboard's T shortcut, and the dial only renders it.
 export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShownChange }: Options) {
   const tapButtonRef = useRef<HTMLButtonElement | null>(null);
   const sessionRef = useRef<TapSession | null>(null);
@@ -89,7 +89,9 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
   // Timing capture never waits on audio: the click is best-effort feedback
   // (see CLAUDE.md "AudioContext autoplay unlock"), played first so nothing
   // else delays it.
-  const tap = useCallback(() => {
+  // `at` is the moment of the press on performance.now()'s clock -- a key's
+  // e.timeStamp, which isn't delayed by whatever ran before this handler.
+  const tap = useCallback((at?: number) => {
     const { config: c, volume: vol, setBpm: set } = latest.current;
     const ctx = getAudioContext();
     if (ctx.state !== 'running') info('[tap] tap while AudioContext not running, state=', ctx.state);
@@ -108,7 +110,7 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
       sessionRef.current = session;
       setHintVisible(false);
     }
-    const r = session.registerTap(performance.now());
+    const r = session.registerTap(at ?? performance.now());
     info(
       `[tap] ${r.event} phase=${r.phase} progress=${r.progress} raw=${r.rawBpm?.toFixed(1) ?? '-'} ` +
         `est=${r.estimate?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
@@ -148,5 +150,8 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
     [],
   );
 
-  return { state, hintVisible, tap, tapButtonRef };
+  // For controls that don't go through a pointerdown (keyboard shortcuts).
+  const endSession = useCallback(() => end('control'), [end]);
+
+  return { state, hintVisible, tap, endSession, tapButtonRef };
 }

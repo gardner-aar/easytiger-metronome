@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
-import { getAudioContext } from '../audio/audioEngine';
+import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { setOutputDarken } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
-import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
+import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
@@ -13,6 +13,11 @@ import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapSession } from '../bpm/useTapSession';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
+import { adjacentMMTick, clampBpm } from '../bpm/constants';
+import { COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
+import { useKeyboardShortcuts } from '../keyboard/useKeyboardShortcuts';
+import { ShortcutHelp } from '../keyboard/ShortcutHelp';
+import type { ShortcutId, ShortcutScope } from '../keyboard/shortcuts';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
@@ -54,6 +59,16 @@ const HEADER_TAP_MAX_TRAVEL_PX = 10;
 // Swipe order for the Animation Area (see onAnimationPointerUp) -- swiping
 // left advances, swiping right goes back, wrapping at either end.
 const ANIMATION_ORDER: AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
+
+// The volume keys' step -- coarser than VolumeSlider's own 1% arrow step,
+// which is for fine positioning once the slider has focus.
+const VOLUME_KEY_STEP = 0.05;
+
+// Next/previous entry in a list, wrapping at either end.
+function cycle<T>(list: readonly T[], current: T, direction: 1 | -1): T {
+  const i = list.indexOf(current);
+  return list[(i + direction + list.length) % list.length];
+}
 
 export function MainScreen() {
   const [persisted] = useState(loadPersistedState);
@@ -104,6 +119,7 @@ export function MainScreen() {
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
   const [appHeaderName, setAppHeaderName] = useState(persisted.appHeaderName);
   const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
+  const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -119,6 +135,9 @@ export function MainScreen() {
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
   const keypadAnchorRef = useRef<HTMLElement | null>(null);
+  // A digit key opens the keypad with that digit already typed.
+  const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
+  const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   // AppNamesModal's own open state, owned here (not inside SettingsSheet) so
   // the header's swipe-right shortcut (see onHeaderPointerUp) can show just
   // the modal without also opening the whole Settings sheet underneath it --
@@ -291,6 +310,7 @@ export function MainScreen() {
         startStopSide,
         appHeaderName,
         appHeaderNamesCsv,
+        keyboardShortcuts,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -339,6 +359,7 @@ export function MainScreen() {
     startStopSide,
     appHeaderName,
     appHeaderNamesCsv,
+    keyboardShortcuts,
   ]);
 
   async function handlePlayStop() {
@@ -548,6 +569,7 @@ export function MainScreen() {
     state: tapSession,
     hintVisible: tapHintVisible,
     tap,
+    endSession: endTapSession,
     tapButtonRef,
   } = useTapSession({
     config: {
@@ -563,18 +585,117 @@ export function MainScreen() {
     onHintsShownChange: setTapHintsShown,
   });
 
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      // Tapping along shouldn't need anything focused; only from the
-      // "nothing focused" state, so other controls keep Space-to-activate.
-      if (e.code === 'Space' && !e.repeat && document.activeElement === document.body) {
-        e.preventDefault();
-        tap();
+  function openKeypad(anchor: HTMLElement | null, initialDigits: string) {
+    keypadAnchorRef.current = anchor;
+    setKeypadInitialDigits(initialDigits);
+    setKeypadOpen(true);
+  }
+
+  // Keyboard shortcuts (docs/keyboard-shortcuts-spec.md; bindings and scopes
+  // in keyboard/shortcuts.ts). Every action goes through the same setters
+  // the on-screen controls use, so queued pattern changes, Stop's reset and
+  // the rest behave exactly as they do for a tap.
+  const shortcutScope: ShortcutScope = isShortcutHelpOpen
+    ? 'help'
+    : appNamesEditorOpen
+      ? 'modal'
+      : isKeypadOpen
+        ? 'keypad'
+        : isSettingsSheetOpen
+          ? 'sheet'
+          : 'main';
+
+  function handleShortcut(id: ShortcutId, e: KeyboardEvent) {
+    // Like any other control, a shortcut ends a tap session -- except Tap.
+    if (id !== 'tap') endTapSession();
+    switch (id) {
+      case 'playStop':
+        // play() resumes the AudioContext synchronously inside this keydown.
+        void handlePlayStop();
+        break;
+      case 'tap': {
+        // e.timeStamp is when the key went down, on performance.now()'s
+        // clock; fall back if a browser ever reports something else.
+        const at = Math.abs(performance.now() - e.timeStamp) < 1000 ? e.timeStamp : undefined;
+        tap(at);
+        void resumeAudioContext();
+        break;
       }
+      case 'escape':
+        if (isShortcutHelpOpen) setShortcutHelpOpen(false);
+        else if (isSettingsSheetOpen) setSettingsSheetOpen(false);
+        break;
+      case 'bpmUp':
+      case 'bpmDown':
+      case 'bpmUp10':
+      case 'bpmDown10': {
+        const delta = { bpmUp: 1, bpmDown: -1, bpmUp10: 10, bpmDown10: -10 }[id];
+        setBpm((b) => clampBpm(b + delta));
+        break;
+      }
+      case 'mmNext':
+        setBpm((b) => adjacentMMTick(b, 1));
+        break;
+      case 'mmPrev':
+        setBpm((b) => adjacentMMTick(b, -1));
+        break;
+      case 'keypadDigit':
+        openKeypad(document.querySelector<HTMLElement>('.bpm-row__value-btn'), e.key);
+        break;
+      case 'keypadOpen':
+        openKeypad(document.querySelector<HTMLElement>('.bpm-row__value-btn'), '');
+        break;
+      case 'soundMode':
+        setSoundMode(soundMode === 'click' ? 'drums' : 'click');
+        break;
+      case 'countNext':
+      case 'countPrev':
+        if (soundMode !== 'click') break;
+        setClickConfig({
+          ...clickConfig,
+          count: cycle(COUNT_VALUES, clickConfig.count, id === 'countNext' ? 1 : -1),
+        });
+        break;
+      case 'subNext':
+      case 'subPrev': {
+        if (soundMode !== 'click') break;
+        const labels = SUBDIVISION_OPTIONS.map((o) => o.label);
+        const next = cycle(
+          labels,
+          subdivisionLabel(clickConfig.subdivision, clickConfig.swing),
+          id === 'subNext' ? 1 : -1,
+        );
+        const option = SUBDIVISION_OPTIONS.find((o) => o.label === next)!;
+        setClickConfig({ ...clickConfig, subdivision: option.subdivision, swing: option.swing });
+        break;
+      }
+      case 'grooveNext':
+      case 'groovePrev':
+        if (soundMode !== 'drums') break;
+        setDrumGrooveKey(cycle(DRUM_GROOVE_ORDER, drumGrooveKey, id === 'grooveNext' ? 1 : -1));
+        break;
+      case 'volumeUp':
+      case 'volumeDown': {
+        const step = id === 'volumeUp' ? VOLUME_KEY_STEP : -VOLUME_KEY_STEP;
+        setVolume((v) => Math.round(Math.min(1, Math.max(0, v + step)) * 100) / 100);
+        break;
+      }
+      case 'animNext':
+        stepAnimation(1);
+        break;
+      case 'animPrev':
+        stepAnimation(-1);
+        break;
+      case 'help':
+        setShortcutHelpOpen((open) => !open);
+        break;
+      case 'settings':
+        setSettingsSheetOpen(true);
+        break;
     }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [tap]);
+  }
+
+  useKeyboardShortcuts({ enabled: keyboardShortcuts, scope: shortcutScope, onShortcut: handleShortcut });
 
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
@@ -744,10 +865,7 @@ export function MainScreen() {
           <BpmStepperRow
             bpm={bpm}
             onChange={setBpm}
-            onOpenKeypad={(anchor) => {
-              keypadAnchorRef.current = anchor;
-              setKeypadOpen(true);
-            }}
+            onOpenKeypad={(anchor) => openKeypad(anchor, '')}
             startHold={startHold}
             clearHold={clearHold}
             isPlaying={isPlaying}
@@ -833,6 +951,9 @@ export function MainScreen() {
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
             startStopSide={startStopSide}
             onStartStopSideChange={setStartStopSide}
+            keyboardShortcuts={keyboardShortcuts}
+            onKeyboardShortcutsChange={setKeyboardShortcuts}
+            onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             bpmFontKey={bpmFontKey}
             onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
@@ -858,6 +979,7 @@ export function MainScreen() {
         isOpen={isKeypadOpen}
         currentBpm={bpm}
         anchorRef={keypadAnchorRef}
+        initialDigits={keypadInitialDigits}
         onClose={() => setKeypadOpen(false)}
         onCommit={setBpm}
       />
@@ -872,6 +994,8 @@ export function MainScreen() {
         onCsvChange={setAppHeaderNamesCsv}
         onClose={() => setAppNamesEditorOpen(false)}
       />
+
+      <ShortcutHelp isOpen={isShortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
     </div>
   );
 }

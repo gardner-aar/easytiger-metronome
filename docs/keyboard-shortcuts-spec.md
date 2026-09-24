@@ -1,6 +1,9 @@
 # Keyboard Shortcuts Spec (desktop / hardware keyboard)
 
-Status: planned, not implemented (spec written 2026-09-24).
+Status: phases 1-2 implemented 2026-09-24 (everything below except `K` / Click Sound cycling and the
+phase 3 hints) -- verified in desktop Chrome with synthetic events; not yet on a real keyboard/device.
+Code: `src/keyboard/` (`shortcuts.ts` registry, `useKeyboardShortcuts.ts` dispatcher, `ShortcutHelp.tsx`
+overlay), actions in `MainScreen.tsx`'s `handleShortcut`.
 Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, discoverable via `?`.
 
 ## Goals
@@ -41,8 +44,8 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `S` / `Shift+S` | Cycle Subdivision forward / back (`SUBDIVISION_OPTIONS` order: @- @2 @2s @3 @4 @4s) | no |
 | | `D` | Switch Click <-> Drums mode | no |
 | | `G` / `Shift+G` | Cycle Drum Groove forward / back (`DRUM_GROOVE_ORDER`) | no |
-| Sound | `]` / `[` | Volume up / down (same step as VolumeSlider) | yes |
-| | `K` / `Shift+K` | Cycle Click Sound (kit) forward / back | no |
+| Sound | `]` / `[` | Volume up / down, 5% steps (the focused slider's own arrows stay 1%) | yes |
+| | `K` / `Shift+K` | Cycle Click Sound (kit) forward / back -- **not built yet** (needs the toast) | no |
 | View | `N` / `P` | Next / previous animation (same as a swipe) | no |
 | App | `?` | Toggle shortcut overlay | no |
 | | `,` | Open Settings | no |
@@ -54,6 +57,8 @@ Notes:
 - Any shortcut other than `T` ends a tap session, same as "any other control ends the session" in
   `useTapSession.ts`.
 - Cycling Subdivision into an option with swing sets swing too (the merged list already encodes it).
+- `C`/`S` only act in Click mode and `G` only in Drums mode (those controls are what's on screen);
+  otherwise they do nothing.
 
 ## Architecture
 
@@ -86,16 +91,22 @@ A small scope stack: **main -> sheet -> modal/overlay**. The topmost scope gets 
 Skip the event (let the browser handle it) when:
 - `e.ctrlKey || e.metaKey || e.altKey`
 - `e.isComposing` (IME)
-- the target is an `input`, `textarea`, `select`, `[contenteditable]`, or `[role="slider"]`
-  (e.g. AppNamesModal's textarea, Settings range inputs, VolumeSlider's own arrow keys)
-- the setting is off
+- the target is a text field: `input` (other than range/checkbox/radio/button types), `textarea`,
+  `select`, `[contenteditable]` (e.g. AppNamesModal's textarea)
+- the target is a slider (`[role="slider"]`, `input[type=range]`) and the key is one it uses itself
+  (arrows, Home/End, PageUp/PageDown) -- other keys, like Space, still work while it has focus
+- the key is Space and the target is a button/link that matches `:focus-visible` (someone Tabbed to
+  it, so Space activates it as usual)
+- the setting is off (the listener isn't attached at all)
 
 ### Space and focus
 
 After a mouse click on Play the button keeps focus, so Space would fire the button natively **and**
 the shortcut (a double toggle). The current handler avoids this with `activeElement === body`, which
 also means Space silently does nothing half the time. Instead: the capture-phase handler owns Space
-outright -- `preventDefault()` and run Play/Stop -- unless the ignore rules apply.
+outright -- `preventDefault()` on keydown and keyup, and run Play/Stop -- unless the ignore rules
+apply. The exception is a control reached with Tab (`:focus-visible`): Space presses that control, as
+keyboard users expect. A mouse-clicked button doesn't match `:focus-visible`, so it doesn't steal Space.
 
 ### Key matching and layouts
 
@@ -141,13 +152,16 @@ Detection is used only for **discoverability**: show hints (a small "? Shortcuts
 tooltips like "Play (Space)") when a fine pointer is present **or** a real keydown has ever been seen
 (persist `keyboardSeen`).
 
-**Setting:** Settings (main list, not Advanced) > "Keyboard Shortcuts" On/Off, default **On**.
-Persisted in `appState.ts` (`keyboardShortcuts: boolean`), reset by Restore Defaults. It also
+**Setting:** Settings (main list, not Advanced) > "Keyboard Shortcuts" page: an On/Off toggle, default
+**On**, and a "View Shortcuts" row that opens the overlay. Persisted in `appState.ts`
+(`keyboardShortcuts: boolean`). A main setting like Theme, so Advanced > Restore Defaults leaves it alone. It also
 satisfies WCAG 2.1.4 (single-character shortcuts must be switchable off).
 
 ## `?` overlay
 
-- Centered modal card on wide viewports; a `Sheet` (with `SheetHeader`) at phone widths.
+- A centered modal card (portaled to `<body>`, above the Settings sheet). At phone widths the same card
+  fills the width and scrolls -- a separate Sheet version wasn't worth it for a list that's reached
+  there only from Settings.
 - Groups (Transport, Tempo, Pattern, Sound, View, App) in columns, like Gmail's.
 - Keys drawn as `<kbd>` chips using role tokens (e.g. `--accent-muted` fill + `--accent-text`, or
   `--inverse-*`) -- no raw colors (see "Color palette" in CLAUDE.md).
@@ -158,15 +172,15 @@ satisfies WCAG 2.1.4 (single-character shortcuts must be switchable off).
 ## Feedback for invisible changes
 
 Changes with no visible trace on the main screen get a brief toast, reusing the double-tap hint's
-toast styling: "Volume 70%", "Click Sound: Wood", "Groove: Shuffle". BPM, Count, Subdivision, Mode and
-animation are already visible and need none.
+toast styling. Only the Click Sound ("Click Sound: Wood") actually needs one -- volume moves the
+visible footer slider, and BPM, Count, Subdivision, Mode, Groove and animation are all on screen.
 
 ## Phases
 
-1. Dispatcher + scopes + ignore rules, setting, Transport and Tempo keys (incl. digits -> Keypad),
-   `?` overlay. Migrate the existing Space->tap listener.
-2. Pattern, Sound and View keys; toasts.
-3. Discoverability: hint chip, tooltips with key names, `keyboardSeen`.
+1. Done: dispatcher + scopes + ignore rules, setting, Transport and Tempo keys (incl. digits ->
+   Keypad), `?` overlay. The old Space->tap listener is gone.
+2. Done except `K`: Pattern, Volume and View keys. Still to do: `K` Click Sound cycling + its toast.
+3. To do: discoverability -- hint chip, tooltips with key names, `keyboardSeen`.
 
 ## Out of scope (separate tasks)
 

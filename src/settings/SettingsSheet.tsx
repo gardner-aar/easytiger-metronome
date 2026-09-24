@@ -148,6 +148,7 @@ type SettingsPage =
   | 'bpmFont'
   | 'clickSound'
   | 'buttonLayout'
+  | 'keyboard'
   | 'infoLogs'
   | 'restoreDefaults';
 
@@ -246,6 +247,10 @@ interface SettingsSheetProps {
   onClickRoleGainDbChange: (role: ClickRole, db: number) => void;
   startStopSide: StartStopSide;
   onStartStopSideChange: (side: StartStopSide) => void;
+  // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md).
+  keyboardShortcuts: boolean;
+  onKeyboardShortcutsChange: (on: boolean) => void;
+  onOpenShortcutHelp: () => void;
   bpmFontKey: string;
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
@@ -454,6 +459,9 @@ export function SettingsSheet({
   onClickRoleGainDbChange,
   startStopSide,
   onStartStopSideChange,
+  keyboardShortcuts,
+  onKeyboardShortcutsChange,
+  onOpenShortcutHelp,
   bpmFontKey,
   onBpmFontKeyChange,
   bpmDialFontSize,
@@ -818,6 +826,26 @@ export function SettingsSheet({
               </button>
             </li>
           ))}
+        </ul>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'keyboard') {
+    return (
+      <SettingsPageShell title="Keyboard Shortcuts" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+        <p className="settings-hint">
+          For a computer or a tablet with a keyboard: Space plays and stops, the arrow keys change the tempo, and
+          typing a number sets it. Press ? on the main screen to see them all.
+        </p>
+        <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
+        <ul className="settings-list">
+          <li>
+            <button type="button" className="settings-row" onClick={onOpenShortcutHelp}>
+              <span>View Shortcuts</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </button>
+          </li>
         </ul>
       </SettingsPageShell>
     );
@@ -1524,7 +1552,7 @@ export function SettingsSheet({
       <SettingsPageShell title="Restore Defaults" onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
           Resets every Advanced setting to its default: dial and tap tuning, animations, click levels, fonts, app
-          name candidates and the debug switches. Your BPM, volume, Click Sound, Button Layout, Theme and Color
+          name candidates and the debug switches. Your BPM, volume, Click Sound, Button Layout, Keyboard Shortcuts, Theme and Color
           aren't changed.
         </p>
         <div className="settings-restore">
@@ -1572,6 +1600,15 @@ export function SettingsSheet({
             <span>Color</span>
             <span className="settings-row__trailing">
               <span className="settings-row__value">{colorLabel(hueTheme, separateAnimationHue, animationHue)}</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="settings-row" onClick={() => setPage('keyboard')}>
+            <span>Keyboard Shortcuts</span>
+            <span className="settings-row__trailing">
+              <span className="settings-row__value">{keyboardShortcuts ? 'On' : 'Off'}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
           </button>

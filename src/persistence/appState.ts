@@ -124,6 +124,9 @@ export interface PersistedAppState {
   // i.e. how far the dial sits below the -/+ pill. Tuning tool.
   bpmRowDialOffset: number;
   startStopSide: StartStopSide;
+  // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md). A main
+  // setting, like Theme, so Restore Defaults leaves it alone.
+  keyboardShortcuts: boolean;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" (see
   // appHeaderNames.ts) -- the name currently showing in the header row above
   // the Animation Area (see MainScreen.tsx/.css, in the BPM Font picker's font
@@ -223,6 +226,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
+  keyboardShortcuts: true,
   appHeaderName: PRIMARY_APP_HEADER_NAME,
   appHeaderNamesCsv: DEFAULT_APP_HEADER_NAMES_CSV,
 };
@@ -536,6 +540,8 @@ export function loadPersistedState(): PersistedAppState {
       startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
         ? (p.startStopSide as StartStopSide)
         : DEFAULT_APP_STATE.startStopSide,
+      keyboardShortcuts:
+        typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
       // Free text, so any string is valid -- a name that no longer matches
       // the CSV just falls back to the primary name (resolveAppHeaderName).
       appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,

@@ -27,6 +27,10 @@ interface BPMKeypadSheetProps {
   // just tapped the number is right above the 1-2-3 row. Aligning the 1-2-3
   // row itself with the number (tried 2026-09-22) put the sheet too high.
   anchorRef: RefObject<HTMLElement | null>;
+  // Digits already typed when it opens: a digit key pressed on the main
+  // screen opens the keypad with that digit in (docs/keyboard-shortcuts-spec.md).
+  // Never the current BPM -- the sheet always opens without it.
+  initialDigits?: string;
   onClose: () => void;
   onCommit: (bpm: number) => void;
 }
@@ -43,6 +47,7 @@ export function BPMKeypadSheet({
   isOpen,
   currentBpm,
   anchorRef,
+  initialDigits = '',
   onClose,
   onCommit,
 }: BPMKeypadSheetProps) {
@@ -62,10 +67,11 @@ export function BPMKeypadSheet({
 
   useEffect(() => {
     if (isOpen) {
-      digitsRef.current = '';
-      setDigitsState('');
+      digitsRef.current = initialDigits;
+      setDigitsState(initialDigits);
       setRejectCount(0);
     }
+    // Only on opening: initialDigits describes how it was opened.
   }, [isOpen]);
 
   const displayRef = useRef<HTMLDivElement | null>(null);
