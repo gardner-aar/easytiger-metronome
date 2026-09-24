@@ -39,9 +39,11 @@ Shape (Count) and tick marks (Subdivision/Swing) will change on the next beat as
 ## UI to Signal Queue
 (Superseded 12 Sep 2026 -- see revision below. Original approach: a single toast banner at the top of the screen reading "{PREV} > {NEXT}", bright while queued and muted once live. On-device testing found this visually confusing -- disconnected from the actual control the user just tapped, and not obviously tied to how long the wait would actually be.)
 
-Instead, feedback lives on the control itself, in the Config Sheet (Count/Subdivision list, Swing toggle, Drum Groove list, Sound Mode buttons):
+Instead, feedback lives on the control itself. (Written when these controls lived in Config Sheets; since 2026-09-13 they're the main screen's pattern row -- see the note after the Implementation paragraph.)
 - The moment a control's new value becomes the scheduler's pending target, that control (its whole row/button, not just the checkmark) gets a slow pulsing ring, and a small "Queued" badge floats up and fades out over it once -- a quick acknowledgment of the tap.
 - The pulse keeps going for however long the wait actually takes (a fraction of a beat up to just over one, depending on BPM/Subdivision) and stops the instant the change actually goes live -- there's no separate "applied" flash, the pulse simply stopping *is* the "it's live now" signal.
 - If the user changes their mind again before the first change lands, the newly-tapped control becomes the one pulsing; the previous one just stops (see usePendingTransition.ts).
 
 Implementation: `usePendingTransition.ts` polls the scheduler's pending `{from, to}` each frame; `ClickConfigSheet`/`DrumsConfigSheet`/`SoundConfigSheet` each diff `from`/`to` on their own relevant field(s) to decide which control (if any) is the pending target, and pass that down to `SelectList`'s `pendingValue` prop or a plain `isPending` boolean. The pulse is `pendingPulse.css`'s shared `.pending-pulse` class; the floating badge is `QueuedBadge.tsx`.
+
+**Current (since 2026-09-13):** the Config Sheets are gone. `PatternControlsRow.tsx` diffs `from`/`to` for the Mode, Count, Sub (subdivision + swing together, as one list) and Groove buttons. The button itself shows `QueuedFill.tsx` -- a fill sweeping across it, timed to `getPendingEta()` so it lasts as long as the actual wait -- and, if its list is open, the pending row in `SelectList` still gets the pulse and one-shot "Queued" badge above.

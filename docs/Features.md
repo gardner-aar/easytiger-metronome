@@ -11,65 +11,61 @@ I've extended these from 208-240 going by 8s. Here is the full set of MM values 
 
 ## Main Screen
 Areas from top to bottom:
-- Animation area - Most of top-half of app height
-- BPM Info and Sound Mode Row 
-- BPM Dial and Start/Stop - Most of the bottom-half of app height
-- Minus/Tap/Plus Button Row
-- Footer row - just App Settings (Gear Icon) button on right side
+- **Header row** -- the app name (tap cycles the App Name Candidates, swipe right edits them), plus a "? Shortcuts" chip on the right where a keyboard is likely (see Keyboard Shortcuts).
+- **Animation Area** -- most of the top half; swipe (or the chevrons while stopped) to change animation.
+- **Pattern row** -- Click/Drums, then Count and Sub (Click mode) or the Groove (Drums mode). See below.
+- **Dial cluster** -- the BPM row (BPM number, the -/+ pill, Start/Stop; Settings > Button Layout puts Start/Stop on the left or right) above the BPM Dial, with the Tap button in the dial's center.
+- **Footer row** -- Volume slider and the Settings (gear) button, centered together.
 
-## Config Sheets 
-These slide up from the bottom and can be swiped or tapped back down.
-While a sheet is open, the whole main screen -- including the BPM number, -/+ and Start/Stop row -- stays in place and visible, dimmed behind the sheet's backdrop; a tap there hits the backdrop (closing the sheet), never the control under it. Start/Stop stays reachable with Space on a keyboard. (Originally the plan was for Start/Stop and the BPM number to move up above an open sheet; a floating BPM/Play bar did that until 2026-09-15. Until 2026-09-24 the BPM row was still hidden while a sheet was open, which left an empty strip above short Settings pages like Button Layout.)
+## Pattern Row (Click / Drums)
+Three buttons under the Animation Area, each opening a small list anchored below it (`PatternControlsRow.tsx`, `InlinePicker` + `SelectList`); picking a row applies it and closes the list. These replaced the Click Config and Drums Config sheets on 2026-09-13.
+- **Click / Drums** -- the sound mode.
+- **Click mode:** **Count** (`-`, 2, 3, 4; `-` is off: no accent, every beat alike) and **Sub** (`@-`, `@2`, `@2s`, `@3`, `@4`, `@4s` -- the `s` options are swing, which only applies to 2 and 4, so swing is part of this list rather than a separate toggle).
+- **Drums mode:** one wider **Groove** button in place of Count and Sub (Drum Grooves below).
+- Changes made while playing are queued to land on the beat (docs/spec-transitions.md): the button shows a fill sweeping across it for as long as the wait takes, and in an open list the pending row pulses.
+- Keyboard: D, C, S, G (Shift reverses) -- see Keyboard Shortcuts.
 
-### Click Config Sheet
-At the top is a mode selector: Click or Drums
-Allows user to select Count and Subdivision values, as well as a Swing mode toggle.
-The Click Sound is chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it -- always the same fixed pattern (Count 3, Subdivision 2, 88 BPM, two bars) regardless of the current Count/Subdivision/BPM, so the accent, beat and subdivision sounds are always heard and sounds can be compared like for like (previews only play while the metronome is stopped). Currently: Synth 1 (clean sine, the original click), Synth 2 (a more cutting synth for loud rooms: two inharmonic square waves through a band-pass plus a brief, low noise burst), Wood and Metal (WAV samples, three per kit). Sample kits load once at startup and fall back to Synth 1 if they can't. Sample tails ring out naturally and are never cut short (including on Stop). To add or re-tune a kit, export the raw WAVs into samples-src/ and run `npm run samples`; see src/audio/clickKits.ts and scripts/processSamples.ts.
+## Click Sound
+Chosen in Settings > Click Sound, from a list of pre-defined Click-Kits (a Click-Kit is the set of three sounds -- accent, beat, subdivision -- behind one choice; the UI calls it a "Click Sound"). Tapping a row previews it -- always the same fixed pattern (Count 3, Subdivision 2, 88 BPM, two bars) regardless of the current Count/Subdivision/BPM, so the accent, beat and subdivision sounds are always heard and sounds can be compared like for like (previews only play while the metronome is stopped). Currently: Synth 1 (clean sine, the original click), Synth 2 (a more cutting synth for loud rooms: two inharmonic square waves through a band-pass plus a brief, low noise burst), Wood and Metal (WAV samples, three per kit). Sample kits load once at startup and fall back to Synth 1 if they can't. Sample tails ring out naturally and are never cut short (including on Stop). To add or re-tune a kit, export the raw WAVs into samples-src/ and run `npm run samples`; see src/audio/clickKits.ts and scripts/processSamples.ts. Keyboard: W cycles it (Click mode), with a toast.
 At the bottom of the Click Sound page is a **Filter** slider ("Darken", -3 to 0 where 0 is off): the click sounds are authored bright and clear, and this softens the high end of everything the metronome plays -- clicks and drum grooves, but not Tap Tempo's ping -- for a speaker, room or headphones where that is too harsh. It only cuts (a high shelf at 3 kHz, up to -12 dB), so it can't cause clipping. Releasing the slider re-plays the preview (while the metronome is running the change is just audible live). It never affects click timing.
 Settings > Advanced > Click Level sliders (Accent / Beat / Subdivision, -18 to +6 dB) balance the roles of the sample Click Sounds by ear; they apply live and to the picker's preview, and do not affect the synth sounds.
 
-### Drums Config Sheet
-At the top is a mode selector: Click or Drums (Drums is selected on this sheet)
-Selectable list of pre-defined Drum Grooves:
-- Pop/Rock: 
-- Slow Blues
-- Shuffle
-- Jazz Swing
-- March
-- Waltz
+## Drum Grooves
+Chosen with the Groove button in Drums mode (order as listed; `DRUM_GROOVES` in `src/audio/drumGrooves.ts`). All use the same synthesized drum sounds (kick, snare, hi-hat, ride cymbal). Each groove sets its own Count/Subdivision/Swing internally; one measure repeats.
 
-For now all of these use the same electronic drum kit sounds (kick, snare, hi-hats, ride cymbal). Here are the drum grooves/patterns:
 #### Pop/Rock
-Internally Count=4, Subdivision=2, Swing=off. 
-Drum pattern is 1 measure/bar repeated:
-HiHat = play on every subdivision (2 per beat)
-Snare = count 2 and 4 (backbeat)
-Kick = count 1 and 3
+Count 4, Subdivision 2, Swing off.
+HiHat = every subdivision (2 per beat)
+Snare = counts 2 and 4 (backbeat)
+Kick = counts 1 and 3
 
-#### Slow Blues
-Same as Pop/Rock except that subdivision=3 (HiHat matches)
+#### Blues/Triplets (key `slowBlues`; the docs used to call it Slow Blues)
+Same as Pop/Rock except Subdivision 3 (the hi-hat plays triplets).
 
 #### Shuffle
-Same as Pop/Rock but Swing is on so HiHat plays long-short-long-short pattern over and over. (2:1 ratio)
+Same as Pop/Rock but Swing on, so the hi-hat plays long-short (2:1).
 
 #### Jazz Swing
-Count=4, Subdivision=2, Swing=on
-Ride Cymbal plays: Spang-Spang-a-lang jazz swing pattern which in note terms is: 1 2& 3 4& repeated
-Snare is count 2 and 4, 75% volume compared to Pop/Rock snare
-Kick is just count 1, 60% volume
+Count 4, Subdivision 2, Swing on.
+Ride = the "spang-spang-a-lang" pattern: 1, 2&, 3, 4&
+Snare = counts 2 and 4, at 75% of the Pop/Rock snare
+Kick = count 1 only, at 60%
 
 #### March
-Count=2, Subdivision=2, Swing=off
-HiHat = play every subdivision
-Snare = every offbeat, the "and" of 1, 2
-Kick = every beat: 1,2
+Count 2, Subdivision 2, Swing off.
+HiHat = every subdivision
+Snare = the "and" of each beat
+Kick = every beat
 
 #### Waltz
-Count=3, Subdivision=off, Swing=off
-HiHat = every count (1,2,3)
-Snare = count 2 and 3
-Kick = every count (1,2,3)
+Count 3, Subdivision off, Swing off.
+HiHat = every count
+Snare = counts 2 and 3
+Kick = every count
 
+## Sheets
+Settings and the BPM Keypad are bottom sheets (`Sheet.tsx`): they slide up from the bottom and can be swiped down, or closed by tapping the dimmed area above them.
+While a sheet is open, the whole main screen -- including the BPM number, -/+ and Start/Stop row -- stays in place and visible, dimmed behind the sheet's backdrop; a tap there hits the backdrop (closing the sheet), never the control under it. Start/Stop stays reachable with Space on a keyboard. (Originally the plan was for Start/Stop and the BPM number to move up above an open sheet; a floating BPM/Play bar did that until 2026-09-15. Until 2026-09-24 the BPM row was still hidden while a sheet was open, which left an empty strip above short Settings pages like Button Layout.)
 
 ## Animation Area
 Can swipe left and right to change animation.
@@ -164,7 +160,7 @@ Tapping happens on the dial's center Tap button, on the main screen; there is no
 For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, W = Click Sound (with a toast above the Click button), [ ] = volume, A/Shift+A or the left/right arrows = animation, Z = Theme (Light/Dark/System, with a toast), `?` = the shortcut list, `,` = Settings, Esc = close the shortcut list or end a tap session). Inside Settings the arrows (or vim's h/j/k/l) move between rows (and through the Color swatches), right/Enter opens a row, left/Esc goes back a page, Esc on the top page closes. Settings > Keyboard Shortcuts turns them off (default on; the Keypad's and Settings' own keys keep working) and has Show Hints (default on: a "? Shortcuts" chip at the top right of the main screen and key names in hover tooltips, shown only where a mouse/trackpad or a real keypress has been seen) and a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
 
 ## Footer Row
-This includes a standard Gear Icon that opens App Settings Sheet.
+The Volume slider (speaker icon on its left, switching to the muted icon at 0) and the Settings gear button, centered together as one group, with a gap between them so a finger at the slider's end doesn't hit the gear.
 
 ## Themes
 Two independent axes: **Theme** (Dark, Light, or Auto/System) and **Color** (which hue palette is active -- Apricot, Forest Green, Deep Indigo, Antique Brass, Burgundy, or Teal). Each Color defines its own Light and Dark pair, so any Theme/Color combination works. Every Color is defined once, in `src/settings/palettes.ts`; `npm run palette` turns that into `src/palette.generated.css` (plain custom properties, no `light-dark()`), and components only read semantic CSS custom properties from it -- adding a Color means adding one entry to `palettes.ts`, not touching component code. The authored tokens are `--bg`, `--surface`, `--text-primary`, `--text-secondary`, `--accent` (fills/strokes), `--accent-muted`, `--border`, plus the Light/Dark-independent glow `--highlight`/`--highlight-soft` (Box-Dots/Orbit "active" glow, also the Settings swatch). The tokens that must meet a contrast bar are *derived* by the generator: `--accent-text` (the accent as text/icon ink), `--on-accent`/`--on-highlight` (labels on filled controls), `--inverse-accent`. Small aliases in `index.css` name roles: `--inverse-bg`/`--inverse-fg`, `--track`, `--tick-major`/`--tick-minor`, and the `--anim-*` set the three animations read. **Animation Color** (Settings > Advanced > Animations): the animation area can run a different Color than the rest of the UI -- Match Color (default), Partner Color (the color-wheel partner: Apricot/Teal, Forest Green/Burgundy, Deep Indigo/Antique Brass), or any Color -- via a `data-anim-hue` attribute that re-declares the colors the animations use on the animation frame. See `docs/color-audit.md` for the full token/usage/contrast audit (`npm run audit:palette` regenerates its numbers).
@@ -172,15 +168,16 @@ Two independent axes: **Theme** (Dark, Light, or Auto/System) and **Color** (whi
 Currently whole-app only (one Color for the entire UI) -- a possible future direction is letting the Animation Area and the Dial/Controls area each run a different Color independently ("split zones"), not yet implemented.
 
 ## App Settings
-- App Volume: Slider. Use standard Speaker icon to the left. If volume set to 0 (Mute) Speaker icon should change to muted version.
-- Theme: Light, Dark, System/Auto
-- Color: Apricot, Forest Green, Deep Indigo, Antique Brass, Burgundy, Teal
-- Keyboard Shortcuts: On/Off toggle (default on), Show Hints (default on) and View Shortcuts -- see Keyboard Shortcuts above.
-- Tap Click: Toggle. On by default -- plays the distinct tap click sound described under Tap Tempo Algorithm above.
+A bottom sheet opened by the gear button (or `,`). Every change applies and saves immediately; the header's ✓ just closes it. Top-level rows:
+- **Click Sound** -- see Click Sound above (includes the Filter slider).
+- **Button Layout** -- Start/Stop on the right (default) or left of the BPM row, for left-handed one-handed use.
+- **Theme** -- Light, Dark or System.
+- **Color** -- see Themes.
+- **Keyboard Shortcuts** -- On/Off (default on), Show Hints (default on) and View Shortcuts; see Keyboard Shortcuts above.
+- **Advanced** -- tuning and test pages: BPM Dial, Tap Tempo (Anchor Taps, Anchor Tolerance, Tap Tempo Alpha, Re-anchor After, Session Timeout, Active Tap Size -- see Tap Tempo above), Start/Stop Button, Animations, Audio (Click Level), Fonts & Header, Debug (overlays, Console Debug Logging, Info Logs, Restore Defaults). Restore Defaults resets only these Advanced settings.
+- **Check for Updates** button and the build ID at the bottom.
 
-### Advanced Sub-Section
-This should be a button at the bottom of normal Setting options that goes to a sub-section/page. This page has a "back arrow" at the top.
-- Tap Tempo: Anchor Taps, Anchor Tolerance, Tap Tempo Alpha (EMA, .10 to .90 by .05), Re-anchor After, Session Timeout and Active Tap Size (see Tap Tempo above).
+Volume isn't in Settings -- it's the footer slider. There is no Tap Click on/off toggle: Tap Tempo's ping always plays.
 
 ## Saved State
 App should store/remember these parameters between using the app:
