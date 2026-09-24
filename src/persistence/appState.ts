@@ -27,6 +27,7 @@ import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/t
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import { DEFAULT_DIAL_LOOK, normalizeDialLook, type DialLook } from '../bpm/dialLook';
+import { TAP_HINT_MAX } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -53,10 +54,18 @@ export interface PersistedAppState {
   // it's off so turning it back on restores the last pick.
   separateAnimationHue: boolean;
   animationHue: HueTheme;
-  // Settings > Advanced > Tap Tempo: the estimate's EMA alpha, and the Tap
-  // Tempo Sheet's big Tap button diameter (px).
+  // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
+  // the Refine phase's EMA alpha; the Anchor phase's interval count and
+  // tolerance (%); how many agreeing outliers re-anchor; the silence
+  // timeout in beats; the Tap button's diameter (px) while a session is
+  // active; and how many "Keep tapping" hints have been shown.
   tapTempoAlpha: number;
-  tapButtonSize: number;
+  tapAnchorIntervals: number;
+  tapTolerancePct: number;
+  tapReanchorAfter: number;
+  tapTimeoutBeats: number;
+  tapActiveSize: number;
+  tapHintsShown: number;
   dialTickSpacing: number;
   dialCutoutPercent: number;
   noStartRadius: number;
@@ -149,7 +158,12 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   separateAnimationHue: false,
   animationHue: 'apricot',
   tapTempoAlpha: 0.2,
-  tapButtonSize: 140,
+  tapAnchorIntervals: 3,
+  tapTolerancePct: 6,
+  tapReanchorAfter: 2,
+  tapTimeoutBeats: 2.5,
+  tapActiveSize: 120,
+  tapHintsShown: 0,
   dialTickSpacing: 0.6,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
   // Neither a tap nor a drag can START within this radius of center (a
@@ -258,7 +272,12 @@ function normalizeAnimationHue(
 // theme, etc, which that button intentionally leaves untouched).
 export const ADVANCED_DEFAULTS = {
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
-  tapButtonSize: DEFAULT_APP_STATE.tapButtonSize,
+  tapAnchorIntervals: DEFAULT_APP_STATE.tapAnchorIntervals,
+  tapTolerancePct: DEFAULT_APP_STATE.tapTolerancePct,
+  tapReanchorAfter: DEFAULT_APP_STATE.tapReanchorAfter,
+  tapTimeoutBeats: DEFAULT_APP_STATE.tapTimeoutBeats,
+  tapActiveSize: DEFAULT_APP_STATE.tapActiveSize,
+  tapHintsShown: DEFAULT_APP_STATE.tapHintsShown,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
@@ -308,12 +327,14 @@ function isValidVolume(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
 }
 
-export const TAP_BUTTON_SIZE_RANGE = { min: 96, max: 220, step: 4 };
+export const TAP_ANCHOR_INTERVALS_RANGE = { min: 2, max: 6, step: 1 };
+export const TAP_TOLERANCE_PCT_RANGE = { min: 2, max: 15, step: 1 };
+export const TAP_REANCHOR_AFTER_RANGE = { min: 2, max: 4, step: 1 };
+export const TAP_TIMEOUT_BEATS_RANGE = { min: 1.5, max: 5, step: 0.5 };
+export const TAP_ACTIVE_SIZE_RANGE = { min: 72, max: 160, step: 4 };
 
-function isValidTapButtonSize(v: unknown): v is number {
-  return (
-    typeof v === 'number' && Number.isFinite(v) && v >= TAP_BUTTON_SIZE_RANGE.min && v <= TAP_BUTTON_SIZE_RANGE.max
-  );
+function inRange(v: unknown, r: { min: number; max: number }): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max;
 }
 
 function isValidAlpha(v: unknown): v is number {
@@ -448,7 +469,25 @@ export function loadPersistedState(): PersistedAppState {
       hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
       ...normalizeAnimationHue(p, isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme),
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
-      tapButtonSize: isValidTapButtonSize(p.tapButtonSize) ? p.tapButtonSize : DEFAULT_APP_STATE.tapButtonSize,
+      tapAnchorIntervals:
+        inRange(p.tapAnchorIntervals, TAP_ANCHOR_INTERVALS_RANGE) && Number.isInteger(p.tapAnchorIntervals)
+          ? p.tapAnchorIntervals
+          : DEFAULT_APP_STATE.tapAnchorIntervals,
+      tapTolerancePct: inRange(p.tapTolerancePct, TAP_TOLERANCE_PCT_RANGE)
+        ? p.tapTolerancePct
+        : DEFAULT_APP_STATE.tapTolerancePct,
+      tapReanchorAfter:
+        inRange(p.tapReanchorAfter, TAP_REANCHOR_AFTER_RANGE) && Number.isInteger(p.tapReanchorAfter)
+          ? p.tapReanchorAfter
+          : DEFAULT_APP_STATE.tapReanchorAfter,
+      tapTimeoutBeats: inRange(p.tapTimeoutBeats, TAP_TIMEOUT_BEATS_RANGE)
+        ? p.tapTimeoutBeats
+        : DEFAULT_APP_STATE.tapTimeoutBeats,
+      tapActiveSize: inRange(p.tapActiveSize, TAP_ACTIVE_SIZE_RANGE) ? p.tapActiveSize : DEFAULT_APP_STATE.tapActiveSize,
+      tapHintsShown:
+        inRange(p.tapHintsShown, { min: 0, max: TAP_HINT_MAX }) && Number.isInteger(p.tapHintsShown)
+          ? p.tapHintsShown
+          : DEFAULT_APP_STATE.tapHintsShown,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent

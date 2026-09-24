@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { thumbGeometry, type DialLook } from './dialLook';
-import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
+import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
+import type { TapSessionState } from './useTapSession';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
 import {
@@ -72,8 +73,8 @@ const HISTORY_MAX_AGE_MS = 500;
 // BPM Dial; the yellow dotted circle in Debug Drag Overlay) can be
 // bigger than the SVG. That makes "which control owns this touch" an explicit
 // rule instead of a stacking accident: a touch that lands on any of these
-// (Play/Stop, the -/+ rocker, the BPM number that opens the keypad, Tap, which
-// opens Tap Tempo) belongs to that control and never starts a drag, however large
+// (Play/Stop, the -/+ rocker, the BPM number that opens the keypad, Tap, at
+// either size) belongs to that control and never starts a drag, however large
 // the circle is. outerStartRadius only gates the *start* of a drag (see
 // onPointerDown); an already-started drag is free to stray past it, since the
 // angle stays perfectly stable out there (unlike near the center).
@@ -172,14 +173,27 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
   return `M ${p0.x} ${p0.y} A ${r} ${r} 0 ${large} 1 ${p1.x} ${p1.y}`;
 }
 
+function retriggerClass(el: Element | null, className: string) {
+  if (!el) return;
+  el.classList.remove(className);
+  void el.getBoundingClientRect();
+  el.classList.add(className);
+}
+
 interface BPMDialProps {
   bpm: number;
   // Settings > Advanced > BPM Dial's thumb/arc look tests.
   look: DialLook;
   onChange: (bpm: number) => void;
-  // The center Tap button opens the Tap Tempo Sheet (TapTempoSheet.tsx),
-  // which centers its own big Tap button on this one via tapButtonRef.
-  onOpenTapTempo: () => void;
+  // The center Tap button (useTapSession.ts, owned by MainScreen): onTap
+  // on every pointerdown. While a session is active the button grows to
+  // tapActiveSize (px) -- a bigger target, and the sign a session is on --
+  // with dots for the anchor progress; tapHintVisible shows "Keep tapping
+  // to set BPM". tapButtonRef lets the session tell Tap from other controls.
+  tapSession: TapSessionState;
+  tapHintVisible: boolean;
+  tapActiveSize: number;
+  onTap: () => void;
   tapButtonRef?: RefObject<HTMLButtonElement | null>;
   dialTickSpacing: number;
   dialCutoutPercent: number;
@@ -240,7 +254,10 @@ export function BPMDial({
   bpm,
   look,
   onChange,
-  onOpenTapTempo,
+  tapSession,
+  tapHintVisible,
+  tapActiveSize,
+  onTap,
   tapButtonRef,
   dialTickSpacing,
   dialCutoutPercent,
@@ -725,12 +742,17 @@ export function BPMDial({
   useEffect(() => {
     if (stepperSkipPulseId === prevSkipPulseIdRef.current) return;
     prevSkipPulseIdRef.current = stepperSkipPulseId;
-    const el = progressPathRef.current;
-    if (!el) return;
-    el.classList.remove('bpm-dial__progress--skip-flash');
-    void el.getBoundingClientRect();
-    el.classList.add('bpm-dial__progress--skip-flash');
+    retriggerClass(progressPathRef.current, 'bpm-dial__progress--skip-flash');
   }, [stepperSkipPulseId]);
+
+  // The same technique for a tap session anchoring (the moment taps first
+  // set the BPM, or set it again after a re-anchor).
+  const prevAnchorPulseIdRef = useRef(tapSession.anchorPulseId);
+  useEffect(() => {
+    if (tapSession.anchorPulseId === prevAnchorPulseIdRef.current) return;
+    prevAnchorPulseIdRef.current = tapSession.anchorPulseId;
+    retriggerClass(progressPathRef.current, 'bpm-dial__progress--anchor-flash');
+  }, [tapSession.anchorPulseId]);
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
@@ -926,7 +948,10 @@ export function BPMDial({
               even when a label lands right at the top). Moved here from
               BpmStepperRow, which used to carry it next to the BPM number
               itself. */}
-          <div className="bpm-dial__bpm-label" aria-hidden="true">
+          <div
+            className={tapSession.active ? 'bpm-dial__bpm-label bpm-dial__bpm-label--hidden' : 'bpm-dial__bpm-label'}
+            aria-hidden="true"
+          >
             BPM
           </div>
 
@@ -936,24 +961,49 @@ export function BPMDial({
               stopPropagation to avoid. Play/Stop used to live here; it moved
               up into BpmStepperRow, leaving this center spot for Tap. */}
           <div className="bpm-dial__tap-wrap">
-            {hintToast && (
+            {(hintToast || tapHintVisible) && (
               <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
-                Double-tap sets BPM
+                {tapHintVisible ? 'Keep tapping to set BPM' : 'Double-tap sets BPM'}
               </div>
             )}
             <button
               ref={tapButtonRef}
               type="button"
-              className="bpm-dial__tap-btn"
-              onClick={() => {
-                // Opening Tap Tempo is the start of making sounds (the sheet's
-                // Tap clicks), so this completed gesture also tries to unlock
-                // audio -- the first tap in the sheet then has its click.
-                void resumeAudioContext();
-                onOpenTapTempo();
+              aria-label="Tap tempo"
+              className={[
+                'bpm-dial__tap-btn',
+                tapSession.active && 'bpm-dial__tap-btn--active',
+                tapSession.active && tapSession.phase === 'locked' && 'bpm-dial__tap-btn--locked',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={{ '--tap-active-size': `${tapActiveSize}px` } as CSSProperties}
+              // Taps on pointerdown, for the smallest touch-to-click gap; the
+              // click only gives iOS Safari the completed-gesture resume() it
+              // needs (CLAUDE.md "AudioContext autoplay unlock").
+              onPointerDown={(e) => {
+                if (e.button !== 0) return;
+                e.preventDefault();
+                onTap();
               }}
+              onClick={() => void resumeAudioContext()}
             >
-              Tap
+              {tapSession.tapPulseId > 0 && <span key={tapSession.tapPulseId} className="bpm-dial__tap-flash" />}
+              <span className="bpm-dial__tap-label">Tap</span>
+              {tapSession.active && tapSession.phase === 'anchoring' && (
+                // One dot per tap needed to anchor (intervals + 1); the first
+                // tap fills one, then each tap that agrees with the run.
+                <span className="bpm-dial__tap-dots" aria-hidden="true">
+                  {Array.from({ length: tapSession.anchorIntervals + 1 }, (_, i) => (
+                    <span
+                      key={i}
+                      className={
+                        i <= tapSession.progress ? 'bpm-dial__tap-dot bpm-dial__tap-dot--filled' : 'bpm-dial__tap-dot'
+                      }
+                    />
+                  ))}
+                </span>
+              )}
             </button>
           </div>
         </div>

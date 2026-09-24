@@ -148,16 +148,18 @@ Cancelling BPM Keypad (X, backdrop, swipe down, Escape) never changes App BPM.
 - Rapid ✓ / reopen cycles produce no BPM drift.
 
 
-## Tap Tempo Sheet
-The dial's small center Tap button opens the Tap Tempo Sheet (`src/bpm/TapTempoSheet.tsx`), laid out like the BPM Keypad Sheet: X (cancel) top-left, check (set BPM) top-right. A large Tap button is centered on the same spot as the small one (same bottom-spacer technique as the keypad's anchor), so the finger that opened the sheet is already on it. Its diameter is Settings > Advanced > Tap Tempo > Tap Button Size (96-220px, default 140).
+## Tap Tempo
+Tapping happens on the dial's center Tap button, on the main screen; there is no sheet, toast or Undo -- the app has one live BPM. Logic in `src/bpm/tapTempo.ts` (`TapSession`, pure) and `src/bpm/useTapSession.ts` (timeout, UI state, owned by MainScreen). A session runs in phases:
 
-- Above the button: the tapped BPM (a running EMA estimate, rounded), with "Now N" (the app's current BPM) under it.
-- Below it: "Raw BPM between taps" -- the last 4 intervals as BPM, one decimal, newest on the right in bold -- and a Reset button that forgets this session's taps without closing the sheet.
-- Nothing changes the app's BPM until the check is pressed (then the estimate, clamped to 40-240). X, Escape or a check with no estimate just closes. Keyboard: Space taps, Enter sets.
-- A pause longer than one 40 BPM beat (1.5s) doesn't make an interval, but the estimate and list are kept -- Reset is how to start over. Taps faster than 240 BPM are dropped as mistaps.
-- Each tap plays the same high 3000Hz "ping" as before (separate from every Click Sound, not affected by the Filter), on pointerdown, with a click-tied resume() for iOS.
+1. **Anchor.** Nothing changes the app's BPM until the last *K* intervals (Settings > Advanced > Tap Tempo > Anchor Taps, default 4 taps = 3 intervals) are each within ±*T*% (Anchor Tolerance, default 6%) of their median. The window slides, so a bad early tap just drops out. Then the BPM is set to the rounded mean, and the ring flashes once. Stopping before this changes nothing.
+2. **Refine.** Each in-tempo interval updates an EMA seeded with the anchor (Tap Tempo Alpha, default .20). The shown BPM moves only when the estimate is more than 0.7 from it, so it doesn't flicker between two numbers.
+3. **Recover.** Once locked, an interval about 2 beats long is a missed beat (halved and used); two short outliers adding up to one beat are an extra tap (merged); any other outlier is ignored. *R* consecutive outliers that agree with each other (Re-anchor After, default 2) mean the tempo really changed: back to Anchor, seeded with them. The old BPM stays until the new one anchors.
 
-The estimate is an exponential moving average (see docs/Implementation.md); its alpha is Settings > Advanced > Tap Tempo > Tap Tempo Alpha (default .20, .10-.90).
+- Taps faster than 240 BPM are dropped as mistaps; an interval slower than 40 BPM clears the anchor window.
+- **Ending:** no tap for Session Timeout beats (default 2.5, never under 1.2s; 2s after only one tap), or any press outside the Tap button (Start/Stop, -/+, the BPM number, the dial, Settings...) -- a capture `pointerdown` listener ends the session before that control acts. An anchored session keeps its BPM, so "tap, then Start" starts at the tapped tempo. A running metronome keeps playing and follows the tapped BPM once it anchors.
+- **UI:** during a session the button grows to Active Tap Size (72-160px, default 120) -- a bigger target, and the sign a session is on -- and shrinks back when it ends. While anchoring it shows one dot per tap needed, filled as taps agree (they reset on a re-anchor); anchored, the dots go and the border turns Strong. Each tap flashes the button. If a session times out without anchoring, "Keep tapping to set BPM" shows, the first 3 times only (reset by Restore Defaults).
+- Each tap plays the high 3000Hz "ping" (separate from every Click Sound, not affected by the Filter), on pointerdown, with a click-tied resume() for iOS. Keyboard: Space taps when nothing is focused.
+- Every tap logs a `[tap]` line to Info Logs (event, phase, raw BPM, estimate, BPM) for tuning the settings on a device.
 
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.
@@ -175,7 +177,7 @@ Currently whole-app only (one Color for the entire UI) -- a possible future dire
 
 ### Advanced Sub-Section
 This should be a button at the bottom of normal Setting options that goes to a sub-section/page. This page has a "back arrow" at the top.
-- Tap Tempo: Tap Tempo Alpha (EMA, see above; .10 to .90 by .05) and Tap Button Size.
+- Tap Tempo: Anchor Taps, Anchor Tolerance, Tap Tempo Alpha (EMA, .10 to .90 by .05), Re-anchor After, Session Timeout and Active Tap Size (see Tap Tempo above).
 
 ## Saved State
 App should store/remember these parameters between using the app:

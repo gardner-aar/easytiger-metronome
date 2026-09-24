@@ -107,6 +107,22 @@
   animation: bpm-dial-skip-flash 260ms ease-out;
 }
 
+/* A tap session anchoring (useTapSession.ts): one brighter pulse from the
+   ring's own color, the moment taps set the BPM. */
+@keyframes bpm-dial-anchor-flash {
+  0%,
+  100% {
+    stroke: var(--dial-arc);
+  }
+  35% {
+    stroke: var(--highlight);
+  }
+}
+
+.bpm-dial__progress--anchor-flash {
+  animation: bpm-dial-anchor-flash 420ms ease-out;
+}
+
 /* Double-tap ripple (Settings > Advanced > BPM Dial > "Double-Tap
    Toast & Ripple", BPMDial.tsx): a translucent circle -- a "hole" -- opens at
    the tap point and sits there, then shrinks shut and fades once the double-
@@ -274,6 +290,11 @@
   pointer-events: none;
 }
 
+/* Covered by the grown Tap button during a tap session. */
+.bpm-dial__bpm-label--hidden {
+  visibility: hidden;
+}
+
 /* Centered over the dial's svg (which sits above this in the DOM), in the
    same spot the Play/Stop button used to occupy -- Play/Stop moved up into
    BpmStepperRow (see its own comment), leaving this center spot for Tap. */
@@ -310,15 +331,90 @@
   font-weight: 400;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  transition:
+    width 0.15s ease-out,
+    height 0.15s ease-out,
+    border-color 0.15s ease-out;
 }
 
 .bpm-dial__tap-btn:active {
   transform: scale(0.96);
 }
 
+/* A tap session is on (useTapSession.ts): the button grows into a bigger
+   target (Settings > Advanced > Tap Tempo > Active Tap Size), which is also
+   how the session shows it's active. The wrapper is centered with
+   translate(-50%, -50%), so it grows about its own center. */
+.bpm-dial__tap-btn--active {
+  width: var(--tap-active-size, 120px);
+  height: var(--tap-active-size, 120px);
+  border-width: 2px;
+  font-size: 15px;
+}
+
+/* Anchored: taps are setting the live BPM. */
+.bpm-dial__tap-btn--locked {
+  border-color: var(--accent-text);
+}
+
+.bpm-dial__tap-label {
+  position: relative;
+}
+
+/* Anchor progress: one dot per tap needed. */
+.bpm-dial__tap-dots {
+  position: relative;
+  display: flex;
+  gap: 5px;
+}
+
+.bpm-dial__tap-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-sizing: border-box;
+  border: 1.5px solid var(--text-primary);
+}
+
+.bpm-dial__tap-dot--filled {
+  background: var(--text-primary);
+}
+
+/* Each registered tap: a quick fill flash, remounted per tap (key). */
+@keyframes bpm-dial-tap-flash {
+  from {
+    opacity: 0.5;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.bpm-dial__tap-flash {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0;
+  pointer-events: none;
+  animation: bpm-dial-tap-flash 220ms ease-out;
+}
+
 /* A toast floating above the Tap button, centered on it, so it never shifts
    the dial's own layout while appearing/disappearing -- only the
-   "Double-tap sets BPM" hint uses it now (Tap Tempo moved to its own sheet). */
+   "Double-tap sets BPM" and "Keep tapping to set BPM" hints use it. */
 .bpm-dial__tap-toast {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -339,7 +435,7 @@
   z-index: 2;
 }
 
-/* "Double-tap sets BPM" (see BPMDial.tsx): on two short lines so it sits
+/* "Double-tap sets BPM" / "Keep tapping to set BPM": on two short lines so it sits
    between the dial's 76 and 144 tick labels instead of covering their ends. */
 .bpm-dial__hint-toast {
   white-space: normal;

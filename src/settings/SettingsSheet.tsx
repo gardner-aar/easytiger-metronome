@@ -33,7 +33,11 @@ import {
   DIAL_OUTER_START_RADIUS_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
-  TAP_BUTTON_SIZE_RANGE,
+  TAP_ACTIVE_SIZE_RANGE,
+  TAP_ANCHOR_INTERVALS_RANGE,
+  TAP_REANCHOR_AFTER_RANGE,
+  TAP_TIMEOUT_BEATS_RANGE,
+  TAP_TOLERANCE_PCT_RANGE,
   type StartStopSide,
 } from '../persistence/appState';
 import {
@@ -193,8 +197,17 @@ interface SettingsSheetProps {
   animationHue: HueTheme;
   onAnimationHueChange: (hue: HueTheme) => void;
   tapTempoAlpha: number;
-  tapButtonSize: number;
-  onTapButtonSizeChange: (size: number) => void;
+  // Settings > Advanced > Tap Tempo's session tuning (see tapTempo.ts).
+  tapAnchorIntervals: number;
+  onTapAnchorIntervalsChange: (n: number) => void;
+  tapTolerancePct: number;
+  onTapTolerancePctChange: (pct: number) => void;
+  tapReanchorAfter: number;
+  onTapReanchorAfterChange: (n: number) => void;
+  tapTimeoutBeats: number;
+  onTapTimeoutBeatsChange: (beats: number) => void;
+  tapActiveSize: number;
+  onTapActiveSizeChange: (size: number) => void;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
@@ -396,8 +409,16 @@ export function SettingsSheet({
   animationHue,
   onAnimationHueChange,
   tapTempoAlpha,
-  tapButtonSize,
-  onTapButtonSizeChange,
+  tapAnchorIntervals,
+  onTapAnchorIntervalsChange,
+  tapTolerancePct,
+  onTapTolerancePctChange,
+  tapReanchorAfter,
+  onTapReanchorAfterChange,
+  tapTimeoutBeats,
+  onTapTimeoutBeatsChange,
+  tapActiveSize,
+  onTapActiveSizeChange,
   onTapTempoAlphaChange,
   dialTickSpacing,
   onDialTickSpacingChange,
@@ -1108,6 +1129,28 @@ export function SettingsSheet({
   if (page === 'advTap') {
     return (
       <SettingsPageShell title="Tap Tempo" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <p className="settings-hint">
+          A tap session changes the BPM only once your taps are steady (Anchor), then keeps refining it. It ends when
+          you stop tapping or press anything else.
+        </p>
+        <LookSlider
+          label="Anchor Taps"
+          value={tapAnchorIntervals}
+          display={`${tapAnchorIntervals + 1} taps`}
+          range={TAP_ANCHOR_INTERVALS_RANGE}
+          onChange={onTapAnchorIntervalsChange}
+        />
+        <LookSlider
+          label="Anchor Tolerance"
+          value={tapTolerancePct}
+          display={`±${tapTolerancePct}%`}
+          range={TAP_TOLERANCE_PCT_RANGE}
+          onChange={onTapTolerancePctChange}
+        />
+        <p className="settings-hint">
+          The BPM is set once this many taps in a row are within the tolerance of each other. Once set, taps outside
+          it are ignored (a missed beat or an extra tap is recovered).
+        </p>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Tap Tempo Alpha</span>
@@ -1127,12 +1170,32 @@ export function SettingsSheet({
           How much each new tap moves the estimate: low is steadier, high follows tempo changes faster.
         </p>
         <LookSlider
-          label="Tap Button Size"
-          value={tapButtonSize}
-          display={`${tapButtonSize}px`}
-          range={TAP_BUTTON_SIZE_RANGE}
-          onChange={onTapButtonSizeChange}
+          label="Re-anchor After"
+          value={tapReanchorAfter}
+          display={`${tapReanchorAfter} taps`}
+          range={TAP_REANCHOR_AFTER_RANGE}
+          onChange={onTapReanchorAfterChange}
         />
+        <p className="settings-hint">
+          This many off-tempo taps that agree with each other mean the tempo really changed: the session anchors
+          again from them.
+        </p>
+        <LookSlider
+          label="Session Timeout"
+          value={tapTimeoutBeats}
+          display={`${tapTimeoutBeats} beats`}
+          range={TAP_TIMEOUT_BEATS_RANGE}
+          onChange={onTapTimeoutBeatsChange}
+        />
+        <p className="settings-hint">How long without a tap (in beats of the tapped tempo) ends the session.</p>
+        <LookSlider
+          label="Active Tap Size"
+          value={tapActiveSize}
+          display={`${tapActiveSize}px`}
+          range={TAP_ACTIVE_SIZE_RANGE}
+          onChange={onTapActiveSizeChange}
+        />
+        <p className="settings-hint">The Tap button grows to this size while a session is active.</p>
       </SettingsPageShell>
     );
   }

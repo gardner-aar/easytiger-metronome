@@ -11,7 +11,7 @@ import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
-import { TapTempoSheet } from '../bpm/TapTempoSheet';
+import { useTapSession } from '../bpm/useTapSession';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
@@ -69,7 +69,12 @@ export function MainScreen() {
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
-  const [tapButtonSize, setTapButtonSize] = useState(persisted.tapButtonSize);
+  const [tapAnchorIntervals, setTapAnchorIntervals] = useState(persisted.tapAnchorIntervals);
+  const [tapTolerancePct, setTapTolerancePct] = useState(persisted.tapTolerancePct);
+  const [tapReanchorAfter, setTapReanchorAfter] = useState(persisted.tapReanchorAfter);
+  const [tapTimeoutBeats, setTapTimeoutBeats] = useState(persisted.tapTimeoutBeats);
+  const [tapActiveSize, setTapActiveSize] = useState(persisted.tapActiveSize);
+  const [tapHintsShown, setTapHintsShown] = useState(persisted.tapHintsShown);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
@@ -113,8 +118,6 @@ export function MainScreen() {
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
-  const [isTapTempoOpen, setTapTempoOpen] = useState(false);
-  const tapButtonRef = useRef<HTMLButtonElement | null>(null);
   const keypadAnchorRef = useRef<HTMLElement | null>(null);
   // AppNamesModal's own open state, owned here (not inside SettingsSheet) so
   // the header's swipe-right shortcut (see onHeaderPointerUp) can show just
@@ -255,7 +258,12 @@ export function MainScreen() {
         separateAnimationHue,
         animationHue,
         tapTempoAlpha,
-        tapButtonSize,
+        tapAnchorIntervals,
+        tapTolerancePct,
+        tapReanchorAfter,
+        tapTimeoutBeats,
+        tapActiveSize,
+        tapHintsShown,
         dialTickSpacing,
         dialCutoutPercent,
         noStartRadius,
@@ -298,7 +306,12 @@ export function MainScreen() {
     separateAnimationHue,
     animationHue,
     tapTempoAlpha,
-    tapButtonSize,
+    tapAnchorIntervals,
+    tapTolerancePct,
+    tapReanchorAfter,
+    tapTimeoutBeats,
+    tapActiveSize,
+    tapHintsShown,
     dialTickSpacing,
     dialCutoutPercent,
     noStartRadius,
@@ -349,7 +362,12 @@ export function MainScreen() {
 
   function handleRestoreAdvancedDefaults() {
     setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
-    setTapButtonSize(ADVANCED_DEFAULTS.tapButtonSize);
+    setTapAnchorIntervals(ADVANCED_DEFAULTS.tapAnchorIntervals);
+    setTapTolerancePct(ADVANCED_DEFAULTS.tapTolerancePct);
+    setTapReanchorAfter(ADVANCED_DEFAULTS.tapReanchorAfter);
+    setTapTimeoutBeats(ADVANCED_DEFAULTS.tapTimeoutBeats);
+    setTapActiveSize(ADVANCED_DEFAULTS.tapActiveSize);
+    setTapHintsShown(ADVANCED_DEFAULTS.tapHintsShown);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
@@ -524,6 +542,40 @@ export function MainScreen() {
     skipPulseId: stepperSkipPulseId,
   } = useHoldToSkipMM(bpm, setBpm);
 
+  // The dial's Tap button (see useTapSession.ts): taps set the live BPM once
+  // they anchor, and any other control ends the session.
+  const {
+    state: tapSession,
+    hintVisible: tapHintVisible,
+    tap,
+    tapButtonRef,
+  } = useTapSession({
+    config: {
+      anchorIntervals: tapAnchorIntervals,
+      tolerancePct: tapTolerancePct,
+      reanchorAfter: tapReanchorAfter,
+      alpha: tapTempoAlpha,
+      timeoutBeats: tapTimeoutBeats,
+    },
+    volume,
+    setBpm,
+    hintsShown: tapHintsShown,
+    onHintsShownChange: setTapHintsShown,
+  });
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      // Tapping along shouldn't need anything focused; only from the
+      // "nothing focused" state, so other controls keep Space-to-activate.
+      if (e.code === 'Space' && !e.repeat && document.activeElement === document.body) {
+        e.preventDefault();
+        tap();
+      }
+    }
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [tap]);
+
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
   // Groove's are (see scheduler.ts). This is the "requested" pattern, not
@@ -668,7 +720,10 @@ export function MainScreen() {
         bpm={bpm}
         look={dialLook}
         onChange={setBpm}
-        onOpenTapTempo={() => setTapTempoOpen(true)}
+        tapSession={tapSession}
+        tapHintVisible={tapHintVisible}
+        tapActiveSize={tapActiveSize}
+        onTap={tap}
         tapButtonRef={tapButtonRef}
         dialTickSpacing={dialTickSpacing}
         dialCutoutPercent={dialCutoutPercent}
@@ -734,8 +789,16 @@ export function MainScreen() {
             onAnimationHueChange={setAnimationHue}
             tapTempoAlpha={tapTempoAlpha}
             onTapTempoAlphaChange={setTapTempoAlpha}
-            tapButtonSize={tapButtonSize}
-            onTapButtonSizeChange={setTapButtonSize}
+            tapAnchorIntervals={tapAnchorIntervals}
+            onTapAnchorIntervalsChange={setTapAnchorIntervals}
+            tapTolerancePct={tapTolerancePct}
+            onTapTolerancePctChange={setTapTolerancePct}
+            tapReanchorAfter={tapReanchorAfter}
+            onTapReanchorAfterChange={setTapReanchorAfter}
+            tapTimeoutBeats={tapTimeoutBeats}
+            onTapTimeoutBeatsChange={setTapTimeoutBeats}
+            tapActiveSize={tapActiveSize}
+            onTapActiveSizeChange={setTapActiveSize}
             dialTickSpacing={dialTickSpacing}
             onDialTickSpacingChange={setDialTickSpacing}
             dialCutoutPercent={dialCutoutPercent}
@@ -796,17 +859,6 @@ export function MainScreen() {
         currentBpm={bpm}
         anchorRef={keypadAnchorRef}
         onClose={() => setKeypadOpen(false)}
-        onCommit={setBpm}
-      />
-
-      <TapTempoSheet
-        isOpen={isTapTempoOpen}
-        currentBpm={bpm}
-        alpha={tapTempoAlpha}
-        volume={volume}
-        buttonSize={tapButtonSize}
-        anchorRef={tapButtonRef}
-        onClose={() => setTapTempoOpen(false)}
         onCommit={setBpm}
       />
 
