@@ -27,28 +27,22 @@
   background: transparent;
 }
 
-/* Phone landscape: opened beside the trigger, placed by InlinePicker.tsx
-   (top/left or right, max-height) against the screen. Fixed, so it can use
-   the whole height rather than its column's. The `--side` class only exists
-   in landscape, but it's inside the media query too so a stale one can't
-   leak into portrait. */
+/* Phone landscape: opens above the trigger (InlinePicker.tsx; there's no
+   room below), with the same horizontal placement as portrait. The 10px gap
+   is a margin so the script can read it and drop it when a tall list has
+   to start near the top of the screen and extend down over the trigger.
+   The `--above` class only exists in landscape, but it's inside the media
+   query too so a stale one can't leak into portrait. */
 @media (orientation: landscape) and (max-height: 500px) {
-  /* Two classes: outranks the Mode/Sub panels' own left/right anchors
-     (PatternControlsRow.css); the inline style then sets one side. */
-  .inline-picker__panel.inline-picker__panel--side {
-    position: fixed;
-    left: auto;
-    right: auto;
-    bottom: auto;
-    transform: none;
-    min-width: 160px;
+  .inline-picker__panel.inline-picker__panel--above {
+    top: auto;
+    bottom: 100%;
+    margin-bottom: 10px;
     overflow-y: auto;
-    z-index: 20;
   }
 
-  /* Shorter rows than portrait's ~52px, so the 9 Sub options fit a
-     375px-tall screen without scrolling. */
-  .inline-picker__panel--side .select-list__row {
+  /* Shorter rows than portrait's ~52px, so more of a list fits above. */
+  .inline-picker__panel--above .select-list__row {
     padding-top: 10px;
     padding-bottom: 10px;
   }

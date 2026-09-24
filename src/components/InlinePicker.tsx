@@ -53,27 +53,29 @@ export function InlinePicker({
   }, [isOpen, close]);
 
   // Phone landscape (MainScreen.css): there's no room below the trigger, so
-  // the panel opens BESIDE it, toward the dominant-hand side (data-hand, the
-  // Start/Stop side) -- away from the other hand, the one reaching over to
-  // tap the Click/Count/Sub row. Bottom-aligned with the trigger, then
-  // shifted to stay on screen; the full screen height if it needs it (it
-  // scrolls past that). Measured and placed before paint, so it never shows
-  // in the wrong place. A rotation while open just closes it.
+  // the panel opens ABOVE it (horizontal placement unchanged). If it's
+  // taller than the room above, it starts near the top of the screen and
+  // extends down over the trigger instead -- then the trigger itself can't
+  // be tapped to close it, but a row or any tap outside still does. Placed
+  // before paint, so it never shows in the wrong place. A rotation while
+  // open just closes it.
   const panelRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const panel = panelRef.current;
-    const trigger = rootRef.current?.querySelector('.inline-picker__trigger');
-    if (!isOpen || !panel || !trigger || !isPhoneLandscape()) return;
+    const root = rootRef.current;
+    if (!isOpen || !panel || !root || !isPhoneLandscape()) return;
     const margin = 8;
-    const t = trigger.getBoundingClientRect();
-    const toLeft = rootRef.current?.closest<HTMLElement>('[data-hand]')?.dataset.hand === 'left';
-    panel.classList.add('inline-picker__panel--side');
-    panel.style.maxHeight = `${window.innerHeight - 2 * margin}px`;
-    if (toLeft) panel.style.right = `${window.innerWidth - t.left + margin}px`;
-    else panel.style.left = `${t.right + margin}px`;
+    panel.classList.add('inline-picker__panel--above');
+    const top = root.getBoundingClientRect().top;
     const h = panel.getBoundingClientRect().height;
-    const top = Math.min(Math.max(t.bottom - h, margin), window.innerHeight - margin - h);
-    panel.style.top = `${Math.max(top, margin)}px`;
+    const gap = parseFloat(getComputedStyle(panel).marginBottom) || 0;
+    if (h > top - gap - margin) {
+      // Relative to the picker (the panel's containing block).
+      panel.style.top = `${margin - top}px`;
+      panel.style.bottom = 'auto';
+      panel.style.marginBottom = '0';
+      panel.style.maxHeight = `${window.innerHeight - 2 * margin}px`;
+    }
     window.addEventListener('resize', close);
     return () => window.removeEventListener('resize', close);
   }, [isOpen, close]);
