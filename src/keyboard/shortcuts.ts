@@ -211,8 +211,8 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         label: 'Click Sound (Click mode)',
         keySets: [
           [
-            { id: 'kitNext', keys: ['V'], match: plainLetter('v') },
-            { id: 'kitPrev', keys: ['Shift', 'V'], match: shiftLetter('v') },
+            { id: 'kitNext', keys: ['W'], match: plainLetter('w') },
+            { id: 'kitPrev', keys: ['Shift', 'W'], match: shiftLetter('w') },
           ],
         ],
       },
@@ -238,6 +238,18 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       { label: 'Set BPM', keySets: [[{ keys: ['Enter'] }]] },
       { label: 'Delete last digit / clear', keySets: [[{ keys: ['⌫'] }, { keys: ['Del'] }]] },
       { label: 'Cancel', keySets: [[{ keys: ['Esc'] }]] },
+    ],
+  },
+  {
+    // Settings' own navigation (useSettingsKeyboardNav.ts), listed here so
+    // it's discoverable; not dispatched from this file.
+    title: 'Settings',
+    note: 'While Settings is open',
+    rows: [
+      { label: 'Previous / next', keySets: [[{ keys: ['↑'] }, { keys: ['↓'] }], [{ keys: ['K'] }, { keys: ['J'] }]] },
+      { label: 'Back / open', keySets: [[{ keys: ['←'] }, { keys: ['→'] }], [{ keys: ['H'] }, { keys: ['L'] }]] },
+      { label: 'Back a page / close', keySets: [[{ keys: ['Esc'] }]] },
+      { label: 'First / last', keySets: [[{ keys: ['Home'] }, { keys: ['End'] }]] },
     ],
   },
   {

@@ -19,7 +19,8 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 - **Keymap revision (2026-09-24, after first desktop use):** `J`/`K` and `-`/`=` join `↓`/`↑` for
   BPM -1/+1; their Shift versions (`Shift+J`/`K`, `_`/`+`, `Shift+↓`/`↑`) skip MM marks. Left/Right
   arrows are unbound, and the +-10 BPM step is gone (Shift+arrows now skip MM marks). With `K` taken,
-  Click Sound moved to `V` (the spec's first draft had it on `K`).
+  Click Sound moved to `V` (the spec's first draft had it on `K`), then to `W` ("W for Wood", easier
+  to remember).
 - **Animations (2026-09-24, second revision):** `A` / `Shift+A` and `→` / `←` for next / previous;
   `N` / `P` removed. The main-screen arrows are free for this because Settings, where ←/→ mean
   back/open, has its own navigation (below).
@@ -51,7 +52,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `D` | Switch Click <-> Drums mode | no |
 | | `G` / `Shift+G` | Cycle Drum Groove forward / back (`DRUM_GROOVE_ORDER`) | no |
 | Sound | `]` / `[` | Volume up / down, 5% steps (the focused slider's own arrows stay 1%) | yes |
-| | `V` / `Shift+V` | Cycle Click Sound forward / back (Click mode), with a toast above the Click button | no |
+| | `W` / `Shift+W` | Cycle Click Sound forward / back (Click mode), with a toast above the Click button (W for Wood) | no |
 | View | `A` / `Shift+A`, `→` / `←` | Next / previous animation (same as a swipe) | no |
 | App | `?` | Toggle shortcut overlay | no |
 | | `,` | Open Settings | no |
@@ -197,14 +198,17 @@ instead the sheet behaves like a standard keyboard-navigable dialog. `useSetting
 
 | Key | In Settings |
 |---|---|
-| `↑` / `↓` | Previous / next control, by on-screen position (so it moves by row in the Color swatch grid) |
-| `←` / `→` | In a grid (`[data-kbd-grid]`: the swatches, the Main/Animation area tabs): previous / next item. Elsewhere `←` goes back a page and `→` opens a row with a chevron |
+| `↑` / `↓`, or vim's `k` / `j` | Previous / next control, by on-screen position (so it moves by row in the Color swatch grid) |
+| `←` / `→`, or vim's `h` / `l` | In a grid (`[data-kbd-grid]`: the swatches, the Main/Animation area tabs): previous / next item. Elsewhere `←` goes back a page and `→` opens a row with a chevron |
 | `Home` / `End` | First / last control |
 | `Esc` | Back a page; on the top page, close |
 | `Enter` / `Space` | Activate the focused control (Space only on a control focused by keyboard -- see "Space and focus") |
 | `Tab` / `Shift+Tab` | Every control, including the header's Back / Done, wrapping within the sheet |
 
-- A focused slider keeps `←` / `→` / `Home` / `End` for its value; `↑` / `↓` still move on.
+- A focused slider keeps `←` / `→` / `Home` / `End` for its value; `↑` / `↓` still move on. `h` / `l`
+  step a slider the same way (`stepUp`/`stepDown` plus `input` and `change` events, as the native
+  arrows fire). vim keys are unshifted only, and match by physical key on non-Latin layouts.
+- The `?` list shows these keys as a display-only "Settings" group.
 - Back and close click the header's own Back / Done buttons, so they behave exactly like a tap.
 - Focus moves on its own only for a keyboard user (`inputModality.ts`, last input keyboard vs.
   pointer): into the first control on opening (e.g. with `,`), onto the first control of a new page,

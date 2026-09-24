@@ -4,16 +4,16 @@ import { lastInputWasKeyboard, tabbables } from './inputModality';
 // Keyboard navigation inside the Settings sheet (docs/keyboard-shortcuts-spec.md,
 // "Settings keyboard navigation"), the usual pattern for a settings list:
 //
-//   ↑ / ↓        previous / next control, by on-screen position -- so it also
+//   ↑ / ↓        (or vim's k / j) previous / next control, by on-screen position -- so it also
 //                moves by row within the Color swatch grid
-//   ← / →        within a grid ([data-kbd-grid]): previous / next item.
+//   ← / →        (or vim's h / l) within a grid ([data-kbd-grid]): previous / next item.
 //                Elsewhere: ← goes back a page, → opens a row with a chevron
 //   Home / End   first / last control
 //   Esc          back a page; on the top page, close
 //   Enter/Space  activate the focused control (native button behavior)
 //
 // A focused slider keeps ← / → (and Home / End) to change its value; ↑ / ↓
-// still move on. Back and close go through the header's own Back and Done
+// still move on. h / l step a slider the same way ← / → do natively. Back and close go through the header's own Back and Done
 // buttons, so they do exactly what tapping them does. Focus only moves on
 // its own (opening, changing page) for a keyboard user -- a tap never
 // focuses anything.
@@ -62,6 +62,28 @@ function focusEl(el: HTMLElement | undefined | null) {
   if (!el) return;
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'nearest' });
+}
+
+// vim's h / j / k / l as arrows. Unshifted only; by physical key when the
+// layout isn't Latin, like the shortcuts' letters (shortcuts.ts).
+const VIM_ARROWS: Record<string, string> = { h: 'ArrowLeft', j: 'ArrowDown', k: 'ArrowUp', l: 'ArrowRight' };
+
+function vimArrow(e: KeyboardEvent): string | null {
+  if (e.shiftKey) return null;
+  const k = e.key.toLowerCase();
+  if (/^[a-z]$/.test(k)) return VIM_ARROWS[k] ?? null;
+  const m = /^Key([HJKL])$/.exec(e.code);
+  return m ? VIM_ARROWS[m[1].toLowerCase()] : null;
+}
+
+// What ← / → do natively on a range input, for h / l: step it and fire the
+// same input + change events, so React's onChange and anything listening
+// for the release (the Filter slider's preview) see a normal edit.
+function stepSlider(el: HTMLInputElement, dir: 1 | -1) {
+  if (dir === 1) el.stepUp();
+  else el.stepDown();
+  el.dispatchEvent(new Event('input', { bubbles: true }));
+  el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 function isTextEntry(el: Element): boolean {
@@ -139,11 +161,13 @@ export function useSettingsKeyboardNav<Page extends string>({ isOpen, page, head
       const current = els.includes(target as HTMLElement) ? (target as HTMLElement) : null;
       const isSlider = target instanceof HTMLInputElement && target.type === 'range';
       const grid = current?.closest('[data-kbd-grid]');
+      const vim = vimArrow(e);
+      const key = vim ?? e.key;
 
-      switch (e.key) {
+      switch (key) {
         case 'ArrowDown':
         case 'ArrowUp': {
-          const dir = e.key === 'ArrowDown' ? 1 : -1;
+          const dir = key === 'ArrowDown' ? 1 : -1;
           focusEl(current ? nearest(current, els, 'y', dir) : dir === 1 ? els[0] : els[els.length - 1]);
           break;
         }
@@ -154,9 +178,12 @@ export function useSettingsKeyboardNav<Page extends string>({ isOpen, page, head
           break;
         case 'ArrowRight':
         case 'ArrowLeft': {
-          if (isSlider) return;
-          const dir = e.key === 'ArrowRight' ? 1 : -1;
-          if (grid && current) {
+          const dir = key === 'ArrowRight' ? 1 : -1;
+          if (isSlider) {
+            // Real arrows: the slider's own native handling.
+            if (!vim) return;
+            stepSlider(target as HTMLInputElement, dir);
+          } else if (grid && current) {
             focusEl(nearest(current, els, 'x', dir));
           } else if (dir === 1) {
             if (current?.querySelector('.settings-row__chevron')) current.click();
