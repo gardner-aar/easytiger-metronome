@@ -107,11 +107,9 @@ export function MainScreen() {
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
+  const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
   const [tapEmaAlpha, setTapEmaAlpha] = useState(persisted.tapEmaAlpha);
-  const [tapShowEma, setTapShowEma] = useState(persisted.tapShowEma);
-  const [tapTimeoutMode, setTapTimeoutMode] = useState(persisted.tapTimeoutMode);
   const [tapTimeoutMs, setTapTimeoutMs] = useState(persisted.tapTimeoutMs);
-  const [tapTimeoutBeats, setTapTimeoutBeats] = useState(persisted.tapTimeoutBeats);
   const [tapActiveSize, setTapActiveSize] = useState(persisted.tapActiveSize);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
@@ -304,11 +302,9 @@ export function MainScreen() {
         animationHue,
         tapAverageGaps,
         tapMinTaps,
+        tapAlgorithm,
         tapEmaAlpha,
-        tapShowEma,
-        tapTimeoutMode,
         tapTimeoutMs,
-        tapTimeoutBeats,
         tapActiveSize,
         dialTickSpacing,
         dialCutoutPercent,
@@ -356,11 +352,9 @@ export function MainScreen() {
     animationHue,
     tapAverageGaps,
     tapMinTaps,
+    tapAlgorithm,
     tapEmaAlpha,
-    tapShowEma,
-    tapTimeoutMode,
     tapTimeoutMs,
-    tapTimeoutBeats,
     tapActiveSize,
     dialTickSpacing,
     dialCutoutPercent,
@@ -416,11 +410,9 @@ export function MainScreen() {
   function handleRestoreAdvancedDefaults() {
     setTapAverageGaps(ADVANCED_DEFAULTS.tapAverageGaps);
     setTapMinTaps(ADVANCED_DEFAULTS.tapMinTaps);
+    setTapAlgorithm(ADVANCED_DEFAULTS.tapAlgorithm);
     setTapEmaAlpha(ADVANCED_DEFAULTS.tapEmaAlpha);
-    setTapShowEma(ADVANCED_DEFAULTS.tapShowEma);
-    setTapTimeoutMode(ADVANCED_DEFAULTS.tapTimeoutMode);
     setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
-    setTapTimeoutBeats(ADVANCED_DEFAULTS.tapTimeoutBeats);
     setTapActiveSize(ADVANCED_DEFAULTS.tapActiveSize);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
@@ -605,12 +597,11 @@ export function MainScreen() {
     tapButtonRef,
   } = useTapSession({
     config: {
+      algorithm: tapAlgorithm,
       averageGaps: tapAverageGaps,
       minTaps: tapMinTaps,
       emaAlpha: tapEmaAlpha,
-      timeoutMode: tapTimeoutMode,
       timeoutMs: tapTimeoutMs,
-      timeoutBeats: tapTimeoutBeats,
     },
     volume,
     setBpm,
@@ -973,11 +964,6 @@ export function MainScreen() {
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
             startStopLook={startStopLook}
-            tapCompare={
-              tapShowEma && tapSession.average !== null && tapSession.ema !== null
-                ? { average: tapSession.average, ema: tapSession.ema, active: tapSession.active }
-                : null
-            }
           />
         }
       />
@@ -1013,16 +999,12 @@ export function MainScreen() {
             onTapAverageGapsChange={setTapAverageGaps}
             tapMinTaps={tapMinTaps}
             onTapMinTapsChange={setTapMinTaps}
+            tapAlgorithm={tapAlgorithm}
+            onTapAlgorithmChange={setTapAlgorithm}
             tapEmaAlpha={tapEmaAlpha}
             onTapEmaAlphaChange={setTapEmaAlpha}
-            tapShowEma={tapShowEma}
-            onTapShowEmaChange={setTapShowEma}
-            tapTimeoutMode={tapTimeoutMode}
-            onTapTimeoutModeChange={setTapTimeoutMode}
             tapTimeoutMs={tapTimeoutMs}
             onTapTimeoutMsChange={setTapTimeoutMs}
-            tapTimeoutBeats={tapTimeoutBeats}
-            onTapTimeoutBeatsChange={setTapTimeoutBeats}
             tapActiveSize={tapActiveSize}
             onTapActiveSizeChange={setTapActiveSize}
             dialTickSpacing={dialTickSpacing}

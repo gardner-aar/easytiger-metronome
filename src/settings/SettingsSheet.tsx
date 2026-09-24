@@ -38,7 +38,6 @@ import {
   TAP_AVERAGE_GAPS_RANGE,
   TAP_EMA_ALPHA_RANGE,
   TAP_MIN_TAPS_RANGE,
-  TAP_TIMEOUT_BEATS_RANGE,
   TAP_TIMEOUT_MS_RANGE,
   type StartStopSide,
 } from '../persistence/appState';
@@ -51,7 +50,7 @@ import {
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
 import type { DialLook } from '../bpm/dialLook';
-import type { TapTimeoutMode } from '../bpm/tapTempo';
+import type { TapAlgorithm } from '../bpm/tapTempo';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
 import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
 import {
@@ -198,20 +197,16 @@ interface SettingsSheetProps {
   animationHue: HueTheme;
   onAnimationHueChange: (hue: HueTheme) => void;
   // Settings > Advanced > Tap Tempo's session tuning (see tapTempo.ts).
+  tapAlgorithm: TapAlgorithm;
+  onTapAlgorithmChange: (algorithm: TapAlgorithm) => void;
   tapAverageGaps: number;
   onTapAverageGapsChange: (n: number) => void;
-  tapMinTaps: number;
-  onTapMinTapsChange: (n: number) => void;
   tapEmaAlpha: number;
   onTapEmaAlphaChange: (alpha: number) => void;
-  tapShowEma: boolean;
-  onTapShowEmaChange: (show: boolean) => void;
-  tapTimeoutMode: TapTimeoutMode;
-  onTapTimeoutModeChange: (mode: TapTimeoutMode) => void;
+  tapMinTaps: number;
+  onTapMinTapsChange: (n: number) => void;
   tapTimeoutMs: number;
   onTapTimeoutMsChange: (ms: number) => void;
-  tapTimeoutBeats: number;
-  onTapTimeoutBeatsChange: (beats: number) => void;
   tapActiveSize: number;
   onTapActiveSizeChange: (size: number) => void;
   dialTickSpacing: number;
@@ -305,6 +300,11 @@ function appNameCandidatesSummary(csv: string): string {
   const count = parseAppHeaderNamesCsv(csv).length;
   return count === 0 ? 'None added' : `${count} added`;
 }
+
+const TAP_ALGORITHM_OPTIONS: { key: TapAlgorithm; label: string }[] = [
+  { key: 'average', label: 'Average' },
+  { key: 'ema', label: 'EMA (Exponential Moving Average)' },
+];
 
 function startStopSideLabel(side: StartStopSide): string {
   return START_STOP_SIDE_OPTIONS.find((o) => o.key === side)?.label ?? 'Right-handed';
@@ -419,20 +419,16 @@ export function SettingsSheet({
   onSeparateAnimationHueChange,
   animationHue,
   onAnimationHueChange,
+  tapAlgorithm,
+  onTapAlgorithmChange,
   tapAverageGaps,
   onTapAverageGapsChange,
-  tapMinTaps,
-  onTapMinTapsChange,
   tapEmaAlpha,
   onTapEmaAlphaChange,
-  tapShowEma,
-  onTapShowEmaChange,
-  tapTimeoutMode,
-  onTapTimeoutModeChange,
+  tapMinTaps,
+  onTapMinTapsChange,
   tapTimeoutMs,
   onTapTimeoutMsChange,
-  tapTimeoutBeats,
-  onTapTimeoutBeatsChange,
   tapActiveSize,
   onTapActiveSizeChange,
   dialTickSpacing,
@@ -1176,17 +1172,49 @@ export function SettingsSheet({
     return (
       <SettingsPageShell title="Tap Tempo" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
-          Each gap between taps is a BPM. Once you've tapped enough, every tap sets the BPM to the average of the last
-          few gaps. A session ends when you stop tapping or press anything else.
+          Once you've tapped enough, every tap sets the BPM from the gaps between your taps. A session ends when you
+          stop tapping or press anything else.
         </p>
-        <LookSlider
-          label="Average Of"
-          value={tapAverageGaps}
-          display={tapAverageGaps === 1 ? 'last gap' : `last ${tapAverageGaps} gaps`}
-          range={TAP_AVERAGE_GAPS_RANGE}
-          onChange={onTapAverageGapsChange}
-        />
-        <p className="settings-hint">More gaps is steadier; fewer follows a change of tempo sooner.</p>
+        <h3 className="settings-section-title">Algorithm</h3>
+        <ul className="settings-list">
+          {TAP_ALGORITHM_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onTapAlgorithmChange(key)}>
+                <span>{label}</span>
+                {tapAlgorithm === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        {tapAlgorithm === 'average' ? (
+          <>
+            <LookSlider
+              label="Average Of"
+              value={tapAverageGaps}
+              display={tapAverageGaps === 1 ? 'last gap' : `last ${tapAverageGaps} gaps`}
+              range={TAP_AVERAGE_GAPS_RANGE}
+              onChange={onTapAverageGapsChange}
+            />
+            <p className="settings-hint">
+              The BPM follows the average of the last few gaps. More gaps is steadier; fewer follows a change of tempo
+              sooner.
+            </p>
+          </>
+        ) : (
+          <>
+            <LookSlider
+              label="EMA Alpha"
+              value={tapEmaAlpha}
+              display={tapEmaAlpha.toFixed(2)}
+              range={TAP_EMA_ALPHA_RANGE}
+              onChange={onTapEmaAlphaChange}
+            />
+            <p className="settings-hint">
+              An exponential moving average of every gap in the session: each new gap counts for this much, older ones
+              fade out. Low is steadier; high follows each new tap more.
+            </p>
+          </>
+        )}
         <LookSlider
           label="Minimum Taps"
           value={tapMinTaps}
@@ -1195,72 +1223,19 @@ export function SettingsSheet({
           onChange={onTapMinTapsChange}
         />
         <p className="settings-hint">Taps before the BPM starts changing.</p>
-
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Compare With EMA (test)</span>
-          <button
-            type="button"
-            className={tapShowEma ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
-            onClick={() => onTapShowEmaChange(!tapShowEma)}
-            aria-pressed={tapShowEma}
-            aria-label="Toggle the average and EMA comparison under the BPM number"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
-        </div>
         <LookSlider
-          label="EMA Alpha"
-          value={tapEmaAlpha}
-          display={tapEmaAlpha.toFixed(2)}
-          range={TAP_EMA_ALPHA_RANGE}
-          disabled={!tapShowEma}
-          onChange={onTapEmaAlphaChange}
-        />
-        <p className="settings-hint">
-          For comparison only: an exponential moving average of the gaps runs alongside the plain average, and both
-          show unrounded under the BPM number (the BPM itself always follows the average). Low alpha is steadier; high
-          follows each new tap more.
-        </p>
-
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Beat-Based Timeout (test)</span>
-          <button
-            type="button"
-            className={
-              tapTimeoutMode === 'beats' ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onTapTimeoutModeChange(tapTimeoutMode === 'beats' ? 'fixed' : 'beats')}
-            aria-pressed={tapTimeoutMode === 'beats'}
-            aria-label="Toggle beat-based tap session timeout"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
-        </div>
-        <p className="settings-hint">
-          How long without a tap ends the session. Off: a fixed time. On: a number of beats of the tempo you're
-          tapping.
-        </p>
-        <LookSlider
-          label="Fixed Timeout"
+          label="Timeout"
           value={tapTimeoutMs}
           display={`${tapTimeoutMs} ms`}
           range={TAP_TIMEOUT_MS_RANGE}
-          disabled={tapTimeoutMode !== 'fixed'}
           onChange={onTapTimeoutMsChange}
         />
         <p className="settings-hint">
+          How long without a tap ends the session.{' '}
           {tapTimeoutMs > 1500
             ? 'Every tempo down to 40 BPM can be tapped.'
             : `Tempos under ${Math.ceil(60000 / tapTimeoutMs)} BPM can't be tapped: the session ends between taps.`}
         </p>
-        <LookSlider
-          label="Beat Timeout"
-          value={tapTimeoutBeats}
-          display={`${tapTimeoutBeats} beats`}
-          range={TAP_TIMEOUT_BEATS_RANGE}
-          disabled={tapTimeoutMode !== 'beats'}
-          onChange={onTapTimeoutBeatsChange}
-        />
         <LookSlider
           label="Active Tap Size"
           value={tapActiveSize}

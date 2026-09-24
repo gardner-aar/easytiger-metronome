@@ -3,19 +3,15 @@ import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from './constants';
-import { TapSession, type TapTimeoutMode } from './tapTempo';
-
-// Dynamic timeout's floor: however fast the tapped tempo, a pause shorter
-// than this never ends the session.
-const TIMEOUT_MIN_MS = 1200;
+import { TapSession, type TapAlgorithm } from './tapTempo';
 
 export interface TapSessionConfig {
+  algorithm: TapAlgorithm;
   averageGaps: number;
   minTaps: number;
   emaAlpha: number;
-  timeoutMode: TapTimeoutMode;
+  // Silence (ms) that ends the session.
   timeoutMs: number;
-  timeoutBeats: number;
 }
 
 export interface TapSessionState {
@@ -24,11 +20,6 @@ export interface TapSessionState {
   live: boolean;
   // Taps still needed before that, for the "N more to set BPM" toast.
   tapsToGo: number;
-  // Unrounded BPMs of the average and the test EMA (see TapSession), or null
-  // before the session's first gap. Kept after the session ends, so the last
-  // values stay readable.
-  average: number | null;
-  ema: number | null;
   // Increments on every tap that registered (not a dropped mistap), for
   // the Tap button's flash.
   tapPulseId: number;
@@ -40,8 +31,6 @@ const IDLE: TapSessionState = {
   active: false,
   live: false,
   tapsToGo: 0,
-  average: null,
-  ema: null,
   tapPulseId: 0,
   setPulseId: 0,
 };
@@ -97,6 +86,7 @@ export function useTapSession({ config, volume, setBpm }: Options) {
     let session = sessionRef.current;
     if (!session) {
       session = new TapSession({
+        algorithm: c.algorithm,
         averageGaps: c.averageGaps,
         minTaps: c.minTaps,
         emaAlpha: c.emaAlpha,
@@ -116,17 +106,13 @@ export function useTapSession({ config, volume, setBpm }: Options) {
         active: true,
         live: r.bpm !== null,
         tapsToGo: r.tapsToGo,
-        average: r.average,
-        ema: r.ema,
         tapPulseId: s.tapPulseId + 1,
         setPulseId: r.event === 'set' ? s.setPulseId + 1 : s.setPulseId,
       }));
     }
 
     if (timerRef.current !== null) clearTimeout(timerRef.current);
-    const timeout =
-      c.timeoutMode === 'fixed' ? c.timeoutMs : session.beatTimeoutMs(c.timeoutBeats, TIMEOUT_MIN_MS);
-    timerRef.current = setTimeout(() => end('timeout'), timeout);
+    timerRef.current = setTimeout(() => end('timeout'), c.timeoutMs);
   }, [end]);
 
   // Any press outside Tap ends the session first.

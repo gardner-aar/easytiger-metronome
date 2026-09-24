@@ -27,7 +27,7 @@ import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/t
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import { DEFAULT_DIAL_LOOK, normalizeDialLook, type DialLook } from '../bpm/dialLook';
-import type { TapTimeoutMode } from '../bpm/tapTempo';
+import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -55,18 +55,15 @@ export interface PersistedAppState {
   separateAnimationHue: boolean;
   animationHue: HueTheme;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
-  // how many recent gaps the BPM averages; taps before the BPM is set; the
-  // silence timeout, fixed (ms) or in beats of the tapped tempo; and the Tap
-  // button's diameter (px) while a session is active. Test only: the alpha
-  // of an EMA run alongside the average, and whether the average/EMA
-  // comparison shows under the BPM number.
+  // which estimate sets the BPM (plain average of the last tapAverageGaps
+  // gaps, or an EMA with tapEmaAlpha -- both kept for beta testers to
+  // compare); taps before the BPM is set; the silence timeout (ms); and the
+  // Tap button's diameter (px) while a session is active.
+  tapAlgorithm: TapAlgorithm;
   tapAverageGaps: number;
-  tapMinTaps: number;
   tapEmaAlpha: number;
-  tapShowEma: boolean;
-  tapTimeoutMode: TapTimeoutMode;
+  tapMinTaps: number;
   tapTimeoutMs: number;
-  tapTimeoutBeats: number;
   tapActiveSize: number;
   dialTickSpacing: number;
   dialCutoutPercent: number;
@@ -167,15 +164,13 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Same Color as the rest of the UI, until someone picks otherwise.
   separateAnimationHue: false,
   animationHue: 'apricot',
+  tapAlgorithm: 'average',
   tapAverageGaps: 4,
-  tapMinTaps: 4,
   tapEmaAlpha: 0.2,
-  tapShowEma: true,
+  tapMinTaps: 4,
   // Just longer than a 40 BPM gap (1500ms), so every tempo in range can be
   // tapped.
-  tapTimeoutMode: 'fixed',
   tapTimeoutMs: 1600,
-  tapTimeoutBeats: 2.5,
   tapActiveSize: 120,
   dialTickSpacing: 0.6,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
@@ -287,13 +282,11 @@ function normalizeAnimationHue(
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
 // theme, etc, which that button intentionally leaves untouched).
 export const ADVANCED_DEFAULTS = {
+  tapAlgorithm: DEFAULT_APP_STATE.tapAlgorithm,
   tapAverageGaps: DEFAULT_APP_STATE.tapAverageGaps,
-  tapMinTaps: DEFAULT_APP_STATE.tapMinTaps,
   tapEmaAlpha: DEFAULT_APP_STATE.tapEmaAlpha,
-  tapShowEma: DEFAULT_APP_STATE.tapShowEma,
-  tapTimeoutMode: DEFAULT_APP_STATE.tapTimeoutMode,
+  tapMinTaps: DEFAULT_APP_STATE.tapMinTaps,
   tapTimeoutMs: DEFAULT_APP_STATE.tapTimeoutMs,
-  tapTimeoutBeats: DEFAULT_APP_STATE.tapTimeoutBeats,
   tapActiveSize: DEFAULT_APP_STATE.tapActiveSize,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
@@ -349,7 +342,6 @@ export const TAP_MIN_TAPS_RANGE = { min: 2, max: 8, step: 1 };
 export const TAP_EMA_ALPHA_RANGE = { min: 0.05, max: 0.9, step: 0.05 };
 // Below 1500ms, tempos slower than 60000 / ms BPM can't be tapped.
 export const TAP_TIMEOUT_MS_RANGE = { min: 1000, max: 2000, step: 50 };
-export const TAP_TIMEOUT_BEATS_RANGE = { min: 1.5, max: 5, step: 0.5 };
 export const TAP_ACTIVE_SIZE_RANGE = { min: 72, max: 160, step: 4 };
 
 function inRange(v: unknown, r: { min: number; max: number }): v is number {
@@ -492,13 +484,8 @@ export function loadPersistedState(): PersistedAppState {
           ? p.tapMinTaps
           : DEFAULT_APP_STATE.tapMinTaps,
       tapEmaAlpha: inRange(p.tapEmaAlpha, TAP_EMA_ALPHA_RANGE) ? p.tapEmaAlpha : DEFAULT_APP_STATE.tapEmaAlpha,
-      tapShowEma: typeof p.tapShowEma === 'boolean' ? p.tapShowEma : DEFAULT_APP_STATE.tapShowEma,
-      tapTimeoutMode:
-        p.tapTimeoutMode === 'fixed' || p.tapTimeoutMode === 'beats' ? p.tapTimeoutMode : DEFAULT_APP_STATE.tapTimeoutMode,
+      tapAlgorithm: p.tapAlgorithm === 'average' || p.tapAlgorithm === 'ema' ? p.tapAlgorithm : DEFAULT_APP_STATE.tapAlgorithm,
       tapTimeoutMs: inRange(p.tapTimeoutMs, TAP_TIMEOUT_MS_RANGE) ? p.tapTimeoutMs : DEFAULT_APP_STATE.tapTimeoutMs,
-      tapTimeoutBeats: inRange(p.tapTimeoutBeats, TAP_TIMEOUT_BEATS_RANGE)
-        ? p.tapTimeoutBeats
-        : DEFAULT_APP_STATE.tapTimeoutBeats,
       tapActiveSize: inRange(p.tapActiveSize, TAP_ACTIVE_SIZE_RANGE) ? p.tapActiveSize : DEFAULT_APP_STATE.tapActiveSize,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
