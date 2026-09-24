@@ -13,7 +13,7 @@ import { adjacentMMTick } from './constants';
 // tick you meant, not just the first one. 600ms (bumped from an initial
 // 500ms the same day, still by feel) picked by feel, not measured -- revisit
 // if a real hold ever feels off rather than guessing further.
-export const MM_SKIP_INTERVAL_MS = 600;
+const MM_SKIP_INTERVAL_MS = 600;
 
 // Shared by the dial's -/+ steppers: starts repeating adjacentMMTick jumps
 // after a hold, stops on release. Callers still apply their own instant

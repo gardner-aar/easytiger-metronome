@@ -44,7 +44,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `T` | Tap tempo | no |
 | | `Esc` | Close topmost overlay/sheet; else end tap session | no |
 | Tempo | `J` / `K`, `-` / `=`, `↓` / `↑` | BPM -1 / +1 (numpad `-`/`+` too) | yes (OS repeat) |
-| | `Shift+J` / `Shift+K`, `_` / `+`, `Shift+↓` / `Shift+↑` | Previous / next MM mark (same as holding -/+) | yes, throttled to `MM_SKIP_INTERVAL_MS` |
+| | `Shift+J` / `Shift+K`, `_` / `+`, `Shift+↓` / `Shift+↑` | Previous / next MM mark | yes, at the OS key-repeat rate |
 | | `0`-`9` (incl. numpad) | Open BPM Keypad with that digit typed | no |
 | | `B` | Open BPM Keypad empty | no |
 | Pattern | `C` / `Shift+C` | Cycle Count forward / back (`-` 2 3 4) | no |
@@ -122,8 +122,10 @@ keyboard users expect. A mouse-clicked button doesn't match `:focus-visible`, so
 - Letters: match `e.key` case-insensitively; fall back to `e.code` (`KeyC` etc.) when `e.key` isn't
   Latin (e.g. a Cyrillic layout).
 - Digits: `Digit0-9` and `Numpad0-9`; numpad Enter commits in the Keypad.
-- `e.repeat`: ignored except for bindings marked repeatable. MM-tick skip is throttled to
-  `MM_SKIP_INTERVAL_MS` so holding `→` matches the stepper's pace, not the ~30/s OS repeat.
+- `e.repeat`: ignored except for bindings marked repeatable, which repeat at the OS rate. MM-mark
+  skipping was first throttled to the -/+ buttons' 600ms hold pace (`MM_SKIP_INTERVAL_MS`); removed
+  2026-09-24 as too slow on a desktop. That pace exists so a finger has time to let go on the right
+  mark; a keyboard user just presses the key once per mark.
 
 ### Tap timing
 
@@ -246,7 +248,7 @@ and listening for keys itself needs the same guard.
 - Space starts and stops playback from a fresh load (real keyboard, trusted event), including right
   after the Play button was clicked with the mouse (no double toggle).
 - `T` taps; holding `T` doesn't register repeat taps; any other shortcut ends the tap session.
-- `↑` held ramps BPM by 1s and clamps at 240; `Shift+↑` held steps MM marks at the stepper's pace.
+- `↑` held ramps BPM by 1s and clamps at 240; `Shift+↑` held steps MM marks at the OS repeat rate.
 - A digit key opens the Keypad showing that digit **once** (real keypresses; see the bug note below).
 - Typing `1 2 0 Enter` on the main screen sets 120 BPM; `3 5 Enter` shakes the Keypad.
 - Cmd+R / Ctrl+R still reload; typing in the AppNames textarea never triggers shortcuts.

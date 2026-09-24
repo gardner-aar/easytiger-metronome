@@ -54,7 +54,6 @@ export function useKeyboardShortcuts({ enabled, scope, onShortcut }: Options) {
 
   useEffect(() => {
     if (!enabled) return;
-    const lastFired = new Map<ShortcutId, number>();
     // Codes whose keydown ran a sounding shortcut, awaiting their keyup.
     const soundingDown = new Set<string>();
 
@@ -65,12 +64,7 @@ export function useKeyboardShortcuts({ enabled, scope, onShortcut }: Options) {
       // Claimed even when a repeat is swallowed below: a held Space must not
       // scroll the page or press a focused button.
       e.preventDefault();
-      if (e.repeat) {
-        if (!binding.repeat) return;
-        const last = lastFired.get(binding.id) ?? 0;
-        if (binding.repeatIntervalMs && e.timeStamp - last < binding.repeatIntervalMs) return;
-      }
-      lastFired.set(binding.id, e.timeStamp);
+      if (e.repeat && !binding.repeat) return;
       if (SOUNDING.has(binding.id)) soundingDown.add(e.code);
       latest.current.onShortcut(binding.id, e);
     }

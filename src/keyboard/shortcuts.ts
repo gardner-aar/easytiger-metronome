@@ -1,5 +1,3 @@
-import { MM_SKIP_INTERVAL_MS } from '../bpm/useHoldToSkipMM';
-
 // Hardware-keyboard shortcuts (docs/keyboard-shortcuts-spec.md). This list is
 // the single source of truth for both dispatch (useKeyboardShortcuts.ts) and
 // the `?` overlay (ShortcutHelp.tsx), so the overlay can never drift from
@@ -50,10 +48,9 @@ export interface Binding {
   match?: (e: KeyboardEvent) => boolean;
   // Scopes other than 'main' this also works in.
   alsoIn?: readonly ShortcutScope[];
-  // Held-key auto-repeat acts (otherwise repeats are swallowed).
+  // Held-key auto-repeat acts, at the OS repeat rate (otherwise repeats are
+  // swallowed).
   repeat?: boolean;
-  // Minimum gap between repeated firings, when the OS repeat rate is too fast.
-  repeatIntervalMs?: number;
 }
 
 export interface ShortcutRow {
@@ -83,8 +80,6 @@ const plainLetter = (ch: string) => (e: KeyboardEvent) => !e.shiftKey && letter(
 const shiftLetter = (ch: string) => (e: KeyboardEvent) => e.shiftKey && letter(e, ch);
 const plainKey = (key: string) => (e: KeyboardEvent) => !e.shiftKey && e.key === key;
 const shiftKey = (key: string) => (e: KeyboardEvent) => e.shiftKey && e.key === key;
-
-const MM_REPEAT = { repeat: true, repeatIntervalMs: MM_SKIP_INTERVAL_MS } as const;
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   {
@@ -137,20 +132,22 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         ],
       },
       {
-        // Same pace as holding the -/+ buttons.
+        // At the OS key-repeat rate, not the -/+ buttons' slow 600ms hold
+        // pace: that pace gives a finger time to let go on the right mark,
+        // but a keyboard user can just press the key once per mark.
         label: 'Previous / next MM mark',
         keySets: [
           [
-            { id: 'mmPrev', keys: ['Shift', 'J'], match: shiftLetter('j'), ...MM_REPEAT },
-            { id: 'mmNext', keys: ['Shift', 'K'], match: shiftLetter('k'), ...MM_REPEAT },
+            { id: 'mmPrev', keys: ['Shift', 'J'], match: shiftLetter('j'), repeat: true },
+            { id: 'mmNext', keys: ['Shift', 'K'], match: shiftLetter('k'), repeat: true },
           ],
           [
-            { id: 'mmPrev', keys: ['_'], match: (e) => e.key === '_', ...MM_REPEAT },
-            { id: 'mmNext', keys: ['+'], match: (e) => e.key === '+' && e.code !== 'NumpadAdd', ...MM_REPEAT },
+            { id: 'mmPrev', keys: ['_'], match: (e) => e.key === '_', repeat: true },
+            { id: 'mmNext', keys: ['+'], match: (e) => e.key === '+' && e.code !== 'NumpadAdd', repeat: true },
           ],
           [
-            { id: 'mmPrev', keys: ['Shift', '↓'], match: shiftKey('ArrowDown'), ...MM_REPEAT },
-            { id: 'mmNext', keys: ['Shift', '↑'], match: shiftKey('ArrowUp'), ...MM_REPEAT },
+            { id: 'mmPrev', keys: ['Shift', '↓'], match: shiftKey('ArrowDown'), repeat: true },
+            { id: 'mmNext', keys: ['Shift', '↑'], match: shiftKey('ArrowUp'), repeat: true },
           ],
         ],
       },
