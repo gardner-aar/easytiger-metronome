@@ -107,9 +107,9 @@
   animation: bpm-dial-skip-flash 260ms ease-out;
 }
 
-/* A tap session anchoring (useTapSession.ts): one brighter pulse from the
-   ring's own color, the moment taps set the BPM. */
-@keyframes bpm-dial-anchor-flash {
+/* A tap session setting the BPM (useTapSession.ts): one brighter pulse from the
+   ring's own color, on the Minimum Taps'th tap. */
+@keyframes bpm-dial-set-flash {
   0%,
   100% {
     stroke: var(--dial-arc);
@@ -119,8 +119,8 @@
   }
 }
 
-.bpm-dial__progress--anchor-flash {
-  animation: bpm-dial-anchor-flash 420ms ease-out;
+.bpm-dial__progress--set-flash {
+  animation: bpm-dial-set-flash 420ms ease-out;
 }
 
 /* Double-tap ripple (Settings > Advanced > BPM Dial > "Double-Tap
@@ -364,32 +364,13 @@
   font-size: 15px;
 }
 
-/* Anchored: taps are setting the live BPM. */
-.bpm-dial__tap-btn--locked {
+/* Taps are setting the live BPM (past Minimum Taps). */
+.bpm-dial__tap-btn--live {
   border-color: var(--accent-text);
 }
 
 .bpm-dial__tap-label {
   position: relative;
-}
-
-/* Anchor progress: one dot per tap needed. */
-.bpm-dial__tap-dots {
-  position: relative;
-  display: flex;
-  gap: 5px;
-}
-
-.bpm-dial__tap-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  box-sizing: border-box;
-  border: 1.5px solid var(--text-primary);
-}
-
-.bpm-dial__tap-dot--filled {
-  background: var(--text-primary);
 }
 
 /* Each registered tap: a quick fill flash, remounted per tap (key). */
@@ -414,7 +395,7 @@
 
 /* A toast floating above the Tap button, centered on it, so it never shifts
    the dial's own layout while appearing/disappearing -- only the
-   "Double-tap sets BPM" and "Keep tapping to set BPM" hints use it. */
+   "Double-tap sets BPM" hint and the tap session's countdown use it. */
 .bpm-dial__tap-toast {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -435,7 +416,7 @@
   z-index: 2;
 }
 
-/* "Double-tap sets BPM" / "Keep tapping to set BPM": on two short lines so it sits
+/* "Double-tap sets BPM" / "3 more to set BPM": on two short lines so it sits
    between the dial's 76 and 144 tick labels instead of covering their ends. */
 .bpm-dial__hint-toast {
   white-space: normal;

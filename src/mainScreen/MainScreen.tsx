@@ -105,13 +105,12 @@ export function MainScreen() {
   const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
-  const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
-  const [tapAnchorIntervals, setTapAnchorIntervals] = useState(persisted.tapAnchorIntervals);
-  const [tapTolerancePct, setTapTolerancePct] = useState(persisted.tapTolerancePct);
-  const [tapReanchorAfter, setTapReanchorAfter] = useState(persisted.tapReanchorAfter);
+  const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
+  const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
+  const [tapTimeoutMode, setTapTimeoutMode] = useState(persisted.tapTimeoutMode);
+  const [tapTimeoutMs, setTapTimeoutMs] = useState(persisted.tapTimeoutMs);
   const [tapTimeoutBeats, setTapTimeoutBeats] = useState(persisted.tapTimeoutBeats);
   const [tapActiveSize, setTapActiveSize] = useState(persisted.tapActiveSize);
-  const [tapHintsShown, setTapHintsShown] = useState(persisted.tapHintsShown);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
@@ -301,13 +300,12 @@ export function MainScreen() {
         hueTheme,
         separateAnimationHue,
         animationHue,
-        tapTempoAlpha,
-        tapAnchorIntervals,
-        tapTolerancePct,
-        tapReanchorAfter,
+        tapAverageGaps,
+        tapMinTaps,
+        tapTimeoutMode,
+        tapTimeoutMs,
         tapTimeoutBeats,
         tapActiveSize,
-        tapHintsShown,
         dialTickSpacing,
         dialCutoutPercent,
         noStartRadius,
@@ -352,13 +350,12 @@ export function MainScreen() {
     hueTheme,
     separateAnimationHue,
     animationHue,
-    tapTempoAlpha,
-    tapAnchorIntervals,
-    tapTolerancePct,
-    tapReanchorAfter,
+    tapAverageGaps,
+    tapMinTaps,
+    tapTimeoutMode,
+    tapTimeoutMs,
     tapTimeoutBeats,
     tapActiveSize,
-    tapHintsShown,
     dialTickSpacing,
     dialCutoutPercent,
     noStartRadius,
@@ -411,13 +408,12 @@ export function MainScreen() {
   }
 
   function handleRestoreAdvancedDefaults() {
-    setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
-    setTapAnchorIntervals(ADVANCED_DEFAULTS.tapAnchorIntervals);
-    setTapTolerancePct(ADVANCED_DEFAULTS.tapTolerancePct);
-    setTapReanchorAfter(ADVANCED_DEFAULTS.tapReanchorAfter);
+    setTapAverageGaps(ADVANCED_DEFAULTS.tapAverageGaps);
+    setTapMinTaps(ADVANCED_DEFAULTS.tapMinTaps);
+    setTapTimeoutMode(ADVANCED_DEFAULTS.tapTimeoutMode);
+    setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
     setTapTimeoutBeats(ADVANCED_DEFAULTS.tapTimeoutBeats);
     setTapActiveSize(ADVANCED_DEFAULTS.tapActiveSize);
-    setTapHintsShown(ADVANCED_DEFAULTS.tapHintsShown);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
@@ -592,26 +588,23 @@ export function MainScreen() {
     skipPulseId: stepperSkipPulseId,
   } = useHoldToSkipMM(bpm, setBpm);
 
-  // The dial's Tap button (see useTapSession.ts): taps set the live BPM once
-  // they anchor, and any other control ends the session.
+  // The dial's Tap button (see useTapSession.ts): from the Minimum Taps'th
+  // tap on, each tap sets the live BPM, and any other control ends the session.
   const {
     state: tapSession,
-    hintVisible: tapHintVisible,
     tap,
     endSession: endTapSession,
     tapButtonRef,
   } = useTapSession({
     config: {
-      anchorIntervals: tapAnchorIntervals,
-      tolerancePct: tapTolerancePct,
-      reanchorAfter: tapReanchorAfter,
-      alpha: tapTempoAlpha,
+      averageGaps: tapAverageGaps,
+      minTaps: tapMinTaps,
+      timeoutMode: tapTimeoutMode,
+      timeoutMs: tapTimeoutMs,
       timeoutBeats: tapTimeoutBeats,
     },
     volume,
     setBpm,
-    hintsShown: tapHintsShown,
-    onHintsShownChange: setTapHintsShown,
   });
 
   // Feedback above the Click/Drums button for shortcut changes with no other
@@ -941,7 +934,6 @@ export function MainScreen() {
         look={dialLook}
         onChange={setBpm}
         tapSession={tapSession}
-        tapHintVisible={tapHintVisible}
         tapActiveSize={tapActiveSize}
         onTap={tap}
         tapButtonRef={tapButtonRef}
@@ -1003,14 +995,14 @@ export function MainScreen() {
             onSeparateAnimationHueChange={setSeparateAnimationHue}
             animationHue={animationHue}
             onAnimationHueChange={setAnimationHue}
-            tapTempoAlpha={tapTempoAlpha}
-            onTapTempoAlphaChange={setTapTempoAlpha}
-            tapAnchorIntervals={tapAnchorIntervals}
-            onTapAnchorIntervalsChange={setTapAnchorIntervals}
-            tapTolerancePct={tapTolerancePct}
-            onTapTolerancePctChange={setTapTolerancePct}
-            tapReanchorAfter={tapReanchorAfter}
-            onTapReanchorAfterChange={setTapReanchorAfter}
+            tapAverageGaps={tapAverageGaps}
+            onTapAverageGapsChange={setTapAverageGaps}
+            tapMinTaps={tapMinTaps}
+            onTapMinTapsChange={setTapMinTaps}
+            tapTimeoutMode={tapTimeoutMode}
+            onTapTimeoutModeChange={setTapTimeoutMode}
+            tapTimeoutMs={tapTimeoutMs}
+            onTapTimeoutMsChange={setTapTimeoutMs}
             tapTimeoutBeats={tapTimeoutBeats}
             onTapTimeoutBeatsChange={setTapTimeoutBeats}
             tapActiveSize={tapActiveSize}

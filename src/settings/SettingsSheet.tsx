@@ -35,10 +35,10 @@ import {
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
   TAP_ACTIVE_SIZE_RANGE,
-  TAP_ANCHOR_INTERVALS_RANGE,
-  TAP_REANCHOR_AFTER_RANGE,
+  TAP_AVERAGE_GAPS_RANGE,
+  TAP_MIN_TAPS_RANGE,
   TAP_TIMEOUT_BEATS_RANGE,
-  TAP_TOLERANCE_PCT_RANGE,
+  TAP_TIMEOUT_MS_RANGE,
   type StartStopSide,
 } from '../persistence/appState';
 import {
@@ -50,6 +50,7 @@ import {
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
 import type { DialLook } from '../bpm/dialLook';
+import type { TapTimeoutMode } from '../bpm/tapTempo';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
 import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
 import {
@@ -66,9 +67,6 @@ import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import './SettingsSheet.css';
 
-const TAP_TEMPO_ALPHA_MIN = 0.1;
-const TAP_TEMPO_ALPHA_MAX = 0.9;
-const TAP_TEMPO_ALPHA_STEP = 0.05;
 
 const SPACING_MIN = 0;
 const SPACING_MAX = 1;
@@ -198,19 +196,19 @@ interface SettingsSheetProps {
   onSeparateAnimationHueChange: (separate: boolean) => void;
   animationHue: HueTheme;
   onAnimationHueChange: (hue: HueTheme) => void;
-  tapTempoAlpha: number;
   // Settings > Advanced > Tap Tempo's session tuning (see tapTempo.ts).
-  tapAnchorIntervals: number;
-  onTapAnchorIntervalsChange: (n: number) => void;
-  tapTolerancePct: number;
-  onTapTolerancePctChange: (pct: number) => void;
-  tapReanchorAfter: number;
-  onTapReanchorAfterChange: (n: number) => void;
+  tapAverageGaps: number;
+  onTapAverageGapsChange: (n: number) => void;
+  tapMinTaps: number;
+  onTapMinTapsChange: (n: number) => void;
+  tapTimeoutMode: TapTimeoutMode;
+  onTapTimeoutModeChange: (mode: TapTimeoutMode) => void;
+  tapTimeoutMs: number;
+  onTapTimeoutMsChange: (ms: number) => void;
   tapTimeoutBeats: number;
   onTapTimeoutBeatsChange: (beats: number) => void;
   tapActiveSize: number;
   onTapActiveSizeChange: (size: number) => void;
-  onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
   dialCutoutPercent: number;
@@ -416,18 +414,18 @@ export function SettingsSheet({
   onSeparateAnimationHueChange,
   animationHue,
   onAnimationHueChange,
-  tapTempoAlpha,
-  tapAnchorIntervals,
-  onTapAnchorIntervalsChange,
-  tapTolerancePct,
-  onTapTolerancePctChange,
-  tapReanchorAfter,
-  onTapReanchorAfterChange,
+  tapAverageGaps,
+  onTapAverageGapsChange,
+  tapMinTaps,
+  onTapMinTapsChange,
+  tapTimeoutMode,
+  onTapTimeoutModeChange,
+  tapTimeoutMs,
+  onTapTimeoutMsChange,
   tapTimeoutBeats,
   onTapTimeoutBeatsChange,
   tapActiveSize,
   onTapActiveSizeChange,
-  onTapTempoAlphaChange,
   dialTickSpacing,
   onDialTickSpacingChange,
   dialCutoutPercent,
@@ -1169,64 +1167,65 @@ export function SettingsSheet({
     return (
       <SettingsPageShell title="Tap Tempo" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
-          A tap session changes the BPM only once your taps are steady (Anchor), then keeps refining it. It ends when
-          you stop tapping or press anything else.
+          Each gap between taps is a BPM. Once you've tapped enough, every tap sets the BPM to the average of the last
+          few gaps. A session ends when you stop tapping or press anything else.
         </p>
         <LookSlider
-          label="Anchor Taps"
-          value={tapAnchorIntervals}
-          display={`${tapAnchorIntervals + 1} taps`}
-          range={TAP_ANCHOR_INTERVALS_RANGE}
-          onChange={onTapAnchorIntervalsChange}
+          label="Average Of"
+          value={tapAverageGaps}
+          display={tapAverageGaps === 1 ? 'last gap' : `last ${tapAverageGaps} gaps`}
+          range={TAP_AVERAGE_GAPS_RANGE}
+          onChange={onTapAverageGapsChange}
         />
+        <p className="settings-hint">More gaps is steadier; fewer follows a change of tempo sooner.</p>
         <LookSlider
-          label="Anchor Tolerance"
-          value={tapTolerancePct}
-          display={`±${tapTolerancePct}%`}
-          range={TAP_TOLERANCE_PCT_RANGE}
-          onChange={onTapTolerancePctChange}
+          label="Minimum Taps"
+          value={tapMinTaps}
+          display={`${tapMinTaps} taps`}
+          range={TAP_MIN_TAPS_RANGE}
+          onChange={onTapMinTapsChange}
         />
-        <p className="settings-hint">
-          The BPM is set once this many taps in a row are within the tolerance of each other. Once set, taps outside
-          it are ignored (a missed beat or an extra tap is recovered).
-        </p>
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Tap Tempo Alpha</span>
-            <span className="settings-slider-row__value">{tapTempoAlpha.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min={TAP_TEMPO_ALPHA_MIN}
-            max={TAP_TEMPO_ALPHA_MAX}
-            step={TAP_TEMPO_ALPHA_STEP}
-            value={tapTempoAlpha}
-            onChange={(e) => onTapTempoAlphaChange(Number(e.target.value))}
-            className="settings-slider"
-          />
+        <p className="settings-hint">Taps before the BPM starts changing.</p>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Beat-Based Timeout (test)</span>
+          <button
+            type="button"
+            className={
+              tapTimeoutMode === 'beats' ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onTapTimeoutModeChange(tapTimeoutMode === 'beats' ? 'fixed' : 'beats')}
+            aria-pressed={tapTimeoutMode === 'beats'}
+            aria-label="Toggle beat-based tap session timeout"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
         </div>
         <p className="settings-hint">
-          How much each new tap moves the estimate: low is steadier, high follows tempo changes faster.
+          How long without a tap ends the session. Off: a fixed time. On: a number of beats of the tempo you're
+          tapping.
         </p>
         <LookSlider
-          label="Re-anchor After"
-          value={tapReanchorAfter}
-          display={`${tapReanchorAfter} taps`}
-          range={TAP_REANCHOR_AFTER_RANGE}
-          onChange={onTapReanchorAfterChange}
+          label="Fixed Timeout"
+          value={tapTimeoutMs}
+          display={`${tapTimeoutMs} ms`}
+          range={TAP_TIMEOUT_MS_RANGE}
+          disabled={tapTimeoutMode !== 'fixed'}
+          onChange={onTapTimeoutMsChange}
         />
         <p className="settings-hint">
-          This many off-tempo taps that agree with each other mean the tempo really changed: the session anchors
-          again from them.
+          {tapTimeoutMs > 1500
+            ? 'Every tempo down to 40 BPM can be tapped.'
+            : `Tempos under ${Math.ceil(60000 / tapTimeoutMs)} BPM can't be tapped: the session ends between taps.`}
         </p>
         <LookSlider
-          label="Session Timeout"
+          label="Beat Timeout"
           value={tapTimeoutBeats}
           display={`${tapTimeoutBeats} beats`}
           range={TAP_TIMEOUT_BEATS_RANGE}
+          disabled={tapTimeoutMode !== 'beats'}
           onChange={onTapTimeoutBeatsChange}
         />
-        <p className="settings-hint">How long without a tap (in beats of the tapped tempo) ends the session.</p>
         <LookSlider
           label="Active Tap Size"
           value={tapActiveSize}

@@ -3,70 +3,65 @@ import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from './constants';
-import { TAP_HINT_MAX, TapSession, type TapPhase } from './tapTempo';
+import { TapSession, type TapTimeoutMode } from './tapTempo';
 
-const TAP_HINT_TOAST_MS = 2500;
+// Dynamic timeout's floor: however fast the tapped tempo, a pause shorter
+// than this never ends the session.
 const TIMEOUT_MIN_MS = 1200;
 
 export interface TapSessionConfig {
-  anchorIntervals: number;
-  tolerancePct: number;
-  reanchorAfter: number;
-  alpha: number;
+  averageGaps: number;
+  minTaps: number;
+  timeoutMode: TapTimeoutMode;
+  timeoutMs: number;
   timeoutBeats: number;
 }
 
 export interface TapSessionState {
   active: boolean;
-  phase: TapPhase;
-  // Anchoring: trailing intervals that agree (see TapSession), out of
-  // anchorIntervals (the session's own setting).
-  progress: number;
-  anchorIntervals: number;
+  // Taps are setting the live BPM (the session reached minTaps).
+  live: boolean;
+  // Taps still needed before that, for the "N more to set BPM" toast.
+  tapsToGo: number;
   // Increments on every tap that registered (not a dropped mistap), for
   // the Tap button's flash.
   tapPulseId: number;
-  // Increments each time the session anchors, for the ring's flash.
-  anchorPulseId: number;
+  // Increments when a session first sets the BPM, for the ring's flash.
+  setPulseId: number;
 }
 
 const IDLE: TapSessionState = {
   active: false,
-  phase: 'anchoring',
-  progress: 0,
-  anchorIntervals: 0,
+  live: false,
+  tapsToGo: 0,
   tapPulseId: 0,
-  anchorPulseId: 0,
+  setPulseId: 0,
 };
 
 interface Options {
   config: TapSessionConfig;
   volume: number;
   setBpm: (bpm: number) => void;
-  hintsShown: number;
-  onHintsShownChange: (shown: number) => void;
 }
 
 // The dial's Tap button: a live tap session on the main screen (TapSession
-// holds the phase logic). The session starts on the first tap, and ends
+// holds the averaging). The session starts on the first tap, and ends
 // after the silence timeout or when anything other than Tap is pressed --
 // the capture listener below, so Start, -/+, the dial, Settings... all end
-// it before their own handlers run. An anchored session keeps its BPM; there
+// it before their own handlers run. A session that set the BPM keeps it; there
 // is no undo. Owned by MainScreen (like useHoldToSkipMM) because it needs
 // setBpm and the keyboard's T shortcut, and the dial only renders it.
-export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShownChange }: Options) {
+export function useTapSession({ config, volume, setBpm }: Options) {
   const tapButtonRef = useRef<HTMLButtonElement | null>(null);
   const sessionRef = useRef<TapSession | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, setState] = useState<TapSessionState>(IDLE);
-  const [hintVisible, setHintVisible] = useState(false);
 
   // Read at tap time, so tap() stays stable and a session always uses the
   // settings it started with.
-  const latest = useRef({ config, volume, setBpm, hintsShown, onHintsShownChange });
+  const latest = useRef({ config, volume, setBpm });
   useEffect(() => {
-    latest.current = { config, volume, setBpm, hintsShown, onHintsShownChange };
+    latest.current = { config, volume, setBpm };
   });
 
   const end = useCallback((reason: 'timeout' | 'control') => {
@@ -75,15 +70,8 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
     if (timerRef.current !== null) clearTimeout(timerRef.current);
     timerRef.current = null;
     sessionRef.current = null;
-    info(`[tap] session ended (${reason}), ${session.hasAnchored ? 'BPM kept' : 'never anchored'}`);
-    setState((s) => ({ ...s, active: false, phase: 'anchoring', progress: 0 }));
-    const { hintsShown: shown, onHintsShownChange: setShown } = latest.current;
-    if (reason === 'timeout' && !session.hasAnchored && shown < TAP_HINT_MAX) {
-      setShown(shown + 1);
-      setHintVisible(true);
-      if (hintTimerRef.current !== null) clearTimeout(hintTimerRef.current);
-      hintTimerRef.current = setTimeout(() => setHintVisible(false), TAP_HINT_TOAST_MS);
-    }
+    info(`[tap] session ended (${reason}), ${session.isLive ? 'BPM kept' : 'BPM never set'}`);
+    setState((s) => ({ ...s, active: false, live: false, tapsToGo: 0 }));
   }, []);
 
   // Timing capture never waits on audio: the click is best-effort feedback
@@ -99,36 +87,29 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
 
     let session = sessionRef.current;
     if (!session) {
-      session = new TapSession({
-        anchorIntervals: c.anchorIntervals,
-        tolerance: c.tolerancePct / 100,
-        reanchorAfter: c.reanchorAfter,
-        alpha: c.alpha,
-        minBpm: MIN_BPM,
-        maxBpm: MAX_BPM,
-      });
+      session = new TapSession({ averageGaps: c.averageGaps, minTaps: c.minTaps, minBpm: MIN_BPM, maxBpm: MAX_BPM });
       sessionRef.current = session;
-      setHintVisible(false);
     }
     const r = session.registerTap(at ?? performance.now());
     info(
-      `[tap] ${r.event} phase=${r.phase} progress=${r.progress} raw=${r.rawBpm?.toFixed(1) ?? '-'} ` +
-        `est=${r.estimate?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
+      `[tap] ${r.event} toGo=${r.tapsToGo} raw=${r.rawBpm?.toFixed(1) ?? '-'} ` +
+        `avg=${r.average?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
     );
     if (r.bpm !== null) set(r.bpm);
     if (r.event !== 'mistap') {
       setState((s) => ({
         active: true,
-        phase: r.phase,
-        progress: r.progress,
-        anchorIntervals: c.anchorIntervals,
+        live: r.bpm !== null,
+        tapsToGo: r.tapsToGo,
         tapPulseId: s.tapPulseId + 1,
-        anchorPulseId: r.event === 'anchored' ? s.anchorPulseId + 1 : s.anchorPulseId,
+        setPulseId: r.event === 'set' ? s.setPulseId + 1 : s.setPulseId,
       }));
     }
 
     if (timerRef.current !== null) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => end('timeout'), session.timeoutMs(c.timeoutBeats, TIMEOUT_MIN_MS));
+    const timeout =
+      c.timeoutMode === 'fixed' ? c.timeoutMs : session.beatTimeoutMs(c.timeoutBeats, TIMEOUT_MIN_MS);
+    timerRef.current = setTimeout(() => end('timeout'), timeout);
   }, [end]);
 
   // Any press outside Tap ends the session first.
@@ -145,7 +126,6 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
   useEffect(
     () => () => {
       if (timerRef.current !== null) clearTimeout(timerRef.current);
-      if (hintTimerRef.current !== null) clearTimeout(hintTimerRef.current);
     },
     [],
   );
@@ -153,5 +133,5 @@ export function useTapSession({ config, volume, setBpm, hintsShown, onHintsShown
   // For controls that don't go through a pointerdown (keyboard shortcuts).
   const endSession = useCallback(() => end('control'), [end]);
 
-  return { state, hintVisible, tap, endSession, tapButtonRef };
+  return { state, tap, endSession, tapButtonRef };
 }

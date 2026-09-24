@@ -189,10 +189,9 @@ interface BPMDialProps {
   // The center Tap button (useTapSession.ts, owned by MainScreen): onTap
   // on every pointerdown. While a session is active the button grows to
   // tapActiveSize (px) -- a bigger target, and the sign a session is on --
-  // with dots for the anchor progress; tapHintVisible shows "Keep tapping
-  // to set BPM". tapButtonRef lets the session tell Tap from other controls.
+  // with a toast above it counting down the taps before the BPM is set.
+  // tapButtonRef lets the session tell Tap from other controls.
   tapSession: TapSessionState;
-  tapHintVisible: boolean;
   tapActiveSize: number;
   onTap: () => void;
   tapButtonRef?: RefObject<HTMLButtonElement | null>;
@@ -256,7 +255,6 @@ export function BPMDial({
   look,
   onChange,
   tapSession,
-  tapHintVisible,
   tapActiveSize,
   onTap,
   tapButtonRef,
@@ -747,14 +745,13 @@ export function BPMDial({
     retriggerClass(progressPathRef.current, 'bpm-dial__progress--skip-flash');
   }, [stepperSkipPulseId]);
 
-  // The same technique for a tap session anchoring (the moment taps first
-  // set the BPM, or set it again after a re-anchor).
-  const prevAnchorPulseIdRef = useRef(tapSession.anchorPulseId);
+  // The same technique for the moment a tap session first sets the BPM.
+  const prevSetPulseIdRef = useRef(tapSession.setPulseId);
   useEffect(() => {
-    if (tapSession.anchorPulseId === prevAnchorPulseIdRef.current) return;
-    prevAnchorPulseIdRef.current = tapSession.anchorPulseId;
-    retriggerClass(progressPathRef.current, 'bpm-dial__progress--anchor-flash');
-  }, [tapSession.anchorPulseId]);
+    if (tapSession.setPulseId === prevSetPulseIdRef.current) return;
+    prevSetPulseIdRef.current = tapSession.setPulseId;
+    retriggerClass(progressPathRef.current, 'bpm-dial__progress--set-flash');
+  }, [tapSession.setPulseId]);
 
   const currentAngle = bpmToAngle(bpm, anchors);
   const thumb = polar(CENTER, CENTER, TRACK_RADIUS, currentAngle);
@@ -963,10 +960,16 @@ export function BPMDial({
               stopPropagation to avoid. Play/Stop used to live here; it moved
               up into BpmStepperRow, leaving this center spot for Tap. */}
           <div className="bpm-dial__tap-wrap">
-            {(hintToast || tapHintVisible) && (
+            {tapSession.active ? (
               <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
-                {tapHintVisible ? 'Keep tapping to set BPM' : 'Double-tap sets BPM'}
+                {tapSession.tapsToGo > 0 ? `${tapSession.tapsToGo} more to set BPM` : 'Taps now updating BPM'}
               </div>
+            ) : (
+              hintToast && (
+                <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
+                  Double-tap sets BPM
+                </div>
+              )
             )}
             <button
               ref={tapButtonRef}
@@ -976,7 +979,7 @@ export function BPMDial({
               className={[
                 'bpm-dial__tap-btn',
                 tapSession.active && 'bpm-dial__tap-btn--active',
-                tapSession.active && tapSession.phase === 'locked' && 'bpm-dial__tap-btn--locked',
+                tapSession.live && 'bpm-dial__tap-btn--live',
               ]
                 .filter(Boolean)
                 .join(' ')}
@@ -993,20 +996,6 @@ export function BPMDial({
             >
               {tapSession.tapPulseId > 0 && <span key={tapSession.tapPulseId} className="bpm-dial__tap-flash" />}
               <span className="bpm-dial__tap-label">Tap</span>
-              {tapSession.active && tapSession.phase === 'anchoring' && (
-                // One dot per tap needed to anchor (intervals + 1); the first
-                // tap fills one, then each tap that agrees with the run.
-                <span className="bpm-dial__tap-dots" aria-hidden="true">
-                  {Array.from({ length: tapSession.anchorIntervals + 1 }, (_, i) => (
-                    <span
-                      key={i}
-                      className={
-                        i <= tapSession.progress ? 'bpm-dial__tap-dot bpm-dial__tap-dot--filled' : 'bpm-dial__tap-dot'
-                      }
-                    />
-                  ))}
-                </span>
-              )}
             </button>
           </div>
         </div>
