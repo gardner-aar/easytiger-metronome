@@ -36,6 +36,7 @@ import {
   NO_START_RADIUS_MIN,
   TAP_ACTIVE_SIZE_RANGE,
   TAP_AVERAGE_GAPS_RANGE,
+  TAP_EMA_ALPHA_RANGE,
   TAP_MIN_TAPS_RANGE,
   TAP_TIMEOUT_BEATS_RANGE,
   TAP_TIMEOUT_MS_RANGE,
@@ -201,6 +202,10 @@ interface SettingsSheetProps {
   onTapAverageGapsChange: (n: number) => void;
   tapMinTaps: number;
   onTapMinTapsChange: (n: number) => void;
+  tapEmaAlpha: number;
+  onTapEmaAlphaChange: (alpha: number) => void;
+  tapShowEma: boolean;
+  onTapShowEmaChange: (show: boolean) => void;
   tapTimeoutMode: TapTimeoutMode;
   onTapTimeoutModeChange: (mode: TapTimeoutMode) => void;
   tapTimeoutMs: number;
@@ -418,6 +423,10 @@ export function SettingsSheet({
   onTapAverageGapsChange,
   tapMinTaps,
   onTapMinTapsChange,
+  tapEmaAlpha,
+  onTapEmaAlphaChange,
+  tapShowEma,
+  onTapShowEmaChange,
   tapTimeoutMode,
   onTapTimeoutModeChange,
   tapTimeoutMs,
@@ -1186,6 +1195,32 @@ export function SettingsSheet({
           onChange={onTapMinTapsChange}
         />
         <p className="settings-hint">Taps before the BPM starts changing.</p>
+
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Compare With EMA (test)</span>
+          <button
+            type="button"
+            className={tapShowEma ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onTapShowEmaChange(!tapShowEma)}
+            aria-pressed={tapShowEma}
+            aria-label="Toggle the average and EMA comparison under the BPM number"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <LookSlider
+          label="EMA Alpha"
+          value={tapEmaAlpha}
+          display={tapEmaAlpha.toFixed(2)}
+          range={TAP_EMA_ALPHA_RANGE}
+          disabled={!tapShowEma}
+          onChange={onTapEmaAlphaChange}
+        />
+        <p className="settings-hint">
+          For comparison only: an exponential moving average of the gaps runs alongside the plain average, and both
+          show unrounded under the BPM number (the BPM itself always follows the average). Low alpha is steadier; high
+          follows each new tap more.
+        </p>
 
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Beat-Based Timeout (test)</span>

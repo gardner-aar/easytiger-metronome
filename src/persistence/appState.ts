@@ -57,9 +57,13 @@ export interface PersistedAppState {
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // how many recent gaps the BPM averages; taps before the BPM is set; the
   // silence timeout, fixed (ms) or in beats of the tapped tempo; and the Tap
-  // button's diameter (px) while a session is active.
+  // button's diameter (px) while a session is active. Test only: the alpha
+  // of an EMA run alongside the average, and whether the average/EMA
+  // comparison shows under the BPM number.
   tapAverageGaps: number;
   tapMinTaps: number;
+  tapEmaAlpha: number;
+  tapShowEma: boolean;
   tapTimeoutMode: TapTimeoutMode;
   tapTimeoutMs: number;
   tapTimeoutBeats: number;
@@ -165,6 +169,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationHue: 'apricot',
   tapAverageGaps: 4,
   tapMinTaps: 4,
+  tapEmaAlpha: 0.2,
+  tapShowEma: true,
   // Just longer than a 40 BPM gap (1500ms), so every tempo in range can be
   // tapped.
   tapTimeoutMode: 'fixed',
@@ -283,6 +289,8 @@ function normalizeAnimationHue(
 export const ADVANCED_DEFAULTS = {
   tapAverageGaps: DEFAULT_APP_STATE.tapAverageGaps,
   tapMinTaps: DEFAULT_APP_STATE.tapMinTaps,
+  tapEmaAlpha: DEFAULT_APP_STATE.tapEmaAlpha,
+  tapShowEma: DEFAULT_APP_STATE.tapShowEma,
   tapTimeoutMode: DEFAULT_APP_STATE.tapTimeoutMode,
   tapTimeoutMs: DEFAULT_APP_STATE.tapTimeoutMs,
   tapTimeoutBeats: DEFAULT_APP_STATE.tapTimeoutBeats,
@@ -338,6 +346,7 @@ function isValidVolume(v: unknown): v is number {
 
 export const TAP_AVERAGE_GAPS_RANGE = { min: 1, max: 8, step: 1 };
 export const TAP_MIN_TAPS_RANGE = { min: 2, max: 8, step: 1 };
+export const TAP_EMA_ALPHA_RANGE = { min: 0.05, max: 0.9, step: 0.05 };
 // Below 1500ms, tempos slower than 60000 / ms BPM can't be tapped.
 export const TAP_TIMEOUT_MS_RANGE = { min: 1000, max: 2000, step: 50 };
 export const TAP_TIMEOUT_BEATS_RANGE = { min: 1.5, max: 5, step: 0.5 };
@@ -482,6 +491,8 @@ export function loadPersistedState(): PersistedAppState {
         inRange(p.tapMinTaps, TAP_MIN_TAPS_RANGE) && Number.isInteger(p.tapMinTaps)
           ? p.tapMinTaps
           : DEFAULT_APP_STATE.tapMinTaps,
+      tapEmaAlpha: inRange(p.tapEmaAlpha, TAP_EMA_ALPHA_RANGE) ? p.tapEmaAlpha : DEFAULT_APP_STATE.tapEmaAlpha,
+      tapShowEma: typeof p.tapShowEma === 'boolean' ? p.tapShowEma : DEFAULT_APP_STATE.tapShowEma,
       tapTimeoutMode:
         p.tapTimeoutMode === 'fixed' || p.tapTimeoutMode === 'beats' ? p.tapTimeoutMode : DEFAULT_APP_STATE.tapTimeoutMode,
       tapTimeoutMs: inRange(p.tapTimeoutMs, TAP_TIMEOUT_MS_RANGE) ? p.tapTimeoutMs : DEFAULT_APP_STATE.tapTimeoutMs,

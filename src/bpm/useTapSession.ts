@@ -12,6 +12,7 @@ const TIMEOUT_MIN_MS = 1200;
 export interface TapSessionConfig {
   averageGaps: number;
   minTaps: number;
+  emaAlpha: number;
   timeoutMode: TapTimeoutMode;
   timeoutMs: number;
   timeoutBeats: number;
@@ -23,6 +24,11 @@ export interface TapSessionState {
   live: boolean;
   // Taps still needed before that, for the "N more to set BPM" toast.
   tapsToGo: number;
+  // Unrounded BPMs of the average and the test EMA (see TapSession), or null
+  // before the session's first gap. Kept after the session ends, so the last
+  // values stay readable.
+  average: number | null;
+  ema: number | null;
   // Increments on every tap that registered (not a dropped mistap), for
   // the Tap button's flash.
   tapPulseId: number;
@@ -34,6 +40,8 @@ const IDLE: TapSessionState = {
   active: false,
   live: false,
   tapsToGo: 0,
+  average: null,
+  ema: null,
   tapPulseId: 0,
   setPulseId: 0,
 };
@@ -88,13 +96,19 @@ export function useTapSession({ config, volume, setBpm }: Options) {
 
     let session = sessionRef.current;
     if (!session) {
-      session = new TapSession({ averageGaps: c.averageGaps, minTaps: c.minTaps, minBpm: MIN_BPM, maxBpm: MAX_BPM });
+      session = new TapSession({
+        averageGaps: c.averageGaps,
+        minTaps: c.minTaps,
+        emaAlpha: c.emaAlpha,
+        minBpm: MIN_BPM,
+        maxBpm: MAX_BPM,
+      });
       sessionRef.current = session;
     }
     const r = session.registerTap(at ?? performance.now());
     info(
       `[tap] ${r.event} toGo=${r.tapsToGo} raw=${r.rawBpm?.toFixed(1) ?? '-'} ` +
-        `avg=${r.average?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
+        `avg=${r.average?.toFixed(2) ?? '-'} ema=${r.ema?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
     );
     if (r.bpm !== null) set(r.bpm);
     if (r.event !== 'mistap') {
@@ -102,6 +116,8 @@ export function useTapSession({ config, volume, setBpm }: Options) {
         active: true,
         live: r.bpm !== null,
         tapsToGo: r.tapsToGo,
+        average: r.average,
+        ema: r.ema,
         tapPulseId: s.tapPulseId + 1,
         setPulseId: r.event === 'set' ? s.setPulseId + 1 : s.setPulseId,
       }));

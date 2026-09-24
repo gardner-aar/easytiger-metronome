@@ -79,6 +79,31 @@
      stretched (align-items: center above), the browser's only way to keep
      it in bounds is to wrap the digits onto a second line. */
   container-type: inline-size;
+  position: relative;
+}
+
+/* Tap Tempo's average/EMA comparison (test): hangs below the number without
+   taking layout space, so the row and the dial don't move. */
+.bpm-row__tap-compare {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  line-height: 1.3;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.bpm-row__tap-compare--ended {
+  opacity: 0.55;
 }
 
 /* position+z-index: same stacking fix as .bpm-row__step-btn below. The dial's

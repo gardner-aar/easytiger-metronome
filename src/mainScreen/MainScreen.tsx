@@ -107,6 +107,8 @@ export function MainScreen() {
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
+  const [tapEmaAlpha, setTapEmaAlpha] = useState(persisted.tapEmaAlpha);
+  const [tapShowEma, setTapShowEma] = useState(persisted.tapShowEma);
   const [tapTimeoutMode, setTapTimeoutMode] = useState(persisted.tapTimeoutMode);
   const [tapTimeoutMs, setTapTimeoutMs] = useState(persisted.tapTimeoutMs);
   const [tapTimeoutBeats, setTapTimeoutBeats] = useState(persisted.tapTimeoutBeats);
@@ -302,6 +304,8 @@ export function MainScreen() {
         animationHue,
         tapAverageGaps,
         tapMinTaps,
+        tapEmaAlpha,
+        tapShowEma,
         tapTimeoutMode,
         tapTimeoutMs,
         tapTimeoutBeats,
@@ -352,6 +356,8 @@ export function MainScreen() {
     animationHue,
     tapAverageGaps,
     tapMinTaps,
+    tapEmaAlpha,
+    tapShowEma,
     tapTimeoutMode,
     tapTimeoutMs,
     tapTimeoutBeats,
@@ -410,6 +416,8 @@ export function MainScreen() {
   function handleRestoreAdvancedDefaults() {
     setTapAverageGaps(ADVANCED_DEFAULTS.tapAverageGaps);
     setTapMinTaps(ADVANCED_DEFAULTS.tapMinTaps);
+    setTapEmaAlpha(ADVANCED_DEFAULTS.tapEmaAlpha);
+    setTapShowEma(ADVANCED_DEFAULTS.tapShowEma);
     setTapTimeoutMode(ADVANCED_DEFAULTS.tapTimeoutMode);
     setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
     setTapTimeoutBeats(ADVANCED_DEFAULTS.tapTimeoutBeats);
@@ -599,6 +607,7 @@ export function MainScreen() {
     config: {
       averageGaps: tapAverageGaps,
       minTaps: tapMinTaps,
+      emaAlpha: tapEmaAlpha,
       timeoutMode: tapTimeoutMode,
       timeoutMs: tapTimeoutMs,
       timeoutBeats: tapTimeoutBeats,
@@ -964,6 +973,11 @@ export function MainScreen() {
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
             startStopLook={startStopLook}
+            tapCompare={
+              tapShowEma && tapSession.average !== null && tapSession.ema !== null
+                ? { average: tapSession.average, ema: tapSession.ema, active: tapSession.active }
+                : null
+            }
           />
         }
       />
@@ -999,6 +1013,10 @@ export function MainScreen() {
             onTapAverageGapsChange={setTapAverageGaps}
             tapMinTaps={tapMinTaps}
             onTapMinTapsChange={setTapMinTaps}
+            tapEmaAlpha={tapEmaAlpha}
+            onTapEmaAlphaChange={setTapEmaAlpha}
+            tapShowEma={tapShowEma}
+            onTapShowEmaChange={setTapShowEma}
             tapTimeoutMode={tapTimeoutMode}
             onTapTimeoutModeChange={setTapTimeoutMode}
             tapTimeoutMs={tapTimeoutMs}

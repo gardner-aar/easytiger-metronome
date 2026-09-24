@@ -36,6 +36,10 @@ interface BpmStepperRowProps {
   startStopSide?: StartStopSide;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
   startStopLook?: PlayButtonLook;
+  // Settings > Advanced > Tap Tempo > Compare With EMA (test): the tap
+  // session's unrounded average and EMA BPMs, shown small under the number
+  // (dimmed once the session has ended). Null hides it.
+  tapCompare?: { average: number; ema: number; active: boolean } | null;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -58,6 +62,7 @@ export function BpmStepperRow({
   debugOverlay = false,
   startStopSide = 'right',
   startStopLook = DEFAULT_PLAY_LOOK,
+  tapCompare = null,
 }: BpmStepperRowProps) {
   const bpmTitle = useShortcutTitle('Type a BPM', 'keypadDigit', 'keypadOpen');
   const minusTitle = useShortcutTitle('BPM −1', 'bpmDown');
@@ -155,6 +160,15 @@ export function BpmStepperRow({
               ))}
           </span>
         </button>
+        {tapCompare && (
+          <div
+            className={tapCompare.active ? 'bpm-row__tap-compare' : 'bpm-row__tap-compare bpm-row__tap-compare--ended'}
+            aria-hidden="true"
+          >
+            <span>Avg {tapCompare.average.toFixed(1)}</span>
+            <span>EMA {tapCompare.ema.toFixed(1)}</span>
+          </div>
+        )}
       </div>
 
       <div className="bpm-row__stepper">

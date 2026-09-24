@@ -5,6 +5,9 @@ export interface TapSessionOptions {
   // Taps (not gaps) before the session starts setting the live BPM; at
   // least 2, since one tap has no gap.
   minTaps: number;
+  // Test only: weight of each new gap in an EMA run alongside the average,
+  // shown for comparison (never sets the BPM).
+  emaAlpha: number;
   minBpm: number;
   maxBpm: number;
 }
@@ -28,6 +31,9 @@ export interface TapResult {
   bpm: number | null;
   // The unrounded BPM of the average gap, or null before the first gap.
   average: number | null;
+  // The unrounded BPM of the EMA of all the session's gaps (seeded with the
+  // first), or null before the first gap.
+  ema: number | null;
   // This tap's own gap as a BPM, or null for a start/mistap.
   rawBpm: number | null;
 }
@@ -51,6 +57,7 @@ export class TapSession {
   private lastTapTime: number | null = null;
   private taps = 0;
   private gapsMs: number[] = [];
+  private emaMs: number | null = null;
 
   constructor(options: TapSessionOptions) {
     this.o = options;
@@ -80,6 +87,7 @@ export class TapSession {
     this.lastTapTime = now;
     this.taps += 1;
     this.gapsMs = [...this.gapsMs, dt].slice(-this.o.averageGaps);
+    this.emaMs = this.emaMs === null ? dt : this.o.emaAlpha * dt + (1 - this.o.emaAlpha) * this.emaMs;
     const event = !this.isLive ? 'counting' : this.taps === this.o.minTaps ? 'set' : 'update';
     return this.result(event, 60000 / dt);
   }
@@ -91,6 +99,7 @@ export class TapSession {
       tapsToGo: Math.max(0, this.o.minTaps - this.taps),
       bpm: this.isLive && average !== null ? this.clampRound(average) : null,
       average,
+      ema: this.emaMs === null ? null : 60000 / this.emaMs,
       rawBpm,
     };
   }
