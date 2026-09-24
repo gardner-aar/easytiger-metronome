@@ -118,7 +118,7 @@ Settings has its own keyboard navigation (`useSettingsKeyboardNav.ts`: arrows or
 
 ## Sheets
 
-Bottom sheets use `Sheet.tsx`; any sheet with a header uses `SheetHeader.tsx` (portaled into the sheet's header slot, outside the scroll area -- see `Sheet.tsx` for why), so Settings and the BPM Keypad share one header look (40px buttons with a 52px touch area). New sheets should use it rather than their own header markup. A button in a sheet that commits and closes it reacts on `pointerup` with `preventDefault()` on `pointerdown`, never `onClick`/pointerdown, or the tap punches through to the control underneath once the sheet slides away (`BPMKeypadSheet.tsx`'s ✓, docs/Features.md "BPM Keypad Sheet").
+Bottom sheets use `Sheet.tsx`. The main screen behind an open sheet stays as it is, dimmed by the backdrop -- don't hide main-screen controls while a sheet is open (the BPM row used to be, and a short page like Settings > Button Layout exposed it as an empty strip; fixed `09e99e5`). The backdrop catches taps, so covered controls are safe. Any sheet with a header uses `SheetHeader.tsx` (portaled into the sheet's header slot, outside the scroll area -- see `Sheet.tsx` for why), so Settings and the BPM Keypad share one header look (40px buttons with a 52px touch area). New sheets should use it rather than their own header markup. A button in a sheet that commits and closes it reacts on `pointerup` with `preventDefault()` on `pointerdown`, never `onClick`/pointerdown, or the tap punches through to the control underneath once the sheet slides away (`BPMKeypadSheet.tsx`'s ✓, docs/Features.md "BPM Keypad Sheet").
 
 ## PWA / offline
 

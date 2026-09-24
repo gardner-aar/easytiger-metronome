@@ -19,8 +19,7 @@ Areas from top to bottom:
 
 ## Config Sheets 
 These slide up from the bottom and can be swiped or tapped back down.
-When the slide up, the Start/Stop button should move up if needed so that it is always visable/tap-able. 
-Also the App BPM display number should move up from the center of the Dial to above the Sheet in the center of the app screen so that user can always see current BPM.
+While a sheet is open, the whole main screen -- including the BPM number, -/+ and Start/Stop row -- stays in place and visible, dimmed behind the sheet's backdrop; a tap there hits the backdrop (closing the sheet), never the control under it. Start/Stop stays reachable with Space on a keyboard. (Originally the plan was for Start/Stop and the BPM number to move up above an open sheet; a floating BPM/Play bar did that until 2026-09-15. Until 2026-09-24 the BPM row was still hidden while a sheet was open, which left an empty strip above short Settings pages like Button Layout.)
 
 ### Click Config Sheet
 At the top is a mode selector: Click or Drums
