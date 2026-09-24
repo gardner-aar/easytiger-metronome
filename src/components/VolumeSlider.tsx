@@ -6,6 +6,8 @@ interface VolumeSliderProps {
   volume: number;
   onChange: (volume: number) => void;
   debugOverlay?: boolean;
+  // Tooltip (shortcut hints).
+  title?: string;
 }
 
 const STEP = 0.01;
@@ -25,7 +27,7 @@ function clamp01(v: number): number {
 // BPMDial.tsx already uses for its own dial -- the actual interactive area
 // is exactly this component's own DOM box, guaranteed, regardless of how
 // any particular engine would have hit-tested a native range.
-export function VolumeSlider({ volume, onChange, debugOverlay = false }: VolumeSliderProps) {
+export function VolumeSlider({ volume, onChange, debugOverlay = false, title }: VolumeSliderProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
@@ -101,6 +103,7 @@ export function VolumeSlider({ volume, onChange, debugOverlay = false }: VolumeS
       onKeyDown={onKeyDown}
       tabIndex={0}
       role="slider"
+      title={title}
       aria-label="App volume"
       aria-valuemin={0}
       aria-valuemax={100}

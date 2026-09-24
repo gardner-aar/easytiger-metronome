@@ -18,7 +18,8 @@ import { adjacentMMTick, clampBpm } from '../bpm/constants';
 import { COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import { useKeyboardShortcuts } from '../keyboard/useKeyboardShortcuts';
 import { ShortcutHelp } from '../keyboard/ShortcutHelp';
-import type { ShortcutId, ShortcutScope } from '../keyboard/shortcuts';
+import { keysFor, type ShortcutId, type ShortcutScope } from '../keyboard/shortcuts';
+import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
@@ -65,8 +66,25 @@ const ANIMATION_ORDER: AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 // which is for fine positioning once the slider has focus.
 const VOLUME_KEY_STEP = 0.05;
 
-// How long the Click Sound shortcut's toast stays up.
+// How long a shortcut's toast (Click Sound, Theme) stays up.
 const MODE_TOAST_MS = 1500;
+
+// The Theme shortcut's cycle, in Settings > Theme's order and wording.
+const THEME_ORDER: readonly Theme[] = ['light', 'dark', 'system'];
+const THEME_LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', system: 'System' };
+
+// A mouse or trackpad is present (live: e.g. an iPad trackpad connecting).
+function useFinePointer(): boolean {
+  const query = '(hover: hover) and (pointer: fine)';
+  const [fine, setFine] = useState(() => window.matchMedia(query).matches);
+  useEffect(() => {
+    const mql = window.matchMedia(query);
+    const onChange = () => setFine(mql.matches);
+    mql.addEventListener('change', onChange);
+    return () => mql.removeEventListener('change', onChange);
+  }, []);
+  return fine;
+}
 
 // Next/previous entry in a list, wrapping at either end.
 function cycle<T>(list: readonly T[], current: T, direction: 1 | -1): T {
@@ -124,6 +142,9 @@ export function MainScreen() {
   const [appHeaderName, setAppHeaderName] = useState(persisted.appHeaderName);
   const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
+  const [keyboardHints, setKeyboardHints] = useState(persisted.keyboardHints);
+  const [keyboardSeen, setKeyboardSeen] = useState(persisted.keyboardSeen);
+  const finePointer = useFinePointer();
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
 
@@ -315,6 +336,8 @@ export function MainScreen() {
         appHeaderName,
         appHeaderNamesCsv,
         keyboardShortcuts,
+        keyboardHints,
+        keyboardSeen,
       });
     }, SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
@@ -364,6 +387,8 @@ export function MainScreen() {
     appHeaderName,
     appHeaderNamesCsv,
     keyboardShortcuts,
+    keyboardHints,
+    keyboardSeen,
   ]);
 
   async function handlePlayStop() {
@@ -589,8 +614,8 @@ export function MainScreen() {
     onHintsShownChange: setTapHintsShown,
   });
 
-  // Feedback above the Click/Drums button for changes with no other trace on
-  // screen (the Click Sound shortcut).
+  // Feedback above the Click/Drums button for shortcut changes with no other
+  // clear trace on screen (Click Sound, Theme).
   const [modeToast, setModeToast] = useState<{ id: number; text: string } | null>(null);
   const modeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   function showModeToast(text: string) {
@@ -713,6 +738,14 @@ export function MainScreen() {
       case 'animPrev':
         stepAnimation(-1);
         break;
+      case 'themeNext':
+      case 'themePrev': {
+        const next = cycle(THEME_ORDER, theme, id === 'themeNext' ? 1 : -1);
+        setTheme(next);
+        // Always shown: Dark -> System on a dark OS changes nothing visible.
+        showModeToast(`Theme: ${THEME_LABELS[next]}`);
+        break;
+      }
       case 'help':
         setShortcutHelpOpen((open) => !open);
         break;
@@ -723,6 +756,27 @@ export function MainScreen() {
   }
 
   useKeyboardShortcuts({ enabled: keyboardShortcuts, scope: shortcutScope, onShortcut: handleShortcut });
+
+  // Shortcut hints (the "? Shortcuts" chip and key names in tooltips) only
+  // where a keyboard is likely: a mouse/trackpad, or a real keypress seen
+  // at some point (remembered, so an iPad with a keyboard keeps its hints).
+  // A keypress in a text field doesn't count -- that's the on-screen keyboard.
+  useEffect(() => {
+    if (keyboardSeen) return;
+    function onKeyDown(e: KeyboardEvent) {
+      const t = e.target;
+      const typing =
+        t instanceof HTMLTextAreaElement ||
+        (t instanceof HTMLInputElement && t.type !== 'range') ||
+        (t instanceof HTMLElement && t.isContentEditable);
+      if (e.isTrusted && !typing) setKeyboardSeen(true);
+    }
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
+  }, [keyboardSeen]);
+  const hintsActive = keyboardShortcuts && keyboardHints && (finePointer || keyboardSeen);
+  const hintTitle = (label: string, ...ids: ShortcutId[]) =>
+    hintsActive ? `${label} (${keysFor(...ids)})` : undefined;
 
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
@@ -748,6 +802,7 @@ export function MainScreen() {
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
   return (
+    <ShortcutHintsContext value={hintsActive}>
     <div className="main-screen">
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
@@ -757,6 +812,7 @@ export function MainScreen() {
           Header) are in the candidates list, and swiping it right jumps
           straight to that editor instead -- see appHeaderNames.ts and
           onHeaderPointerUp above. */}
+      <div className="main-screen__header">
       <button
         ref={headerRef}
         type="button"
@@ -768,6 +824,19 @@ export function MainScreen() {
       >
         {resolveAppHeaderName(appHeaderName, appHeaderNamesCsv)}
       </button>
+      {/* Where a keyboard is likely (hintsActive): a way to find the
+          shortcut list without knowing about `?`. */}
+      {hintsActive && (
+        <button
+          type="button"
+          className="main-screen__shortcuts-chip"
+          onClick={() => setShortcutHelpOpen(true)}
+          title={hintTitle('Keyboard shortcuts', 'help')}
+        >
+          <kbd className="main-screen__shortcuts-chip-key">?</kbd> Shortcuts
+        </button>
+      )}
+      </div>
 
       <div
         className="main-screen__animation"
@@ -790,6 +859,7 @@ export function MainScreen() {
                 type="button"
                 className="main-screen__nav-btn main-screen__nav-btn--left"
                 onClick={() => stepAnimation(-1)}
+                title={hintTitle('Previous animation', 'animPrev')}
                 aria-label="Previous animation"
               >
                 <ChevronLeftIcon className="main-screen__nav-icon" />
@@ -798,6 +868,7 @@ export function MainScreen() {
                 type="button"
                 className="main-screen__nav-btn main-screen__nav-btn--right"
                 onClick={() => stepAnimation(1)}
+                title={hintTitle('Next animation', 'animNext')}
                 aria-label="Next animation"
               >
                 <ChevronRightIcon className="main-screen__nav-icon" />
@@ -982,6 +1053,8 @@ export function MainScreen() {
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
+            keyboardHints={keyboardHints}
+            onKeyboardHintsChange={setKeyboardHints}
             bpmFontKey={bpmFontKey}
             onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
@@ -1025,5 +1098,6 @@ export function MainScreen() {
 
       <ShortcutHelp isOpen={isShortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
     </div>
+    </ShortcutHintsContext>
   );
 }

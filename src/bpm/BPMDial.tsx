@@ -19,6 +19,7 @@ import {
   type RelativeDragState,
   type TapRecord,
 } from './relativeDrag';
+import { useShortcutTitle } from '../keyboard/shortcutHints';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom, gauge-style,
@@ -276,6 +277,7 @@ export function BPMDial({
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
+  const tapTitle = useShortcutTitle('Tap tempo', 'tap');
   const svgRef = useRef<SVGSVGElement | null>(null);
   const clusterRef = useRef<HTMLDivElement | null>(null);
   const progressPathRef = useRef<SVGPathElement | null>(null);
@@ -969,6 +971,7 @@ export function BPMDial({
             <button
               ref={tapButtonRef}
               type="button"
+              title={tapTitle}
               aria-label="Tap tempo"
               className={[
                 'bpm-dial__tap-btn',

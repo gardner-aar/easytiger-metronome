@@ -32,11 +32,22 @@
    BPM display's own font/color (BpmStepperRow.css, Settings > Advanced >
    BPM Font) rather than any fixed value, so the two stay in sync if that
    picker's selection changes. */
+/* The header line: the app name, plus the "? Shortcuts" chip on the right
+   where a keyboard is likely (MainScreen.tsx, hintsActive). The top padding
+   lives here so the chip lines up with the name; the chip is shorter than
+   the name's line, so the row's height doesn't change when it appears. */
+.main-screen__header {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  padding-top: 6px;
+}
+
 .main-screen__header-row {
   display: block;
-  width: 100%;
-  flex-shrink: 0;
-  padding: 6px 16px 0;
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
   border: none;
   background: none;
   font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
@@ -190,4 +201,35 @@
      PatternControlsRow above it, so the two gaps read as one rhythm (the
      Play/Stop ring is counted in layout, see BpmStepperRow.css). */
   padding: 17px 16px 4px;
+}
+
+/* Quiet on purpose: a way in for someone who doesn't know about `?`, not a
+   control competing with the metronome's own. */
+.main-screen__shortcuts-chip {
+  flex-shrink: 0;
+  margin-right: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 16px;
+  padding: 0 8px 0 4px;
+  cursor: pointer;
+}
+
+.main-screen__shortcuts-chip:hover {
+  color: var(--text-primary);
+}
+
+.main-screen__shortcuts-chip-key {
+  font-family: inherit;
+  font-weight: 800;
+  color: var(--accent-text);
+  min-width: 12px;
+  text-align: center;
 }

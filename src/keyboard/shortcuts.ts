@@ -26,6 +26,8 @@ export type ShortcutId =
   | 'kitPrev'
   | 'animNext'
   | 'animPrev'
+  | 'themeNext'
+  | 'themePrev'
   | 'help'
   | 'settings';
 
@@ -257,6 +259,16 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         keySets: [[{ id: 'help', keys: ['?'], match: (e) => e.key === '?', alsoIn: ['sheet', 'help'] }]],
       },
       { label: 'Settings', keySets: [[{ id: 'settings', keys: [','], match: (e) => e.key === ',' }]] },
+      {
+        // Z for zzz: night mode.
+        label: 'Theme: Light → Dark → System',
+        keySets: [
+          [
+            { id: 'themeNext', keys: ['Z'], match: plainLetter('z') },
+            { id: 'themePrev', keys: ['Shift', 'Z'], match: shiftLetter('z') },
+          ],
+        ],
+      },
     ],
   },
 ];
@@ -274,4 +286,11 @@ export function findBinding(e: KeyboardEvent, scope: ShortcutScope) {
     return null;
   }
   return null;
+}
+
+// The keys for some shortcuts, for a tooltip: "J, -, ↓". Every binding of
+// each id, in registry order, so tooltips can't drift from the real keys.
+export function keysFor(...ids: ShortcutId[]): string {
+  const names = ids.flatMap((id) => ACTIVE_BINDINGS.filter((b) => b.id === id).map((b) => b.keys.join('+')));
+  return [...new Set(names)].join(', ');
 }

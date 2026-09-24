@@ -6,6 +6,7 @@ import { COUNT_VALUES, displayCount, SUBDIVISION_OPTIONS, subdivisionLabel } fro
 import type { ClickConfig } from '../clickConfig/types';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { MetronomeScheduler, PendingTransition, SoundMode } from '../audio/scheduler';
+import { useShortcutTitle } from '../keyboard/shortcutHints';
 import './PatternControlsRow.css';
 
 interface PatternControlsRowProps {
@@ -52,6 +53,11 @@ export function PatternControlsRow({
   getScheduler,
   modeToast,
 }: PatternControlsRowProps) {
+  const modeTitle = useShortcutTitle('Click / Drums', 'soundMode');
+  const countTitle = useShortcutTitle('Count', 'countNext', 'countPrev');
+  const subTitle = useShortcutTitle('Subdivision', 'subNext', 'subPrev');
+  const grooveTitle = useShortcutTitle('Groove', 'grooveNext', 'groovePrev');
+
   const pendingMode = pending && pending.from.soundMode !== pending.to.soundMode ? pending.to.soundMode : null;
 
   const pendingClick = pending && pending.to.soundMode === 'click' ? pending : null;
@@ -87,6 +93,7 @@ export function PatternControlsRow({
       <div className="pattern-controls__col pattern-controls__col--mode">
         <InlinePicker
           triggerClassName="pattern-controls__btn"
+          triggerTitle={modeTitle}
           panelClassName="pattern-controls__mode-panel"
           triggerContent={
             <>
@@ -110,6 +117,7 @@ export function PatternControlsRow({
           <div className="pattern-controls__col">
             <InlinePicker
               triggerClassName="pattern-controls__btn"
+              triggerTitle={countTitle}
               triggerContent={
                 <>
                   <QueuedFill active={pendingCount !== undefined} getScheduler={getScheduler} />
@@ -131,6 +139,7 @@ export function PatternControlsRow({
           <div className="pattern-controls__col">
             <InlinePicker
               triggerClassName="pattern-controls__btn"
+              triggerTitle={subTitle}
               panelClassName="pattern-controls__sub-panel"
               triggerContent={
                 <>
@@ -160,6 +169,7 @@ export function PatternControlsRow({
         <div className="pattern-controls__col pattern-controls__col--wide">
           <InlinePicker
             triggerClassName="pattern-controls__btn"
+            triggerTitle={grooveTitle}
             triggerContent={
               <>
                 <QueuedFill active={pendingGrooveKey !== undefined} getScheduler={getScheduler} />

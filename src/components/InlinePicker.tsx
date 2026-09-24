@@ -7,6 +7,8 @@ interface InlinePickerProps {
   // button face, this component only wires up the open/close plumbing.
   triggerContent: ReactNode;
   triggerClassName?: string;
+  // Tooltip on the trigger (shortcut hints).
+  triggerTitle?: string;
   panelClassName?: string;
   children: ReactNode;
   // Closes automatically on any select -- callers that pass a SelectList
@@ -23,6 +25,7 @@ interface InlinePickerProps {
 export function InlinePicker({
   triggerContent,
   triggerClassName,
+  triggerTitle,
   panelClassName,
   children,
   closeOnSelect = true,
@@ -54,6 +57,7 @@ export function InlinePicker({
         type="button"
         className={triggerClassName ? `inline-picker__trigger ${triggerClassName}` : 'inline-picker__trigger'}
         onClick={() => setOpen((v) => !v)}
+        title={triggerTitle}
         aria-expanded={isOpen}
       >
         {triggerContent}

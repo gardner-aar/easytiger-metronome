@@ -162,7 +162,7 @@ Tapping happens on the dial's center Tap button, on the main screen; there is no
 - Every tap logs a `[tap]` line to Info Logs (event, phase, raw BPM, estimate, BPM) for tuning the settings on a device.
 
 ## Keyboard Shortcuts
-For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, W = Click Sound (with a toast above the Click button), [ ] = volume, A/Shift+A or the left/right arrows = animation, `?` = the shortcut list, `,` = Settings, Esc = close the shortcut list or end a tap session). Inside Settings the arrows (or vim's h/j/k/l) move between rows (and through the Color swatches), right/Enter opens a row, left/Esc goes back a page, Esc on the top page closes. Settings > Keyboard Shortcuts turns them off (default on; the Keypad's and Settings' own keys keep working) and has a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
+For a desktop browser or a tablet with a keyboard: Gmail-style single keys (Space = Play/Stop, T = Tap, J/K, -/= or the up/down arrows = BPM -1/+1 (with Shift = skip MM marks), digits open the BPM Keypad with that digit typed, C/S/D/G = pattern, W = Click Sound (with a toast above the Click button), [ ] = volume, A/Shift+A or the left/right arrows = animation, Z = Theme (Light/Dark/System, with a toast), `?` = the shortcut list, `,` = Settings, Esc = close the shortcut list or end a tap session). Inside Settings the arrows (or vim's h/j/k/l) move between rows (and through the Color swatches), right/Enter opens a row, left/Esc goes back a page, Esc on the top page closes. Settings > Keyboard Shortcuts turns them off (default on; the Keypad's and Settings' own keys keep working) and has Show Hints (default on: a "? Shortcuts" chip at the top right of the main screen and key names in hover tooltips, shown only where a mouse/trackpad or a real keypress has been seen) and a "View Shortcuts" row. Full keymap, scoping rules and rationale: `docs/keyboard-shortcuts-spec.md`; the registry is `src/keyboard/shortcuts.ts`.
 
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.
@@ -176,7 +176,7 @@ Currently whole-app only (one Color for the entire UI) -- a possible future dire
 - App Volume: Slider. Use standard Speaker icon to the left. If volume set to 0 (Mute) Speaker icon should change to muted version.
 - Theme: Light, Dark, System/Auto
 - Color: Apricot, Forest Green, Deep Indigo, Antique Brass, Burgundy, Teal
-- Keyboard Shortcuts: On/Off toggle (default on) and View Shortcuts -- see Keyboard Shortcuts above.
+- Keyboard Shortcuts: On/Off toggle (default on), Show Hints (default on) and View Shortcuts -- see Keyboard Shortcuts above.
 - Tap Click: Toggle. On by default -- plays the distinct tap click sound described under Tap Tempo Algorithm above.
 
 ### Advanced Sub-Section

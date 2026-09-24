@@ -127,6 +127,11 @@ export interface PersistedAppState {
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md). A main
   // setting, like Theme, so Restore Defaults leaves it alone.
   keyboardShortcuts: boolean;
+  // Settings > Keyboard Shortcuts > Show Hints: the "? Shortcuts" chip and
+  // key names in tooltips. Only shown where a keyboard is likely --
+  // keyboardSeen is set by the first real keypress outside a text field.
+  keyboardHints: boolean;
+  keyboardSeen: boolean;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" (see
   // appHeaderNames.ts) -- the name currently showing in the header row above
   // the Animation Area (see MainScreen.tsx/.css, in the BPM Font picker's font
@@ -227,6 +232,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // BPM number on the left).
   startStopSide: 'right',
   keyboardShortcuts: true,
+  keyboardHints: true,
+  keyboardSeen: false,
   appHeaderName: PRIMARY_APP_HEADER_NAME,
   appHeaderNamesCsv: DEFAULT_APP_HEADER_NAMES_CSV,
 };
@@ -542,6 +549,8 @@ export function loadPersistedState(): PersistedAppState {
         : DEFAULT_APP_STATE.startStopSide,
       keyboardShortcuts:
         typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
+      keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,
+      keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
       // Free text, so any string is valid -- a name that no longer matches
       // the CSV just falls back to the primary name (resolveAppHeaderName).
       appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,

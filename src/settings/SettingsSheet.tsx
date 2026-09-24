@@ -252,6 +252,8 @@ interface SettingsSheetProps {
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
   onOpenShortcutHelp: () => void;
+  keyboardHints: boolean;
+  onKeyboardHintsChange: (on: boolean) => void;
   bpmFontKey: string;
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
@@ -463,6 +465,8 @@ export function SettingsSheet({
   keyboardShortcuts,
   onKeyboardShortcutsChange,
   onOpenShortcutHelp,
+  keyboardHints,
+  onKeyboardHintsChange,
   bpmFontKey,
   onBpmFontKeyChange,
   bpmDialFontSize,
@@ -841,6 +845,11 @@ export function SettingsSheet({
           typing a number sets it. Press ? on the main screen to see them all.
         </p>
         <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
+        <LookToggle label="Show Hints" on={keyboardHints} onChange={onKeyboardHintsChange} />
+        <p className="settings-hint">
+          Hints are the &ldquo;? Shortcuts&rdquo; button at the top of the main screen and the key names shown when you
+          hover over a button. They only appear when a mouse, trackpad or keyboard has been used.
+        </p>
         <ul className="settings-list">
           <li>
             <button type="button" className="settings-row" onClick={onOpenShortcutHelp}>

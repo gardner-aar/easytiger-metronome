@@ -11,6 +11,7 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from './playButtonLook';
+import { useShortcutTitle } from '../keyboard/shortcutHints';
 import './BpmStepperRow.css';
 
 interface BpmStepperRowProps {
@@ -60,6 +61,10 @@ export function BpmStepperRow({
   startStopSide = 'right',
   startStopLook = DEFAULT_PLAY_LOOK,
 }: BpmStepperRowProps) {
+  const bpmTitle = useShortcutTitle('Type a BPM', 'keypadDigit', 'keypadOpen');
+  const minusTitle = useShortcutTitle('BPM −1', 'bpmDown');
+  const plusTitle = useShortcutTitle('BPM +1', 'bpmUp');
+  const playTitle = useShortcutTitle('Play / Stop', 'playStop');
   // Fires on pointerdown (not click, which only resolves on pointerup) so
   // rapid repeated taps register immediately instead of each one waiting
   // for a full press-release cycle -- same pattern as BPMKeypadSheet. A
@@ -132,6 +137,7 @@ export function BpmStepperRow({
           type="button"
           className={debugOverlay ? 'bpm-row__value-btn debug-hit-target' : 'bpm-row__value-btn'}
           onClick={(e) => onOpenKeypad(e.currentTarget)}
+          title={bpmTitle}
           aria-label="Enter BPM"
         >
           <span className="bpm-row__value">
@@ -162,6 +168,7 @@ export function BpmStepperRow({
           onPointerMove={onStepPointerMove}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}
+          title={minusTitle}
           aria-label="Decrease tempo"
         >
           <MinusIcon className="bpm-row__step-icon" />
@@ -174,6 +181,7 @@ export function BpmStepperRow({
           onPointerMove={onStepPointerMove}
           onPointerUp={clearHold}
           onPointerCancel={clearHold}
+          title={plusTitle}
           aria-label="Increase tempo"
         >
           <PlusIcon className="bpm-row__step-icon" />
@@ -222,6 +230,7 @@ export function BpmStepperRow({
           }
           onPlayStop();
         }}
+        title={playTitle}
         aria-label={isPlaying ? 'Stop' : 'Play'}
         aria-pressed={isPlaying}
       >

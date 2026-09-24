@@ -1,7 +1,7 @@
 # Keyboard Shortcuts (desktop / hardware keyboard)
 
-Status: **done** (2026-09-24), except the discoverability hints (see "Not done"). Tested in desktop
-Chrome with script-dispatched key events only -- not yet with a real keyboard; see "Verification".
+Status: **done** (2026-09-24), including the hints. Real-keyboard checks passed on macOS Safari and
+Chrome for the key items; see "Verification".
 Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, discoverable via `?`.
 
 ## Code map
@@ -15,10 +15,11 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | `src/keyboard/useSettingsKeyboardNav.ts` | Settings' own navigation keys (arrows, vim h/j/k/l, Esc, Home/End). |
 | `src/keyboard/inputModality.ts` | `lastInputWasKeyboard()` (only move focus for keyboard users) and `tabbables()`. |
 | `src/keyboard/useRestoreFocus.ts` | Modals hand focus back on close (shortcut list, AppNamesModal). |
+| `src/keyboard/shortcutHints.ts` | `ShortcutHintsContext` (provided by `MainScreen`) and `useShortcutTitle(label, ...ids)` for tooltips; key names come from `keysFor()` in the registry. |
 | `src/sheet/Sheet.tsx` | Every sheet: `inert` while closed, Tab wraps while open, focus returned on close. |
 | `src/bpm/BPMKeypadSheet.tsx` | `initialDigits` (digit opens it pre-typed); ignores key events from before it opened. |
 | `src/patternControls/PatternControlsRow.tsx` | `modeToast`: the Click Sound toast above the Click/Drums button. |
-| `src/persistence/appState.ts` | `keyboardShortcuts: boolean` (default `true`). |
+| `src/persistence/appState.ts` | `keyboardShortcuts` (default `true`), `keyboardHints` (default `true`), `keyboardSeen` (default `false`). |
 | `src/index.css` | Global `:focus-visible` ring. |
 
 ## Decisions
@@ -58,13 +59,14 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | View | `A` / `Shift+A`, `→` / `←` | Next / previous animation (same as a swipe) | no |
 | App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
+| | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |
 
 - Count/Subdivision/Groove/Mode changes while playing queue exactly as taps do (pending transitions,
   `useActivePattern`); Stop's reset of Count/Subdivision or Groove comes from the same Play/Stop handler.
 - Any shortcut other than `T` ends a tap session, like any other control (`useTapSession`'s
   `endSession`).
-- Only the Click Sound gets a toast: everything else a shortcut changes is already visible (BPM,
-  pattern row, animation, the footer volume slider).
+- Only the Click Sound and Theme get a toast (above the Click button, 1.5s): everything else a
+  shortcut changes is already visible (BPM, pattern row, animation, the footer volume slider).
 
 **While the BPM Keypad is open** (its own keys, `BPMKeypadSheet.tsx`): digits type, `Enter` sets,
 `Backspace` deletes the last digit, `Delete` clears, `Esc` cancels.
@@ -166,17 +168,32 @@ the Keypad (fixed: it ignores events whose `timeStamp` is before it opened). Any
 opened by a key and listens for keys itself needs the same guard. Script-dispatched events don't
 reproduce this.
 
+## Hints
+
+- **"? Shortcuts" chip** at the right of the header line (app name row); opens the `?` list. Quiet
+  styling (border, secondary text) so it doesn't compete with the controls, and shorter than the name's
+  line, so the header's height is the same with or without it (25px).
+- **Tooltips:** a `title` naming the keys on each main-screen control -- "Play / Stop (Space)", "BPM −1
+  (J, -, ↓)", "Tap tempo (T)", "Count (C, Shift+C)", "Settings (,)", "Volume ([, ])", the animation
+  arrows... Built with `useShortcutTitle(label, ...ids)`, whose key names come from the registry
+  (`keysFor`), so they can't drift. Absent (no `title` at all) when hints are off.
+- **When they show** (`hintsActive` in `MainScreen`): Keyboard Shortcuts on, Show Hints on, and a
+  keyboard is likely -- a fine pointer (`(hover: hover) and (pointer: fine)`, live), or a real keypress
+  has been seen (`keyboardSeen`, persisted; set by the first trusted keydown outside a text field, so
+  an on-screen keyboard doesn't count, and an iPad with a keyboard keeps its hints).
+
 ## Setting and keyboard detection
 
-Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On) and a "View Shortcuts" row
-that opens the `?` list -- the only way to see it on a touch device. A main setting like Theme, so
+Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On), a **Show Hints** toggle
+(default On; the chip and tooltips), and a "View Shortcuts" row that opens the `?` list -- the only way
+to see it on a touch device. A main setting like Theme, so
 Advanced > Restore Defaults leaves it alone. The switch satisfies WCAG 2.1.4 (single-character
 shortcuts must be switchable off). With it off, the Keypad's and Settings' own keys still work.
 
 There is no reliable web API for "a physical keyboard is attached" (`(pointer: fine)` detects a mouse,
 not a keyboard; `navigator.keyboard` and `userAgentData.mobile` are Chromium-only). None is needed to
 *disable* anything: without a keyboard, `keydown` only comes from an on-screen keyboard while a text
-field has focus, which the ignore rules skip. Detection would only matter for the hints below.
+field has focus, which the ignore rules skip. Detection only decides whether to show the hints (above).
 
 ## Verification
 
@@ -184,18 +201,15 @@ Tested in desktop Chrome (automated tab, script-dispatched events): every bindin
 Settings navigation (arrows, hjkl, grid, sliders, back-to-the-row, Tab wrap), the setting and its
 persistence, the overlay at 375px wide.
 
-Still needs a real keyboard / device:
-- Space and `T` starting audio from a fresh load (untrusted events can't unlock audio) -- desktop
-  Chrome, desktop Safari, iPad with a keyboard.
-- The digit-typed-once fix (the bug only happens with real keypresses).
-- The focus ring's look in Light and Dark, and Space pressing a keyboard-focused Settings row instead
-  of playing (the automated tab never matches `:focus`/`:focus-visible` -- its window isn't focused).
+Confirmed with a real keyboard (2026-09-24, macOS Safari and Chrome, after a page reload): `T` always
+started the sound; digits open the Keypad showing the digit once; the focus ring looks right in Dark.
+
+Still unverified: Space starting audio from a fresh load (T shares the same unlock path, so likely
+fine); the focus ring in Light; Space pressing a keyboard-focused Settings row instead of playing;
+anything on an iPad with a keyboard (including the hints appearing there via `keyboardSeen`).
 
 ## Not done
 
-- **Discoverability hints:** a small "? Shortcuts" chip and key names in button tooltips ("Play
-  (Space)"), shown when a fine pointer is present or a real keydown has ever been seen (a persisted
-  `keyboardSeen`).
 - Main-screen Tab order and a review of the focus ring there (the global ring applies, unreviewed).
 - A desktop-optimized layout (larger BPM number / animation on a laptop on the piano).
 - User-remappable keys.
@@ -207,7 +221,10 @@ Still needs a real keyboard / device:
 - `T` taps; holding `T` doesn't add taps; any other shortcut ends the tap session.
 - `K` / `↑` held ramps BPM by 1s and clamps at 240; `Shift+K` held steps MM marks at the OS repeat rate.
 - A digit opens the Keypad showing that digit once; `1 2 0 Enter` sets 120; `3 5 Enter` shakes it.
-- `W` cycles the Click Sound with the toast (Click mode only); `A` / `→` switch animations.
+- `W` cycles the Click Sound with the toast (Click mode only); `A` / `→` switch animations; `Z` cycles
+  Theme with its toast.
+- On a Mac the "? Shortcuts" chip shows and hovering a control names its keys; Show Hints off removes
+  both; on a phone neither ever appears.
 - Cmd+R / Ctrl+R still reload; typing in the App Names textarea never triggers shortcuts.
 - `,` then `j j l` opens the third Settings row's page; `Esc` returns to that row; `Esc` again closes.
 - With the shortcut list open over Settings, `Esc` closes only the list and focus returns to "View
@@ -225,3 +242,4 @@ Still needs a real keyboard / device:
    `→` / `←`; `N`/`P` removed.
 4. vim `h/j/k/l` in Settings; Click Sound moved to `W`.
 5. MM-mark skipping switched from a 600ms throttle to the OS key-repeat rate.
+6. After real-keyboard testing: `Z` / `Shift+Z` Theme cycle; hints (chip, tooltips, Show Hints).
