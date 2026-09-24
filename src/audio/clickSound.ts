@@ -182,13 +182,49 @@ export function scheduleClick(
 // Click Sound is selected, and never depends on a sample having loaded.
 export const TAP_CLICK_PRESET: ClickSoundPreset = { frequency: 3000, gain: 0.6, duration: 0.05 };
 
-// Fires immediately (audioContext.currentTime) rather than through
-// MetronomeScheduler -- a tap's feedback click isn't part of the tempo-
-// locked click train, it just needs to sound the instant the button is
-// pressed.
+// The ping pre-rendered once per context, envelope baked in, at peak 1.
+const tapClickBuffers = new WeakMap<BaseAudioContext, AudioBuffer>();
+
+function tapClickBuffer(audioContext: BaseAudioContext): AudioBuffer {
+  let buffer = tapClickBuffers.get(audioContext);
+  if (buffer) return buffer;
+  const { frequency, duration } = TAP_CLICK_PRESET;
+  const attack = TAP_CLICK_PRESET.attack ?? 0.003;
+  const rate = audioContext.sampleRate;
+  buffer = audioContext.createBuffer(1, Math.ceil(duration * rate), rate);
+  const data = buffer.getChannelData(0);
+  const floor = 0.0001;
+  for (let i = 0; i < data.length; i++) {
+    const t = i / rate;
+    // The same exponential attack/decay scheduleClick automates.
+    const env = t < attack ? floor * (1 / floor) ** (t / attack) : floor ** ((t - attack) / (duration - attack));
+    data[i] = env * Math.sin(2 * Math.PI * frequency * t);
+  }
+  tapClickBuffers.set(audioContext, buffer);
+  return buffer;
+}
+
+// Fires immediately rather than through MetronomeScheduler -- a tap's
+// feedback click isn't part of the tempo-locked click train, it just needs
+// to sound the instant the button is pressed.
+//
+// A pre-rendered buffer started "now" (start() with no time), not
+// scheduleClick() at currentTime: the main thread's currentTime can already
+// be behind the audio thread's render position (Safari updates it coarsely),
+// so an oscillator scheduled "at currentTime" started late while its gain
+// envelope ran on schedule -- the attack was already over and the sine
+// jumped in at full level, an audible pop on roughly 1 tap in 5-10 on an
+// iPhone. A buffer always plays from its first sample, envelope intact,
+// whenever it actually starts.
 export function playTapClick(audioContext: AudioContext, masterGain: number): void {
+  const source = audioContext.createBufferSource();
+  source.buffer = tapClickBuffer(audioContext);
+  const gain = audioContext.createGain();
+  gain.gain.value = Math.max(TAP_CLICK_PRESET.gain * masterGain, 0.0001);
+  source.connect(gain);
   // Straight to the destination, not the shared output chain: the Filter is a
   // listener preference for the metronome's own sound, and this ping has to
   // stay piercing regardless (see TAP_CLICK_PRESET).
-  scheduleClick(audioContext, audioContext.currentTime, TAP_CLICK_PRESET, masterGain, audioContext.destination);
+  gain.connect(audioContext.destination);
+  source.start();
 }
