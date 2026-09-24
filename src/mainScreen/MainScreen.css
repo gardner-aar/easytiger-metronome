@@ -306,9 +306,15 @@
    stretch the animation area into a huge empty box. contain: paint makes
    the card the containing block for its position: fixed descendants, so
    the sheets (and their backdrop) open inside the card instead of from the
-   bottom of the window. */
+   bottom of the window. That also puts the sheets inside the card's own
+   overflow box, so it must be `clip`, not `hidden`: `hidden` can still be
+   scrolled by script, and Settings' keyboard focus (scrollIntoView on the
+   first row, while the sheet is still below the card's edge mid-slide)
+   scrolled the whole card up, showing the parked BPM Keypad sheet under it.
+   `clip` can't be scrolled at all. */
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px) {
   .main-screen {
+    overflow: clip;
     height: var(--card-height);
     margin: 0;
     background: var(--bg);
