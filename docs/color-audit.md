@@ -88,15 +88,17 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 | `--anim-count` | `--accent-text` | the current count number |
 | `--anim-count-off` | `--text-secondary` | the other count numbers |
 
-**Settings > Advanced > Animations > Animation Color** sets `data-anim-hue` on
-`.main-screen__animation-frame`: *Match Color* (default, no attribute), *Partner Color* (the
-color-wheel partner from `PARTNER_HUE`: Apricot/Teal, Forest Green/Burgundy, Deep Indigo/Antique Brass),
-or any Color. The generated CSS ends with `[data-anim-hue='<hue>']` blocks that re-declare only the colors
-the animations use (`--surface`, `--text-*`, `--accent`, `--accent-text`, `--highlight*`) -- not
-`--bg`/`--border`, so the frame and page chrome keep the page's Color. Because a `var()` inside a custom
-property resolves on the element that declares it, the derived tokens (`--tick-*`, `--anim-*`) are declared
-on both `:root` and `[data-anim-hue]` so they re-resolve against the scoped colors. The setting persists
-(`animationHue` in app state) and Advanced > Restore Defaults resets it to Match.
+**Settings > Color > Separate Animation Area Color** (off by default) sets `data-anim-hue` on
+`.main-screen__animation-frame` to the Animation area's Color; off, the attribute is absent and the
+animations follow the page's Color. (Until 2026-09-23 this was Settings > Advanced > Animations > Animation
+Color -- Match, Partner or any Color; a saved Partner carries over as the partner Color with the switch on,
+`normalizeAnimationHue` in `appState.ts`.) The generated CSS ends with `[data-anim-hue='<hue>']` blocks that
+re-declare only the colors the animations use (`--surface`, `--text-*`, `--accent`, `--accent-text`,
+`--highlight*`) -- not `--bg`/`--border`, so the frame and page chrome keep the page's Color. Because a
+`var()` inside a custom property resolves on the element that declares it, the derived tokens (`--tick-*`,
+`--anim-*`) are declared on both `:root` and `[data-anim-hue]` so they re-resolve against the scoped colors.
+The switch and the animation's Color persist (`separateAnimationHue`, `animationHue` in app state); they're
+main settings, so Advanced > Restore Defaults leaves them alone.
 
 To try a *different* animation palette idea (e.g. the BACKLOG "BPM color + Click color" blend), re-point
 the `--anim-*` aliases; nothing else in the animation stylesheets needs to change.
