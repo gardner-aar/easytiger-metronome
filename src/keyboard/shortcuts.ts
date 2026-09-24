@@ -11,8 +11,6 @@ export type ShortcutId =
   | 'escape'
   | 'bpmUp'
   | 'bpmDown'
-  | 'bpmUp10'
-  | 'bpmDown10'
   | 'mmNext'
   | 'mmPrev'
   | 'keypadDigit'
@@ -26,6 +24,8 @@ export type ShortcutId =
   | 'groovePrev'
   | 'volumeUp'
   | 'volumeDown'
+  | 'kitNext'
+  | 'kitPrev'
   | 'animNext'
   | 'animPrev'
   | 'help'
@@ -57,7 +57,9 @@ export interface Binding {
 
 export interface ShortcutRow {
   label: string;
-  bindings: readonly Binding[];
+  // Alternative key sets for the same action, one line each in the overlay;
+  // within a set, bindings are shown "A / B" (e.g. down / up).
+  keySets: readonly (readonly Binding[])[];
 }
 
 export interface ShortcutGroup {
@@ -81,25 +83,32 @@ const shiftLetter = (ch: string) => (e: KeyboardEvent) => e.shiftKey && letter(e
 const plainKey = (key: string) => (e: KeyboardEvent) => !e.shiftKey && e.key === key;
 const shiftKey = (key: string) => (e: KeyboardEvent) => e.shiftKey && e.key === key;
 
+const MM_REPEAT = { repeat: true, repeatIntervalMs: MM_SKIP_INTERVAL_MS } as const;
+
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   {
     title: 'Transport',
     rows: [
       {
         label: 'Play / Stop',
-        bindings: [
-          {
-            id: 'playStop',
-            keys: ['Space'],
-            match: (e) => e.code === 'Space' || e.key === ' ',
-            alsoIn: ['sheet', 'keypad', 'help'],
-          },
+        keySets: [
+          [
+            {
+              id: 'playStop',
+              keys: ['Space'],
+              match: (e) => e.code === 'Space' || e.key === ' ',
+              alsoIn: ['sheet', 'keypad', 'help'],
+            },
+          ],
         ],
       },
-      { label: 'Tap tempo', bindings: [{ id: 'tap', keys: ['T'], match: (e) => letter(e, 't'), alsoIn: ['sheet', 'keypad'] }] },
+      {
+        label: 'Tap tempo',
+        keySets: [[{ id: 'tap', keys: ['T'], match: (e) => letter(e, 't'), alsoIn: ['sheet', 'keypad'] }]],
+      },
       {
         label: 'Close / end tap session',
-        bindings: [{ id: 'escape', keys: ['Esc'], match: (e) => e.key === 'Escape', alsoIn: ['sheet', 'help'] }],
+        keySets: [[{ id: 'escape', keys: ['Esc'], match: (e) => e.key === 'Escape', alsoIn: ['sheet', 'help'] }]],
       },
     ],
   },
@@ -107,57 +116,78 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     title: 'Tempo',
     rows: [
       {
-        label: 'BPM +1 / −1',
-        bindings: [
-          { id: 'bpmUp', keys: ['↑'], match: plainKey('ArrowUp'), repeat: true },
-          { id: 'bpmDown', keys: ['↓'], match: plainKey('ArrowDown'), repeat: true },
+        label: 'BPM −1 / +1',
+        keySets: [
+          [
+            { id: 'bpmDown', keys: ['J'], match: plainLetter('j'), repeat: true },
+            { id: 'bpmUp', keys: ['K'], match: plainLetter('k'), repeat: true },
+          ],
+          [
+            { id: 'bpmDown', keys: ['-'], match: (e) => e.key === '-', repeat: true },
+            // Numpad + is +1 too: it's the plain "plus" key there.
+            { id: 'bpmUp', keys: ['='], match: (e) => e.key === '=' || e.code === 'NumpadAdd', repeat: true },
+          ],
+          [
+            { id: 'bpmDown', keys: ['↓'], match: plainKey('ArrowDown'), repeat: true },
+            { id: 'bpmUp', keys: ['↑'], match: plainKey('ArrowUp'), repeat: true },
+          ],
         ],
       },
       {
-        label: 'BPM +10 / −10',
-        bindings: [
-          { id: 'bpmUp10', keys: ['Shift', '↑'], match: shiftKey('ArrowUp'), repeat: true },
-          { id: 'bpmDown10', keys: ['Shift', '↓'], match: shiftKey('ArrowDown'), repeat: true },
-        ],
-      },
-      {
-        label: 'Next / previous MM mark',
-        bindings: [
-          { id: 'mmNext', keys: ['→'], match: plainKey('ArrowRight'), repeat: true, repeatIntervalMs: MM_SKIP_INTERVAL_MS },
-          { id: 'mmPrev', keys: ['←'], match: plainKey('ArrowLeft'), repeat: true, repeatIntervalMs: MM_SKIP_INTERVAL_MS },
+        // Same pace as holding the -/+ buttons.
+        label: 'Previous / next MM mark',
+        keySets: [
+          [
+            { id: 'mmPrev', keys: ['Shift', 'J'], match: shiftLetter('j'), ...MM_REPEAT },
+            { id: 'mmNext', keys: ['Shift', 'K'], match: shiftLetter('k'), ...MM_REPEAT },
+          ],
+          [
+            { id: 'mmPrev', keys: ['_'], match: (e) => e.key === '_', ...MM_REPEAT },
+            { id: 'mmNext', keys: ['+'], match: (e) => e.key === '+' && e.code !== 'NumpadAdd', ...MM_REPEAT },
+          ],
+          [
+            { id: 'mmPrev', keys: ['Shift', '↓'], match: shiftKey('ArrowDown'), ...MM_REPEAT },
+            { id: 'mmNext', keys: ['Shift', '↑'], match: shiftKey('ArrowUp'), ...MM_REPEAT },
+          ],
         ],
       },
       {
         label: 'Type a BPM',
         // No Shift check: on AZERTY the digits are the shifted characters.
-        bindings: [{ id: 'keypadDigit', keys: ['0–9'], match: (e) => /^[0-9]$/.test(e.key) }],
+        keySets: [[{ id: 'keypadDigit', keys: ['0–9'], match: (e) => /^[0-9]$/.test(e.key) }]],
       },
-      { label: 'Open BPM keypad', bindings: [{ id: 'keypadOpen', keys: ['B'], match: plainLetter('b') }] },
+      { label: 'Open BPM keypad', keySets: [[{ id: 'keypadOpen', keys: ['B'], match: plainLetter('b') }]] },
     ],
   },
   {
     title: 'Pattern',
     rows: [
-      { label: 'Click / Drums', bindings: [{ id: 'soundMode', keys: ['D'], match: plainLetter('d') }] },
+      { label: 'Click / Drums', keySets: [[{ id: 'soundMode', keys: ['D'], match: plainLetter('d') }]] },
       {
         label: 'Count (Click mode)',
-        bindings: [
-          { id: 'countNext', keys: ['C'], match: plainLetter('c') },
-          { id: 'countPrev', keys: ['Shift', 'C'], match: shiftLetter('c') },
+        keySets: [
+          [
+            { id: 'countNext', keys: ['C'], match: plainLetter('c') },
+            { id: 'countPrev', keys: ['Shift', 'C'], match: shiftLetter('c') },
+          ],
         ],
       },
       {
         label: 'Subdivision (Click mode)',
-        bindings: [
-          { id: 'subNext', keys: ['S'], match: plainLetter('s') },
-          { id: 'subPrev', keys: ['Shift', 'S'], match: shiftLetter('s') },
+        keySets: [
+          [
+            { id: 'subNext', keys: ['S'], match: plainLetter('s') },
+            { id: 'subPrev', keys: ['Shift', 'S'], match: shiftLetter('s') },
+          ],
         ],
       },
       {
         label: 'Groove (Drums mode)',
-        bindings: [
-          { id: 'grooveNext', keys: ['G'], match: plainLetter('g') },
-          { id: 'groovePrev', keys: ['Shift', 'G'], match: shiftLetter('g') },
+        keySets: [
+          [
+            { id: 'grooveNext', keys: ['G'], match: plainLetter('g') },
+            { id: 'groovePrev', keys: ['Shift', 'G'], match: shiftLetter('g') },
+          ],
         ],
       },
     ],
@@ -166,17 +196,30 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     title: 'Sound & View',
     rows: [
       {
-        label: 'Volume up / down',
-        bindings: [
-          { id: 'volumeUp', keys: [']'], match: (e) => e.key === ']', repeat: true },
-          { id: 'volumeDown', keys: ['['], match: (e) => e.key === '[', repeat: true },
+        label: 'Volume down / up',
+        keySets: [
+          [
+            { id: 'volumeDown', keys: ['['], match: (e) => e.key === '[', repeat: true },
+            { id: 'volumeUp', keys: [']'], match: (e) => e.key === ']', repeat: true },
+          ],
+        ],
+      },
+      {
+        label: 'Click Sound (Click mode)',
+        keySets: [
+          [
+            { id: 'kitNext', keys: ['V'], match: plainLetter('v') },
+            { id: 'kitPrev', keys: ['Shift', 'V'], match: shiftLetter('v') },
+          ],
         ],
       },
       {
         label: 'Next / previous animation',
-        bindings: [
-          { id: 'animNext', keys: ['N'], match: plainLetter('n') },
-          { id: 'animPrev', keys: ['P'], match: plainLetter('p') },
+        keySets: [
+          [
+            { id: 'animNext', keys: ['N'], match: plainLetter('n') },
+            { id: 'animPrev', keys: ['P'], match: plainLetter('p') },
+          ],
         ],
       },
     ],
@@ -185,9 +228,9 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     title: 'BPM Keypad',
     note: 'While the keypad is open',
     rows: [
-      { label: 'Set BPM', bindings: [{ keys: ['Enter'] }] },
-      { label: 'Delete last digit / clear', bindings: [{ keys: ['⌫'] }, { keys: ['Del'] }] },
-      { label: 'Cancel', bindings: [{ keys: ['Esc'] }] },
+      { label: 'Set BPM', keySets: [[{ keys: ['Enter'] }]] },
+      { label: 'Delete last digit / clear', keySets: [[{ keys: ['⌫'] }, { keys: ['Del'] }]] },
+      { label: 'Cancel', keySets: [[{ keys: ['Esc'] }]] },
     ],
   },
   {
@@ -195,15 +238,15 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     rows: [
       {
         label: 'Show / hide shortcuts',
-        bindings: [{ id: 'help', keys: ['?'], match: (e) => e.key === '?', alsoIn: ['sheet', 'help'] }],
+        keySets: [[{ id: 'help', keys: ['?'], match: (e) => e.key === '?', alsoIn: ['sheet', 'help'] }]],
       },
-      { label: 'Settings', bindings: [{ id: 'settings', keys: [','], match: (e) => e.key === ',' }] },
+      { label: 'Settings', keySets: [[{ id: 'settings', keys: [','], match: (e) => e.key === ',' }]] },
     ],
   },
 ];
 
 const ACTIVE_BINDINGS: readonly (Binding & { id: ShortcutId; match: (e: KeyboardEvent) => boolean })[] =
-  SHORTCUT_GROUPS.flatMap((g) => g.rows.flatMap((r) => r.bindings)).filter(
+  SHORTCUT_GROUPS.flatMap((g) => g.rows.flatMap((r) => r.keySets.flat())).filter(
     (b): b is Binding & { id: ShortcutId; match: (e: KeyboardEvent) => boolean } => !!b.id && !!b.match,
   );
 

@@ -65,8 +65,18 @@ export function BPMKeypadSheet({
   // rejection remounts it and replays the shake animation.
   const [rejectCount, setRejectCount] = useState(0);
 
+  // When it opened, on the events' own clock (performance.now()). A digit
+  // key on the main screen opens this sheet, and with a real keypress React
+  // commits -- and the listener below attaches -- before that same event
+  // has finished dispatching, so the listener would receive it too and
+  // type the digit a second time (seen in Safari and Chrome on macOS;
+  // script-dispatched test events don't reproduce it). Anything that
+  // happened before opening isn't for this sheet.
+  const openedAtRef = useRef(0);
+
   useEffect(() => {
     if (isOpen) {
+      openedAtRef.current = performance.now();
       digitsRef.current = initialDigits;
       setDigitsState(initialDigits);
       setRejectCount(0);
@@ -131,6 +141,7 @@ export function BPMKeypadSheet({
     if (!isOpen) return;
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.timeStamp < openedAtRef.current) return;
       if (/^[0-9]$/.test(e.key)) {
         updateDigits((prev) => appendDigit(prev, e.key));
       } else if (e.key === 'Backspace') {

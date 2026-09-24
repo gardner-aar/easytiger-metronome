@@ -46,16 +46,20 @@ export function ShortcutHelp({ isOpen, onClose }: ShortcutHelpProps) {
                 {group.rows.map((row) => (
                   <div key={row.label} className="shortcut-help__row">
                     <dt className="shortcut-help__keys">
-                      {row.bindings.map((binding, i) => (
-                        <Fragment key={i}>
-                          {i > 0 && <span className="shortcut-help__sep">/</span>}
-                          {binding.keys.map((key, j) => (
-                            <Fragment key={j}>
-                              {j > 0 && <span className="shortcut-help__plus">+</span>}
-                              <kbd className="shortcut-help__kbd">{key}</kbd>
+                      {row.keySets.map((set, k) => (
+                        <span key={k} className="shortcut-help__keyset">
+                          {set.map((binding, i) => (
+                            <Fragment key={i}>
+                              {i > 0 && <span className="shortcut-help__sep">/</span>}
+                              {binding.keys.map((key, j) => (
+                                <Fragment key={j}>
+                                  {j > 0 && <span className="shortcut-help__plus">+</span>}
+                                  <kbd className="shortcut-help__kbd">{key}</kbd>
+                                </Fragment>
+                              ))}
                             </Fragment>
                           ))}
-                        </Fragment>
+                        </span>
                       ))}
                     </dt>
                     <dd className="shortcut-help__label">{row.label}</dd>

@@ -21,6 +21,10 @@ interface PatternControlsRowProps {
   pending: PendingTransition | null;
   // For QueuedFill's own eta polling (getPendingEta) -- see its comment.
   getScheduler: () => MetronomeScheduler;
+  // A brief message above the Click/Drums button -- the Click Sound shortcut's
+  // feedback, since the sound has no other trace on the main screen. A new
+  // id replays it.
+  modeToast?: { id: number; text: string } | null;
 }
 
 // Only 2 entries today, but this uses the same InlinePicker+SelectList
@@ -46,6 +50,7 @@ export function PatternControlsRow({
   onDrumGrooveChange,
   pending,
   getScheduler,
+  modeToast,
 }: PatternControlsRowProps) {
   const pendingMode = pending && pending.from.soundMode !== pending.to.soundMode ? pending.to.soundMode : null;
 
@@ -93,6 +98,11 @@ export function PatternControlsRow({
         >
           <SelectList items={modeItems} selected={soundMode} onSelect={onSoundModeChange} pendingValue={pendingMode ?? undefined} />
         </InlinePicker>
+        {modeToast && (
+          <div key={modeToast.id} className="pattern-controls__toast" role="status">
+            {modeToast.text}
+          </div>
+        )}
       </div>
 
       {soundMode === 'click' ? (

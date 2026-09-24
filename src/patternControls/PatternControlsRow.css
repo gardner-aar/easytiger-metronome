@@ -21,6 +21,38 @@
   align-items: center;
 }
 
+.pattern-controls__col--mode {
+  position: relative;
+}
+
+/* The Click Sound shortcut's feedback, above the Click/Drums button. Same
+   inverse pill as the dial's tap/double-tap toasts (BPMDial.css). Left-
+   aligned with the button, not centered on it: the column is narrower than
+   the text and sits at the row's left edge. */
+.pattern-controls__toast {
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 0;
+  z-index: 5;
+  white-space: nowrap;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: pattern-controls-toast-in 0.15s ease-out;
+}
+
+@keyframes pattern-controls-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
 .pattern-controls__col--wide {
   grid-column: span 2;
 }

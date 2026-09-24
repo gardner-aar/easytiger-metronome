@@ -5,6 +5,7 @@ import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { setOutputDarken } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
+import { CLICK_KIT_KEYS, CLICK_KITS } from '../audio/clickKits';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
@@ -63,6 +64,9 @@ const ANIMATION_ORDER: AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
 // The volume keys' step -- coarser than VolumeSlider's own 1% arrow step,
 // which is for fine positioning once the slider has focus.
 const VOLUME_KEY_STEP = 0.05;
+
+// How long the Click Sound shortcut's toast stays up.
+const MODE_TOAST_MS = 1500;
 
 // Next/previous entry in a list, wrapping at either end.
 function cycle<T>(list: readonly T[], current: T, direction: 1 | -1): T {
@@ -585,6 +589,22 @@ export function MainScreen() {
     onHintsShownChange: setTapHintsShown,
   });
 
+  // Feedback above the Click/Drums button for changes with no other trace on
+  // screen (the Click Sound shortcut).
+  const [modeToast, setModeToast] = useState<{ id: number; text: string } | null>(null);
+  const modeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  function showModeToast(text: string) {
+    setModeToast((prev) => ({ id: (prev?.id ?? 0) + 1, text }));
+    if (modeToastTimerRef.current !== null) clearTimeout(modeToastTimerRef.current);
+    modeToastTimerRef.current = setTimeout(() => setModeToast(null), MODE_TOAST_MS);
+  }
+  useEffect(
+    () => () => {
+      if (modeToastTimerRef.current !== null) clearTimeout(modeToastTimerRef.current);
+    },
+    [],
+  );
+
   function openKeypad(anchor: HTMLElement | null, initialDigits: string) {
     keypadAnchorRef.current = anchor;
     setKeypadInitialDigits(initialDigits);
@@ -626,13 +646,11 @@ export function MainScreen() {
         else if (isSettingsSheetOpen) setSettingsSheetOpen(false);
         break;
       case 'bpmUp':
-      case 'bpmDown':
-      case 'bpmUp10':
-      case 'bpmDown10': {
-        const delta = { bpmUp: 1, bpmDown: -1, bpmUp10: 10, bpmDown10: -10 }[id];
-        setBpm((b) => clampBpm(b + delta));
+        setBpm((b) => clampBpm(b + 1));
         break;
-      }
+      case 'bpmDown':
+        setBpm((b) => clampBpm(b - 1));
+        break;
       case 'mmNext':
         setBpm((b) => adjacentMMTick(b, 1));
         break;
@@ -678,6 +696,15 @@ export function MainScreen() {
       case 'volumeDown': {
         const step = id === 'volumeUp' ? VOLUME_KEY_STEP : -VOLUME_KEY_STEP;
         setVolume((v) => Math.round(Math.min(1, Math.max(0, v + step)) * 100) / 100);
+        break;
+      }
+      case 'kitNext':
+      case 'kitPrev': {
+        // Click mode only, like Count/Sub: drums don't use the Click Sound.
+        if (soundMode !== 'click') break;
+        const kit = cycle(CLICK_KIT_KEYS, clickConfig.clickKit, id === 'kitNext' ? 1 : -1);
+        setClickConfig({ ...clickConfig, clickKit: kit });
+        showModeToast(`Click Sound: ${CLICK_KITS[kit].label}`);
         break;
       }
       case 'animNext':
@@ -832,6 +859,7 @@ export function MainScreen() {
         onDrumGrooveChange={setDrumGrooveKey}
         pending={pendingTransition}
         getScheduler={getScheduler}
+        modeToast={modeToast}
       />
 
       {/* BPMDial renders the .main-screen__dial-cluster surface itself (it owns

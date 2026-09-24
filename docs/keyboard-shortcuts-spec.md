@@ -1,7 +1,6 @@
 # Keyboard Shortcuts Spec (desktop / hardware keyboard)
 
-Status: phases 1-2 implemented 2026-09-24 (everything below except `K` / Click Sound cycling and the
-phase 3 hints) -- verified in desktop Chrome with synthetic events; not yet on a real keyboard/device.
+Status: phases 1-2 implemented 2026-09-24 (everything below except the phase 3 hints) -- verified in desktop Chrome with synthetic events; not yet on a real keyboard/device.
 Code: `src/keyboard/` (`shortcuts.ts` registry, `useKeyboardShortcuts.ts` dispatcher, `ShortcutHelp.tsx`
 overlay), actions in `MainScreen.tsx`'s `handleShortcut`.
 Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, discoverable via `?`.
@@ -16,6 +15,11 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
   handlers the UI does; they never touch the scheduler directly.
 
 ## Decisions
+
+- **Keymap revision (2026-09-24, after first desktop use):** `J`/`K` and `-`/`=` join `↓`/`↑` for
+  BPM -1/+1; their Shift versions (`Shift+J`/`K`, `_`/`+`, `Shift+↓`/`↑`) skip MM marks. Left/Right
+  arrows are unbound, and the +-10 BPM step is gone (Shift+arrows now skip MM marks). With `K` taken,
+  Click Sound moved to `V` (the spec's first draft had it on `K`). `N`/`P` stay on animations.
 
 - **Space = Play/Stop, `T` = Tap tempo** (2026-09-24). Space used to be Tap; changed to match the
   convention of practically every desktop audio/video tool. Tap is used rarely enough.
@@ -35,9 +39,8 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | Transport | `Space` | Play / Stop | no |
 | | `T` | Tap tempo | no |
 | | `Esc` | Close topmost overlay/sheet; else end tap session | no |
-| Tempo | `↑` / `↓` | BPM +1 / -1 | yes (OS repeat) |
-| | `→` / `←` | Next / previous MM tick (same as the stepper's hold-to-skip) | yes, throttled to `MM_SKIP_INTERVAL_MS` |
-| | `Shift+↑` / `Shift+↓` | BPM +10 / -10 | yes |
+| Tempo | `J` / `K`, `-` / `=`, `↓` / `↑` | BPM -1 / +1 (numpad `-`/`+` too) | yes (OS repeat) |
+| | `Shift+J` / `Shift+K`, `_` / `+`, `Shift+↓` / `Shift+↑` | Previous / next MM mark (same as holding -/+) | yes, throttled to `MM_SKIP_INTERVAL_MS` |
 | | `0`-`9` (incl. numpad) | Open BPM Keypad with that digit typed | no |
 | | `B` | Open BPM Keypad empty | no |
 | Pattern | `C` / `Shift+C` | Cycle Count forward / back (`-` 2 3 4) | no |
@@ -45,7 +48,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `D` | Switch Click <-> Drums mode | no |
 | | `G` / `Shift+G` | Cycle Drum Groove forward / back (`DRUM_GROOVE_ORDER`) | no |
 | Sound | `]` / `[` | Volume up / down, 5% steps (the focused slider's own arrows stay 1%) | yes |
-| | `K` / `Shift+K` | Cycle Click Sound (kit) forward / back -- **not built yet** (needs the toast) | no |
+| | `V` / `Shift+V` | Cycle Click Sound forward / back (Click mode), with a toast above the Click button | no |
 | View | `N` / `P` | Next / previous animation (same as a swipe) | no |
 | App | `?` | Toggle shortcut overlay | no |
 | | `,` | Open Settings | no |
@@ -172,15 +175,26 @@ satisfies WCAG 2.1.4 (single-character shortcuts must be switchable off).
 ## Feedback for invisible changes
 
 Changes with no visible trace on the main screen get a brief toast, reusing the double-tap hint's
-toast styling. Only the Click Sound ("Click Sound: Wood") actually needs one -- volume moves the
+toast styling. Only the Click Sound actually needs one -- "Click Sound: Wood", shown above the
+Click/Drums button (`PatternControlsRow`'s `modeToast`) for 1.5s -- volume moves the
 visible footer slider, and BPM, Count, Subdivision, Mode, Groove and animation are all on screen.
 
 ## Phases
 
 1. Done: dispatcher + scopes + ignore rules, setting, Transport and Tempo keys (incl. digits ->
    Keypad), `?` overlay. The old Space->tap listener is gone.
-2. Done except `K`: Pattern, Volume and View keys. Still to do: `K` Click Sound cycling + its toast.
+2. Done: Pattern, Volume, Click Sound (`V`, with its toast) and View keys.
 3. To do: discoverability -- hint chip, tooltips with key names, `keyboardSeen`.
+
+## Bug found on first desktop use: digit typed twice
+
+A digit on the main screen opened the Keypad showing it twice ("_99"), in Safari and Chrome on macOS.
+With a real keypress the browser runs a microtask checkpoint after each listener, so React committed the
+open Keypad -- and its effect attached the Keypad's own `keydown` listener -- *while the same event was
+still dispatching*; that listener then got the digit too. Script-dispatched `KeyboardEvent`s (the only
+kind the automated test tab can deliver) don't hit a checkpoint mid-dispatch, so testing missed it. Fix:
+the Keypad ignores any key event whose `timeStamp` is before it opened. Any new layer opened by a key
+and listening for keys itself needs the same guard.
 
 ## Out of scope (separate tasks)
 
@@ -193,7 +207,8 @@ visible footer slider, and BPM, Count, Subdivision, Mode, Groove and animation a
 - Space starts and stops playback from a fresh load (real keyboard, trusted event), including right
   after the Play button was clicked with the mouse (no double toggle).
 - `T` taps; holding `T` doesn't register repeat taps; any other shortcut ends the tap session.
-- `↑` held ramps BPM by 1s and clamps at 240; `→` held steps MM ticks at the stepper's pace.
+- `↑` held ramps BPM by 1s and clamps at 240; `Shift+↑` held steps MM marks at the stepper's pace.
+- A digit key opens the Keypad showing that digit **once** (real keypresses; see the bug note below).
 - Typing `1 2 0 Enter` on the main screen sets 120 BPM; `3 5 Enter` shakes the Keypad.
 - Cmd+R / Ctrl+R still reload; typing in the AppNames textarea never triggers shortcuts.
 - `Esc` with the Count picker open over a sheet closes only the picker.

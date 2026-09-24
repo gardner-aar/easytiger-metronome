@@ -109,10 +109,17 @@
 
 .shortcut-help__keys {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+}
+
+/* One line per alternative (e.g. J / K, then - / =, then the arrows). */
+.shortcut-help__keyset {
+  display: flex;
   align-items: center;
   gap: 3px;
-  margin: 0;
 }
 
 .shortcut-help__label {
