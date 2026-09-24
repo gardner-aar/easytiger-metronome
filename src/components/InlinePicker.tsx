@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
+import { isPhoneLandscape } from '../mainScreen/layout';
 import './InlinePicker.css';
 
 interface InlinePickerProps {
@@ -51,6 +52,32 @@ export function InlinePicker({
     };
   }, [isOpen, close]);
 
+  // Phone landscape (MainScreen.css): there's no room below the trigger, so
+  // the panel opens BESIDE it, toward the dominant-hand side (data-hand, the
+  // Start/Stop side) -- away from the other hand, the one reaching over to
+  // tap the Click/Count/Sub row. Bottom-aligned with the trigger, then
+  // shifted to stay on screen; the full screen height if it needs it (it
+  // scrolls past that). Measured and placed before paint, so it never shows
+  // in the wrong place. A rotation while open just closes it.
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    const panel = panelRef.current;
+    const trigger = rootRef.current?.querySelector('.inline-picker__trigger');
+    if (!isOpen || !panel || !trigger || !isPhoneLandscape()) return;
+    const margin = 8;
+    const t = trigger.getBoundingClientRect();
+    const toLeft = rootRef.current?.closest<HTMLElement>('[data-hand]')?.dataset.hand === 'left';
+    panel.classList.add('inline-picker__panel--side');
+    panel.style.maxHeight = `${window.innerHeight - 2 * margin}px`;
+    if (toLeft) panel.style.right = `${window.innerWidth - t.left + margin}px`;
+    else panel.style.left = `${t.right + margin}px`;
+    const h = panel.getBoundingClientRect().height;
+    const top = Math.min(Math.max(t.bottom - h, margin), window.innerHeight - margin - h);
+    panel.style.top = `${Math.max(top, margin)}px`;
+    window.addEventListener('resize', close);
+    return () => window.removeEventListener('resize', close);
+  }, [isOpen, close]);
+
   return (
     <div className="inline-picker" ref={rootRef}>
       <button
@@ -64,6 +91,7 @@ export function InlinePicker({
       </button>
       {isOpen && (
         <div
+          ref={panelRef}
           className={panelClassName ? `inline-picker__panel ${panelClassName}` : 'inline-picker__panel'}
           // Bubble phase, not capture: capture would fire this ancestor's
           // close() BEFORE the clicked row's own onClick, and on a real

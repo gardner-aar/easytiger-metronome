@@ -26,3 +26,30 @@
      select-list.css already draws its own. */
   background: transparent;
 }
+
+/* Phone landscape: opened beside the trigger, placed by InlinePicker.tsx
+   (top/left or right, max-height) against the screen. Fixed, so it can use
+   the whole height rather than its column's. The `--side` class only exists
+   in landscape, but it's inside the media query too so a stale one can't
+   leak into portrait. */
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Two classes: outranks the Mode/Sub panels' own left/right anchors
+     (PatternControlsRow.css); the inline style then sets one side. */
+  .inline-picker__panel.inline-picker__panel--side {
+    position: fixed;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    transform: none;
+    min-width: 160px;
+    overflow-y: auto;
+    z-index: 20;
+  }
+
+  /* Shorter rows than portrait's ~52px, so the 9 Sub options fit a
+     375px-tall screen without scrolling. */
+  .inline-picker__panel--side .select-list__row {
+    padding-top: 10px;
+    padding-bottom: 10px;
+  }
+}

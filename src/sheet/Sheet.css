@@ -57,19 +57,25 @@
 }
 
 /* Phone landscape (MainScreen.css): a bottom sheet capped at 72vh would be
-   ~280px tall. Instead it becomes a near-full-height panel over the dial
-   column, on the dominant-hand side (data-hand on .main-screen, the Start/
-   Stop side), still sliding up from the bottom. Inset by the safe area on
-   that side so nothing sits under the notch or the rounded corner. */
+   ~280px tall, so it becomes a near-full-height panel, still sliding up from
+   the bottom. Centered: Settings isn't used mid-performance, so it's fine to
+   invite both hands (a panel off to one side felt odd). The BPM Keypad is
+   the exception -- it's a real-time control, so it sits over the dial
+   column on the dominant-hand side (data-hand on .main-screen, the Start/
+   Stop side), inset by the safe area on that side so nothing sits under
+   the notch or the rounded corner. */
 @media (orientation: landscape) and (max-height: 500px) {
   .sheet-overlay__slider {
+    width: min(440px, 62vw);
+  }
+
+  .sheet-overlay__slider:has(.bpm-keypad-panel) {
     left: auto;
     right: env(safe-area-inset-right);
-    width: min(440px, 62vw);
     margin: 0;
   }
 
-  .main-screen[data-hand='left'] .sheet-overlay__slider {
+  .main-screen[data-hand='left'] .sheet-overlay__slider:has(.bpm-keypad-panel) {
     left: env(safe-area-inset-left);
     right: auto;
   }
