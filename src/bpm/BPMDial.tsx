@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { thumbGeometry, type DialLook } from './dialLook';
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
@@ -18,7 +18,6 @@ import {
   type RelativeDragState,
   type TapRecord,
 } from './relativeDrag';
-import type { TapToastState } from './useTapTempo';
 import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom, gauge-style,
@@ -70,11 +69,11 @@ const HISTORY_MAX_AGE_MS = 500;
 // The dial's pointer handlers sit on the whole dial cluster (the BPM/Play/-/+
 // row above the ring plus the ring itself), not just the ring's SVG, so the
 // area a touch can start a drag in (outerStartRadius, Settings > Advanced >
-// BPM Dial & Tap; the yellow dotted circle in Debug Drag Overlay) can be
+// BPM Dial; the yellow dotted circle in Debug Drag Overlay) can be
 // bigger than the SVG. That makes "which control owns this touch" an explicit
 // rule instead of a stacking accident: a touch that lands on any of these
-// (Play/Stop, the -/+ rocker, the BPM number that opens the keypad, Tap and its
-// Undo toast) belongs to that control and never starts a drag, however large
+// (Play/Stop, the -/+ rocker, the BPM number that opens the keypad, Tap, which
+// opens Tap Tempo) belongs to that control and never starts a drag, however large
 // the circle is. outerStartRadius only gates the *start* of a drag (see
 // onPointerDown); an already-started drag is free to stray past it, since the
 // angle stays perfectly stable out there (unlike near the center).
@@ -175,15 +174,13 @@ function arcPath(cx: number, cy: number, r: number, a0: number, a1: number): str
 
 interface BPMDialProps {
   bpm: number;
-  // Settings > Advanced > BPM Dial & Tap's thumb/arc look tests.
+  // Settings > Advanced > BPM Dial's thumb/arc look tests.
   look: DialLook;
   onChange: (bpm: number) => void;
-  onTap: () => void;
-  // Tap session status (see useTapTempo.ts) -- rendered as a small toast
-  // above the center Tap button: "Keep tapping..." while a session is live,
-  // then "Tap is set. Undo to X" for a few seconds once it ends.
-  tapToast: TapToastState;
-  onTapUndo: () => void;
+  // The center Tap button opens the Tap Tempo Sheet (TapTempoSheet.tsx),
+  // which centers its own big Tap button on this one via tapButtonRef.
+  onOpenTapTempo: () => void;
+  tapButtonRef?: RefObject<HTMLButtonElement | null>;
   dialTickSpacing: number;
   dialCutoutPercent: number;
   // Neither a tap nor a drag can start within this radius of center (a
@@ -243,9 +240,8 @@ export function BPMDial({
   bpm,
   look,
   onChange,
-  onTap,
-  tapToast,
-  onTapUndo,
+  onOpenTapTempo,
+  tapButtonRef,
   dialTickSpacing,
   dialCutoutPercent,
   noStartRadius,
@@ -940,47 +936,21 @@ export function BPMDial({
               stopPropagation to avoid. Play/Stop used to live here; it moved
               up into BpmStepperRow, leaving this center spot for Tap. */}
           <div className="bpm-dial__tap-wrap">
-            {hintToast && tapToast.status === 'hidden' && (
+            {hintToast && (
               <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
                 Double-tap sets BPM
               </div>
             )}
-          {tapToast.status === 'active' && (
-              <div className="bpm-dial__tap-toast" role="status">
-                Keep tapping…
-              </div>
-            )}
-            {tapToast.status === 'done' && (
-              <div className="bpm-dial__tap-toast bpm-dial__tap-toast--done" role="status">
-                <span>Tap is set.</span>
-                <button type="button" className="bpm-dial__tap-toast-undo" onClick={onTapUndo}>
-                  Undo to {tapToast.previousBpm}
-                </button>
-              </div>
-            )}
             <button
+              ref={tapButtonRef}
               type="button"
               className="bpm-dial__tap-btn"
-              onPointerDown={(e) => {
-                e.preventDefault();
-                onTap();
-              }}
               onClick={() => {
-                // Same fix as the Play button (BpmStepperRow.tsx), same
-                // reasoning: this button's real work happens on onPointerDown
-                // above for minimum tap-timing latency, but a real bug report
-                // (2026-09, force-quit + relaunch, tap tempo as the very
-                // first interaction of a fresh session) confirmed the same
-                // iOS Safari gate applies here too -- no resumeAudioContext()
-                // call existed on this path at all before this fix, so the
-                // click sound could stay silent (tap timing itself is
-                // unaffected either way, see handleTap's own comment) for the
-                // entire session until something else happened to unlock
-                // audio. This click-tied call (same physical tap,
-                // microseconds after the pointerdown above) is deliberately
-                // independent of onTap() -- it only attempts to resume audio,
-                // never re-registers the tap itself.
+                // Opening Tap Tempo is the start of making sounds (the sheet's
+                // Tap clicks), so this completed gesture also tries to unlock
+                // audio -- the first tap in the sheet then has its click.
                 void resumeAudioContext();
+                onOpenTapTempo();
               }}
             >
               Tap

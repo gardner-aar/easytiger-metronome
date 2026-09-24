@@ -23,7 +23,7 @@
    unbalanced. The number and Play/Stop still sit in the dial's "shoulders"
    (the ring falls away fast either side of its top), so only the pill's
    clearance above the ring's top matters -- margin-bottom sets it, plus
-   Settings > Advanced > BPM Dial & Tap > Space Above Dial
+   Settings > Advanced > BPM Dial > Space Above Dial
    (--bpm-row-dial-offset, MainScreen.tsx) for tuning on a device.
 
    No horizontal padding here -- the number's left edge and the Play/Stop

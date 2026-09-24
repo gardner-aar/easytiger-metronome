@@ -53,7 +53,10 @@ export interface PersistedAppState {
   // it's off so turning it back on restores the last pick.
   separateAnimationHue: boolean;
   animationHue: HueTheme;
+  // Settings > Advanced > Tap Tempo: the estimate's EMA alpha, and the Tap
+  // Tempo Sheet's big Tap button diameter (px).
   tapTempoAlpha: number;
+  tapButtonSize: number;
   dialTickSpacing: number;
   dialCutoutPercent: number;
   noStartRadius: number;
@@ -83,7 +86,7 @@ export interface PersistedAppState {
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
   startStopLook: PlayButtonLook;
-  // Settings > Advanced > BPM Dial & Tap's thumb/arc look tests (dialLook.ts).
+  // Settings > Advanced > BPM Dial's thumb/arc look tests (dialLook.ts).
   dialLook: DialLook;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
@@ -107,7 +110,7 @@ export interface PersistedAppState {
   // temporary-tool rationale as bpmFontKey above.
   bpmNumberWeight: number;
   bpmNumberSize: number;
-  // Settings > Advanced > BPM Dial & Tap > Space Above Dial -- px added to
+  // Settings > Advanced > BPM Dial > Space Above Dial -- px added to
   // the BPM row's bottom margin (BpmStepperRow.css, --bpm-row-dial-offset),
   // i.e. how far the dial sits below the -/+ pill. Tuning tool.
   bpmRowDialOffset: number;
@@ -146,6 +149,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   separateAnimationHue: false,
   animationHue: 'apricot',
   tapTempoAlpha: 0.2,
+  tapButtonSize: 140,
   dialTickSpacing: 0.6,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
   // Neither a tap nor a drag can START within this radius of center (a
@@ -254,6 +258,7 @@ function normalizeAnimationHue(
 // theme, etc, which that button intentionally leaves untouched).
 export const ADVANCED_DEFAULTS = {
   tapTempoAlpha: DEFAULT_APP_STATE.tapTempoAlpha,
+  tapButtonSize: DEFAULT_APP_STATE.tapButtonSize,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
@@ -301,6 +306,14 @@ function isValidBpm(v: unknown): v is number {
 
 function isValidVolume(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
+}
+
+export const TAP_BUTTON_SIZE_RANGE = { min: 96, max: 220, step: 4 };
+
+function isValidTapButtonSize(v: unknown): v is number {
+  return (
+    typeof v === 'number' && Number.isFinite(v) && v >= TAP_BUTTON_SIZE_RANGE.min && v <= TAP_BUTTON_SIZE_RANGE.max
+  );
 }
 
 function isValidAlpha(v: unknown): v is number {
@@ -435,6 +448,7 @@ export function loadPersistedState(): PersistedAppState {
       hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
       ...normalizeAnimationHue(p, isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme),
       tapTempoAlpha: isValidAlpha(p.tapTempoAlpha) ? p.tapTempoAlpha : DEFAULT_APP_STATE.tapTempoAlpha,
+      tapButtonSize: isValidTapButtonSize(p.tapButtonSize) ? p.tapButtonSize : DEFAULT_APP_STATE.tapButtonSize,
       dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
       dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
         ? p.dialCutoutPercent

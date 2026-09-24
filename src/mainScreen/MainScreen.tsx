@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext } from '../audio/audioEngine';
-import { playTapClick } from '../audio/clickSound';
 import { setOutputDarken } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
@@ -12,7 +11,7 @@ import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
 import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
-import { useTapTempo } from '../bpm/useTapTempo';
+import { TapTempoSheet } from '../bpm/TapTempoSheet';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
@@ -30,7 +29,7 @@ import { FooterRow } from './FooterRow';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
-import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -70,6 +69,7 @@ export function MainScreen() {
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [tapTempoAlpha, setTapTempoAlpha] = useState(persisted.tapTempoAlpha);
+  const [tapButtonSize, setTapButtonSize] = useState(persisted.tapButtonSize);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
@@ -113,6 +113,8 @@ export function MainScreen() {
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
+  const [isTapTempoOpen, setTapTempoOpen] = useState(false);
+  const tapButtonRef = useRef<HTMLButtonElement | null>(null);
   const keypadAnchorRef = useRef<HTMLElement | null>(null);
   // AppNamesModal's own open state, owned here (not inside SettingsSheet) so
   // the header's swipe-right shortcut (see onHeaderPointerUp) can show just
@@ -220,7 +222,7 @@ export function MainScreen() {
     root.style.setProperty('--bpm-number-size', `${bpmNumberSize}px`);
   }, [bpmNumberWeight, bpmNumberSize]);
 
-  // Settings > Advanced > BPM Dial & Tap > Space Above Dial.
+  // Settings > Advanced > BPM Dial > Space Above Dial.
   useEffect(() => {
     document.documentElement.style.setProperty('--bpm-row-dial-offset', `${bpmRowDialOffset}px`);
   }, [bpmRowDialOffset]);
@@ -253,6 +255,7 @@ export function MainScreen() {
         separateAnimationHue,
         animationHue,
         tapTempoAlpha,
+        tapButtonSize,
         dialTickSpacing,
         dialCutoutPercent,
         noStartRadius,
@@ -295,6 +298,7 @@ export function MainScreen() {
     separateAnimationHue,
     animationHue,
     tapTempoAlpha,
+    tapButtonSize,
     dialTickSpacing,
     dialCutoutPercent,
     noStartRadius,
@@ -345,6 +349,7 @@ export function MainScreen() {
 
   function handleRestoreAdvancedDefaults() {
     setTapTempoAlpha(ADVANCED_DEFAULTS.tapTempoAlpha);
+    setTapButtonSize(ADVANCED_DEFAULTS.tapButtonSize);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
@@ -507,8 +512,6 @@ export function MainScreen() {
     swipeStartRef.current = null;
   }
 
-  const { tap, toast: tapToast, undo: undoTap } = useTapTempo(tapTempoAlpha, bpm, setBpm);
-
   // Owned here, not inside BpmStepperRow, because BPMDial also needs
   // isHolding/skipPulseId (to color the ring while a hold is repeating, and
   // flash it on each individual skip -- see BPMDial's own stepperHoldActive/
@@ -520,38 +523,6 @@ export function MainScreen() {
     isHolding: stepperHoldActive,
     skipPulseId: stepperSkipPulseId,
   } = useHoldToSkipMM(bpm, setBpm);
-
-  // Plays immediately (not through the scheduler -- see playTapClick) so it
-  // feels instant regardless of whether the metronome itself is playing.
-  // Always on -- the former Settings > Tap Click toggle is gone; hearing
-  // your own tap is the whole point of Tap Tempo, so there's no case for
-  // silencing it. Deliberately never awaits/depends on audio being unlocked
-  // -- tap() (the actual BPM-estimation timing) must stay instant regardless
-  // of AudioContext state; the click sound is best-effort feedback on top
-  // (see BPMDial.tsx's own Tap button for the click-tied resumeAudioContext()
-  // attempt that fixes the click going silent on a first-ever tap).
-  const handleTap = useCallback(() => {
-    const state = getAudioContext().state;
-    if (state !== 'running') {
-      info('[MainScreen] tap pressed while AudioContext not running, state=', state);
-    }
-    playTapClick(getAudioContext(), volume);
-    tap();
-  }, [tap, volume]);
-
-  useEffect(() => {
-    function onKeyDown(e: KeyboardEvent) {
-      // Tapping along to a beat shouldn't require focusing anything; only
-      // fire from the "nothing focused" state so other controls' own
-      // space-to-activate behavior isn't hijacked.
-      if (e.code === 'Space' && document.activeElement === document.body) {
-        e.preventDefault();
-        handleTap();
-      }
-    }
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleTap]);
 
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
@@ -697,9 +668,8 @@ export function MainScreen() {
         bpm={bpm}
         look={dialLook}
         onChange={setBpm}
-        onTap={handleTap}
-        tapToast={tapToast}
-        onTapUndo={undoTap}
+        onOpenTapTempo={() => setTapTempoOpen(true)}
+        tapButtonRef={tapButtonRef}
         dialTickSpacing={dialTickSpacing}
         dialCutoutPercent={dialCutoutPercent}
         noStartRadius={noStartRadius}
@@ -764,6 +734,8 @@ export function MainScreen() {
             onAnimationHueChange={setAnimationHue}
             tapTempoAlpha={tapTempoAlpha}
             onTapTempoAlphaChange={setTapTempoAlpha}
+            tapButtonSize={tapButtonSize}
+            onTapButtonSizeChange={setTapButtonSize}
             dialTickSpacing={dialTickSpacing}
             onDialTickSpacingChange={setDialTickSpacing}
             dialCutoutPercent={dialCutoutPercent}
@@ -824,6 +796,17 @@ export function MainScreen() {
         currentBpm={bpm}
         anchorRef={keypadAnchorRef}
         onClose={() => setKeypadOpen(false)}
+        onCommit={setBpm}
+      />
+
+      <TapTempoSheet
+        isOpen={isTapTempoOpen}
+        currentBpm={bpm}
+        alpha={tapTempoAlpha}
+        volume={volume}
+        buttonSize={tapButtonSize}
+        anchorRef={tapButtonRef}
+        onClose={() => setTapTempoOpen(false)}
         onCommit={setBpm}
       />
 

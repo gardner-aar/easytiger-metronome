@@ -64,7 +64,7 @@
 }
 
 .bpm-dial__progress {
-  /* Settings > Advanced > BPM Dial & Tap > Arc: Strong Color swaps this. */
+  /* Settings > Advanced > BPM Dial > Arc: Strong Color swaps this. */
   --dial-arc: var(--accent);
   fill: none;
   stroke: var(--dial-arc);
@@ -107,7 +107,7 @@
   animation: bpm-dial-skip-flash 260ms ease-out;
 }
 
-/* Double-tap ripple (Settings > Advanced > BPM Dial & Tap > "Double-Tap
+/* Double-tap ripple (Settings > Advanced > BPM Dial > "Double-Tap
    Toast & Ripple", BPMDial.tsx): a translucent circle -- a "hole" -- opens at
    the tap point and sits there, then shrinks shut and fades once the double-
    tap window closes with no second tap, like the window itself closing --
@@ -131,7 +131,7 @@
   pointer-events: none;
 }
 
-/* Phase 1: the double-tap window (Settings > Advanced > BPM Dial & Tap >
+/* Phase 1: the double-tap window (Settings > Advanced > BPM Dial >
    Double-Tap Window, doubleTapGapMs in BPMDial.tsx) is open -- the "hole" is
    at its resting open size. No transition of its own: this is the class
    present from the moment the element is created (see key={ripple.id} in
@@ -196,7 +196,7 @@
   stroke: var(--accent-text);
 }
 
-/* Settings > Advanced > BPM Dial & Tap > Thumb: Filled. */
+/* Settings > Advanced > BPM Dial > Thumb: Filled. */
 .bpm-dial__thumb--filled {
   fill: var(--accent-text);
 }
@@ -316,10 +316,9 @@
   transform: scale(0.96);
 }
 
-/* "Keep tapping..." while a tap session is live, then "Tap is set. Undo to
-   X" for a few seconds once it ends (see useTapTempo.ts) -- floats above
-   the Tap button, centered on it, so it never shifts the dial's own layout
-   while appearing/disappearing. */
+/* A toast floating above the Tap button, centered on it, so it never shifts
+   the dial's own layout while appearing/disappearing -- only the
+   "Double-tap sets BPM" hint uses it now (Tap Tempo moved to its own sheet). */
 .bpm-dial__tap-toast {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -348,21 +347,4 @@
   max-width: 108px;
   text-align: center;
   justify-content: center;
-}
-
-.bpm-dial__tap-toast--done {
-  /* The Undo button inside needs real clicks, unlike the plain status
-     toast above. */
-  pointer-events: auto;
-}
-
-.bpm-dial__tap-toast-undo {
-  border: none;
-  background: none;
-  padding: 0;
-  color: var(--inverse-accent);
-  font: inherit;
-  font-weight: 700;
-  text-decoration: underline;
-  cursor: pointer;
 }

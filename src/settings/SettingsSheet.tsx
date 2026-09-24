@@ -33,6 +33,7 @@ import {
   DIAL_OUTER_START_RADIUS_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
+  TAP_BUTTON_SIZE_RANGE,
   type StartStopSide,
 } from '../persistence/appState';
 import {
@@ -134,6 +135,7 @@ type SettingsPage =
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
   | 'advDial'
+  | 'advTap'
   | 'advStartStop'
   | 'advAnimations'
   | 'advAudio'
@@ -147,7 +149,8 @@ type SettingsPage =
 
 // Settings > Advanced's drill-down groups, in display order.
 const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
-  { page: 'advDial', label: 'BPM Dial & Tap' },
+  { page: 'advDial', label: 'BPM Dial' },
+  { page: 'advTap', label: 'Tap Tempo' },
   { page: 'advStartStop', label: 'Start/Stop Button' },
   { page: 'advAnimations', label: 'Animations' },
   { page: 'advAudio', label: 'Audio' },
@@ -190,6 +193,8 @@ interface SettingsSheetProps {
   animationHue: HueTheme;
   onAnimationHueChange: (hue: HueTheme) => void;
   tapTempoAlpha: number;
+  tapButtonSize: number;
+  onTapButtonSizeChange: (size: number) => void;
   onTapTempoAlphaChange: (alpha: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
@@ -391,6 +396,8 @@ export function SettingsSheet({
   animationHue,
   onAnimationHueChange,
   tapTempoAlpha,
+  tapButtonSize,
+  onTapButtonSizeChange,
   onTapTempoAlphaChange,
   dialTickSpacing,
   onDialTickSpacingChange,
@@ -845,7 +852,7 @@ export function SettingsSheet({
 
   if (page === 'advDial') {
     return (
-      <SettingsPageShell title="BPM Dial & Tap" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="BPM Dial" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <LookToggle
           label="Thumb: Filled"
           on={dialLook.thumbFilled}
@@ -871,22 +878,6 @@ export function SettingsSheet({
           Higher Side Only (needs Gap Ring) keeps the gap ahead of the thumb, so it stays joined to the filled
           arc. Arc: the filled part of the arc in the strong shade too.
         </p>
-
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Tap Tempo Alpha</span>
-            <span className="settings-slider-row__value">{tapTempoAlpha.toFixed(2)}</span>
-          </div>
-          <input
-            type="range"
-            min={TAP_TEMPO_ALPHA_MIN}
-            max={TAP_TEMPO_ALPHA_MAX}
-            step={TAP_TEMPO_ALPHA_STEP}
-            value={tapTempoAlpha}
-            onChange={(e) => onTapTempoAlphaChange(Number(e.target.value))}
-            className="settings-slider"
-          />
-        </div>
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
@@ -1110,6 +1101,38 @@ export function SettingsSheet({
           />
         </div>
 
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'advTap') {
+    return (
+      <SettingsPageShell title="Tap Tempo" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Tap Tempo Alpha</span>
+            <span className="settings-slider-row__value">{tapTempoAlpha.toFixed(2)}</span>
+          </div>
+          <input
+            type="range"
+            min={TAP_TEMPO_ALPHA_MIN}
+            max={TAP_TEMPO_ALPHA_MAX}
+            step={TAP_TEMPO_ALPHA_STEP}
+            value={tapTempoAlpha}
+            onChange={(e) => onTapTempoAlphaChange(Number(e.target.value))}
+            className="settings-slider"
+          />
+        </div>
+        <p className="settings-hint">
+          How much each new tap moves the estimate: low is steadier, high follows tempo changes faster.
+        </p>
+        <LookSlider
+          label="Tap Button Size"
+          value={tapButtonSize}
+          display={`${tapButtonSize}px`}
+          range={TAP_BUTTON_SIZE_RANGE}
+          onChange={onTapButtonSizeChange}
+        />
       </SettingsPageShell>
     );
   }

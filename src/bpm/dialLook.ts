@@ -1,4 +1,4 @@
-// Settings > Advanced > BPM Dial & Tap: look tests for the thumb and arc,
+// Settings > Advanced > BPM Dial: look tests for the thumb and arc,
 // one persisted object like playButtonLook.ts. The thumb's outline is always
 // the Strong shade (--accent-text), matching the BPM number.
 export interface DialLook {

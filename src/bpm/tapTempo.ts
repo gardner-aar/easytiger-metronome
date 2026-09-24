@@ -6,22 +6,21 @@ export interface TapTempoOptions {
 }
 
 export interface TapRegistration {
-  // The updated rounded BPM to apply, or null if this tap didn't change the
-  // estimate (session's first tap, or a rejected mistap).
+  // The running estimate (unrounded), or null until two taps have landed.
   bpm: number | null;
-  // True if this tap started a brand new session (the very first tap ever,
-  // or the previous session had already gone silent past timeoutMs) --
-  // callers that show a "tap session in progress" indicator use this to
-  // know when to reset it rather than trying to infer it from bpm alone.
-  sessionStarted: boolean;
+  // This tap's own interval as a BPM, or null if it didn't make one (the
+  // first tap, a tap after a pause, or a rejected mistap).
+  rawBpm: number | null;
 }
 
-// EMA tap tempo per docs/Implementation.md. A tap more than `timeoutMs`
-// after the previous one starts a fresh session (lazily, on the next tap —
-// there's nothing to observe in between, so no timer is needed). Taps whose
-// implied instant BPM falls outside range are dropped as mistaps: they
-// don't update the estimate or the reference timestamp, so a stray double
-// -tap doesn't poison the interval used by the next real tap.
+// EMA tap tempo per docs/Implementation.md, for one Tap Tempo Sheet session
+// (TapTempoSheet.tsx). A tap more than `timeoutMs` after the previous one
+// doesn't make an interval -- it just becomes the new reference -- but the
+// estimate is kept: pausing to read the number and tapping on doesn't lose
+// anything, and the sheet's Reset is the explicit way to start over. Taps
+// whose instant BPM is above range are dropped as mistaps: they don't
+// update the estimate or the reference timestamp, so a stray double-tap
+// doesn't poison the interval used by the next real tap.
 export class TapTempoTracker {
   private alpha: number;
   private readonly minBpm: number;
@@ -34,19 +33,12 @@ export class TapTempoTracker {
     this.alpha = options.alpha ?? 0.2;
     this.minBpm = options.minBpm ?? 40;
     this.maxBpm = options.maxBpm ?? 240;
-    this.timeoutMs = options.timeoutMs ?? 1500;
+    // 40 BPM's interval: anything longer can't be a beat in range.
+    this.timeoutMs = options.timeoutMs ?? 60000 / this.minBpm;
   }
 
   setAlpha(alpha: number): void {
     this.alpha = alpha;
-  }
-
-  // How long a gap between taps is tolerated before the next tap starts a
-  // fresh session -- exposed so callers driving a "session in progress" UI
-  // timer (see useTapTempo.ts) stay in sync with the same threshold this
-  // class uses internally, rather than duplicating the number.
-  getTimeoutMs(): number {
-    return this.timeoutMs;
   }
 
   reset(): void {
@@ -55,26 +47,19 @@ export class TapTempoTracker {
   }
 
   registerTap(now: number = performance.now()): TapRegistration {
-    if (this.lastTapTime !== null && now - this.lastTapTime > this.timeoutMs) {
-      this.reset();
-    }
-
-    if (this.lastTapTime === null) {
+    if (this.lastTapTime === null || now - this.lastTapTime > this.timeoutMs) {
       this.lastTapTime = now;
-      return { bpm: null, sessionStarted: true };
+      return { bpm: this.emaBpm, rawBpm: null };
     }
 
-    const intervalMs = now - this.lastTapTime;
-    const instantBpm = 60000 / intervalMs;
-
+    const instantBpm = 60000 / (now - this.lastTapTime);
     if (instantBpm < this.minBpm || instantBpm > this.maxBpm) {
-      return { bpm: this.emaBpm !== null ? Math.round(this.emaBpm) : null, sessionStarted: false };
+      return { bpm: this.emaBpm, rawBpm: null };
     }
 
     this.lastTapTime = now;
     this.emaBpm =
       this.emaBpm === null ? instantBpm : this.alpha * instantBpm + (1 - this.alpha) * this.emaBpm;
-
-    return { bpm: Math.round(this.emaBpm), sessionStarted: false };
+    return { bpm: this.emaBpm, rawBpm: instantBpm };
   }
 }

@@ -148,13 +148,16 @@ Cancelling BPM Keypad (X, backdrop, swipe down, Escape) never changes App BPM.
 - Rapid ✓ / reopen cycles produce no BPM drift.
 
 
-## Tap Tempo Algorithm
-Exponential moving average (EMA) algorithm. Default alpha .20 and expose in App Settings > Advanced (see below)
-See docs/Implementation.md for details
+## Tap Tempo Sheet
+The dial's small center Tap button opens the Tap Tempo Sheet (`src/bpm/TapTempoSheet.tsx`), laid out like the BPM Keypad Sheet: X (cancel) top-left, check (set BPM) top-right. A large Tap button is centered on the same spot as the small one (same bottom-spacer technique as the keypad's anchor), so the finger that opened the sheet is already on it. Its diameter is Settings > Advanced > Tap Tempo > Tap Button Size (96-220px, default 140).
 
-Each tap plays a distinct high-pitched click (a 3000Hz sine "ping", separate from every Click Sound the metronome can use) so it's audible over whatever external audio the user is tapping along to -- can be turned off via App Settings > Tap Click.
+- Above the button: the tapped BPM (a running EMA estimate, rounded), with "Now N" (the app's current BPM) under it.
+- Below it: "Raw BPM between taps" -- the last 4 intervals as BPM, one decimal, newest on the right in bold -- and a Reset button that forgets this session's taps without closing the sheet.
+- Nothing changes the app's BPM until the check is pressed (then the estimate, clamped to 40-240). X, Escape or a check with no estimate just closes. Keyboard: Space taps, Enter sets.
+- A pause longer than one 40 BPM beat (1.5s) doesn't make an interval, but the estimate and list are kept -- Reset is how to start over. Taps faster than 240 BPM are dropped as mistaps.
+- Each tap plays the same high 3000Hz "ping" as before (separate from every Click Sound, not affected by the Filter), on pointerdown, with a click-tied resume() for iOS.
 
-A session is "live" from the first tap until roughly 1.5s pass with no further tap. While live, a small toast above the Tap button reads "Keep tapping...". Once the session ends, the toast changes to "Tap is set. Undo to X" (X = the BPM from before the session's first tap) for a few seconds, with Undo reverting to that BPM.
+The estimate is an exponential moving average (see docs/Implementation.md); its alpha is Settings > Advanced > Tap Tempo > Tap Tempo Alpha (default .20, .10-.90).
 
 ## Footer Row
 This includes a standard Gear Icon that opens App Settings Sheet.
@@ -172,7 +175,7 @@ Currently whole-app only (one Color for the entire UI) -- a possible future dire
 
 ### Advanced Sub-Section
 This should be a button at the bottom of normal Setting options that goes to a sub-section/page. This page has a "back arrow" at the top.
-- Tap Tempo Alpha - value for EMA (see above). Slider .10 to .90 by .05.
+- Tap Tempo: Tap Tempo Alpha (EMA, see above; .10 to .90 by .05) and Tap Button Size.
 
 ## Saved State
 App should store/remember these parameters between using the app:

@@ -38,7 +38,7 @@ export const DRAG_SLOP_PX = 6;
 
 export const TAP_MAX_MS = 250;
 // How long the second tap of a double-tap has to land within, after the
-// first one's pointerup (Settings > Advanced > BPM Dial & Tap > Double-Tap
+// first one's pointerup (Settings > Advanced > BPM Dial > Double-Tap
 // Window). Configurable (200-800ms, default 450) rather than a fixed
 // constant: a longer window gives the ripple -- which stays open for exactly
 // this long, see BPMDial.tsx's armTimerRef -- more time to visibly sit there
