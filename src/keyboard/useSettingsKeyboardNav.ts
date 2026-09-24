@@ -153,9 +153,13 @@ export function useSettingsKeyboardNav<Page extends string>({ isOpen, page, head
     function onKeyDown(e: KeyboardEvent) {
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       const target = e.target instanceof Element ? e.target : null;
-      // Only keys aimed at this sheet -- not at a modal opened on top of it
-      // (AppNamesModal, the shortcut list), which is outside the panel.
-      if (!target || (target !== document.body && !sheet!.contains(target))) return;
+      // Only keys aimed at this sheet or at the main screen behind it -- not
+      // at a modal opened on top of it (AppNamesModal, the shortcut list),
+      // which is portaled outside .main-screen. The main screen counts
+      // because opening Settings with a mouse leaves focus on the Gear button
+      // (only a keyboard open moves it into the sheet), and then Esc and the
+      // arrows did nothing.
+      if (!target || (target !== document.body && !sheet!.contains(target) && !target.closest('.main-screen'))) return;
       if (isTextEntry(target)) return;
       const els = tabbables(root!);
       const current = els.includes(target as HTMLElement) ? (target as HTMLElement) : null;
