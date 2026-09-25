@@ -190,6 +190,9 @@ export function BpmStepperRow({
         className={debugOverlay ? `${playButton.className} debug-hit-target` : playButton.className}
         style={playButton.style}
         {...playButtonPressHandlers}
+        // Space on this button when it's keyboard-focused plays/stops on keydown
+        // through the shortcut, not on keyup through the native button press.
+        data-space-shortcut=""
         onPointerDown={(e) => {
           playButtonPressHandlers.onPointerDown(e);
           if (e.button !== 0) return;

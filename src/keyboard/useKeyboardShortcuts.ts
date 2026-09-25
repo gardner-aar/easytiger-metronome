@@ -32,8 +32,18 @@ function leaveToBrowser(e: KeyboardEvent): boolean {
   // Space on a control someone Tabbed to activates that control, as usual.
   // A mouse-clicked button keeps focus too (Chrome), but doesn't match
   // :focus-visible, so Space stays Play/Stop there instead of re-pressing
-  // whatever was last clicked.
-  if (e.key === ' ' && el.matches(':focus-visible') && el.closest('button, a, [role="button"]')) return true;
+  // whatever was last clicked. The exception is a control whose own action
+  // *is* Space's shortcut (Play/Stop): a native button press fires on keyup,
+  // but starting in time with an outside sound needs keydown, so the
+  // shortcut keeps it.
+  if (
+    e.key === ' ' &&
+    el.matches(':focus-visible') &&
+    el.closest('button, a, [role="button"]') &&
+    !el.closest('[data-space-shortcut]')
+  ) {
+    return true;
+  }
   return false;
 }
 

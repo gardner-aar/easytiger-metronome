@@ -134,6 +134,11 @@ Play/Stop -- unless the focused control matches `:focus-visible`, i.e. was reach
 Space presses that control as keyboard users expect. A mouse-clicked button doesn't match
 `:focus-visible`, so it never steals Space.
 
+The Play button is the one exception (`data-space-shortcut`): pressing Space on it would run the
+same action anyway, but a native button press fires on *keyup*, and starting in time with an
+outside sound needs *keydown*. So Space on a keyboard-focused Play button still goes through the
+shortcut, like Tap's `T`.
+
 ### Key matching
 
 - Symbols by `e.key` (`?`, `[`, `]`, `,`, `-`, `=`, `_`, `+`), so they follow the user's layout.
