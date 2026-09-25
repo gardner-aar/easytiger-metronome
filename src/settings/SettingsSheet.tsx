@@ -240,6 +240,8 @@ interface SettingsSheetProps {
   onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
+  dialDoubleTapSnapMM: boolean;
+  onDialDoubleTapSnapMMChange: (enabled: boolean) => void;
   startStopLook: PlayButtonLook;
   onStartStopLookChange: (look: PlayButtonLook) => void;
   dialDragGain: number;
@@ -469,6 +471,8 @@ export function SettingsSheet({
   onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
   onDialDoubleTapHintsChange,
+  dialDoubleTapSnapMM,
+  onDialDoubleTapSnapMMChange,
   startStopLook,
   onStartStopLookChange,
   dialDragGain,
@@ -1183,6 +1187,32 @@ export function SettingsSheet({
           possible; if it closes with no second tap, the hole shrinks shut and fades out, and a "Double-tap sets
           BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the ripple
           instead -- so does any other tap or drag). Restore Defaults brings the toast back.
+        </p>
+
+        <div
+          className={
+            dialDragMode === 'relative' && dialDoubleTapSet
+              ? 'settings-toggle-row'
+              : 'settings-toggle-row settings-row--disabled'
+          }
+        >
+          <span className="settings-toggle-row__label">Double-Tap Snaps to M.M.</span>
+          <button
+            type="button"
+            className={
+              dialDoubleTapSnapMM ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
+            }
+            onClick={() => onDialDoubleTapSnapMMChange(!dialDoubleTapSnapMM)}
+            aria-pressed={dialDoubleTapSnapMM}
+            aria-label="Toggle double-tap snapping to the nearest M.M. value"
+            disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
+        <p className="settings-hint">
+          Needs Double-Tap to Set. A double-tap lands on the M.M. tick nearest where you touched instead of the exact
+          BPM under your finger, with a "Snapped to M.M." toast above it. Dragging on from there is unaffected.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>

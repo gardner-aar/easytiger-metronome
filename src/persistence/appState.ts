@@ -91,6 +91,9 @@ export interface PersistedAppState {
   // Only acts with relative mode + dialDoubleTapSet. dialDoubleTapHintsShown
   // counts the toasts shown so far (DOUBLE_TAP_HINT_MAX retires it).
   dialDoubleTapHints: boolean;
+  // Settings > Advanced > BPM Dial > Double-Tap Snaps to M.M.: a double-tap
+  // lands on the nearest M.M. tick (by position on the ring), not the raw BPM.
+  dialDoubleTapSnapMM: boolean;
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
@@ -207,6 +210,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // see the field's own comment above.
   dialDoubleTapGapMs: 450,
   dialDoubleTapHints: true,
+  dialDoubleTapSnapMM: true,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
   startStopLook: DEFAULT_PLAY_LOOK,
@@ -312,6 +316,7 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapSet: DEFAULT_APP_STATE.dialDoubleTapSet,
   dialDoubleTapGapMs: DEFAULT_APP_STATE.dialDoubleTapGapMs,
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
+  dialDoubleTapSnapMM: DEFAULT_APP_STATE.dialDoubleTapSnapMM,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   startStopLook: DEFAULT_APP_STATE.startStopLook,
@@ -539,6 +544,8 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.dialDoubleTapGapMs,
     dialDoubleTapHints:
       typeof p.dialDoubleTapHints === 'boolean' ? p.dialDoubleTapHints : DEFAULT_APP_STATE.dialDoubleTapHints,
+    dialDoubleTapSnapMM:
+      typeof p.dialDoubleTapSnapMM === 'boolean' ? p.dialDoubleTapSnapMM : DEFAULT_APP_STATE.dialDoubleTapSnapMM,
     dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
       ? p.dialDoubleTapHintsShown
       : DEFAULT_APP_STATE.dialDoubleTapHintsShown,

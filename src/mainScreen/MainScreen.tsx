@@ -126,6 +126,7 @@ export function MainScreen() {
   const [dialDoubleTapSet, setDialDoubleTapSet] = useState(persisted.dialDoubleTapSet);
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
+  const [dialDoubleTapSnapMM, setDialDoubleTapSnapMM] = useState(persisted.dialDoubleTapSnapMM);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
   const [dialLook, setDialLook] = useState(persisted.dialLook);
@@ -321,6 +322,7 @@ export function MainScreen() {
       dialDoubleTapSet,
       dialDoubleTapGapMs,
       dialDoubleTapHints,
+      dialDoubleTapSnapMM,
       dialDoubleTapHintsShown,
       startStopLook,
       dialLook,
@@ -372,6 +374,7 @@ export function MainScreen() {
       dialDoubleTapSet,
       dialDoubleTapGapMs,
       dialDoubleTapHints,
+      dialDoubleTapSnapMM,
       dialDoubleTapHintsShown,
       startStopLook,
       dialLook,
@@ -446,6 +449,7 @@ export function MainScreen() {
     setDialDoubleTapSet(ADVANCED_DEFAULTS.dialDoubleTapSet);
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
+    setDialDoubleTapSnapMM(ADVANCED_DEFAULTS.dialDoubleTapSnapMM);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
     setDialLook(ADVANCED_DEFAULTS.dialLook);
@@ -945,6 +949,7 @@ export function MainScreen() {
         doubleTapSet={dialDoubleTapSet}
         doubleTapGapMs={dialDoubleTapGapMs}
         doubleTapHints={dialDoubleTapHints}
+        doubleTapSnapMM={dialDoubleTapSnapMM}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
         dragGain={dialDragGain}
@@ -1023,6 +1028,8 @@ export function MainScreen() {
             dialDoubleTapGapMs={dialDoubleTapGapMs}
             onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
+            dialDoubleTapSnapMM={dialDoubleTapSnapMM}
+            onDialDoubleTapSnapMMChange={setDialDoubleTapSnapMM}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
             startStopLook={startStopLook}
             onStartStopLookChange={setStartStopLook}
