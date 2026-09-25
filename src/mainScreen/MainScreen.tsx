@@ -127,6 +127,7 @@ export function MainScreen() {
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapSnapMM, setDialDoubleTapSnapMM] = useState(persisted.dialDoubleTapSnapMM);
+  const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
   const [dialLook, setDialLook] = useState(persisted.dialLook);
@@ -323,6 +324,7 @@ export function MainScreen() {
       dialDoubleTapGapMs,
       dialDoubleTapHints,
       dialDoubleTapSnapMM,
+      dialSnapToastsShown,
       dialDoubleTapHintsShown,
       startStopLook,
       dialLook,
@@ -375,6 +377,7 @@ export function MainScreen() {
       dialDoubleTapGapMs,
       dialDoubleTapHints,
       dialDoubleTapSnapMM,
+      dialSnapToastsShown,
       dialDoubleTapHintsShown,
       startStopLook,
       dialLook,
@@ -450,6 +453,7 @@ export function MainScreen() {
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapSnapMM(ADVANCED_DEFAULTS.dialDoubleTapSnapMM);
+    setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
     setDialLook(ADVANCED_DEFAULTS.dialLook);
@@ -950,6 +954,8 @@ export function MainScreen() {
         doubleTapGapMs={dialDoubleTapGapMs}
         doubleTapHints={dialDoubleTapHints}
         doubleTapSnapMM={dialDoubleTapSnapMM}
+        snapToastsShown={dialSnapToastsShown}
+        onSnapToastsShownChange={setDialSnapToastsShown}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
         dragGain={dialDragGain}

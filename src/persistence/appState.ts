@@ -2,6 +2,7 @@ import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
 import {
   DOUBLE_TAP_HINT_MAX,
+  SNAP_TOAST_MAX,
   DOUBLE_TAP_GAP_MAX_MS,
   DOUBLE_TAP_GAP_MIN_MS,
   DIAL_DRAG_GAIN_MAX,
@@ -94,6 +95,8 @@ export interface PersistedAppState {
   // Settings > Advanced > BPM Dial > Double-Tap Snaps to M.M.: a double-tap
   // lands on the nearest M.M. tick (by position on the ring), not the raw BPM.
   dialDoubleTapSnapMM: boolean;
+  // How many snap toasts have been shown (SNAP_TOAST_MAX retires it).
+  dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
@@ -211,6 +214,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapGapMs: 450,
   dialDoubleTapHints: true,
   dialDoubleTapSnapMM: true,
+  dialSnapToastsShown: 0,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
   startStopLook: DEFAULT_PLAY_LOOK,
@@ -317,6 +321,7 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapGapMs: DEFAULT_APP_STATE.dialDoubleTapGapMs,
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapSnapMM: DEFAULT_APP_STATE.dialDoubleTapSnapMM,
+  dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   startStopLook: DEFAULT_APP_STATE.startStopLook,
@@ -399,6 +404,10 @@ function isValidOuterStartRadius(v: unknown): v is number {
     v >= DIAL_OUTER_START_RADIUS_MIN &&
     v <= DIAL_OUTER_START_RADIUS_MAX
   );
+}
+
+function isValidSnapToastsShown(v: unknown): v is number {
+  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= SNAP_TOAST_MAX;
 }
 
 function isValidHintsShown(v: unknown): v is number {
@@ -546,6 +555,9 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       typeof p.dialDoubleTapHints === 'boolean' ? p.dialDoubleTapHints : DEFAULT_APP_STATE.dialDoubleTapHints,
     dialDoubleTapSnapMM:
       typeof p.dialDoubleTapSnapMM === 'boolean' ? p.dialDoubleTapSnapMM : DEFAULT_APP_STATE.dialDoubleTapSnapMM,
+    dialSnapToastsShown: isValidSnapToastsShown(p.dialSnapToastsShown)
+      ? p.dialSnapToastsShown
+      : DEFAULT_APP_STATE.dialSnapToastsShown,
     dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
       ? p.dialDoubleTapHintsShown
       : DEFAULT_APP_STATE.dialDoubleTapHintsShown,

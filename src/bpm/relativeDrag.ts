@@ -53,6 +53,13 @@ export const DOUBLE_TAP_MAX_DIST_PX = 30;
 export const DOUBLE_TAP_HINT_MAX = 3;
 export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
 
+// The "Double-tap MM snap On" toast (Double-Tap Snaps to M.M.) retires the
+// same way: it shows on the first this-many snaps, then never again until
+// Restore Defaults. It's feedback on what just happened, so once it's
+// expected it's just noise -- and a "Got it" button would put a tap target
+// right where the finger is working the dial.
+export const SNAP_TOAST_MAX = 5;
+
 // The double-tap ripple (BPMDial.tsx, "Double-Tap Toast & Ripple"): a hole-
 // like circle appears at a qualifying single tap's location and sits open
 // while the double-tap window (see DOUBLE_TAP_GAP_MIN_MS/MAX_MS above) is

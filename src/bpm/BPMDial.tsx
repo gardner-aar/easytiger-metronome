@@ -14,6 +14,7 @@ import {
   RELATIVE_MIN_RADIUS,
   RIPPLE_CANCEL_MS,
   RIPPLE_CLOSE_MS,
+  SNAP_TOAST_MAX,
   startRelativeDrag,
   type DialDragMode,
   type RelativeDragState,
@@ -254,6 +255,10 @@ interface BPMDialProps {
   // of the raw BPM, with a "Double-tap MM snap On" toast above the touch. Relative
   // mode + doubleTapSet only, like the other double-tap options.
   doubleTapSnapMM?: boolean;
+  // How many snap toasts have been shown; the toast retires at SNAP_TOAST_MAX
+  // (relativeDrag.ts). Persisted, reset by Restore Defaults.
+  snapToastsShown?: number;
+  onSnapToastsShownChange?: (shown: number) => void;
   dragGain: number;
   // True while the BPM row's Minus/Plus hold-to-skip-MM is actively
   // repeating (useHoldToSkipMM.ts's isHolding, owned by MainScreen.tsx --
@@ -296,6 +301,8 @@ export function BPMDial({
   onDoubleTapHintsShownChange,
   doubleTapGapMs,
   doubleTapSnapMM = false,
+  snapToastsShown = 0,
+  onSnapToastsShownChange,
   dragGain,
   stepperHoldActive = false,
   stepperSkipPulseId = 0,
@@ -357,6 +364,13 @@ export function BPMDial({
   const [snapToast, setSnapToast] = useState<{ id: number; x: number; y: number } | null>(null);
   const snapValueRef = useRef<number | null>(null);
   const snapTimerRef = useRef<number | undefined>(undefined);
+  // Read by the pointerdown handler, which shouldn't be rebuilt per count.
+  const snapToastsShownRef = useRef(snapToastsShown);
+  const onSnapToastsShownChangeRef = useRef(onSnapToastsShownChange);
+  useEffect(() => {
+    snapToastsShownRef.current = snapToastsShown;
+    onSnapToastsShownChangeRef.current = onSnapToastsShownChange;
+  }, [snapToastsShown, onSnapToastsShownChange]);
   useEffect(() => () => window.clearTimeout(snapTimerRef.current), []);
   const hideSnapToast = useCallback(() => {
     if (snapValueRef.current === null) return;
@@ -560,10 +574,16 @@ export function BPMDial({
             // Above the double-tap itself, where the eye already is (it
             // was once drawn at the snapped tick, then under the BPM number;
             // both felt disconnected from the tap).
-            snapValueRef.current = value;
-            setSnapToast((prev) => ({ id: (prev?.id ?? 0) + 1, x: CENTER + v.x, y: CENTER + v.y }));
-            window.clearTimeout(snapTimerRef.current);
-            snapTimerRef.current = window.setTimeout(hideSnapToast, SNAP_TOAST_MS);
+            // Only the first SNAP_TOAST_MAX snaps get the toast.
+            const shown = snapToastsShownRef.current;
+            if (shown < SNAP_TOAST_MAX) {
+              snapToastsShownRef.current = shown + 1;
+              onSnapToastsShownChangeRef.current?.(shown + 1);
+              snapValueRef.current = value;
+              setSnapToast((prev) => ({ id: (prev?.id ?? 0) + 1, x: CENTER + v.x, y: CENTER + v.y }));
+              window.clearTimeout(snapTimerRef.current);
+              snapTimerRef.current = window.setTimeout(hideSnapToast, SNAP_TOAST_MS);
+            }
           }
           onChange(value);
           // They've found it: no more toasts.
