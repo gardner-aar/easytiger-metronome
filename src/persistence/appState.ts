@@ -130,6 +130,9 @@ export interface PersistedAppState {
   // the BPM row's bottom margin (BpmStepperRow.css, --bpm-row-dial-offset),
   // i.e. how far the dial sits below the -/+ pill. Tuning tool.
   bpmRowDialOffset: number;
+  // Settings > Advanced > BPM Dial > Space Below Dial (px added below the
+  // dial cluster; negative moves the dial down toward the footer).
+  dialBottomSpace: number;
   startStopSide: StartStopSide;
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md). A main
   // setting, like Theme, so Restore Defaults leaves it alone.
@@ -238,6 +241,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
   bpmRowDialOffset: 0,
+  dialBottomSpace: 0,
   // Right -- the original, already-shipped layout (Play/Stop on the right,
   // BPM number on the left).
   startStopSide: 'right',
@@ -271,6 +275,8 @@ export const BPM_NUMBER_SIZE_MIN = 40;
 export const BPM_NUMBER_SIZE_MAX = 80;
 export const BPM_ROW_DIAL_OFFSET_MIN = -10;
 export const BPM_ROW_DIAL_OFFSET_MAX = 20;
+export const DIAL_BOTTOM_SPACE_MIN = -60;
+export const DIAL_BOTTOM_SPACE_MAX = 20;
 
 // Before Settings > Color had the Separate Animation Area Color toggle,
 // animationHue (set in Settings > Advanced > Animations) was 'match' (follow
@@ -323,6 +329,7 @@ export const ADVANCED_DEFAULTS = {
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
   bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
+  dialBottomSpace: DEFAULT_APP_STATE.dialBottomSpace,
   appHeaderName: DEFAULT_APP_STATE.appHeaderName,
   appHeaderNamesCsv: DEFAULT_APP_STATE.appHeaderNamesCsv,
 } as const;
@@ -417,6 +424,10 @@ function isValidBpmNumberWeight(v: unknown): v is number {
 
 function isValidBpmNumberSize(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= BPM_NUMBER_SIZE_MIN && v <= BPM_NUMBER_SIZE_MAX;
+}
+
+function isValidDialBottomSpace(v: unknown): v is number {
+  return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_BOTTOM_SPACE_MIN && v <= DIAL_BOTTOM_SPACE_MAX;
 }
 
 function isValidBpmRowDialOffset(v: unknown): v is number {
@@ -557,6 +568,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)
       ? p.bpmRowDialOffset
       : DEFAULT_APP_STATE.bpmRowDialOffset,
+    dialBottomSpace: isValidDialBottomSpace(p.dialBottomSpace) ? p.dialBottomSpace : DEFAULT_APP_STATE.dialBottomSpace,
     startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
       ? (p.startStopSide as StartStopSide)
       : DEFAULT_APP_STATE.startStopSide,

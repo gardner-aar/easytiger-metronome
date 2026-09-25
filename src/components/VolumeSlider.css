@@ -61,14 +61,18 @@
 }
 
 /* Vertical (the footer's pop-up volume): the same parts turned upright --
-   the track fills from the bottom and the thumb rides up it. The box is
-   wider than the drawn line for the same reason the horizontal one is
-   taller. */
+   the track fills from the bottom and the thumb rides up it. The touchable
+   box is the full width of its container and padded past both ends of the
+   line by more than half the thumb, so the whole thumb is grabbable at 0%
+   and 100% (the value is read along the line itself, VolumeSlider.tsx). */
 .volume-slider--vertical {
   flex: none;
-  width: 40px;
+  width: 100%;
   height: 100%;
   min-height: 0;
+  --vs-pad: 16px;
+  padding: var(--vs-pad) 0;
+  box-sizing: border-box;
   justify-content: center;
 }
 
@@ -84,6 +88,8 @@
 
 .volume-slider--vertical .volume-slider__thumb {
   top: auto;
+  /* Along the drawn line, not the padded box: --vs-p is the volume, 0..1. */
+  bottom: calc(var(--vs-pad) + var(--vs-p, 0) * (100% - 2 * var(--vs-pad)));
   left: 50%;
   width: 22px;
   height: 22px;

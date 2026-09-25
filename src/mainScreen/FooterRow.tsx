@@ -17,10 +17,10 @@ interface FooterRowProps {
   debugOverlay?: boolean;
 }
 
-// Volume and Gear grouped together and centered as a unit (see
-// FooterRow.css), Volume first then Gear. The volume group keeps its width
-// in both volume styles, so the speaker and the Gear sit where they always
-// have.
+// With the slider always visible: Volume and Gear grouped together and
+// centered as a unit (see FooterRow.css), Volume first then Gear. With the
+// pop-up: the same 3 columns as the Click/Count/Sub row above, the speaker
+// centered under the first and the Gear under the third.
 export function FooterRow({ volume, onVolumeChange, onOpenSettings, volumePopup, debugOverlay = false }: FooterRowProps) {
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   const volumeTitle = useShortcutTitle('Volume', 'volumeDown', 'volumeUp');
@@ -32,19 +32,17 @@ export function FooterRow({ volume, onVolumeChange, onOpenSettings, volumePopup,
   );
 
   return (
-    <div className="footer-row">
-      <div className="footer-row__volume">
-        {volumePopup ? (
-          <VolumePopup volume={volume} onVolumeChange={onVolumeChange} title={volumeTitle} debugOverlay={debugOverlay}>
-            {speaker}
-          </VolumePopup>
-        ) : (
-          <>
-            {speaker}
-            <VolumeSlider volume={volume} onChange={onVolumeChange} debugOverlay={debugOverlay} title={volumeTitle} />
-          </>
-        )}
-      </div>
+    <div className={volumePopup ? 'footer-row footer-row--columns' : 'footer-row'}>
+      {volumePopup ? (
+        <VolumePopup volume={volume} onVolumeChange={onVolumeChange} title={volumeTitle} debugOverlay={debugOverlay}>
+          {speaker}
+        </VolumePopup>
+      ) : (
+        <div className="footer-row__volume">
+          {speaker}
+          <VolumeSlider volume={volume} onChange={onVolumeChange} debugOverlay={debugOverlay} title={volumeTitle} />
+        </div>
+      )}
       <button
         type="button"
         className={debugOverlay ? 'footer-row__settings-btn debug-hit-target' : 'footer-row__settings-btn'}
@@ -75,6 +73,7 @@ function VolumePopup({ volume, onVolumeChange, title, debugOverlay, children }: 
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const sliderRef = useRef<HTMLDivElement | null>(null);
+  const panelRef = useRef<HTMLDivElement | null>(null);
   const muted = volume === 0;
 
   useEffect(() => {
@@ -94,9 +93,17 @@ function VolumePopup({ volume, onVolumeChange, title, debugOverlay, children }: 
       setOpen(false);
       if (hadFocus) buttonRef.current?.focus();
     }
+    // touch-action: none alone hasn't always stopped iOS Safari's own
+    // double-tap handling (see the dial cluster, BPMDial.tsx), so the
+    // native touchstart is cancelled too. React's touchstart is passive,
+    // hence a native, non-passive listener. Pointer events still fire.
+    const panel = panelRef.current;
+    const cancelTouch = (e: TouchEvent) => e.preventDefault();
+    panel?.addEventListener('touchstart', cancelTouch, { passive: false });
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('keydown', onKeyDown, true);
     return () => {
+      panel?.removeEventListener('touchstart', cancelTouch);
       window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown, true);
     };
@@ -105,7 +112,7 @@ function VolumePopup({ volume, onVolumeChange, title, debugOverlay, children }: 
   return (
     <div className="volume-popup" ref={wrapRef}>
       {open && (
-        <div className="volume-popup__panel">
+        <div className="volume-popup__panel" ref={panelRef}>
           <span className="volume-popup__value" aria-hidden="true">
             {Math.round(volume * 100)}%
           </span>

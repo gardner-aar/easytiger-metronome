@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
+import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import './VolumeSlider.css';
 
 interface VolumeSliderProps {
@@ -42,6 +42,12 @@ export function VolumeSlider({
 }: VolumeSliderProps) {
   const vertical = orientation === 'vertical';
   const trackRef = useRef<HTMLDivElement | null>(null);
+  // The drawn line. The value comes from where the pointer is along THIS,
+  // not along the outer box: the box can be bigger than the line (the
+  // vertical one is padded so the thumb, which overhangs the line's ends,
+  // is inside it -- otherwise a thumb sitting at 100% was half outside the
+  // touchable area and hard to grab).
+  const lineRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
 
@@ -49,7 +55,7 @@ export function VolumeSlider({
   // vertical).
   const valueFromPointer = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>): number => {
-      const el = trackRef.current;
+      const el = lineRef.current ?? trackRef.current;
       if (!el) return volume;
       const rect = el.getBoundingClientRect();
       const length = vertical ? rect.height : rect.width;
@@ -138,12 +144,14 @@ export function VolumeSlider({
       aria-valuenow={Math.round(percent)}
       aria-orientation={orientation}
     >
-      <div className="volume-slider__track">
+      <div className="volume-slider__track" ref={lineRef}>
         <div className="volume-slider__fill" style={vertical ? { height: `${percent}%` } : { width: `${percent}%` }} />
       </div>
       <div
         className={dragging ? 'volume-slider__thumb volume-slider__thumb--active' : 'volume-slider__thumb'}
-        style={vertical ? { bottom: `${percent}%` } : { left: `${percent}%` }}
+        // Vertical: placed along the drawn line, which is inset from the box
+        // by the box's padding (VolumeSlider.css --vs-pad).
+        style={vertical ? ({ '--vs-p': volume } as CSSProperties) : { left: `${percent}%` }}
       />
     </div>
   );

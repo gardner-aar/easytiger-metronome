@@ -185,6 +185,12 @@
      PatternControlsRow above it, so the two gaps read as one rhythm (the
      Play/Stop ring is counted in layout, see BpmStepperRow.css). */
   padding: 17px 16px 4px;
+  /* Settings > Advanced > BPM Dial > Space Below Dial (MainScreen.tsx sets
+     it): negative lowers the dial toward the bottom of the screen, over the
+     footer's empty middle (the footer's buttons stay on top, see
+     FooterRow.css); the animation area above takes up the difference.
+     Portrait only -- landscape centers the dial in its own column. */
+  margin-bottom: var(--dial-bottom-space, 0px);
 }
 
 /* Quiet on purpose: a way in for someone who doesn't know about `?`, not a
@@ -279,6 +285,7 @@
     align-self: center;
     width: calc(var(--dial-width) + 48px);
     padding: 17px 24px calc(4px + env(safe-area-inset-bottom));
+    margin-bottom: 0;
   }
 }
 

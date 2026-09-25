@@ -146,6 +146,7 @@ export function MainScreen() {
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
   const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
+  const [dialBottomSpace, setDialBottomSpace] = useState(persisted.dialBottomSpace);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
   const [appHeaderName, setAppHeaderName] = useState(persisted.appHeaderName);
   const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
@@ -281,6 +282,9 @@ export function MainScreen() {
   useEffect(() => {
     document.documentElement.style.setProperty('--bpm-row-dial-offset', `${bpmRowDialOffset}px`);
   }, [bpmRowDialOffset]);
+  useEffect(() => {
+    document.documentElement.style.setProperty('--dial-bottom-space', `${dialBottomSpace}px`);
+  }, [dialBottomSpace]);
 
   // Settings > Advanced > BPM Dial Font Size -- the dial's own tick labels
   // (BPMDial.css) pick up --bpm-font-family above too, so both settings
@@ -335,6 +339,7 @@ export function MainScreen() {
       bpmNumberWeight,
       bpmNumberSize,
       bpmRowDialOffset,
+      dialBottomSpace,
       startStopSide,
       appHeaderName,
       appHeaderNamesCsv,
@@ -385,6 +390,7 @@ export function MainScreen() {
       bpmNumberWeight,
       bpmNumberSize,
       bpmRowDialOffset,
+      dialBottomSpace,
       startStopSide,
       appHeaderName,
       appHeaderNamesCsv,
@@ -457,6 +463,7 @@ export function MainScreen() {
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
     setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
+    setDialBottomSpace(ADVANCED_DEFAULTS.dialBottomSpace);
     setAppHeaderName(ADVANCED_DEFAULTS.appHeaderName);
     setAppHeaderNamesCsv(ADVANCED_DEFAULTS.appHeaderNamesCsv);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
@@ -1057,6 +1064,8 @@ export function MainScreen() {
             onBpmNumberSizeChange={setBpmNumberSize}
             bpmRowDialOffset={bpmRowDialOffset}
             onBpmRowDialOffsetChange={setBpmRowDialOffset}
+            dialBottomSpace={dialBottomSpace}
+            onDialBottomSpaceChange={setDialBottomSpace}
             appHeaderNamesCsv={appHeaderNamesCsv}
             onOpenAppNamesEditor={() => setAppNamesEditorOpen(true)}
             consoleLoggingEnabled={consoleLoggingEnabled}

@@ -28,6 +28,8 @@ import {
   BPM_NUMBER_WEIGHT_MIN,
   BPM_ROW_DIAL_OFFSET_MAX,
   BPM_ROW_DIAL_OFFSET_MIN,
+  DIAL_BOTTOM_SPACE_MAX,
+  DIAL_BOTTOM_SPACE_MIN,
   DIAL_CUTOUT_MAX,
   DIAL_CUTOUT_MIN,
   DIAL_OUTER_START_RADIUS_MAX,
@@ -282,6 +284,8 @@ interface SettingsSheetProps {
   onBpmNumberSizeChange: (size: number) => void;
   bpmRowDialOffset: number;
   onBpmRowDialOffsetChange: (offset: number) => void;
+  dialBottomSpace: number;
+  onDialBottomSpaceChange: (space: number) => void;
   // Settings > Advanced > Fonts & Header > "App Name Candidates" -- just the
   // summary text for this page's own row (appNameCandidatesSummary below).
   // AppNamesModal itself (the actual editor) is owned and rendered by
@@ -505,6 +509,8 @@ export function SettingsSheet({
   onBpmNumberSizeChange,
   bpmRowDialOffset,
   onBpmRowDialOffsetChange,
+  dialBottomSpace,
+  onDialBottomSpaceChange,
   appHeaderNamesCsv,
   onOpenAppNamesEditor,
   consoleLoggingEnabled,
@@ -1064,6 +1070,19 @@ export function SettingsSheet({
         />
         <p className="settings-hint">
           Moves the dial up or down under the BPM row: the gap between the -/+ pill and the top of the ring.
+        </p>
+
+        <LookSlider
+          label="Space Below Dial"
+          value={dialBottomSpace}
+          display={dialBottomSpace === 0 ? 'Default' : `${dialBottomSpace > 0 ? '+' : ''}${dialBottomSpace}px`}
+          range={{ min: DIAL_BOTTOM_SPACE_MIN, max: DIAL_BOTTOM_SPACE_MAX, step: 2 }}
+          scale={['Lower (nearer the bottom)', 'Higher']}
+          onChange={onDialBottomSpaceChange}
+        />
+        <p className="settings-hint">
+          Moves the whole dial and BPM row toward the bottom of the screen or away from it; the animation area grows or
+          shrinks to match. The volume and gear buttons stay in the corners on top of it. Portrait only.
         </p>
 
         <div className="settings-toggle-row">

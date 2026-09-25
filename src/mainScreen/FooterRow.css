@@ -14,6 +14,26 @@
   padding: 8px 20px calc(14px + env(safe-area-inset-bottom));
 }
 
+/* Volume pop-up mode (FooterRow.tsx): the same 3 columns, gap and side
+   padding as the Click/Count/Sub row (PatternControlsRow.css), so the
+   speaker centers under Click and the Gear under Sub. 2px top padding keeps
+   the row as tall as it was with 40px buttons. */
+.footer-row--columns {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  justify-items: center;
+  padding: 2px 16px calc(14px + env(safe-area-inset-bottom));
+}
+
+.footer-row--columns > .volume-popup {
+  grid-column: 1;
+}
+
+.footer-row--columns > .footer-row__settings-btn {
+  grid-column: 3;
+}
+
 /* Capped to --dial-ring-width (index.css) -- close to the BPM Dial's own
    visual ring width above, rather than its wider outer SVG box or the
    row's full leftover space -- per user feedback that matching the dial's
@@ -49,8 +69,8 @@
 .footer-row__settings-btn {
   position: relative;
   z-index: 1;
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
   flex-shrink: 0;
   border-radius: 50%;
   border: 1px solid var(--border);
@@ -62,9 +82,18 @@
   cursor: pointer;
 }
 
+/* A 58px touch target around the 46px circle (Apple's minimum is 44pt): a
+   pseudo-element's area counts as the button's own for taps. */
+.footer-row__settings-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
 .footer-row__icon {
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
 }
 
 /* Settings > Advanced > Audio > Volume Pop-Up (FooterRow.tsx VolumePopup).
@@ -78,8 +107,8 @@
 }
 
 .volume-popup__btn .footer-row__speaker-icon {
-  width: 24px;
-  height: 24px;
+  width: 26px;
+  height: 26px;
   color: currentColor;
 }
 
@@ -103,9 +132,17 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  width: 48px;
-  padding: 8px 0 14px;
+  gap: 0;
+  width: 56px;
+  padding: 10px 0 2px;
+  /* No scrolling, zooming or double-tap handling anywhere on the panel:
+     grabbing the thumb right after tapping the speaker must never read as
+     the second half of a double-tap (FooterRow.tsx also cancels the native
+     touchstart, like the dial cluster). */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
   border: 1px solid var(--border);
   border-radius: 24px;
   background: var(--surface);
@@ -128,10 +165,9 @@
   color: var(--text-secondary);
 }
 
-/* 150px of travel: 10% of volume is 15px of finger movement. The vertical
-   padding leaves room for the thumb, which overhangs the track's ends. */
+/* 150px of travel (10% of volume = 15px of finger movement) plus the
+   slider's own 16px padding at each end, which is touchable too. */
 .volume-popup__slider {
-  height: 150px;
-  padding: 11px 0;
-  box-sizing: content-box;
+  width: 100%;
+  height: 182px;
 }
