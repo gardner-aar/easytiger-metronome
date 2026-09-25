@@ -218,33 +218,22 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The rocker's center divider, which is what makes the pill read as two
-   buttons: 2px of the pill's outline color, inset from its top and bottom
-   so it floats between them rather than cutting the pill in two. Centered on the
-   seam between the buttons. Lives on the Minus button's own box -- see
-   .bpm-row__step-icon below for why the :active press feedback can't also
-   transform this element. */
-.bpm-row__step-btn:first-child::after {
-  content: '';
-  position: absolute;
-  top: 8px;
-  bottom: 8px;
-  right: -1px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--accent);
-  pointer-events: none;
+/* The rocker's own center seam, matching the pill's outline color/weight.
+   Lives on the Minus button's own box -- see .bpm-row__step-icon below for
+   why the :active press feedback can't also transform this element. */
+.bpm-row__step-btn:first-child {
+  border-right: 1px solid var(--accent);
 }
 
 .bpm-row__step-icon {
   width: 18px;
   height: 18px;
   /* :active feedback lives here (the icon), not on .bpm-row__step-btn
-     itself. The divider above belongs to the Minus button's own box --
-     transforming that box (as this used to) scales it inward along
-     with everything else, so the divider visibly shifts a px or so on every
+     itself. The seam above is a border on the Minus button's own box --
+     transforming that box (as this used to) scales its border inward along
+     with everything else, so the seam visibly shifts a px or so on every
      Minus press and snaps back on release (never noticeable on Plus, which
-     doesn't own the divider). Scaling the icon instead leaves both buttons'
+     doesn't own the border). Scaling the icon instead leaves both buttons'
      boxes -- and the seam between them -- completely static. */
   transition: transform 0.08s ease;
 }
