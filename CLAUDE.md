@@ -171,6 +171,7 @@ The automated Chrome tab can't tell you what a sound sounds like, but timing, le
 
 - Vercel, connected to a **private** GitHub repo (ruled out GitHub Pages for this reason — its free tier requires a public repo).
 - Every push to main auto-deploys; deployed URL is unlisted but not access-controlled — don't post it publicly when sharing with test users (a handful of friends for early feedback).
+- **Last-resort source backup: `npm run archive`** (`scripts/archiveSource.sh`) zips everything needed to rebuild without GitHub into `archives/` (git-ignored; `-- --out <dir>` elsewhere, `-- --verify` runs `npm ci && npm run build` on a clean unzip). It takes git's view of the working tree (tracked + untracked-not-ignored, so uncommitted edits too, named `-dirty`) and leaves out `samples-src/` and the images under `docs/`. A new folder or file type that isn't needed to rebuild belongs in the script's `excludes`; anything the build needs is picked up automatically as long as it isn't git-ignored.
 - **`git push` to this repo's remote is pre-authorized** — Claude may push without asking for confirmation first. This does not cover force-pushes, rebasing published commits, or any other destructive/history-rewriting operation, which still require asking first.
 
 ## Open decisions / TBD
