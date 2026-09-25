@@ -318,9 +318,10 @@
   height: 48px;
   flex-shrink: 0;
   border-radius: 50%;
-  /* The accent outline, per product direction. The Minus/Plus rocker pill
-     (.bpm-row__stepper in BpmStepperRow.css) used to share it; since
-     2026-09-25 the pill has no outline, only its accent center divider. */
+  /* Same outline color as the Minus/Plus rocker pill (.bpm-row__stepper in
+     BpmStepperRow.css), per product direction -- ties the two BPM-control
+     circles/pills together visually even though they live in different
+     components. */
   border: 1px solid var(--accent);
   background: var(--accent-muted);
   /* Not a hardcoded black: --accent-muted is dark in Dark mode, where black
