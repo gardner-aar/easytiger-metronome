@@ -304,6 +304,9 @@ interface SettingsSheetProps {
   consoleLoggingEnabled: boolean;
   onConsoleLoggingEnabledChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
+  // Brings the one-time tips back (their shown-counts to 0) without touching
+  // any other setting -- Advanced > Debug > Restore Tip Counters.
+  onRestoreTipCounters: () => void;
 }
 
 function themeLabel(theme: Theme): string {
@@ -520,6 +523,7 @@ export function SettingsSheet({
   consoleLoggingEnabled,
   onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
+  onRestoreTipCounters,
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
@@ -527,6 +531,7 @@ export function SettingsSheet({
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
+  const [tipsRestoredJustNow, setTipsRestoredJustNow] = useState(false);
 
   // The Click Sound picker's in-flight audio preview, if any -- see
   // clickPreview.ts. Held as a ref, not state: starting/canceling it is a
@@ -654,6 +659,17 @@ export function SettingsSheet({
     } catch {
       setUpdateCheckStatus('error');
     }
+  }
+
+  useEffect(() => {
+    if (!tipsRestoredJustNow) return;
+    const timer = setTimeout(() => setTipsRestoredJustNow(false), RESTORE_STATUS_DURATION_MS);
+    return () => clearTimeout(timer);
+  }, [tipsRestoredJustNow]);
+
+  function handleRestoreTipCounters() {
+    onRestoreTipCounters();
+    setTipsRestoredJustNow(true);
   }
 
   function handleRestoreDefaults() {
@@ -1186,7 +1202,7 @@ export function SettingsSheet({
           Needs Double-Tap to Set. After a single tap, a hole opens where you touched while a double-tap is still
           possible; if it closes with no second tap, the hole shrinks shut and fades out, and a "Double-tap sets
           BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the ripple
-          instead -- so does any other tap or drag). Restore Defaults brings the toast back.
+          instead -- so does any other tap or drag). Debug > Restore Tip Counters brings the toast back.
         </p>
 
         <div
@@ -1213,7 +1229,7 @@ export function SettingsSheet({
         <p className="settings-hint">
           Needs Double-Tap to Set. A double-tap lands on the M.M. tick nearest where you touched instead of the exact
           BPM under your finger, with a "Double-tap MM snap On" toast above where you tapped on the first 5 snaps
-          (Restore Defaults brings it back). Dragging on from there is unaffected.
+          (Debug > Restore Tip Counters brings it back). Dragging on from there is unaffected.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>
@@ -1714,6 +1730,17 @@ export function SettingsSheet({
             <span className="settings-toggle-knob" />
           </button>
         </div>
+
+        <div className="settings-restore">
+          <button type="button" className="settings-restore__btn" onClick={handleRestoreTipCounters}>
+            Restore Tip Counters
+          </button>
+          {tipsRestoredJustNow && <span className="settings-restore__status">Tips will show again</span>}
+        </div>
+        <p className="settings-hint">
+          Shows the one-time tips again -- "Double-tap sets BPM" and "Double-tap MM snap On" -- without changing any
+          other setting.
+        </p>
 
         <ul className="settings-list">
           <li>

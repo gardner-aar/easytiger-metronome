@@ -1084,6 +1084,12 @@ export function MainScreen() {
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
+            // Every one-time tip's shown-count: a new tip adds its counter
+            // here (and to the list in Advanced > Debug's hint).
+            onRestoreTipCounters={() => {
+              setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
+              setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
+            }}
           />
         )}
       </Sheet>
