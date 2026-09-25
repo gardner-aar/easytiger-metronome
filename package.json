@@ -11,6 +11,7 @@
     "palette": "node scripts/generatePalette.ts",
     "audit:palette": "node scripts/auditPalette.ts",
     "sheets": "node scripts/colorSheets.ts",
+    "archive": "bash scripts/archiveSource.sh",
     "preview": "vite preview"
   },
   "dependencies": {

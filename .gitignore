@@ -28,3 +28,6 @@ dev-dist
 
 # Color Explorer offline sheets (npm run sheets)
 color-sheets
+
+# Source backups (npm run archive)
+archives
