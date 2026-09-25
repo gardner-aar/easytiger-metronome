@@ -43,18 +43,22 @@ const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of S
 
 // Count=Off is a horizontal line the length of the square's side, with its
 // one click point at the LEFT end: the cursor leaves it on the click, travels
-// right over the beat, and at the right end jumps back to the dot for the
-// next click (see LINE_WRAP_FADE_MS). It used to be a circle, but a single
+// right over the beat, and just before the next click is back on the dot (see
+// LINE_WRAP_FADE_*). It used to be a circle, but a single
 // click on a loop had the cursor racing round with nothing to mark, and with
 // no downbeat Count=Off isn't the same kind of shape as the others anyway.
 const LINE_LEFT_X = CENTER_X - SHAPE_R;
 const LINE_RIGHT_X = CENTER_X + SHAPE_R;
-// The jump from the right end back to the dot is a crossfade, not a
-// teleport: a ghost left at the right end fades out while the cursor fades in
-// on the dot, both over this long (or a third of the beat, if that's shorter,
-// so a fast tempo still shows a solid cursor for most of the trip). Timed on
-// the audio clock, from the click.
-const LINE_WRAP_FADE_MS = 160;
+// The way back is a crossfade that ENDS on the click: over the last part of
+// the beat the cursor fades out as it nears the right end while a copy fades
+// in on the dot, so at the click the cursor is simply there -- as if the
+// right end and the dot were the same point. The fade is the last
+// LINE_WRAP_FADE_FRACTION of the beat, at most LINE_WRAP_FADE_MAX_MS, eased
+// (smoothstep) so it's soft at both ends. Timed on the audio clock. Nothing
+// shows at the right end when playback starts: the first click has no fade
+// before it, so the cursor just starts on the dot.
+const LINE_WRAP_FADE_FRACTION = 0.4;
+const LINE_WRAP_FADE_MAX_MS = 450;
 
 // The equilateral triangle (base width 2R) is shorter than the square, so it
 // is shifted up by this much to center it vertically in the viewBox.
@@ -259,6 +263,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // than snapping to a rest position.
   const fadeStartRef = useRef<number | null>(null);
   const fadeXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
+  // The cursor's opacity when Stop froze it -- below 1 if Count=Off's wrap
+  // (applyLineWrap) was mid-fade, so the ghost doesn't flash back to full.
+  const fadeFromOpacityRef = useRef(1);
 
   // While stopped, keep geometry in sync with the live prop selections --
   // matching the Goal's "not running -> changes take effect immediately".
@@ -294,9 +301,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       el.classList.remove('orbit__cursor--visible');
     }
 
-    // Count=Off's line: on each click the cursor is back on the dot at the
-    // left, so crossfade it in there while a ghost fades out at the right end,
-    // where the last beat finished (see LINE_WRAP_FADE_MS). Every other shape is a closed loop
+    // Count=Off's line: as the beat ends, fade the cursor out near the right
+    // end and a ghost in on the dot at the left, so the cursor is back on the
+    // dot for the click (see LINE_WRAP_FADE_*). Every other shape is a closed loop
     // and needs none of this, so it clears the inline opacity. Stays out of
     // the way while the Stop fade owns the ghost.
     function applyLineWrap(el: SVGCircleElement | null, count: CountValue, sinceClick: number, secondsPerBeat: number) {
@@ -307,14 +314,16 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
         if (ghost && fadeStartRef.current === null) ghost.style.opacity = '0';
         return;
       }
-      const fadeSec = Math.min(LINE_WRAP_FADE_MS / 1000, secondsPerBeat / 3);
-      const t = Math.min(1, Math.max(0, sinceClick / fadeSec));
-      el.style.opacity = String(t);
+      const fadeSec = Math.min(LINE_WRAP_FADE_MAX_MS / 1000, secondsPerBeat * LINE_WRAP_FADE_FRACTION);
+      const untilClick = secondsPerBeat - sinceClick;
+      const t = Math.min(1, Math.max(0, 1 - untilClick / fadeSec));
+      const eased = t * t * (3 - 2 * t);
+      el.style.opacity = String(1 - eased);
       if (ghost && fadeStartRef.current === null) {
         ghost.classList.remove('orbit__cursor--downbeat');
-        ghost.setAttribute('cx', String(LINE_RIGHT_X));
+        ghost.setAttribute('cx', String(LINE_LEFT_X));
         ghost.setAttribute('cy', String(CENTER_Y));
-        ghost.style.opacity = String(1 - t);
+        ghost.style.opacity = String(eased);
       }
     }
 
@@ -350,6 +359,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       // into a fade-out ghost rather than letting it snap to a rest position.
       if (wasPlaying && !playing) {
         fadeXYRef.current = { ...lastCursorXYRef.current };
+        fadeFromOpacityRef.current = cursorEl?.style.opacity ? Number(cursorEl.style.opacity) : 1;
         fadeCursorRef.current?.classList.toggle(
           'orbit__cursor--downbeat',
           cursorEl?.classList.contains('orbit__cursor--downbeat') ?? false,
@@ -416,7 +426,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
         if (age < CURSOR_FADE_MS) {
           fadeEl.setAttribute('cx', String(fadeXYRef.current.x));
           fadeEl.setAttribute('cy', String(fadeXYRef.current.y));
-          fadeEl.style.opacity = String(1 - age / CURSOR_FADE_MS);
+          fadeEl.style.opacity = String(fadeFromOpacityRef.current * (1 - age / CURSOR_FADE_MS));
         } else {
           fadeStartRef.current = null;
           fadeEl.style.opacity = '0';
@@ -452,8 +462,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 // Shape geometry. Count=2 is an ellipse, one full lap split across its two
 // beats; Count 3/4 use straight-line interpolation between polygon vertices.
 // Count=Off (null) is the one special case: an open horizontal line the
-// cursor crosses left to right, wrapping back to the left by a crossfade
-// (applyLineWrap).
+// cursor crosses left to right, crossfading back onto the dot at the left
+// just before each click (applyLineWrap).
 // Direction is hardcoded counter-clockwise (no toggle) per product direction.
 // ---------------------------------------------------------------------------
 
