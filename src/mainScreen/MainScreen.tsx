@@ -127,8 +127,6 @@ export function MainScreen() {
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapSnapMM, setDialDoubleTapSnapMM] = useState(persisted.dialDoubleTapSnapMM);
-  // The dial's "Snapped to M.M." toast, drawn by BpmStepperRow under the number.
-  const [snapToastId, setSnapToastId] = useState<number | null>(null);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
   const [dialLook, setDialLook] = useState(persisted.dialLook);
@@ -952,7 +950,6 @@ export function MainScreen() {
         doubleTapGapMs={dialDoubleTapGapMs}
         doubleTapHints={dialDoubleTapHints}
         doubleTapSnapMM={dialDoubleTapSnapMM}
-        onSnapToastChange={setSnapToastId}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
         dragGain={dialDragGain}
@@ -972,7 +969,6 @@ export function MainScreen() {
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
             startStopLook={startStopLook}
-            snapToastId={snapToastId}
           />
         }
       />

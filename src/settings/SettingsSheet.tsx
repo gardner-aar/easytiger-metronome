@@ -1212,7 +1212,7 @@ export function SettingsSheet({
         </div>
         <p className="settings-hint">
           Needs Double-Tap to Set. A double-tap lands on the M.M. tick nearest where you touched instead of the exact
-          BPM under your finger, with a "Snapped to M.M." toast above it. Dragging on from there is unaffected.
+          BPM under your finger, with a "Double-tap MM snap On" toast above where you tapped. Dragging on from there is unaffected.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>

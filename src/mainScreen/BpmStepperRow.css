@@ -67,8 +67,6 @@
 
 .bpm-row__number-col {
   order: 1;
-  /* Anchors .bpm-row__snap-toast under the number. */
-  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -321,39 +319,4 @@
 .bpm-row__play-btn--strong-fill {
   background: var(--accent-text);
   color: var(--bg);
-}
-
-/* "Snapped to M.M." (the dial's double-tap snap, BPMDial.tsx): just under the
-   number it set, over the top of the ring. The inverse pill the dial's own
-   toasts use. Wider than the number's column on a small phone, so it's
-   lined up with the column's OUTER edge (the number is always an outer
-   column) rather than centered, which pushed it to within 5px of the
-   screen edge on an iPhone SE. */
-.bpm-row__snap-toast {
-  position: absolute;
-  top: calc(100% + 2px);
-  left: 0;
-  z-index: 3;
-  white-space: nowrap;
-  background: var(--inverse-bg);
-  color: var(--inverse-fg);
-  font-size: 12px;
-  font-weight: 600;
-  padding: 6px 12px;
-  border-radius: 14px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-  pointer-events: none;
-  animation: bpm-row-snap-toast-in 0.12s ease-out;
-}
-
-.bpm-row--start-left .bpm-row__snap-toast {
-  left: auto;
-  right: 0;
-}
-
-@keyframes bpm-row-snap-toast-in {
-  from {
-    opacity: 0;
-    transform: translateY(-4px);
-  }
 }
