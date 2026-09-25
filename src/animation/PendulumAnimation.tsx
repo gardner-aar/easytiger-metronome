@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
-import type { MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
+import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
-import { mostRecentBeat, subdivisionFractions } from './animTiming';
+import { beatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
 import './animCommon.css';
 import './PendulumAnimation.css';
 
@@ -65,6 +65,14 @@ const NEEDLE_D =
   `L ${PIVOT_X + NEEDLE_BASE_HALF_W} ${PIVOT_Y} Z`;
 
 const TICK_DEPTH = 10;
+
+// Count pips: one small dot per beat of the bar in a row above the arc, the
+// current beat's lit -- the Pendulum only has two sides, so without these the
+// number beside the arc is the only way to tell where in the bar you are.
+const PIP_Y = 12;
+const PIP_GAP = 13;
+const PIP_R = 3.5;
+const PIP_LIT_R = 5;
 const NUM_GAP = 14;
 const NUM_RADIUS = ARC_R + TICK_DEPTH + NUM_GAP;
 
@@ -93,6 +101,7 @@ interface PendulumAnimationProps {
   getScheduler: () => MetronomeScheduler;
   showArc: boolean;
   arcWidthFraction: number;
+  count: CountValue;
   subdivision: SubdivisionValue;
   swing: boolean;
   // Fraction (0..1) of the current half-swing's travel: pressing Stop
@@ -105,16 +114,18 @@ interface PendulumAnimationProps {
 // state, per CLAUDE.md's animation-sync rule -- rod rotation and the
 // count-number text are written straight to the SVG DOM via refs, bypassing
 // render entirely. The bob is a small static end-cap (not interactive, not
-// tempo-linked), and the arc and tick marks are purely static reference
-// lines (no per-beat lighting) built once by a separate geometry effect
-// keyed off the props that shape them. The only things driven by React
-// props are structural (arc visibility, tick geometry, which pattern to
-// draw boundaries for) and change rarely, never per-frame.
+// tempo-linked). The arc, ticks and count pips are built by separate
+// geometry effects keyed off the props that shape them; the frame loop only
+// lights them (updateLayers) and redraws the progress wedge. The only things
+// driven by React props are structural (arc visibility, tick geometry, which
+// pattern to draw boundaries for, how many pips) and change rarely, never
+// per-frame.
 export function PendulumAnimation({
   isPlaying,
   getScheduler,
   showArc,
   arcWidthFraction,
+  count,
   subdivision,
   swing,
   stopFallbackThreshold,
@@ -125,6 +136,12 @@ export function PendulumAnimation({
   const endTickLeftRef = useRef<SVGLineElement | null>(null);
   const endTickRightRef = useRef<SVGLineElement | null>(null);
   const subTicksGroupRef = useRef<SVGGElement | null>(null);
+  const wedgeRef = useRef<SVGPathElement | null>(null);
+  const pipGroupRef = useRef<SVGGElement | null>(null);
+  // Built by the geometry effects, read by the frame loop to light the tick
+  // the needle just crossed and the current beat's pip.
+  const subTicksRef = useRef<{ angle: number; el: SVGLineElement }[]>([]);
+  const pipsRef = useRef<SVGCircleElement[]>([]);
   const numLeftRef = useRef<SVGTextElement | null>(null);
   const numRightRef = useRef<SVGTextElement | null>(null);
 
@@ -188,26 +205,47 @@ export function PendulumAnimation({
     numRight.setAttribute('x', String(nr.x));
     numRight.setAttribute('y', String(nr.y));
 
-    // Static reference lines only -- these never light up, so there's no
-    // need to track which element belongs to which boundary/direction,
-    // just draw the right physical tick marks and leave them alone.
+    // One tick per physical angle; the frame loop finds the one to light by
+    // angle (updateLayers), so it doesn't matter which direction or boundary
+    // a tick was made for.
     subTicksGroup.innerHTML = '';
+    const ticks: { angle: number; el: SVGLineElement }[] = [];
     const fractions = subdivisionFractions(subdivision, swing);
-    const EPS = 1e-6;
     fractions.forEach((f) => {
       const anglePlus = shapeAt(amplitude, f);
-      makeTickLine(subTicksGroup, anglePlus);
+      ticks.push({ angle: anglePlus, el: makeTickLine(subTicksGroup, anglePlus) });
       const mirrorFrac = 1 - f;
-      const hasMirror = fractions.some((g) => Math.abs(g - mirrorFrac) < EPS);
+      const hasMirror = fractions.some((g) => Math.abs(g - mirrorFrac) < ANGLE_EPS);
       if (!hasMirror) {
         // Swing: the two directions cross this boundary at genuinely
         // different physical angles, so each needs its own tick. Without
         // swing, the mirrored boundary's own tick already sits at the right
         // spot for the reverse direction, so no second line is needed.
-        makeTickLine(subTicksGroup, -anglePlus);
+        ticks.push({ angle: -anglePlus, el: makeTickLine(subTicksGroup, -anglePlus) });
       }
     });
+    subTicksRef.current = ticks;
   }, [arcWidthFraction, subdivision, swing]);
+
+  // Count pips (see PIP_Y). Count=Off has no bar, so no pips. Pip 1 is the
+  // downbeat, marked in its hue at rest like Box-Dots' box 1.
+  useEffect(() => {
+    const group = pipGroupRef.current;
+    if (!group) return;
+    group.innerHTML = '';
+    const pips: SVGCircleElement[] = [];
+    const n = count ?? 0;
+    for (let i = 0; i < n; i++) {
+      const pip = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+      pip.setAttribute('cx', String(PIVOT_X + (i - (n - 1) / 2) * PIP_GAP));
+      pip.setAttribute('cy', String(PIP_Y));
+      pip.setAttribute('r', String(PIP_R));
+      pip.setAttribute('class', i === 0 ? 'pendulum__pip pendulum__pip--downbeat' : 'pendulum__pip');
+      group.appendChild(pip);
+      pips.push(pip);
+    }
+    pipsRef.current = pips;
+  }, [count]);
 
   useEffect(() => {
     let rafId: number;
@@ -256,6 +294,52 @@ export function PendulumAnimation({
       }
     }
 
+    // The teaching layers, redrawn every frame from the audio clock: the
+    // progress wedge (the face filling behind the needle, from the extreme
+    // it left to where it is now), the tick that just clicked (a
+    // subdivision tick the needle crossed, or the end tick it's leaving on
+    // the beat), and the current beat's pip. `beat` null clears them all;
+    // `live` false (a Stop still finishing) keeps only the wedge.
+    function updateLayers(beat: ScheduledBeat | null, angleDeg: number, now: number, live: boolean) {
+      const wedge = wedgeRef.current;
+      const amplitude = amplitudeDegRef.current;
+      const side = mainSideRef.current;
+      if (wedge) {
+        wedge.setAttribute('d', beat ? wedgePathD(side * amplitude, angleDeg) : '');
+        wedge.classList.toggle('pendulum__wedge--downbeat', beat?.countPosition === 1);
+      }
+
+      let litTick: SVGLineElement | null = null;
+      let litIsDownbeat = false;
+      if (beat && live) {
+        const slice = mostRecentSlice(getScheduler, now);
+        if (slice && slice.time >= beat.time && now - slice.time < CLICK_FLASH_SEC) {
+          if (slice.subIndex === 0) {
+            litTick = side === 1 ? endTickRightRef.current : endTickLeftRef.current;
+            litIsDownbeat = beat.countPosition === 1;
+          } else {
+            const f = subdivisionFractions(beat.subdivision, beat.swing)[slice.subIndex - 1];
+            const angle = f === undefined ? NaN : side * shapeAt(amplitude, f);
+            litTick = subTicksRef.current.find((t) => Math.abs(t.angle - angle) < ANGLE_EPS)?.el ?? null;
+          }
+        }
+      }
+      for (const el of [endTickLeftRef.current, endTickRightRef.current, ...subTicksRef.current.map((t) => t.el)]) {
+        if (!el) continue;
+        el.classList.toggle('pendulum__tick--lit', el === litTick);
+        el.classList.toggle('pendulum__tick--downbeat', el === litTick && litIsDownbeat);
+      }
+
+      const litPip = beat && live && beat.countPosition != null ? beat.countPosition - 1 : -1;
+      pipsRef.current.forEach((pip, i) => {
+        const lit = i === litPip;
+        if (pip.classList.contains('pendulum__pip--lit') !== lit) {
+          pip.classList.toggle('pendulum__pip--lit', lit);
+          pip.setAttribute('r', String(lit ? PIP_LIT_R : PIP_R));
+        }
+      });
+    }
+
     function restAngle(): number {
       return restSideRef.current * amplitudeDegRef.current;
     }
@@ -281,6 +365,7 @@ export function PendulumAnimation({
       // wherever it happened to be.
       if (!playing && !wasPlaying && stopModeRef.current === 'none') {
         applyAngle(restAngle());
+        updateLayers(null, 0, now, false);
         rafId = requestAnimationFrame(frame);
         return;
       }
@@ -293,6 +378,7 @@ export function PendulumAnimation({
         stopModeRef.current = 'none';
         lastBeatTimeRef.current = null;
         applyAngle(restAngle());
+        updateLayers(null, 0, now, false);
         rafId = requestAnimationFrame(frame);
         return;
       }
@@ -304,9 +390,7 @@ export function PendulumAnimation({
         showBeatIndicators(prev.countPosition);
       }
 
-      const secondsPerBeat = 60 / scheduler.getBpm();
-      const rawProgress = (now - prev.time) / secondsPerBeat;
-      const progress = Math.min(1, Math.max(0, rawProgress));
+      const progress = beatProgress(now, prev.time, scheduler.getBpm());
 
       // Falling edge (Stop pressed): decide once, using this frame's
       // up-to-date progress/side (resolved above, after any same-frame beat
@@ -333,12 +417,15 @@ export function PendulumAnimation({
         const t = Math.min(1, easeElapsed / FALLBACK_EASE_SEC);
         const eased = t * t * (3 - 2 * t); // smoothstep: zero velocity at both ends
         const fallbackProgress = startProgress * (1 - eased);
-        applyAngle(mainSideRef.current * shapeAt(amplitudeDegRef.current, fallbackProgress));
+        const fallbackAngle = mainSideRef.current * shapeAt(amplitudeDegRef.current, fallbackProgress);
+        applyAngle(fallbackAngle);
+        updateLayers(prev, fallbackAngle, now, false);
         if (elapsed >= FALLBACK_PAUSE_SEC + FALLBACK_EASE_SEC) {
           stopModeRef.current = 'none';
           restSideRef.current = mainSideRef.current; // fell back to the side it started from -- unchanged
           lastBeatTimeRef.current = null;
           hideBeatIndicators();
+          updateLayers(null, 0, now, false);
         }
         rafId = requestAnimationFrame(frame);
         return;
@@ -351,11 +438,14 @@ export function PendulumAnimation({
         lastBeatTimeRef.current = null;
         hideBeatIndicators();
         applyAngle(restAngle());
+        updateLayers(null, 0, now, false);
         rafId = requestAnimationFrame(frame);
         return;
       }
 
-      applyAngle(mainSideRef.current * shapeAt(amplitudeDegRef.current, progress));
+      const angle = mainSideRef.current * shapeAt(amplitudeDegRef.current, progress);
+      applyAngle(angle);
+      updateLayers(prev, angle, now, playing);
       rafId = requestAnimationFrame(frame);
     }
 
@@ -381,11 +471,14 @@ export function PendulumAnimation({
 
         <g className={showArc ? 'pendulum__arc-group' : 'pendulum__arc-group pendulum__arc-group--hidden'}>
           <path ref={facePathRef} className="pendulum__face" />
+          <path ref={wedgeRef} className="pendulum__wedge" />
           <path ref={arcPathRef} className="pendulum__arc" />
           <line ref={endTickLeftRef} className="pendulum__end-tick" />
           <line ref={endTickRightRef} className="pendulum__end-tick" />
           <g ref={subTicksGroupRef} />
         </g>
+
+        <g ref={pipGroupRef} />
 
         <text ref={numLeftRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
         <text ref={numRightRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
@@ -442,6 +535,22 @@ function facePathD(amplitudeDeg: number): string {
   const a1 = armPoint(amplitudeDeg, ARC_R);
   return `M ${s0.x} ${s0.y} L ${a0.x} ${a0.y} A ${ARC_R} ${ARC_R} 0 0 1 ${a1.x} ${a1.y} L ${s1.x} ${s1.y} Z`;
 }
+
+// The progress wedge: the part of the face between two needle angles, from
+// the arc down to the seam -- facePathD's shape, for any span.
+function wedgePathD(fromDeg: number, toDeg: number): string {
+  const seamAt = (deg: number) => armPoint(deg, SEAM_DIST_FROM_PIVOT / Math.cos((deg * Math.PI) / 180));
+  const s0 = seamAt(fromDeg);
+  const s1 = seamAt(toDeg);
+  const a0 = armPoint(fromDeg, ARC_R);
+  const a1 = armPoint(toDeg, ARC_R);
+  const sweep = toDeg > fromDeg ? 1 : 0;
+  return `M ${s0.x} ${s0.y} L ${a0.x} ${a0.y} A ${ARC_R} ${ARC_R} 0 0 ${sweep} ${a1.x} ${a1.y} L ${s1.x} ${s1.y} Z`;
+}
+
+// Tick angles are compared with this tolerance (they're recomputed from the
+// same fractions, so only float noise separates equal ones).
+const ANGLE_EPS = 1e-6;
 
 // Pure linear sweep: +amplitude at progress 0 -> -amplitude at progress 1.
 // Matches docs/animations/bottom_pivot_prototype_v7.html's motion exactly,

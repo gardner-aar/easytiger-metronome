@@ -81,6 +81,17 @@
   fill: var(--anim-downbeat);
 }
 
+/* Dots of the current beat that have already clicked stay lit, so the beat
+   reads as "played so far" vs. "still to come"; the one sounding now is
+   marked by its halo. */
+.boxdots__dot--played {
+  fill: var(--anim-on);
+}
+
+.boxdots__dot--downbeat.boxdots__dot--played {
+  fill: var(--anim-downbeat);
+}
+
 /* A larger, dimmer copy of each dot/bar sitting just behind it (see
    buildDots in BoxDotsAnimation.tsx) -- invisible at rest, and only the
    ring around the real dot's edge shows once it lights up (the dot itself
@@ -121,5 +132,17 @@
   transition: opacity 0.05s linear;
 }
 
-/* Count-position number shown above whichever box is currently active,
-   Count 2+ only -- the shared .anim-count-num (animCommon.css). */
+/* Count numbers above every box, Count 2+ only (dim, the current beat's
+   bright) -- the shared .anim-count-num (animCommon.css). */
+
+/* The in-beat progress bar along the bottom of the lit box (see
+   PROGRESS_BAR_H in BoxDotsAnimation.tsx): redrawn from the audio clock every
+   frame, so no transition. */
+.boxdots__progress {
+  fill: var(--anim-on);
+  pointer-events: none;
+}
+
+.boxdots__progress--downbeat {
+  fill: var(--anim-downbeat);
+}

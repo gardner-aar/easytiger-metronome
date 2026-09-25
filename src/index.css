@@ -40,6 +40,8 @@
        downbeat    count position 1 (the accented beat): its lit stroke, dot,
                    cursor and vertex -- a hue next to the lit beat's
        downbeat-soft   the lit downbeat box's fill
+       on-wash / downbeat-wash   those colors at 30%, a translucent wash:
+                   the Pendulum's progress wedge over its face
        count-downbeat  the "1" count number */
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
@@ -52,6 +54,8 @@
   --anim-count: var(--accent-text);
   --anim-downbeat: var(--downbeat);
   --anim-downbeat-soft: var(--downbeat-soft);
+  --anim-on-wash: color-mix(in srgb, var(--anim-on) 30%, transparent);
+  --anim-downbeat-wash: color-mix(in srgb, var(--anim-downbeat) 30%, transparent);
   --anim-count-downbeat: var(--downbeat-text);
 }
 

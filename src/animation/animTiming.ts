@@ -41,3 +41,14 @@ export function subdivisionFractions(n: SubdivisionValue, swingOn: boolean): num
   if (n === 2) return [2 / 3]; // long, short (2:1)
   return [1 / 3, 1 / 2, 5 / 6]; // two long-short pairs
 }
+
+// How far (0..1) through a beat "now" is, given that beat's click time and the
+// live tempo -- CLAUDE.md's `(now - beat.time) / (60 / bpm)`, clamped.
+export function beatProgress(now: number, beatTime: number, bpm: number): number {
+  return Math.min(1, Math.max(0, (now - beatTime) / (60 / bpm)));
+}
+
+// A subdivision/beat click reads as "just clicked" for this long after it
+// fires (or until the next click, whichever is first -- callers only ever look
+// at the most recent slice). Timed on the audio clock, never a setTimeout.
+export const CLICK_FLASH_SEC = 0.15;

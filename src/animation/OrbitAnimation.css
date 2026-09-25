@@ -21,11 +21,33 @@
   stroke-width: var(--anim-stroke-outline);
 }
 
-/* Subdivision dots on the outline -- purely static reference marks, never
-   flash (unlike the vertex dots below). The accent, like BoxDots' idle
+/* Subdivision dots on the outline. The accent, like BoxDots' idle
    subdivision dots, so the two animations mark subdivisions the same way. */
 .orbit__sub-dot {
   fill: var(--anim-mark);
+}
+
+/* The one the cursor just crossed: lit (and grown, in OrbitAnimation.tsx)
+   for CLICK_FLASH_SEC after its click -- toggled from the audio clock, so no
+   transition. */
+.orbit__sub-dot--lit {
+  fill: var(--anim-on);
+}
+
+/* The inked trail: the current beat's edge, from its vertex to the cursor,
+   drawn in the lit-beat color (downbeat hue on beat 1) over the outline --
+   how far through the beat we are, as a line. Redrawn every frame. */
+.orbit__trail {
+  fill: none;
+  stroke: var(--anim-on);
+  stroke-width: var(--anim-stroke-lit);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.orbit__trail--downbeat {
+  stroke: var(--anim-downbeat);
 }
 
 /* Vertex markers -- one per beat. --anim-marker, the same quiet ink as

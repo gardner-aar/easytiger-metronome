@@ -64,4 +64,48 @@
   stroke-linecap: round;
 }
 
+/* The progress wedge (wedgePathD): the face filling in behind the needle over
+   each beat, from the extreme it left -- a translucent wash of the lit-beat
+   color, in the downbeat hue on beat 1. (The solid --anim-on-soft was barely
+   distinguishable from the face on the pastel Light palettes, and glaring on
+   Dark.) Redrawn every frame from the audio clock, so no transition. */
+.pendulum__wedge {
+  fill: var(--anim-on-wash);
+}
+
+.pendulum__wedge--downbeat {
+  fill: var(--anim-downbeat-wash);
+}
+
+/* The tick that just clicked -- a subdivision tick the needle crossed, or the
+   end tick it's leaving on the beat -- lights for CLICK_FLASH_SEC
+   (animTiming.ts), toggled from the audio clock each frame. */
+.pendulum__tick--lit {
+  stroke: var(--anim-on);
+  stroke-width: var(--anim-stroke-lit);
+}
+
+.pendulum__tick--downbeat {
+  stroke: var(--anim-downbeat);
+}
+
+/* Count pips above the arc: idle beats in the accent, like Box-Dots' idle
+   dots; pip 1 in the downbeat hue even at rest; the current beat's pip lit
+   (and larger, set in PendulumAnimation.tsx). */
+.pendulum__pip {
+  fill: var(--anim-mark);
+}
+
+.pendulum__pip--downbeat {
+  fill: var(--anim-downbeat);
+}
+
+.pendulum__pip--lit {
+  fill: var(--anim-on);
+}
+
+.pendulum__pip--downbeat.pendulum__pip--lit {
+  fill: var(--anim-downbeat);
+}
+
 /* The count numbers use the shared .anim-count-num (animCommon.css). */

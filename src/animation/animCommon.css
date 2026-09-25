@@ -27,6 +27,12 @@
   pointer-events: none;
 }
 
+/* A count number shown dim, for a beat that isn't the current one (Box-Dots
+   numbers every box). Before --on, so a number that's both reads bright. */
+.anim-count-num--idle {
+  opacity: 0.35;
+}
+
 .anim-count-num--on {
   opacity: 1;
 }

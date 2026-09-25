@@ -3,7 +3,7 @@ import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { PAGE_DOTS_CLEARANCE_Y } from './animLayout';
-import { mostRecentSlice } from './animTiming';
+import { beatProgress, mostRecentBeat, mostRecentSlice } from './animTiming';
 import './animCommon.css';
 import './BoxDotsAnimation.css';
 
@@ -81,6 +81,13 @@ const DASH_HEIGHT = 5;
 // Fraction of the box's own width the hyphen spans, centered in the box.
 const DASH_WIDTH_FRACTION = 0.75;
 
+// The in-beat progress bar: a thin bar along the bottom inside the lit box,
+// growing left to right over the beat (from the audio clock), so time passing
+// inside a beat shows between the dots' discrete clicks. Inset clear of the
+// box's outline.
+const PROGRESS_BAR_H = 4;
+const PROGRESS_INSET = 7;
+
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 interface BoxDotsAnimationProps {
@@ -105,15 +112,20 @@ interface BoxLayout {
   dots: DotEl[];
   halos: DotEl[];
   cx: number;
+  leftX: number;
+  // Its count number above it (Count 2+; null for Count=Off): dim at rest,
+  // bright while this box is the current beat.
+  numEl: SVGTextElement | null;
 }
 
 interface Layout {
   boxes: BoxLayout[];
   // Shared by every box in the row (all boxes in one layout are always the
-  // same size), so showCountNum can position the count number above
-  // whichever box is active without the module-level constant this used to
-  // be -- box height now varies with Beat Box Scale.
+  // same size).
   boxTopY: number;
+  boxW: number;
+  boxH: number;
+  progressEl: SVGRectElement;
 }
 
 // Reads the audio clock directly every frame rather than reacting to React
@@ -126,7 +138,6 @@ interface Layout {
 // lookahead queue.
 export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, swing, beatBoxScale }: BoxDotsAnimationProps) {
   const groupRef = useRef<SVGGElement | null>(null);
-  const countNumRef = useRef<SVGTextElement | null>(null);
   const layoutRef = useRef<Layout | null>(null);
 
   // Which box/dot is currently marked active, as plain indices rather than
@@ -160,11 +171,6 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
-  const countRef = useRef(count);
-  useEffect(() => {
-    countRef.current = count;
-  }, [count]);
-
   // Rebuild the boxes/dots whenever their shape changes. Never runs per
   // frame -- these props change only on user action.
   useEffect(() => {
@@ -181,7 +187,6 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     activeBoxIndexRef.current = -1;
     activeSubIndexRef.current = -1;
     pulseBeatNumberRef.current = -1;
-    hideCountNum(countNumRef.current);
 
     return () => {
       layoutRef.current = null;
@@ -196,14 +201,32 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
       const boxIndex = activeBoxIndexRef.current;
       const subIndex = activeSubIndexRef.current;
       if (boxIndex >= 0) {
-        layout.boxes[boxIndex]?.rectEl.classList.remove('boxdots__box--active');
-        layout.boxes[boxIndex]?.dots[subIndex]?.classList.remove('boxdots__dot--active');
-        layout.boxes[boxIndex]?.halos[subIndex]?.classList.remove('boxdots__dot-halo--active');
+        const box = layout.boxes[boxIndex];
+        box?.rectEl.classList.remove('boxdots__box--active');
+        box?.dots[subIndex]?.classList.remove('boxdots__dot--active');
+        box?.halos[subIndex]?.classList.remove('boxdots__dot-halo--active');
+        box?.dots.forEach((d) => d.classList.remove('boxdots__dot--played'));
       }
       activeBoxIndexRef.current = -1;
       activeSubIndexRef.current = -1;
       pulseBeatNumberRef.current = -1;
-      hideCountNum(countNumRef.current);
+      setCurrentNum(layout, -1);
+      updateProgress(layout, -1, 0);
+    }
+
+    // Grow the progress bar in the lit box (-1: hide it).
+    function updateProgress(layout: Layout, boxIndex: number, now: number) {
+      const bar = layout.progressEl;
+      const box = layout.boxes[boxIndex];
+      const beat = box ? mostRecentBeat(getScheduler, now) : null;
+      if (!box || !beat) {
+        bar.setAttribute('width', '0');
+        return;
+      }
+      const frac = beatProgress(now, beat.time, getScheduler().getBpm());
+      bar.setAttribute('x', String(box.leftX + PROGRESS_INSET));
+      bar.setAttribute('width', String((layout.boxW - PROGRESS_INSET * 2) * frac));
+      bar.classList.toggle('boxdots__progress--downbeat', box.rectEl.classList.contains('boxdots__box--downbeat'));
     }
 
     function frame() {
@@ -258,8 +281,8 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
 
           activeBoxIndexRef.current = 0;
           activeSubIndexRef.current = 0;
-          hideCountNum(countNumRef.current); // Count is always Off here (boxCount===1 implies it)
         }
+        updateProgress(layout, 0, now);
         rafId = requestAnimationFrame(frame);
         return;
       }
@@ -274,25 +297,27 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
           layout.boxes[prevBoxIndex]?.dots[prevSubIndex]?.classList.remove('boxdots__dot--active');
           layout.boxes[prevBoxIndex]?.halos[prevSubIndex]?.classList.remove('boxdots__dot-halo--active');
         }
-        layout.boxes[nextBoxIndex].dots[nextSubIndex]?.classList.add('boxdots__dot--active');
-        layout.boxes[nextBoxIndex].halos[nextSubIndex]?.classList.add('boxdots__dot-halo--active');
+        const nextBox = layout.boxes[nextBoxIndex];
+        nextBox.dots[nextSubIndex]?.classList.add('boxdots__dot--active');
+        nextBox.halos[nextSubIndex]?.classList.add('boxdots__dot-halo--active');
+        // The beat's dots already played stay lit ("1-e" of "1-e-and-a"),
+        // the upcoming ones don't; the one sounding now also has its halo.
+        nextBox.dots.forEach((d, k) => d.classList.toggle('boxdots__dot--played', k < nextSubIndex));
         activeSubIndexRef.current = nextSubIndex;
       }
 
       if (nextBoxIndex !== prevBoxIndex) {
-        if (prevBoxIndex >= 0) layout.boxes[prevBoxIndex]?.rectEl.classList.remove('boxdots__box--active');
-        const box = layout.boxes[nextBoxIndex];
-        box.rectEl.classList.add('boxdots__box--active');
-        activeBoxIndexRef.current = nextBoxIndex;
-
-        const countLive = countRef.current;
-        if (countLive !== null) {
-          showCountNum(countNumRef.current, box.cx, layout.boxTopY, (slice.beatNumber % countLive) + 1);
-        } else {
-          hideCountNum(countNumRef.current);
+        if (prevBoxIndex >= 0) {
+          const prevBox = layout.boxes[prevBoxIndex];
+          prevBox?.rectEl.classList.remove('boxdots__box--active');
+          prevBox?.dots.forEach((d) => d.classList.remove('boxdots__dot--played'));
         }
+        layout.boxes[nextBoxIndex].rectEl.classList.add('boxdots__box--active');
+        activeBoxIndexRef.current = nextBoxIndex;
+        setCurrentNum(layout, nextBoxIndex);
       }
 
+      updateProgress(layout, nextBoxIndex, now);
       rafId = requestAnimationFrame(frame);
     }
 
@@ -303,26 +328,15 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   return (
     <div className="boxdots">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="boxdots__svg" preserveAspectRatio="xMidYMid meet">
-        <text ref={countNumRef} y={0} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
         <g ref={groupRef} />
       </svg>
     </div>
   );
 }
 
-function showCountNum(el: SVGTextElement | null, cx: number, boxTopY: number, countPosition: number): void {
-  if (!el) return;
-  el.setAttribute('x', String(cx));
-  el.setAttribute('y', String(boxTopY - NUM_BAND_H / 2));
-  el.textContent = String(countPosition);
-  el.classList.add('anim-count-num--on');
-  el.classList.toggle('anim-count-num--downbeat', countPosition === 1);
-}
-
-function hideCountNum(el: SVGTextElement | null): void {
-  if (!el) return;
-  el.textContent = '';
-  el.classList.remove('anim-count-num--on');
+// Brighten box `index`'s count number and dim the rest (-1: all dim).
+function setCurrentNum(layout: Layout, index: number): void {
+  layout.boxes.forEach((box, i) => box.numEl?.classList.toggle('anim-count-num--on', i === index));
 }
 
 // Steps away from the Beat Box Scale baseline (Count=4) -- Count=3 is the
@@ -387,6 +401,18 @@ function buildLayout(
   const totalRowW = boxW * boxCount + GAP_X * (boxCount - 1);
   const rowLeftX = CENTER_X - totalRowW / 2;
 
+  // Layered back to front: box faces, the progress bar, the dots, the numbers.
+  const rectGroup = document.createElementNS(SVG_NS, 'g');
+  const progressEl = document.createElementNS(SVG_NS, 'rect');
+  const dotGroup = document.createElementNS(SVG_NS, 'g');
+  const numGroup = document.createElementNS(SVG_NS, 'g');
+  progressEl.setAttribute('class', 'boxdots__progress');
+  progressEl.setAttribute('y', String(boxTopY + boxH - PROGRESS_INSET - PROGRESS_BAR_H));
+  progressEl.setAttribute('height', String(PROGRESS_BAR_H));
+  progressEl.setAttribute('rx', String(PROGRESS_BAR_H / 2));
+  progressEl.setAttribute('width', '0');
+  group.append(rectGroup, progressEl, dotGroup, numGroup);
+
   const boxes: BoxLayout[] = [];
 
   for (let i = 0; i < boxCount; i++) {
@@ -405,18 +431,32 @@ function buildLayout(
     rectEl.setAttribute('width', String(boxW));
     rectEl.setAttribute('height', String(boxH));
     rectEl.setAttribute('rx', String(BOX_RX));
-    group.appendChild(rectEl);
+    rectGroup.appendChild(rectEl);
 
-    const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, boxCenterY, boxH);
+    const { dots, halos } = buildDots(dotGroup, subCount, swing, boxLeftX, boxW, boxCenterY, boxH);
     if (isDownbeat) {
       dots.forEach((d) => d.classList.add('boxdots__dot--downbeat'));
       halos.forEach((h) => h.classList.add('boxdots__dot-halo--downbeat'));
     }
 
-    boxes.push({ rectEl, dots, halos, cx });
+    // Every box shows its count number, dim until it's the current beat, so
+    // the whole bar can be counted along out loud.
+    let numEl: SVGTextElement | null = null;
+    if (count !== null) {
+      numEl = document.createElementNS(SVG_NS, 'text');
+      numEl.setAttribute('x', String(cx));
+      numEl.setAttribute('y', String(boxTopY - NUM_BAND_H / 2));
+      numEl.setAttribute('text-anchor', 'middle');
+      numEl.setAttribute('dominant-baseline', 'middle');
+      numEl.setAttribute('class', isDownbeat ? 'anim-count-num anim-count-num--idle anim-count-num--downbeat' : 'anim-count-num anim-count-num--idle');
+      numEl.textContent = String(i + 1);
+      numGroup.appendChild(numEl);
+    }
+
+    boxes.push({ rectEl, dots, halos, cx, leftX: boxLeftX, numEl });
   }
 
-  return { boxes, boxTopY };
+  return { boxes, boxTopY, boxW, boxH, progressEl };
 }
 
 function buildDots(

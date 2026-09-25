@@ -863,6 +863,7 @@ export function MainScreen() {
               getScheduler={getScheduler}
               showArc
               arcWidthFraction={pendulumArcWidth}
+              count={gatedPattern.count}
               subdivision={gatedPattern.subdivision}
               swing={gatedPattern.swing}
               stopFallbackThreshold={pendulumStopFallbackThreshold}

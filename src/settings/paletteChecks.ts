@@ -83,6 +83,12 @@ export const PAIRS: Pair[] = [
   { label: 'anim-mark (Box-Dots idle dots) on anim-fill (box face)', fg: '--anim-mark', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-on-soft (lit box fill) on anim-bg', fg: '--anim-on-soft', bg: '--anim-bg', tier: 'decor' },
   { label: 'anim-line-faint on anim-bg', fg: '--anim-line-faint', bg: '--anim-bg', tier: 'decor' },
+  // Phase-3 teaching layers: the Pendulum's progress wedge on its face, the lit box's progress bar and played
+  // dots, the Pendulum's idle count pips. All also carried by position/motion.
+  { label: 'anim-on-wash (Pendulum progress wedge) on anim-fill (meter face)', fg: '--anim-on-wash', bg: '--anim-fill', tier: 'decor' },
+  { label: 'anim-downbeat-wash (Pendulum beat-1 wedge) on anim-fill (meter face)', fg: '--anim-downbeat-wash', bg: '--anim-fill', tier: 'decor' },
+  { label: 'anim-on (progress bar, played dots) on anim-on-soft (lit box)', fg: '--anim-on', bg: '--anim-on-soft', tier: 'decor' },
+  { label: 'anim-mark (Pendulum count pips) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
   { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },
 ];
 
@@ -104,6 +110,8 @@ const NEUTRAL = '#8e8e8e';
 // index.css: --tick-major / --tick-minor are --text-primary at these alphas.
 const TICK_MAJOR = 0.75;
 const TICK_MINOR = 0.35;
+// index.css: --anim-on-wash / --anim-downbeat-wash are those colors at this alpha.
+const ANIM_WASH = 0.3;
 
 export type Tokens = Record<string, Ink>;
 
@@ -143,6 +151,8 @@ export function tokensFor(p: Palette, mode: Mode): Tokens {
     '--anim-count': ink(d.accentText),
     '--anim-downbeat': ink(db.downbeat),
     '--anim-downbeat-soft': ink(db.downbeatSoft),
+    '--anim-on-wash': ink(p.highlight, ANIM_WASH),
+    '--anim-downbeat-wash': ink(db.downbeat, ANIM_WASH),
     '--anim-count-downbeat': ink(d.downbeatText),
   };
 }

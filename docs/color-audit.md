@@ -91,6 +91,7 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 | `--anim-count` | `--accent-text` | the current count number |
 | `--anim-downbeat` | `--downbeat` (generated: `--highlight` rotated ±40° in OKLCH, an analogous hue, away from olive) | count position 1: lit box stroke/dot, box 1 outline, Orbit vertex 1 and cursor on beat 1 |
 | `--anim-downbeat-soft` | `--downbeat-soft` (`--highlight-soft` rotated the same) | lit box 1 fill |
+| `--anim-on-wash` / `--anim-downbeat-wash` | `--anim-on` / `--anim-downbeat` at 30% | the Pendulum's progress wedge over its face (a translucent wash; the solid `-soft` fills were ~1.1:1 on the face) |
 | `--anim-count-downbeat` | `--downbeat-text` (generated, solved to 4.7:1 on the animation backgrounds) | the "1" count number |
 
 **Settings > Color > Separate Animation Area Color** (off by default) sets `data-anim-hue` on

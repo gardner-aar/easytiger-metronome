@@ -3,7 +3,7 @@ import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { PAGE_DOTS_CLEARANCE_Y } from './animLayout';
-import { mostRecentBeat, subdivisionFractions } from './animTiming';
+import { beatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
 import './animCommon.css';
 import './OrbitAnimation.css';
 
@@ -64,6 +64,10 @@ const VERTEX_DOT_R = 8; // VERTEX DOT SIZE slider default
 // circle). Well under VERTEX_DOT_R, so they can't be mistaken for beats.
 const SUB_DOT_R = 3.5;
 const SHORT_SUB_DOT_RATIO = 0.75; // Sub=4's 1st/3rd dots vs. the middle one
+const SUB_DOT_LIT_SCALE = 1.6; // a subdivision dot grows by this much while it flashes
+// Segments a full curved edge (half the oval, all of the circle) is drawn
+// with for the inked trail.
+const TRAIL_CURVE_STEPS = 40;
 
 const CURSOR_FADE_MS = 300; // On Stop, the cursor fades out in place over this long.
 // Not a prototype slider -- BoxDotsAnimation.tsx's own on-device testing
@@ -86,6 +90,8 @@ interface Layout {
   vertexCount: number;
   vertexDots: DotEl[];
   vertexHalos: DotEl[];
+  // subDots[edge][i]: the i-th subdivision dot on that edge/beat.
+  subDots: DotEl[][];
   // What this layout was actually built for -- lets ensureLayoutFor cheaply
   // detect "still matches" vs. "needs a rebuild" without redoing the DOM
   // work every frame.
@@ -139,11 +145,12 @@ function buildLayout(
     vertexDots.push(dot);
   }
 
-  // Static reference marks only -- subdivision dots never flash (unlike the
-  // vertex dots), so there's no paired halo element here. Each sits exactly
-  // where the cursor will be when that subdivision clicks.
+  // Each sits exactly where the cursor will be when that subdivision clicks,
+  // and lights as it does (the frame loop's updateSubDots).
   const fractions = subdivisionFractions(subdivision, swing);
+  const subDots: DotEl[][] = [];
   for (let e = 0; e < vertexCount; e++) {
+    subDots.push([]);
     for (let i = 0; i < fractions.length; i++) {
       const p = cursorXY(count, e, fractions[i]);
       const dot = document.createElementNS(SVG_NS, 'circle');
@@ -152,10 +159,11 @@ function buildLayout(
       dot.setAttribute('r', String(getSubDotRadius(i, subdivision)));
       dot.setAttribute('class', 'orbit__sub-dot');
       subDotGroup.appendChild(dot);
+      subDots[e].push(dot);
     }
   }
 
-  return { vertexCount, vertexDots, vertexHalos, count, subdivision, swing };
+  return { vertexCount, vertexDots, vertexHalos, subDots, count, subdivision, swing };
 }
 
 interface OrbitAnimationProps {
@@ -194,6 +202,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   const countNumRef = useRef<SVGTextElement | null>(null);
   const cursorRef = useRef<SVGCircleElement | null>(null);
   const fadeCursorRef = useRef<SVGCircleElement | null>(null);
+  const trailRef = useRef<SVGPathElement | null>(null);
+  // The subdivision dot currently lit (see updateSubDots), to un-light it.
+  const litSubDotRef = useRef<DotEl | null>(null);
   const layoutRef = useRef<Layout | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
@@ -305,6 +316,31 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       flashTimeoutsRef.current.set(idx, id);
     }
 
+    // Light the subdivision dot the cursor just crossed, for CLICK_FLASH_SEC
+    // after its click (audio clock), a little larger -- like the vertex dots
+    // flash on the beat. null clears it.
+    function updateSubDots(layout: Layout | null, edgeIndex: number, beatTime: number, now: number) {
+      let next: DotEl | null = null;
+      if (layout) {
+        const slice = mostRecentSlice(getScheduler, now);
+        if (slice && slice.subIndex > 0 && slice.time >= beatTime && now - slice.time < CLICK_FLASH_SEC) {
+          next = layout.subDots[edgeIndex]?.[slice.subIndex - 1] ?? null;
+        }
+      }
+      const prev = litSubDotRef.current;
+      if (prev === next) return;
+      if (prev) {
+        prev.classList.remove('orbit__sub-dot--lit');
+        prev.setAttribute('r', prev.dataset.r ?? prev.getAttribute('r') ?? '0');
+      }
+      if (next) {
+        next.dataset.r = next.getAttribute('r') ?? '0';
+        next.classList.add('orbit__sub-dot--lit');
+        next.setAttribute('r', String(Number(next.dataset.r) * SUB_DOT_LIT_SCALE));
+      }
+      litSubDotRef.current = next;
+    }
+
     function frame() {
       const nowMs = performance.now();
       if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
@@ -329,6 +365,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
         lastBeatTimeRef.current = null;
         setCursorHidden(cursorEl);
         hideCountNum(countNumRef.current);
+        updateSubDots(null, 0, 0, 0);
+        // The trail stays where it was and fades out with the cursor ghost.
       }
 
       const now = getAudioContext().currentTime;
@@ -351,6 +389,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           lastBeatTimeRef.current = null;
           setCursorHidden(cursorEl);
           hideCountNum(countNumRef.current);
+          updateSubDots(null, 0, 0, 0);
+          trailRef.current?.setAttribute('d', '');
         } else {
           // beatNumber is already a correct, reset-aware 0-indexed position
           // (the scheduler applies the Count-change transition rules itself
@@ -370,10 +410,16 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
             }
           }
 
-          const secondsPerBeat = 60 / scheduler.getBpm();
-          const frac = Math.min(1, Math.max(0, (now - beat.time) / secondsPerBeat));
+          const frac = beatProgress(now, beat.time, scheduler.getBpm());
           const p = cursorXY(beat.count, edgeIndex, frac);
           setCursorVisible(cursorEl, p.x, p.y);
+          updateSubDots(layout, edgeIndex, beat.time, now);
+          const trail = trailRef.current;
+          if (trail) {
+            trail.setAttribute('d', trailPathD(beat.count, edgeIndex, frac));
+            trail.style.opacity = '';
+            trail.classList.toggle('orbit__trail--downbeat', beat.countPosition === 1);
+          }
         }
       }
 
@@ -387,9 +433,11 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           fadeEl.setAttribute('cx', String(fadeXYRef.current.x));
           fadeEl.setAttribute('cy', String(fadeXYRef.current.y));
           fadeEl.style.opacity = String(1 - age / CURSOR_FADE_MS);
+          if (trailRef.current) trailRef.current.style.opacity = String(1 - age / CURSOR_FADE_MS);
         } else {
           fadeStartRef.current = null;
           fadeEl.style.opacity = '0';
+          trailRef.current?.setAttribute('d', '');
         }
       }
 
@@ -408,6 +456,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     <div className="orbit">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="orbit__svg" preserveAspectRatio="xMidYMid meet">
         <path ref={shapePathRef} className="orbit__shape" />
+        <path ref={trailRef} className="orbit__trail" />
         <g ref={subDotGroupRef} />
         <g ref={vertexGroupRef} />
         <text ref={countNumRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
@@ -495,6 +544,19 @@ function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: numb
   const p1 = v[edgeIndex % n];
   const p2 = v[(edgeIndex + 1) % n];
   return { x: p1.x + (p2.x - p1.x) * frac, y: p1.y + (p2.y - p1.y) * frac };
+}
+
+// The inked trail: the current beat's edge from its vertex to the cursor.
+// Sampled along cursorXY, so it follows the curve of the oval and circle; a
+// polygon edge is straight, so two points do.
+function trailPathD(count: CountValue, edgeIndex: number, frac: number): string {
+  const steps = count === null || count === 2 ? Math.max(1, Math.ceil(TRAIL_CURVE_STEPS * frac)) : 1;
+  const points: string[] = [];
+  for (let k = 0; k <= steps; k++) {
+    const p = cursorXY(count, edgeIndex, (frac * k) / steps);
+    points.push(`${p.x} ${p.y}`);
+  }
+  return `M ${points.join(' L ')}`;
 }
 
 function shapePathD(count: CountValue): string {
