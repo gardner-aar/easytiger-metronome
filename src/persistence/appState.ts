@@ -29,6 +29,7 @@ import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settin
 import { DEFAULT_DIAL_LOOK, normalizeDialLook, type DialLook } from '../bpm/dialLook';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
+import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../mainScreen/animFrameLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -101,6 +102,9 @@ export interface PersistedAppState {
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
+  // Settings > Advanced > Animations > Frame: the animation area's border
+  // color and inner shadow (animFrameLook.ts).
+  animFrameLook: AnimFrameLook;
   // Settings > Click Sound > Filter (-3 darkest .. 0 off) -- see outputBus.ts.
   // A listener setting, so not part of ADVANCED_DEFAULTS. (An earlier build
   // saved this as `tone`, -1..1; that key is simply ignored now.)
@@ -219,6 +223,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
   // effect is visible without Count=Off's single box getting enormous.
   beatBoxScale: 0.5,
+  animFrameLook: DEFAULT_FRAME_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
@@ -305,6 +310,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
+  animFrameLook: DEFAULT_APP_STATE.animFrameLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
@@ -519,6 +525,7 @@ export function loadPersistedState(): PersistedAppState {
         ? p.pendulumStopFallbackThreshold
         : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
       beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
+      animFrameLook: normalizeFrameLook(p.animFrameLook),
       clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
         ? p.clickRoleGainsDb
         : DEFAULT_APP_STATE.clickRoleGainsDb,

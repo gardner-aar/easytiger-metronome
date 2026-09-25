@@ -42,7 +42,11 @@
        downbeat-soft   the lit downbeat box's fill
        on-wash / downbeat-wash   those colors at 30%, a translucent wash:
                    the Pendulum's progress wedge over its face
-       count-downbeat  the "1" count number */
+       count-downbeat  the "1" count number
+       shade       the frame's inner shadow (MainScreen.css, Settings >
+                   Advanced > Animations > Frame): near-black with some of
+                   the animation accent in it, so it reads as a shade of the
+                   panel's color rather than plain grey, in Light and Dark */
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
   --anim-bg: color-mix(in srgb, var(--accent) var(--anim-bg-tint), var(--paper));
@@ -57,6 +61,7 @@
   --anim-on-wash: color-mix(in srgb, var(--anim-on) 30%, transparent);
   --anim-downbeat-wash: color-mix(in srgb, var(--anim-downbeat) 30%, transparent);
   --anim-count-downbeat: var(--downbeat-text);
+  --anim-shade: color-mix(in srgb, var(--accent) 30%, #000);
 }
 
 :root {

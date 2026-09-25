@@ -49,6 +49,13 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
+import {
+  DEFAULT_FRAME_LOOK,
+  FRAME_BORDER_OPTIONS,
+  FRAME_LOOK_RANGES,
+  lightAngleLabel,
+  type AnimFrameLook,
+} from '../mainScreen/animFrameLook';
 import type { DialLook } from '../bpm/dialLook';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
@@ -241,6 +248,8 @@ interface SettingsSheetProps {
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   beatBoxScale: number;
   onBeatBoxScaleChange: (scale: number) => void;
+  animFrameLook: AnimFrameLook;
+  onAnimFrameLookChange: (look: AnimFrameLook) => void;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
   // also applied to the Click Sound picker's preview below.
   clickRoleGainsDb: ClickRoleGainsDb;
@@ -462,6 +471,8 @@ export function SettingsSheet({
   onPendulumStopFallbackThresholdChange,
   beatBoxScale,
   onBeatBoxScaleChange,
+  animFrameLook,
+  onAnimFrameLookChange,
   clickRoleGainsDb,
   onClickRoleGainDbChange,
   startStopSide,
@@ -1326,8 +1337,72 @@ export function SettingsSheet({
   }
 
   if (page === 'advAnimations') {
+    const setFrame = <K extends keyof AnimFrameLook>(key: K, value: AnimFrameLook[K]) =>
+      onAnimFrameLookChange({ ...animFrameLook, [key]: value });
+    const FR = FRAME_LOOK_RANGES;
+    const shadowOff = animFrameLook.shadowDepth === 0;
     return (
       <SettingsPageShell title="Animations" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <h3 className="settings-section-title">Frame Border</h3>
+        <ul className="settings-list">
+          {FRAME_BORDER_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => setFrame('border', key)}>
+                <span>{label}</span>
+                {animFrameLook.border === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">All but Grey are shades of the animation area's own Color.</p>
+
+        <h3 className="settings-section-title">Frame Inner Shadow</h3>
+        <LookSlider
+          label="Shadow Depth"
+          value={animFrameLook.shadowDepth}
+          display={offOr(animFrameLook.shadowDepth, `${animFrameLook.shadowDepth}px`)}
+          range={FR.shadowDepth}
+          scale={['Off', 'Deeper']}
+          onChange={(v) => setFrame('shadowDepth', v)}
+        />
+        <LookSlider
+          label="Shadow Blur"
+          value={animFrameLook.shadowBlur}
+          display={`${animFrameLook.shadowBlur}px`}
+          range={FR.shadowBlur}
+          scale={['Sharp', 'Soft']}
+          disabled={shadowOff}
+          onChange={(v) => setFrame('shadowBlur', v)}
+        />
+        <LookSlider
+          label="Shadow Strength"
+          value={animFrameLook.shadowStrength}
+          display={`${animFrameLook.shadowStrength}%`}
+          range={FR.shadowStrength}
+          scale={['Faint', 'Dark']}
+          disabled={shadowOff}
+          onChange={(v) => setFrame('shadowStrength', v)}
+        />
+        <LookSlider
+          label="Light From"
+          value={animFrameLook.lightAngle}
+          display={lightAngleLabel(animFrameLook.lightAngle)}
+          range={FR.lightAngle}
+          scale={['Top', 'Clockwise']}
+          disabled={shadowOff}
+          onChange={(v) => setFrame('lightAngle', v)}
+        />
+        <p className="settings-hint">
+          The shadow lies along the rim on the side the light comes from, so the panel looks set a little below the
+          screen.
+        </p>
+        <div className="settings-restore">
+          <button type="button" className="settings-restore__btn" onClick={() => onAnimFrameLookChange(DEFAULT_FRAME_LOOK)}>
+            Reset Frame Look
+          </button>
+        </div>
+
+        <h3 className="settings-section-title">Pendulum &amp; Box-Dots</h3>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Pendulum Arc Width</span>

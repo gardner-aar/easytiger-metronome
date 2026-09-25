@@ -21,6 +21,7 @@ import { keysFor, type ShortcutId, type ShortcutScope } from '../keyboard/shortc
 import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
+import { animFrameLookProps } from './animFrameLook';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
@@ -130,6 +131,7 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
+  const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
@@ -323,6 +325,7 @@ export function MainScreen() {
         pendulumArcWidth,
         pendulumStopFallbackThreshold,
         beatBoxScale,
+        animFrameLook,
         clickRoleGainsDb,
         darken,
         bpmFontKey,
@@ -373,6 +376,7 @@ export function MainScreen() {
     pendulumArcWidth,
     pendulumStopFallbackThreshold,
     beatBoxScale,
+    animFrameLook,
     clickRoleGainsDb,
     darken,
     bpmFontKey,
@@ -431,6 +435,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
+    setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -839,7 +844,7 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
+        <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue} {...animFrameLookProps(animFrameLook)}>
           {animationKey === 'boxDots' ? (
             <BoxDotsAnimation
               isPlaying={isPlaying}
@@ -1010,6 +1015,8 @@ export function MainScreen() {
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             beatBoxScale={beatBoxScale}
             onBeatBoxScaleChange={setBeatBoxScale}
+            animFrameLook={animFrameLook}
+            onAnimFrameLookChange={setAnimFrameLook}
             clickRoleGainsDb={clickRoleGainsDb}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
             startStopSide={startStopSide}

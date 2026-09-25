@@ -98,13 +98,36 @@
   /* Its own subtly tinted panel (index.css --anim-bg); declared on this
      element, it follows a separate Animation Color via data-anim-hue. */
   background: var(--anim-bg);
-  border: 1px solid var(--neutral);
+  /* Border color and inner shadow are Settings > Advanced > Animations >
+     Frame (animFrameLook.ts: data-frame-border and the --frame-shadow-*
+     variables, set inline). The shadow is painted under the animation's
+     SVG, over the background: the panel looks set a little below the
+     screen, lit from the Light From side. */
+  --frame-border: var(--neutral);
+  border: 1px solid var(--frame-border);
+  box-shadow: inset var(--frame-shadow-x, 0) var(--frame-shadow-y, 0) var(--frame-shadow-blur, 0)
+    color-mix(in srgb, var(--anim-shade) var(--frame-shadow-alpha, 0%), transparent);
   border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
   position: relative;
+}
+
+/* Every choice but grey is the animation area's own Color (the --anim-*
+   tokens resolve on this element, which carries data-anim-hue). */
+.main-screen__animation-frame[data-frame-border='ink'] {
+  --frame-border: var(--anim-line);
+}
+.main-screen__animation-frame[data-frame-border='accent'] {
+  --frame-border: var(--anim-mark);
+}
+.main-screen__animation-frame[data-frame-border='accentSoft'] {
+  --frame-border: color-mix(in srgb, var(--anim-mark) 55%, var(--anim-bg));
+}
+.main-screen__animation-frame[data-frame-border='glow'] {
+  --frame-border: var(--anim-on);
 }
 
 .main-screen__dots {
