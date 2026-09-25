@@ -12,10 +12,10 @@
   max-width: 100%;
 }
 
+/* A tapered filled shape (NEEDLE_D in PendulumAnimation.tsx), not a stroked
+   line, so it narrows toward the tip like a VU meter's needle. */
 .pendulum__rod {
-  stroke: var(--anim-marker);
-  stroke-width: 4;
-  stroke-linecap: round;
+  fill: var(--anim-marker);
 }
 
 .pendulum__bob {
@@ -31,7 +31,7 @@
    reads as part of the same static reference geometry. */
 .pendulum__seam {
   stroke: var(--anim-line);
-  stroke-width: 3;
+  stroke-width: var(--anim-stroke-tick);
   stroke-linecap: round;
 }
 
@@ -42,32 +42,19 @@
 .pendulum__arc {
   fill: none;
   stroke: var(--anim-line);
-  stroke-width: 2;
+  stroke-width: var(--anim-stroke-outline);
 }
 
 .pendulum__end-tick {
   stroke: var(--anim-line);
-  stroke-width: 3;
+  stroke-width: var(--anim-stroke-tick);
   stroke-linecap: round;
 }
 
 .pendulum__sub-tick {
   stroke: var(--anim-line-faint);
-  stroke-width: 3;
+  stroke-width: var(--anim-stroke-tick);
   stroke-linecap: round;
 }
 
-.pendulum__count-num {
-  font-size: 22px;
-  font-weight: 700;
-  font-family: ui-serif, Georgia, serif;
-  fill: var(--anim-count-off);
-  font-variant-numeric: tabular-nums;
-  opacity: 0;
-  transition: opacity 0.08s linear, fill 0.08s linear;
-}
-
-.pendulum__count-num--on {
-  opacity: 1;
-  fill: var(--anim-count);
-}
+/* The count numbers use the shared .anim-count-num (animCommon.css). */

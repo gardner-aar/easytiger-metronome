@@ -22,14 +22,14 @@
      BoxDots/Orbit/PendulumAnimation.css read. Today each simply aliases a UI
      token; a different animation palette means re-pointing these (or, as
      [data-anim-hue] does, re-declaring the tokens they alias).
-       line        idle outlines: box, shape, arc, end ticks
+       line        idle outlines: box, shape, arc, end ticks, Orbit ticks
        line-faint  Pendulum sub-ticks
        fill        Orbit shape fill
        marker      Pendulum rod + bob, Orbit idle dots -- the "quiet" dark
                    ink, never accent-colored (it isn't a control you drag)
        mark        idle beat dots and their halos
        on          the lit beat: stroke, dot, cursor
-       on-soft     the lit box's fill, Orbit subdivision ticks
+       on-soft     the lit box's fill
        count       the current count number
        count-off   the other count numbers */
   --anim-line: var(--tick-major);

@@ -25,14 +25,14 @@
 .boxdots__box {
   fill: none;
   stroke: var(--anim-line);
-  stroke-width: 1.25;
+  stroke-width: var(--anim-stroke-outline);
   transition: fill 0.12s ease, stroke 0.12s ease, stroke-width 0.12s ease;
 }
 
 .boxdots__box--active {
   fill: var(--anim-on-soft);
   stroke: var(--anim-on);
-  stroke-width: 3;
+  stroke-width: var(--anim-stroke-lit);
 }
 
 /* Subdivision dots (or swing long/short bars) inside each box -- only the
@@ -102,19 +102,4 @@
 }
 
 /* Count-position number shown above whichever box is currently active,
-   Count 2+ only. Same typography as the Pendulum/former Falling Notes
-   count numbers for visual consistency across animations. */
-.boxdots__count-num {
-  font-size: 40px;
-  font-weight: 700;
-  font-family: ui-serif, Georgia, serif;
-  font-variant-numeric: tabular-nums;
-  fill: var(--anim-count);
-  opacity: 0;
-  transition: opacity 0.08s linear;
-  pointer-events: none;
-}
-
-.boxdots__count-num--on {
-  opacity: 1;
-}
+   Count 2+ only -- the shared .anim-count-num (animCommon.css). */

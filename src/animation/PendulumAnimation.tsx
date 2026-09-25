@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
-import type { MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
+import type { MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
+import { mostRecentBeat, subdivisionFractions } from './animTiming';
+import './animCommon.css';
 import './PendulumAnimation.css';
 
 // How often (ms) the rAF loop's own liveness heartbeat logs, at most --
@@ -30,9 +32,10 @@ const ROD_LEN = 164;
 const ARC_R = ROD_LEN + 8;
 
 // Fraction of ROD_LEN, measured up from the pivot, where the rod's visible
-// line stops and the static seam sits -- the bottom 20% of the rod's swing
-// (nearest the now-hidden pivot) is never drawn.
-const SEAM_FRACTION = 0.2;
+// line stops and the static seam sits -- the bottom 12% of the rod's swing
+// (nearest the now-hidden pivot) is never drawn. Was 0.2; lowering it lets
+// the meter use more of the Animation Area's height.
+const SEAM_FRACTION = 0.12;
 const SEAM_DIST_FROM_PIVOT = ROD_LEN * SEAM_FRACTION;
 
 const PIVOT_X = 120;
@@ -49,7 +52,17 @@ const SEAM_INSET_X = 30;
 // A small fixed end-cap, not a real metronome's sliding tempo weight --
 // static and non-interactive, so it never reads as a second way to set
 // BPM alongside the main dial.
-const BOB_RADIUS = 4;
+const BOB_RADIUS = 6;
+
+// The needle tapers like a VU meter's: this half-width at the (hidden)
+// pivot, narrowing to NEEDLE_TIP_HALF_W at the tip.
+const NEEDLE_BASE_HALF_W = 5;
+const NEEDLE_TIP_HALF_W = 1.25;
+const NEEDLE_D =
+  `M ${PIVOT_X - NEEDLE_BASE_HALF_W} ${PIVOT_Y} ` +
+  `L ${PIVOT_X - NEEDLE_TIP_HALF_W} ${PIVOT_Y - ROD_LEN} ` +
+  `L ${PIVOT_X + NEEDLE_TIP_HALF_W} ${PIVOT_Y - ROD_LEN} ` +
+  `L ${PIVOT_X + NEEDLE_BASE_HALF_W} ${PIVOT_Y} Z`;
 
 const TICK_DEPTH = 10;
 const NUM_GAP = 14;
@@ -176,7 +189,7 @@ export function PendulumAnimation({
     // need to track which element belongs to which boundary/direction,
     // just draw the right physical tick marks and leave them alone.
     subTicksGroup.innerHTML = '';
-    const fractions = computeBoundaryFractions(subdivision, swing);
+    const fractions = subdivisionFractions(subdivision, swing);
     const EPS = 1e-6;
     fractions.forEach((f) => {
       const anglePlus = shapeAt(amplitude, f);
@@ -218,22 +231,22 @@ export function PendulumAnimation({
       const numRight = numRightRef.current;
       if (numLeft) {
         numLeft.textContent = !isRight ? label : '';
-        numLeft.classList.toggle('pendulum__count-num--on', !isRight && label !== '');
+        numLeft.classList.toggle('anim-count-num--on', !isRight && label !== '');
       }
       if (numRight) {
         numRight.textContent = isRight ? label : '';
-        numRight.classList.toggle('pendulum__count-num--on', isRight && label !== '');
+        numRight.classList.toggle('anim-count-num--on', isRight && label !== '');
       }
     }
 
     function hideBeatIndicators() {
       if (numLeftRef.current) {
         numLeftRef.current.textContent = '';
-        numLeftRef.current.classList.remove('pendulum__count-num--on');
+        numLeftRef.current.classList.remove('anim-count-num--on');
       }
       if (numRightRef.current) {
         numRightRef.current.textContent = '';
-        numRightRef.current.classList.remove('pendulum__count-num--on');
+        numRightRef.current.classList.remove('anim-count-num--on');
       }
     }
 
@@ -367,8 +380,8 @@ export function PendulumAnimation({
           <g ref={subTicksGroupRef} />
         </g>
 
-        <text ref={numLeftRef} textAnchor="middle" dominantBaseline="middle" className="pendulum__count-num" />
-        <text ref={numRightRef} textAnchor="middle" dominantBaseline="middle" className="pendulum__count-num" />
+        <text ref={numLeftRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
+        <text ref={numRightRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
 
         {/* The clip lives on this non-rotating wrapper, not on rodGroupRef
             itself -- a clip-path on a rotated element is interpreted in
@@ -377,7 +390,7 @@ export function PendulumAnimation({
             whole point. */}
         <g clipPath="url(#pendulum-rod-clip)">
           <g ref={rodGroupRef} transform={`rotate(0 ${PIVOT.x} ${PIVOT.y})`}>
-            <line x1={PIVOT.x} y1={SEAM_Y} x2={PIVOT.x} y2={ROD_TIP_Y} className="pendulum__rod" />
+            <path d={NEEDLE_D} className="pendulum__rod" />
             <circle cx={PIVOT.x} cy={ROD_TIP_Y} r={BOB_RADIUS} className="pendulum__bob" />
           </g>
         </g>
@@ -395,16 +408,6 @@ export function PendulumAnimation({
       </svg>
     </div>
   );
-}
-
-// The beat most recently on-or-before "now" -- i.e. whichever beat's click
-// most recently fired.
-function mostRecentBeat(getScheduler: () => MetronomeScheduler, now: number): ScheduledBeat | null {
-  let prev: ScheduledBeat | null = null;
-  for (const beat of getScheduler().getRecentBeats()) {
-    if (beat.time <= now && (prev === null || beat.time > prev.time)) prev = beat;
-  }
-  return prev;
 }
 
 // Single arm rooted at the bottom pivot, pointing up -- angleDeg follows the
@@ -442,22 +445,4 @@ function makeTickLine(group: SVGGElement, angleDeg: number): SVGLineElement {
   setLine(line, armPoint(angleDeg, ARC_R), armPoint(angleDeg, ARC_R + TICK_DEPTH));
   group.appendChild(line);
   return line;
-}
-
-// Fractions of a beat (0..1) at which a subdivision boundary falls, mirroring
-// the scheduler's own slice-duration math (sliceDurationSeconds in
-// scheduler.ts) but expressed geometrically for tick placement. Kept as an
-// independent derivation -- rather than reading it from the scheduler -- so
-// the animation only ever depends on scheduler.getBpm()/getRecentBeats(),
-// never on scheduling internals.
-function computeBoundaryFractions(subdivision: SubdivisionValue, swing: boolean): number[] {
-  if (subdivision === null || subdivision <= 1) return [];
-  const effectiveSwing = swing && (subdivision === 2 || subdivision === 4);
-  if (!effectiveSwing) {
-    const fractions: number[] = [];
-    for (let k = 1; k < subdivision; k++) fractions.push(k / subdivision);
-    return fractions;
-  }
-  if (subdivision === 2) return [2 / 3]; // long, short (2:1)
-  return [1 / 3, 1 / 2, 5 / 6]; // two long-short pairs
 }

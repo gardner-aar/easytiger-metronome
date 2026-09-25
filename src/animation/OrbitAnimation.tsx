@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
-import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
+import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
+import { mostRecentBeat, subdivisionFractions } from './animTiming';
+import './animCommon.css';
 import './OrbitAnimation.css';
 
 // See PendulumAnimation.tsx's own comment on this constant/pattern -- same
@@ -25,18 +27,23 @@ const VIEW_H = 220;
 const CENTER_X = VIEW_W / 2;
 const CENTER_Y = VIEW_H / 2;
 
-// SIZE slider default (25%) applied to the viewBox width -- unlike the
-// prototype's dynamically-resizing canvas, our viewBox is a fixed coordinate
-// space, so this radius is a plain constant rather than something recomputed
-// on resize.
-const SHAPE_R = VIEW_W * 0.25;
+// Half the square's side. Was the prototype's SIZE default (25% of the
+// width, 60); 88 makes the square fill ~80% of the viewBox height, leaving
+// room for the cursor dot at the corners.
+const SHAPE_R = 88;
 
 const ELLIPSE_RX_RATIO = 0.3; // Count=2's horizontal radius as a fraction of SHAPE_R
-const CIRCLE_SIZE_RATIO = 0.5; // Count=Off's circle radius as a fraction of SHAPE_R
+const CIRCLE_SIZE_RATIO = 1; // Count=Off's circle radius as a fraction of SHAPE_R (was a half-size 0.5)
+
+// The equilateral triangle (base width 2R) is shorter than the square, so it
+// is shifted up by this much to center it vertically in the viewBox.
+const TRIANGLE_SHIFT_Y = SHAPE_R * (1 - Math.sqrt(3) / 2);
 
 const CURSOR_DOT_R = 12; // CURSOR DOT SIZE slider default
 const VERTEX_DOT_R = 8; // VERTEX DOT SIZE slider default
-const TICK_LENGTH = 4; // TICK MARK LENGTH slider default
+// Long enough to cross the outline (it used to be 4 -- shorter than the
+// outline's then 8-wide stroke, so every tick was hidden inside it).
+const TICK_LENGTH = 14;
 const SHORT_TICK_RATIO = 0.65; // Sub=4's 1st/3rd ticks vs. the middle one
 
 const CURSOR_FADE_MS = 300; // On Stop, the cursor fades out in place over this long.
@@ -45,6 +52,12 @@ const CURSOR_FADE_MS = 300; // On Stop, the cursor fades out in place over this 
 // vertex click-flash here uses that same figure rather than the prototype's
 // untested internal default (150ms).
 const FLASH_MS = 300;
+
+// How far a vertex's halo ring extends past the dot, as a fraction of the
+// dot's diameter -- BoxDotsAnimation.tsx's HALO_PAD_RATIO. The halo used to
+// have the dot's own radius, so the dot covered it completely.
+const HALO_PAD_RATIO = 0.32;
+const VERTEX_HALO_R = VERTEX_DOT_R * (1 + 2 * HALO_PAD_RATIO);
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -89,7 +102,7 @@ function buildLayout(
     const halo = document.createElementNS(SVG_NS, 'circle');
     halo.setAttribute('cx', String(p.x));
     halo.setAttribute('cy', String(p.y));
-    halo.setAttribute('r', String(VERTEX_DOT_R));
+    halo.setAttribute('r', String(VERTEX_HALO_R));
     halo.setAttribute('class', 'orbit__dot-halo');
     vertexGroup.appendChild(halo);
     vertexHalos.push(halo);
@@ -366,7 +379,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
         <path ref={shapePathRef} className="orbit__shape" />
         <g ref={tickGroupRef} />
         <g ref={vertexGroupRef} />
-        <text ref={countNumRef} textAnchor="middle" dominantBaseline="middle" className="orbit__count-num" />
+        <text ref={countNumRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
         <circle ref={fadeCursorRef} r={CURSOR_DOT_R} className="orbit__cursor orbit__cursor--fade" style={{ opacity: 0 }} />
         <circle ref={cursorRef} r={CURSOR_DOT_R} className="orbit__cursor" />
       </svg>
@@ -410,9 +423,9 @@ function ellipsePoint(rx: number, ry: number, angle: number): { x: number; y: nu
 
 function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
   const cx = CENTER_X;
-  const cy = CENTER_Y;
   const R = SHAPE_R;
   if (count === 3) {
+    const cy = CENTER_Y - TRIANGLE_SHIFT_Y;
     const apexY = cy + R - R * Math.sqrt(3); // equilateral, base width 2R
     return [
       { x: cx - R, y: cy + R },
@@ -420,6 +433,7 @@ function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
       { x: cx, y: apexY },
     ];
   }
+  const cy = CENTER_Y;
   return [
     { x: cx - R, y: cy + R },
     { x: cx + R, y: cy + R },
@@ -503,23 +517,6 @@ function setTickLine(el: SVGLineElement, p: { x: number; y: number }, nx: number
   el.setAttribute('y2', String(p.y + (ny * len) / 2));
 }
 
-// Fractions (0..1, exclusive of 0) where subdivision clicks land within one
-// beat -- matches the scheduler's own slice-duration math (sliceDurationSeconds
-// in scheduler.ts) but expressed geometrically for tick placement. Kept as an
-// independent derivation, like PendulumAnimation.tsx's computeBoundaryFractions,
-// rather than reading it from the scheduler.
-function subdivisionFractions(n: SubdivisionValue, swingOn: boolean): number[] {
-  if (n === null || n < 2) return [];
-  const useSwing = swingOn && (n === 2 || n === 4);
-  if (!useSwing) {
-    const out: number[] = [];
-    for (let k = 1; k < n; k++) out.push(k / n);
-    return out;
-  }
-  if (n === 2) return [2 / 3]; // long, short (2:1)
-  return [1 / 3, 1 / 2, 5 / 6]; // two long-short pairs
-}
-
 // Sub=4 always produces exactly 3 ticks; the 1st and 3rd are drawn a little
 // shorter than the middle one.
 function getTickLength(index: number, subdivision: SubdivisionValue): number {
@@ -532,7 +529,7 @@ function getTickLength(index: number, subdivision: SubdivisionValue): number {
 // high; its centroid -- which is also the incenter for an equilateral
 // triangle -- is the visually-centered point instead.
 function countNumY(count: CountValue): number {
-  if (count === 3) return CENTER_Y + (SHAPE_R * (3 - Math.sqrt(3))) / 3;
+  if (count === 3) return CENTER_Y - TRIANGLE_SHIFT_Y + (SHAPE_R * (3 - Math.sqrt(3))) / 3;
   return CENTER_Y;
 }
 
@@ -541,21 +538,11 @@ function showCountNum(el: SVGTextElement | null, count: CountValue, countPositio
   el.setAttribute('x', String(CENTER_X));
   el.setAttribute('y', String(countNumY(count)));
   el.textContent = String(countPosition);
-  el.classList.add('orbit__count-num--on');
+  el.classList.add('anim-count-num--on');
 }
 
 function hideCountNum(el: SVGTextElement | null): void {
   if (!el) return;
   el.textContent = '';
-  el.classList.remove('orbit__count-num--on');
-}
-
-// The beat most recently on-or-before "now" -- mirrors PendulumAnimation.tsx/
-// BoxDotsAnimation.tsx's own copies of this helper.
-function mostRecentBeat(getScheduler: () => MetronomeScheduler, now: number): ScheduledBeat | null {
-  let prev: ScheduledBeat | null = null;
-  for (const beat of getScheduler().getRecentBeats()) {
-    if (beat.time <= now && (prev === null || beat.time > prev.time)) prev = beat;
-  }
-  return prev;
+  el.classList.remove('anim-count-num--on');
 }

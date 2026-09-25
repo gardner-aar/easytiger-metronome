@@ -78,13 +78,13 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 
 | Role | Aliases | Used for |
 |---|---|---|
-| `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks |
+| `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks, Orbit subdivision ticks |
 | `--anim-line-faint` | `--tick-minor` | Pendulum sub-ticks |
 | `--anim-fill` | `--surface` | Orbit shape fill |
 | `--anim-marker` | `--text-primary` | Pendulum rod + bob, Orbit idle dots (quiet ink, never an accent) |
 | `--anim-mark` | `--accent` | idle beat dots and halos |
 | `--anim-on` | `--highlight` | the lit beat: stroke, dot, cursor |
-| `--anim-on-soft` | `--highlight-soft` | lit-box fill, Orbit subdivision ticks |
+| `--anim-on-soft` | `--highlight-soft` | lit-box fill |
 | `--anim-count` | `--accent-text` | the current count number |
 | `--anim-count-off` | `--text-secondary` | the other count numbers |
 

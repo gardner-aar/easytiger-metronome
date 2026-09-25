@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
-import type { CountValue, MetronomeScheduler, ScheduledSlice, SubdivisionValue } from '../audio/scheduler';
+import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
+import { mostRecentSlice } from './animTiming';
+import './animCommon.css';
 import './BoxDotsAnimation.css';
 
 // See PendulumAnimation.tsx's own comment on this constant/pattern -- same
@@ -16,10 +18,9 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 const VIEW_W = 240;
 const VIEW_H = 220;
 const CENTER_X = VIEW_W / 2;
-const CENTER_Y = VIEW_H / 2;
 
-const PADDING_X = 18;
-const GAP_X = 10;
+const PADDING_X = 8;
+const GAP_X = 8;
 
 // The reference (1x) box size: width from fitting 4 boxes across the row
 // with padding/gaps, height a fixed proportion of that width. This is the
@@ -28,14 +29,21 @@ const GAP_X = 10;
 // Count=4 is always the smallest a box gets.
 const AVAILABLE_W = VIEW_W - PADDING_X * 2;
 const BOX_W_REF = (AVAILABLE_W - GAP_X * 3) / 4;
-const BOX_H_REF = BOX_W_REF * 0.9;
+// Taller than wide (was 0.9), so a Count=4 row fills more of the Animation
+// Area's height instead of sitting in a thin strip across its middle.
+const BOX_H_REF = BOX_W_REF * 1.5;
 const BOX_RX = 8;
 
-// Ceiling on how tall a scaled box is allowed to get, as a fraction of the
-// viewBox height -- leaves room above for the count number and below for
-// breathing room, regardless of how large Beat Box Scale and the step count
-// push the raw multiplier (see computeBoxScale).
-const MAX_BOX_H_FRACTION = 0.72;
+// The count number sits in a band of this height directly above the boxes;
+// the band plus the boxes are centered together in the viewBox (see
+// buildLayout), so large boxes never push the number off the top.
+const NUM_BAND_H = 40;
+// Minimum space kept above the band and below the boxes.
+const MARGIN_Y = 6;
+// Ceiling on how tall a scaled box is allowed to get, regardless of how
+// large Beat Box Scale and the step count push the raw multiplier (see
+// computeBoxScale).
+const MAX_BOX_H = VIEW_H - NUM_BAND_H - MARGIN_Y * 2;
 
 const DOT_FILL_RATIO = 0.5;
 const DOT_GAP_RATIO = 0.35;
@@ -60,15 +68,13 @@ const HALO_PAD_RATIO = 0.32;
 // Sub=Off's dash shape (see buildDashItem) -- a thin, sharp-edged hyphen
 // rather than a wide pill, so it reads as clearly distinct from the round
 // subdivision dots. Fixed (not proportional to box size) to match
-// .boxdots__box's own border stroke-width (1.25 unlit / 3 active in
-// BoxDotsAnimation.css) staying fixed regardless of Beat Box Scale -- this
+// .boxdots__box's own border stroke-width (--anim-stroke-outline unlit /
+// --anim-stroke-lit active, animCommon.css) staying fixed regardless of Beat Box Scale -- this
 // is meant to look like "just a little thicker than the border", which
 // only holds if neither one scales with the box.
-const DASH_HEIGHT = 4;
+const DASH_HEIGHT = 5;
 // Fraction of the box's own width the hyphen spans, centered in the box.
 const DASH_WIDTH_FRACTION = 0.75;
-
-const NUM_GAP_Y = 26;
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -292,37 +298,25 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   return (
     <div className="boxdots">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="boxdots__svg" preserveAspectRatio="xMidYMid meet">
-        <text ref={countNumRef} y={0} textAnchor="middle" dominantBaseline="middle" className="boxdots__count-num" />
+        <text ref={countNumRef} y={0} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
         <g ref={groupRef} />
       </svg>
     </div>
   );
 }
 
-// The slice most recently on-or-before "now" -- i.e. whichever click most
-// recently fired. Only ever looks at already-fired slices (time <= now),
-// mirroring PendulumAnimation.tsx/FallingNotesAnimation.tsx's mostRecentBeat
-// helper -- never the scheduler's not-yet-fired lookahead queue.
-function mostRecentSlice(getScheduler: () => MetronomeScheduler, now: number): ScheduledSlice | null {
-  let prev: ScheduledSlice | null = null;
-  for (const slice of getScheduler().getRecentSlices()) {
-    if (slice.time <= now && (prev === null || slice.time > prev.time)) prev = slice;
-  }
-  return prev;
-}
-
 function showCountNum(el: SVGTextElement | null, cx: number, boxTopY: number, countPosition: number): void {
   if (!el) return;
   el.setAttribute('x', String(cx));
-  el.setAttribute('y', String(boxTopY - NUM_GAP_Y));
+  el.setAttribute('y', String(boxTopY - NUM_BAND_H / 2));
   el.textContent = String(countPosition);
-  el.classList.add('boxdots__count-num--on');
+  el.classList.add('anim-count-num--on');
 }
 
 function hideCountNum(el: SVGTextElement | null): void {
   if (!el) return;
   el.textContent = '';
-  el.classList.remove('boxdots__count-num--on');
+  el.classList.remove('anim-count-num--on');
 }
 
 // Steps away from the Beat Box Scale baseline (Count=4) -- Count=3 is the
@@ -357,7 +351,7 @@ function computeBoxScale(count: CountValue, beatBoxScale: number, boxCount: numb
   const desiredScale = 1 + steps * beatBoxScale;
 
   const maxWidthScale = (AVAILABLE_W - GAP_X * (boxCount - 1)) / (BOX_W_REF * boxCount);
-  const maxHeightScale = (MAX_BOX_H_FRACTION * VIEW_H) / BOX_H_REF;
+  const maxHeightScale = MAX_BOX_H / BOX_H_REF;
 
   return Math.min(desiredScale, maxWidthScale, maxHeightScale);
 }
@@ -375,7 +369,11 @@ function buildLayout(
   const scale = computeBoxScale(count, beatBoxScale, boxCount);
   const boxW = BOX_W_REF * scale;
   const boxH = BOX_H_REF * scale;
-  const boxTopY = CENTER_Y - boxH / 2;
+  // Center the number band + boxes as one group. Count=Off has no number, so
+  // the box centers on its own.
+  const bandH = count === null ? 0 : NUM_BAND_H;
+  const boxTopY = (VIEW_H - bandH - boxH) / 2 + bandH;
+  const boxCenterY = boxTopY + boxH / 2;
 
   const totalRowW = boxW * boxCount + GAP_X * (boxCount - 1);
   const rowLeftX = CENTER_X - totalRowW / 2;
@@ -395,7 +393,7 @@ function buildLayout(
     rectEl.setAttribute('rx', String(BOX_RX));
     group.appendChild(rectEl);
 
-    const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, CENTER_Y, boxH);
+    const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, boxCenterY, boxH);
 
     boxes.push({ rectEl, dots, halos, cx });
   }
@@ -416,7 +414,7 @@ function buildDots(
     return buildDashItem(group, boxLeftX, boxW, boxCenterY, boxH);
   }
 
-  const dotSize = boxH * DOT_FILL_RATIO;
+  const dotSize = Math.min(boxW, boxH) * DOT_FILL_RATIO;
   const useSwingShape = swingOn && (subCount === 2 || subCount === 4);
   const size = (2 * dotSize) / subCount;
 
@@ -505,7 +503,7 @@ function buildDashItem(
   // the hyphen's own thin height -- otherwise, now that the hyphen is
   // fixed-thin instead of scaling with the box, its halo would shrink to
   // almost nothing right along with it.
-  const pad = boxH * DOT_FILL_RATIO * HALO_PAD_RATIO;
+  const pad = Math.min(boxW, boxH) * DOT_FILL_RATIO * HALO_PAD_RATIO;
 
   const haloEl = document.createElementNS(SVG_NS, 'rect');
   haloEl.setAttribute('x', String(cx - w / 2 - pad));

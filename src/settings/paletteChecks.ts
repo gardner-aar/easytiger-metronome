@@ -61,7 +61,7 @@ export const PAIRS: Pair[] = [
   { label: 'anim-marker on bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Orbit idle dots)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-line on bg (box, arc, end ticks)', fg: '--anim-line', bg: '--bg', tier: 'graphic' },
-  { label: 'anim-line on anim-fill (Orbit outline)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-line on anim-fill (Orbit outline + subdivision ticks)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
   // --- Other graphics ---
   { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },
   // --- Held to no bar, on purpose (but never worse than what already ships) ---
@@ -73,7 +73,6 @@ export const PAIRS: Pair[] = [
   { label: 'anim-on (lit stroke/dot) on bg', fg: '--anim-on', bg: '--bg', tier: 'decor' },
   { label: 'anim-on (lit dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-mark (idle dot) on anim-on-soft (lit box)', fg: '--anim-mark', bg: '--anim-on-soft', tier: 'decor' },
-  { label: 'anim-on-soft (Orbit subdivision ticks) on anim-fill', fg: '--anim-on-soft', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-line-faint on bg', fg: '--anim-line-faint', bg: '--bg', tier: 'decor' },
   { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },
 ];

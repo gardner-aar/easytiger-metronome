@@ -13,23 +13,20 @@
 }
 
 /* Fill defaults on (prototype's Fill toggle default) and isn't exposed as a
-   setting -- always a subtle shaded shape. LINE THICKNESS is hardcoded to
-   8 (overriding the prototype's own default of 2, per product direction). */
+   setting -- always a subtle shaded shape. The outline uses the shared
+   weight (animCommon.css); it was a heavy 8 when the shape was smaller. */
 .orbit__shape {
   fill: var(--anim-fill);
   stroke: var(--anim-line);
-  stroke-width: 8;
+  stroke-width: var(--anim-stroke-outline);
 }
 
-/* Subdivision tick marks along the outline -- purely static reference marks,
-   never flash (unlike the vertex dots below). --anim-line-faint read too faint
-   against the shape's fill, so this uses the same fixed pale tone as
-   BoxDotsAnimation.css's active-box fill (--anim-on-soft, deliberately
-   fixed across light/dark) instead, for a color that stays legible either
-   way. */
+/* Subdivision tick marks across the outline -- purely static reference
+   marks, never flash (unlike the vertex dots below). Same ink and weight as
+   the Pendulum's arc ticks. */
 .orbit__tick {
-  stroke: var(--anim-on-soft);
-  stroke-width: 2;
+  stroke: var(--anim-line);
+  stroke-width: var(--anim-stroke-tick);
   stroke-linecap: round;
 }
 
@@ -80,19 +77,5 @@
   transition: none;
 }
 
-/* Count-position number, centered inside the shape. Same typography as the
-   Pendulum/Box-Dots count numbers for visual consistency across animations. */
-.orbit__count-num {
-  font-size: 22px;
-  font-weight: 700;
-  font-family: ui-serif, Georgia, serif;
-  font-variant-numeric: tabular-nums;
-  fill: var(--anim-count);
-  opacity: 0;
-  transition: opacity 0.08s linear;
-  pointer-events: none;
-}
-
-.orbit__count-num--on {
-  opacity: 1;
-}
+/* Count-position number, centered inside the shape -- the shared
+   .anim-count-num (animCommon.css). */
