@@ -24,11 +24,16 @@ import './BPMDial.css';
 
 // Dial geometry: a near-full circle with a gap at the bottom, gauge-style,
 // so a user never has to drag all the way around. 0deg = 3 o'clock, 90deg =
-// 6 o'clock, increasing clockwise. The gap's size (dialCutoutPercent, a
-// fraction of the full circle) is configurable via Settings > Advanced;
-// it's centered on 90deg (6 o'clock) either way, so growing or shrinking it
-// never shifts where the gap sits, just how wide it is.
+// 6 o'clock, increasing clockwise. The gap is centered on 90deg (6 o'clock).
 const SIZE = 320;
+// The gap's size, as a fraction of the full circle. Fixed at 9% (2026-09-25,
+// was the Settings > Advanced > BPM Dial > Dial Cutout slider, 4-50%): picked
+// for the look after on-device tuning in the 7-10% range. It barely affects
+// drag precision -- 7% vs 10% is ~3% more thumb turn per BPM (1.67 vs 1.61
+// deg at 120, ~0.1px of ring), far less than Tick Spacing (2.8 deg/BPM at 60
+// vs 1.2 at 160+) or Drag Gain. BPMDial.css's negative margins are tuned
+// against the ring's blank space at this size; re-tune them if it changes.
+const DIAL_CUTOUT_FRACTION = 0.09;
 const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
 const TICK_OUTER_RADIUS = 122;
@@ -214,7 +219,6 @@ interface BPMDialProps {
   onTap: (at: number) => void;
   tapButtonRef?: RefObject<HTMLButtonElement | null>;
   dialTickSpacing: number;
-  dialCutoutPercent: number;
   // Neither a tap nor a drag can start within this radius of center (a
   // likely near-miss on the Tap button) -- see onPointerDown. A drag
   // already under way is free to move through it regardless -- see
@@ -282,7 +286,6 @@ export function BPMDial({
   onTap,
   tapButtonRef,
   dialTickSpacing,
-  dialCutoutPercent,
   noStartRadius,
   outerStartRadius,
   topRow,
@@ -390,7 +393,7 @@ export function BPMDial({
     }, RIPPLE_CANCEL_MS);
   }, [applyRipple]);
 
-  const cutoutDegrees = 360 * dialCutoutPercent;
+  const cutoutDegrees = 360 * DIAL_CUTOUT_FRACTION;
   const startAngle = 90 + cutoutDegrees / 2;
   const sweep = 360 - cutoutDegrees;
   const endAngle = startAngle + sweep;

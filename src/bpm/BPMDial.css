@@ -1,6 +1,7 @@
 /* The ring is drawn inside a square SVG viewBox, but the near-full-circle
    track (see BPMDial.tsx's own "Dial geometry" comment) doesn't reach that
-   square's actual edges: at the default dialCutoutPercent (0.13), the
+   square's actual edges: at a cutout of 0.13 (it's fixed at 0.09 now,
+   DIAL_CUTOUT_FRACTION in BPMDial.tsx), the
    track's own rendered bounding box (confirmed via getBBox() against the
    live SVG, scaled to its rendered 320px size) leaves ~32px of blank space
    above the ring and ~42px below it (the bottom cutout's two open ends sit
@@ -14,10 +15,8 @@
    margin-bottom instead keeps the ring at the same ~16px distance from
    FooterRow below as any other pair of rows on this screen -- e.g. the
    animation area's own 10px bottom padding plus PatternControlsRow's 6px
-   top padding. That bottom blank does shrink as dialCutoutPercent
-   (Settings > Advanced) grows, so a much wider cutout will show slightly
-   more gap here than 16px -- re-tune against the default if that constant
-   ever changes. */
+   top padding. That bottom blank shrinks as the cutout grows, so re-tune
+   these if DIAL_CUTOUT_FRACTION ever changes. */
 .bpm-dial {
   position: relative;
   display: flex;

@@ -30,8 +30,6 @@ import {
   BPM_ROW_DIAL_OFFSET_MIN,
   DIAL_BOTTOM_SPACE_MAX,
   DIAL_BOTTOM_SPACE_MIN,
-  DIAL_CUTOUT_MAX,
-  DIAL_CUTOUT_MIN,
   DIAL_OUTER_START_RADIUS_MAX,
   DIAL_OUTER_START_RADIUS_MIN,
   NO_START_RADIUS_MAX,
@@ -82,7 +80,6 @@ const SPACING_MIN = 0;
 const SPACING_MAX = 1;
 const SPACING_STEP = 0.01;
 
-const CUTOUT_STEP = 0.01;
 
 const NO_START_RADIUS_STEP = 1;
 const OUTER_START_RADIUS_STEP = 2;
@@ -223,8 +220,6 @@ interface SettingsSheetProps {
   onTapActiveSizeChange: (size: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
-  dialCutoutPercent: number;
-  onDialCutoutPercentChange: (percent: number) => void;
   noStartRadius: number;
   onNoStartRadiusChange: (radius: number) => void;
   dialOuterStartRadius: number;
@@ -452,8 +447,6 @@ export function SettingsSheet({
   onTapActiveSizeChange,
   dialTickSpacing,
   onDialTickSpacingChange,
-  dialCutoutPercent,
-  onDialCutoutPercentChange,
   noStartRadius,
   onNoStartRadiusChange,
   dialOuterStartRadius,
@@ -953,27 +946,6 @@ export function SettingsSheet({
     return (
       <SettingsPageShell title="BPM Dial" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <h3 className="settings-section-title">Look</h3>
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Dial Cutout</span>
-            <span className="settings-slider-row__value">{formatPercent(dialCutoutPercent)}</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Full Circle</span>
-            <span>Half Circle</span>
-          </div>
-          <input
-            type="range"
-            min={DIAL_CUTOUT_MIN}
-            max={DIAL_CUTOUT_MAX}
-            step={CUTOUT_STEP}
-            value={dialCutoutPercent}
-            onChange={(e) => onDialCutoutPercentChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="Dial cutout size"
-          />
-        </div>
-
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Dial Tick Spacing</span>

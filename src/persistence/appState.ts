@@ -65,7 +65,8 @@ export interface PersistedAppState {
   tapTimeoutMs: number;
   tapActiveSize: number;
   dialTickSpacing: number;
-  dialCutoutPercent: number;
+  // (dialCutoutPercent was removed 2026-09-25: the cutout is fixed at 9%,
+  // DIAL_CUTOUT_FRACTION in bpm/BPMDial.tsx. A saved value is ignored.)
   noStartRadius: number;
   // The outer edge of where a touch can START a dial gesture (the yellow
   // dotted circle in Debug Drag Overlay), in the dial's 320-unit viewBox
@@ -156,9 +157,6 @@ export interface PersistedAppState {
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
 
-// A narrower gap than the dial originally shipped with (was 70/360) --
-// tightened to 9% per product direction, for a fuller-looking ring.
-const DEFAULT_DIAL_CUTOUT_PERCENT = 0.09;
 
 export const DEFAULT_APP_STATE: PersistedAppState = {
   bpm: 120,
@@ -185,7 +183,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   tapActiveSize: 120,
   // 0.66 puts 112 at the top of the dial (2026-09-25).
   dialTickSpacing: 0.66,
-  dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
   // Neither a tap nor a drag can START within this radius of center (a
   // likely near-miss on the Play/Stop button), but a drag already under
   // way is free to move through it -- see BPMDial.tsx's onPointerDown vs.
@@ -255,8 +252,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
 export const BEAT_BOX_SCALE_MIN = 0;
 export const BEAT_BOX_SCALE_MAX = 2;
 
-export const DIAL_CUTOUT_MIN = 0.04;
-export const DIAL_CUTOUT_MAX = 0.5;
 
 export const NO_START_RADIUS_MIN = 0;
 export const NO_START_RADIUS_MAX = 100;
@@ -305,7 +300,6 @@ export const ADVANCED_DEFAULTS = {
   tapTimeoutMs: DEFAULT_APP_STATE.tapTimeoutMs,
   tapActiveSize: DEFAULT_APP_STATE.tapActiveSize,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
-  dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
   dialDoubleTapGapMs: DEFAULT_APP_STATE.dialDoubleTapGapMs,
@@ -368,10 +362,6 @@ function inRange(v: unknown, r: { min: number; max: number }): v is number {
 
 function isValidSpacing(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
-}
-
-function isValidCutoutPercent(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= DIAL_CUTOUT_MIN && v <= DIAL_CUTOUT_MAX;
 }
 
 function isValidNoStartRadius(v: unknown): v is number {
@@ -525,9 +515,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     tapTimeoutMs: inRange(p.tapTimeoutMs, TAP_TIMEOUT_MS_RANGE) ? p.tapTimeoutMs : DEFAULT_APP_STATE.tapTimeoutMs,
     tapActiveSize: inRange(p.tapActiveSize, TAP_ACTIVE_SIZE_RANGE) ? p.tapActiveSize : DEFAULT_APP_STATE.tapActiveSize,
     dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
-    dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
-      ? p.dialCutoutPercent
-      : DEFAULT_APP_STATE.dialCutoutPercent,
     noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
     dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
       ? p.dialOuterStartRadius

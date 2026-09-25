@@ -119,7 +119,6 @@ export function MainScreen() {
   const [tapTimeoutMs, setTapTimeoutMs] = useState(persisted.tapTimeoutMs);
   const [tapActiveSize, setTapActiveSize] = useState(persisted.tapActiveSize);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
-  const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
@@ -313,7 +312,6 @@ export function MainScreen() {
       tapTimeoutMs,
       tapActiveSize,
       dialTickSpacing,
-      dialCutoutPercent,
       noStartRadius,
       dialOuterStartRadius,
       dialDoubleTapGapMs,
@@ -363,7 +361,6 @@ export function MainScreen() {
       tapTimeoutMs,
       tapActiveSize,
       dialTickSpacing,
-      dialCutoutPercent,
       noStartRadius,
       dialOuterStartRadius,
       dialDoubleTapGapMs,
@@ -436,7 +433,6 @@ export function MainScreen() {
     setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
     setTapActiveSize(ADVANCED_DEFAULTS.tapActiveSize);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
-    setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
@@ -933,7 +929,6 @@ export function MainScreen() {
         onTap={tap}
         tapButtonRef={tapButtonRef}
         dialTickSpacing={dialTickSpacing}
-        dialCutoutPercent={dialCutoutPercent}
         noStartRadius={noStartRadius}
         outerStartRadius={dialOuterStartRadius}
         doubleTapGapMs={dialDoubleTapGapMs}
@@ -1006,8 +1001,6 @@ export function MainScreen() {
             onTapActiveSizeChange={setTapActiveSize}
             dialTickSpacing={dialTickSpacing}
             onDialTickSpacingChange={setDialTickSpacing}
-            dialCutoutPercent={dialCutoutPercent}
-            onDialCutoutPercentChange={setDialCutoutPercent}
             noStartRadius={noStartRadius}
             onNoStartRadiusChange={setNoStartRadius}
             dialOuterStartRadius={dialOuterStartRadius}
