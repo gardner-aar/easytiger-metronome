@@ -438,10 +438,15 @@ function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
   return { rx: SHAPE_R * ELLIPSE_RX_RATIO, ry: SHAPE_R };
 }
 
-// The circle and the oval start at bottom-CENTER (angle 0): beat 1 sits at
-// the bottom, and Count=2's beat 2 at the top. Increasing angle moves right
-// first -- counterclockwise on screen, the same way round as the polygons
-// (bottom-left -> bottom-right -> up).
+// The oval starts at bottom-CENTER (angle 0): beat 1 sits at the bottom, like
+// a conductor's downbeat, and Count=2's beat 2 at the top. Increasing angle
+// moves right first -- counterclockwise on screen, the same way round as the
+// polygons (bottom-left -> bottom-right -> up). Count=Off's circle has no
+// downbeat, so its one click point sits at the TOP instead (ellipseStart),
+// where it's easier to track; from there it runs left, still counterclockwise.
+function ellipseStart(count: 2 | null): number {
+  return count === null ? Math.PI : 0;
+}
 function ellipsePoint(rx: number, ry: number, angle: number): { x: number; y: number } {
   return { x: CENTER_X + rx * Math.sin(angle), y: CENTER_Y + ry * Math.cos(angle) };
 }
@@ -472,7 +477,7 @@ function vertexPoint(count: CountValue, index: number): { x: number; y: number }
     const { rx, ry } = getEllipseRadii(count);
     const nSlots = count === null ? 1 : 2;
     const angle = index * ((2 * Math.PI) / nSlots);
-    return ellipsePoint(rx, ry, angle);
+    return ellipsePoint(rx, ry, ellipseStart(count) + angle);
   }
   return getPolygonVertices(count)[index];
 }
@@ -483,7 +488,7 @@ function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: numb
     const { rx, ry } = getEllipseRadii(count);
     const nSlots = count === null ? 1 : 2;
     const slotAngle = (2 * Math.PI) / nSlots;
-    return ellipsePoint(rx, ry, (edgeIndex + frac) * slotAngle);
+    return ellipsePoint(rx, ry, ellipseStart(count) + (edgeIndex + frac) * slotAngle);
   }
   const v = getPolygonVertices(count);
   const n = v.length;
