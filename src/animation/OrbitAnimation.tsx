@@ -28,7 +28,7 @@ const VIEW_H = 220;
 const CENTER_X = VIEW_W / 2;
 
 // Every shape spans from SHAPE_TOP_Y down to just above the page dots
-// (animLayout.ts) -- the circle and oval put beat 1 at bottom-center, right
+// (animLayout.ts) -- the Count=Off line and the oval put beat 1 at bottom-center, right
 // where the dots sit, and the square's and triangle's bottom edges crossed
 // them on short frames. SHAPE_R is half the square's side (the prototype's
 // SIZE default was 60); the top margin leaves room for the cursor dot at the
@@ -41,17 +41,20 @@ const CENTER_Y = SHAPE_TOP_Y + SHAPE_R;
 
 const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of SHAPE_R
 
-// Count=Off's circle is sized by rule: its circumference (the cursor's travel
-// per click) matches ONE side of the Count=2 oval (one beat), so the cursor
-// moves at the same speed as it does there. A full-size circle made it race
-// round a big loop between single clicks, and with no downbeat Count=Off
-// isn't the same kind of shape as the others anyway. Half the oval's
-// perimeter by Ramanujan's approximation, divided by 2*pi; it comes out a bit
-// narrower than the oval (~31 vs ~37 radius).
-function ellipseHalfPerimeter(a: number, b: number): number {
-  return (Math.PI / 2) * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
-}
-const CIRCLE_R = ellipseHalfPerimeter(SHAPE_R * ELLIPSE_RX_RATIO, SHAPE_R) / (2 * Math.PI);
+// Count=Off is a vertical line the length of the square's side, with its one
+// click point at the BOTTOM: the cursor falls top -> bottom over each beat,
+// clicks, and reappears at the top (see LINE_WRAP_FADE_MS). It used to be a
+// circle, but a single click on a loop had the cursor racing round with
+// nothing to mark, and with no downbeat Count=Off isn't the same kind of shape
+// as the others anyway.
+const LINE_TOP_Y = SHAPE_TOP_Y;
+const LINE_BOTTOM_Y = SHAPE_BOTTOM_Y;
+// The jump from the bottom back to the top is a crossfade, not a teleport: a
+// ghost left at the bottom fades out while the cursor fades in at the top,
+// both over this long (or a third of the beat, if that's shorter, so a fast
+// tempo still shows a solid cursor for most of the fall). Timed on the audio
+// clock, from the click.
+const LINE_WRAP_FADE_MS = 160;
 
 // The equilateral triangle (base width 2R) is shorter than the square, so it
 // is shifted up by this much to center it vertically in the viewBox.
@@ -60,8 +63,8 @@ const TRIANGLE_SHIFT_Y = SHAPE_R * (1 - Math.sqrt(3) / 2);
 const CURSOR_DOT_R = 12; // CURSOR DOT SIZE slider default
 const VERTEX_DOT_R = 8; // VERTEX DOT SIZE slider default
 // Subdivision marks are small dots on the outline (they were tick lines,
-// which read as jagged, and whose angle never sat well on the ellipse and
-// circle). Well under VERTEX_DOT_R, so they can't be mistaken for beats.
+// which read as jagged, and whose angle never sat well on the curve of the
+// oval). Well under VERTEX_DOT_R, so they can't be mistaken for beats.
 const SUB_DOT_R = 3.5;
 const SHORT_SUB_DOT_RATIO = 0.75; // Sub=4's 1st/3rd dots vs. the middle one
 
@@ -286,7 +289,33 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     }
 
     function setCursorHidden(el: SVGCircleElement | null) {
-      el?.classList.remove('orbit__cursor--visible');
+      if (!el) return;
+      el.style.opacity = ''; // the Count=Off wrap's inline fade (applyLineWrap) would override the class
+      el.classList.remove('orbit__cursor--visible');
+    }
+
+    // Count=Off's line: right after each click the cursor is back at the top,
+    // so crossfade it in there while a ghost fades out at the bottom, where
+    // it clicked (see LINE_WRAP_FADE_MS). Every other shape is a closed loop
+    // and needs none of this, so it clears the inline opacity. Stays out of
+    // the way while the Stop fade owns the ghost.
+    function applyLineWrap(el: SVGCircleElement | null, count: CountValue, sinceClick: number, secondsPerBeat: number) {
+      if (!el) return;
+      const ghost = fadeCursorRef.current;
+      if (count !== null) {
+        el.style.opacity = '';
+        if (ghost && fadeStartRef.current === null) ghost.style.opacity = '0';
+        return;
+      }
+      const fadeSec = Math.min(LINE_WRAP_FADE_MS / 1000, secondsPerBeat / 3);
+      const t = Math.min(1, Math.max(0, sinceClick / fadeSec));
+      el.style.opacity = String(t);
+      if (ghost && fadeStartRef.current === null) {
+        ghost.classList.remove('orbit__cursor--downbeat');
+        ghost.setAttribute('cx', String(CENTER_X));
+        ghost.setAttribute('cy', String(LINE_BOTTOM_Y));
+        ghost.style.opacity = String(1 - t);
+      }
     }
 
     function flashVertex(layout: Layout, idx: number) {
@@ -374,6 +403,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           const frac = Math.min(1, Math.max(0, (now - beat.time) / secondsPerBeat));
           const p = cursorXY(beat.count, edgeIndex, frac);
           setCursorVisible(cursorEl, p.x, p.y);
+          applyLineWrap(cursorEl, beat.count, now - beat.time, secondsPerBeat);
         }
       }
 
@@ -419,12 +449,11 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 }
 
 // ---------------------------------------------------------------------------
-// Shape geometry. Count=Off (null) and Count=2 share one continuous-loop
-// mechanic (a circle is a 1-vertex loop, an ellipse a 2-vertex loop -- one
-// full lap split evenly across nSlots beats); Count 3/4 use straight-line
-// interpolation between polygon vertices. Keeping this unified (rather than
-// per-shape special-cased) is deliberate -- see CLAUDE.md. Direction is
-// hardcoded counter-clockwise (no toggle) per product direction.
+// Shape geometry. Count=2 is an ellipse, one full lap split across its two
+// beats; Count 3/4 use straight-line interpolation between polygon vertices.
+// Count=Off (null) is the one special case: an open vertical line the cursor
+// falls down, wrapping back to the top by a crossfade (applyLineWrap).
+// Direction is hardcoded counter-clockwise (no toggle) per product direction.
 // ---------------------------------------------------------------------------
 
 function getVertexCount(count: CountValue): number {
@@ -433,22 +462,15 @@ function getVertexCount(count: CountValue): number {
   return count;
 }
 
-function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
-  if (count === null) return { rx: CIRCLE_R, ry: CIRCLE_R };
-  return { rx: SHAPE_R * ELLIPSE_RX_RATIO, ry: SHAPE_R };
-}
+const ELLIPSE_RX = SHAPE_R * ELLIPSE_RX_RATIO;
+const ELLIPSE_RY = SHAPE_R;
 
-// The oval starts at bottom-CENTER (angle 0): beat 1 sits at the bottom, like
-// a conductor's downbeat, and Count=2's beat 2 at the top. Increasing angle
-// moves right first -- counterclockwise on screen, the same way round as the
-// polygons (bottom-left -> bottom-right -> up). Count=Off's circle has no
-// downbeat, so its one click point sits at the TOP instead (ellipseStart),
-// where it's easier to track; from there it runs left, still counterclockwise.
-function ellipseStart(count: 2 | null): number {
-  return count === null ? Math.PI : 0;
-}
-function ellipsePoint(rx: number, ry: number, angle: number): { x: number; y: number } {
-  return { x: CENTER_X + rx * Math.sin(angle), y: CENTER_Y + ry * Math.cos(angle) };
+// The oval (Count=2) starts at bottom-CENTER (angle 0): beat 1 sits at the
+// bottom, like a conductor's downbeat, and beat 2 at the top. Increasing
+// angle moves right first -- counterclockwise on screen, the same way round
+// as the polygons (bottom-left -> bottom-right -> up).
+function ellipsePoint(angle: number): { x: number; y: number } {
+  return { x: CENTER_X + ELLIPSE_RX * Math.sin(angle), y: CENTER_Y + ELLIPSE_RY * Math.cos(angle) };
 }
 
 function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
@@ -473,23 +495,17 @@ function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
 }
 
 function vertexPoint(count: CountValue, index: number): { x: number; y: number } {
-  if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
-    const nSlots = count === null ? 1 : 2;
-    const angle = index * ((2 * Math.PI) / nSlots);
-    return ellipsePoint(rx, ry, ellipseStart(count) + angle);
-  }
+  if (count === null) return { x: CENTER_X, y: LINE_BOTTOM_Y };
+  if (count === 2) return ellipsePoint(index * Math.PI);
   return getPolygonVertices(count)[index];
 }
 
 // Where the cursor sits at `frac` (0..1) through edge/slot `edgeIndex`.
+// On the Count=Off line, the fall from the top, reaching the bottom (the
+// click) at frac 1.
 function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: number; y: number } {
-  if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
-    const nSlots = count === null ? 1 : 2;
-    const slotAngle = (2 * Math.PI) / nSlots;
-    return ellipsePoint(rx, ry, ellipseStart(count) + (edgeIndex + frac) * slotAngle);
-  }
+  if (count === null) return { x: CENTER_X, y: LINE_TOP_Y + (LINE_BOTTOM_Y - LINE_TOP_Y) * frac };
+  if (count === 2) return ellipsePoint((edgeIndex + frac) * Math.PI);
   const v = getPolygonVertices(count);
   const n = v.length;
   const p1 = v[edgeIndex % n];
@@ -498,14 +514,14 @@ function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: numb
 }
 
 function shapePathD(count: CountValue): string {
-  if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
-    const left = { x: CENTER_X - rx, y: CENTER_Y };
-    const right = { x: CENTER_X + rx, y: CENTER_Y };
+  if (count === null) return `M ${CENTER_X} ${LINE_TOP_Y} L ${CENTER_X} ${LINE_BOTTOM_Y}`;
+  if (count === 2) {
+    const left = { x: CENTER_X - ELLIPSE_RX, y: CENTER_Y };
+    const right = { x: CENTER_X + ELLIPSE_RX, y: CENTER_Y };
     return (
       `M ${left.x} ${left.y} ` +
-      `A ${rx} ${ry} 0 0 1 ${right.x} ${right.y} ` +
-      `A ${rx} ${ry} 0 0 1 ${left.x} ${left.y} Z`
+      `A ${ELLIPSE_RX} ${ELLIPSE_RY} 0 0 1 ${right.x} ${right.y} ` +
+      `A ${ELLIPSE_RX} ${ELLIPSE_RY} 0 0 1 ${left.x} ${left.y} Z`
     );
   }
   const v = getPolygonVertices(count);
