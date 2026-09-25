@@ -66,3 +66,72 @@
   width: 30px;
   height: 30px;
 }
+
+/* Settings > Advanced > Audio > Volume Pop-Up (FooterRow.tsx VolumePopup).
+   The speaker button borrows the Gear's circle (.footer-row__settings-btn,
+   including its stacking over the dial); the panel opens straight above it.
+   position + z-index keep the panel over the dial cluster, which it
+   overlaps, the same way the Gear's own rule does. */
+.volume-popup {
+  position: relative;
+  z-index: 2;
+}
+
+.volume-popup__btn .footer-row__speaker-icon {
+  width: 24px;
+  height: 24px;
+  color: currentColor;
+}
+
+.volume-popup__btn--open {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Muted: filled, so a silent metronome is obvious at a glance even with the
+   slider hidden. */
+.volume-popup__btn--muted {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.volume-popup__panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 48px;
+  padding: 8px 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  animation: volume-popup-in 0.12s ease-out;
+}
+
+@keyframes volume-popup-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.96);
+  }
+}
+
+.volume-popup__value {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* 150px of travel: 10% of volume is 15px of finger movement. The vertical
+   padding leaves room for the thumb, which overhangs the track's ends. */
+.volume-popup__slider {
+  height: 150px;
+  padding: 11px 0;
+  box-sizing: content-box;
+}

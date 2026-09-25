@@ -8,6 +8,11 @@ interface VolumeSliderProps {
   debugOverlay?: boolean;
   // Tooltip (shortcut hints).
   title?: string;
+  // 'vertical' (the footer's pop-up volume, FooterRow.tsx): up is louder,
+  // the bottom is mute.
+  orientation?: 'horizontal' | 'vertical';
+  // A ref to the focusable slider element, so its owner can focus it.
+  sliderRef?: (el: HTMLDivElement | null) => void;
 }
 
 const STEP = 0.01;
@@ -27,19 +32,33 @@ function clamp01(v: number): number {
 // BPMDial.tsx already uses for its own dial -- the actual interactive area
 // is exactly this component's own DOM box, guaranteed, regardless of how
 // any particular engine would have hit-tested a native range.
-export function VolumeSlider({ volume, onChange, debugOverlay = false, title }: VolumeSliderProps) {
+export function VolumeSlider({
+  volume,
+  onChange,
+  debugOverlay = false,
+  title,
+  orientation = 'horizontal',
+  sliderRef,
+}: VolumeSliderProps) {
+  const vertical = orientation === 'vertical';
   const trackRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
 
-  const valueFromClientX = useCallback((clientX: number): number => {
-    const el = trackRef.current;
-    if (!el) return volume;
-    const rect = el.getBoundingClientRect();
-    if (rect.width <= 0) return volume;
-    const fraction = (clientX - rect.left) / rect.width;
-    return Math.round(clamp01(fraction) * 100) / 100;
-  }, [volume]);
+  // The pointer's position along the track, 0..1 (bottom to top when
+  // vertical).
+  const valueFromPointer = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>): number => {
+      const el = trackRef.current;
+      if (!el) return volume;
+      const rect = el.getBoundingClientRect();
+      const length = vertical ? rect.height : rect.width;
+      if (length <= 0) return volume;
+      const fraction = vertical ? (rect.bottom - e.clientY) / length : (e.clientX - rect.left) / length;
+      return Math.round(clamp01(fraction) * 100) / 100;
+    },
+    [volume, vertical],
+  );
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -53,17 +72,17 @@ export function VolumeSlider({ volume, onChange, debugOverlay = false, title }: 
       }
       draggingRef.current = true;
       setDragging(true);
-      onChange(valueFromClientX(e.clientX));
+      onChange(valueFromPointer(e));
     },
-    [onChange, valueFromClientX],
+    [onChange, valueFromPointer],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (!draggingRef.current) return;
-      onChange(valueFromClientX(e.clientX));
+      onChange(valueFromPointer(e));
     },
-    [onChange, valueFromClientX],
+    [onChange, valueFromPointer],
   );
 
   const endDrag = useCallback(() => {
@@ -94,8 +113,17 @@ export function VolumeSlider({ volume, onChange, debugOverlay = false, title }: 
 
   return (
     <div
-      ref={trackRef}
-      className={debugOverlay ? 'volume-slider debug-hit-target' : 'volume-slider'}
+      ref={(el) => {
+        trackRef.current = el;
+        sliderRef?.(el);
+      }}
+      className={[
+        'volume-slider',
+        vertical && 'volume-slider--vertical',
+        debugOverlay && 'debug-hit-target',
+      ]
+        .filter(Boolean)
+        .join(' ')}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -108,13 +136,14 @@ export function VolumeSlider({ volume, onChange, debugOverlay = false, title }: 
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={Math.round(percent)}
+      aria-orientation={orientation}
     >
       <div className="volume-slider__track">
-        <div className="volume-slider__fill" style={{ width: `${percent}%` }} />
+        <div className="volume-slider__fill" style={vertical ? { height: `${percent}%` } : { width: `${percent}%` }} />
       </div>
       <div
         className={dragging ? 'volume-slider__thumb volume-slider__thumb--active' : 'volume-slider__thumb'}
-        style={{ left: `${percent}%` }}
+        style={vertical ? { bottom: `${percent}%` } : { left: `${percent}%` }}
       />
     </div>
   );

@@ -59,3 +59,37 @@
 .volume-slider__thumb--active {
   transform: translate(-50%, -50%) scale(1.15);
 }
+
+/* Vertical (the footer's pop-up volume): the same parts turned upright --
+   the track fills from the bottom and the thumb rides up it. The box is
+   wider than the drawn line for the same reason the horizontal one is
+   taller. */
+.volume-slider--vertical {
+  flex: none;
+  width: 40px;
+  height: 100%;
+  min-height: 0;
+  justify-content: center;
+}
+
+.volume-slider--vertical .volume-slider__track {
+  width: 6px;
+  height: 100%;
+}
+
+.volume-slider--vertical .volume-slider__fill {
+  top: auto;
+  right: 0;
+}
+
+.volume-slider--vertical .volume-slider__thumb {
+  top: auto;
+  left: 50%;
+  width: 22px;
+  height: 22px;
+  transform: translate(-50%, 50%);
+}
+
+.volume-slider--vertical .volume-slider__thumb--active {
+  transform: translate(-50%, 50%) scale(1.15);
+}

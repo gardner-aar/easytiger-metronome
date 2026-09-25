@@ -132,6 +132,7 @@ export function MainScreen() {
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
+  const [volumePopup, setVolumePopup] = useState(persisted.volumePopup);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
@@ -322,6 +323,7 @@ export function MainScreen() {
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
+      volumePopup,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       beatBoxScale,
@@ -371,6 +373,7 @@ export function MainScreen() {
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
+      volumePopup,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       beatBoxScale,
@@ -443,6 +446,7 @@ export function MainScreen() {
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
+    setVolumePopup(ADVANCED_DEFAULTS.volumePopup);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
@@ -961,6 +965,7 @@ export function MainScreen() {
         volume={volume}
         onVolumeChange={setVolume}
         onOpenSettings={() => setSettingsSheetOpen(true)}
+        volumePopup={volumePopup}
         debugOverlay={dialDebugOverlay}
       />
 
@@ -1019,6 +1024,8 @@ export function MainScreen() {
             dialDebugOverlay={dialDebugOverlay}
             onDialDebugOverlayChange={setDialDebugOverlay}
             queueDebugOverlay={queueDebugOverlay}
+            volumePopup={volumePopup}
+            onVolumePopupChange={setVolumePopup}
             onQueueDebugOverlayChange={setQueueDebugOverlay}
             pendulumArcWidth={pendulumArcWidth}
             onPendulumArcWidthChange={setPendulumArcWidth}

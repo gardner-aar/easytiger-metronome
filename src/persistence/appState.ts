@@ -99,6 +99,10 @@ export interface PersistedAppState {
   dialLook: DialLook;
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
+  // Settings > Advanced > Audio > Volume Pop-Up: the footer's speaker is a
+  // button opening a vertical slider (FooterRow.tsx), or the original
+  // always-visible horizontal slider.
+  volumePopup: boolean;
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   beatBoxScale: number;
@@ -209,6 +213,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
   // dev-only aid, same rationale as dialDebugOverlay.
   queueDebugOverlay: false,
+  volumePopup: true,
   // 0..1, mapped to a degree range in PendulumAnimation.tsx -- defaults to
   // fully wide (1.0) for the VU-meter look, which reads best with a wide
   // sweep across the visible meter area.
@@ -307,6 +312,7 @@ export const ADVANCED_DEFAULTS = {
   dialLook: DEFAULT_APP_STATE.dialLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
+  volumePopup: DEFAULT_APP_STATE.volumePopup,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
@@ -531,6 +537,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     queueDebugOverlay:
       typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
+    volumePopup: typeof p.volumePopup === 'boolean' ? p.volumePopup : DEFAULT_APP_STATE.volumePopup,
     pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
     pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
       ? p.pendulumStopFallbackThreshold

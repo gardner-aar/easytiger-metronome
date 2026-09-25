@@ -245,6 +245,8 @@ interface SettingsSheetProps {
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
+  volumePopup: boolean;
+  onVolumePopupChange: (on: boolean) => void;
   onQueueDebugOverlayChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
   onPendulumArcWidthChange: (width: number) => void;
@@ -470,6 +472,8 @@ export function SettingsSheet({
   dialDebugOverlay,
   onDialDebugOverlayChange,
   queueDebugOverlay,
+  volumePopup,
+  onVolumePopupChange,
   onQueueDebugOverlayChange,
   pendulumArcWidth,
   onPendulumArcWidthChange,
@@ -1504,6 +1508,11 @@ export function SettingsSheet({
   if (page === 'advAudio') {
     return (
       <SettingsPageShell title="Audio" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <LookToggle label="Volume Pop-Up" on={volumePopup} onChange={onVolumePopupChange} />
+        <p className="settings-hint">
+          On: the speaker is a button that opens a vertical volume slider above it; tap anywhere else to close it.
+          Off: the original always-visible slider.
+        </p>
         {/* Tuning tool for balancing the sample Click Sounds by ear (see
             clickKits.ts). Applies live while the metronome is playing, and to
             the Click Sound picker's preview. Synth sounds are unaffected. */}
