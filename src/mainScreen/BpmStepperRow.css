@@ -164,7 +164,8 @@
   text-align: center;
 }
 
-/* One unified "rocker" pill (pale fill, bright outline) rather than two
+/* One unified "rocker" pill (pale fill, no outline -- matching the
+   Click/Count/Sub pills above; 2026-09-25) rather than two
    separate circles -- overflow:hidden clips the two buttons' square
    corners to the pill's own border-radius, so the shape reads as a single
    control even though .bpm-row__step-btn below is still two independent
@@ -174,9 +175,8 @@
   justify-self: center;
   display: flex;
   align-items: stretch;
-  border: 1px solid var(--accent);
-  /* Half the pill's own height (42px + 2px border) -- fully round ends, a
-     true pill rather than a rounded rectangle. */
+  /* Half the pill's own height (44px) -- fully round ends, a true pill
+     rather than a rounded rectangle. */
   border-radius: 22px;
   background: var(--accent-muted);
   overflow: hidden;
@@ -194,7 +194,7 @@
    Raising this button into its own stacking context above the dial's
    (which stays at the default z-index:auto) guarantees a press here always
    resolves to the button, regardless of what's visually beneath it. */
-/* Transparent -- the pale fill/bright outline both live on the shared
+/* Transparent -- the pale fill lives on the shared
    .bpm-row__stepper pill above, not on each button individually -- with a
    near-black icon color per product direction. --text-primary rather than a
    hardcoded #000: the pill's --accent-muted fill is dark in Dark mode, where a
@@ -203,9 +203,9 @@
   position: relative;
   z-index: 1;
   width: 56px;
-  /* 42 + the pill's 1px border top and bottom = 44px: the same height as
-     Click/Count/Sub above, and Apple's minimum touch target. */
-  height: 42px;
+  /* The same height as Click/Count/Sub above, and Apple's minimum touch
+     target. */
+  height: 44px;
   flex-shrink: 0;
   border: none;
   background: transparent;
@@ -218,22 +218,33 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The rocker's own center seam, matching the pill's outline color/weight.
-   Lives on the Minus button's own box -- see .bpm-row__step-icon below for
-   why the :active press feedback can't also transform this element. */
-.bpm-row__step-btn:first-child {
-  border-right: 1px solid var(--accent);
+/* The rocker's center divider, which is what makes the pill read as two
+   buttons: 2px of the accent, inset from the pill's top and bottom so it
+   floats between them rather than cutting the pill in two. Centered on the
+   seam between the buttons. Lives on the Minus button's own box -- see
+   .bpm-row__step-icon below for why the :active press feedback can't also
+   transform this element. */
+.bpm-row__step-btn:first-child::after {
+  content: '';
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  right: -1px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
 .bpm-row__step-icon {
   width: 18px;
   height: 18px;
   /* :active feedback lives here (the icon), not on .bpm-row__step-btn
-     itself. The seam above is a border on the Minus button's own box --
-     transforming that box (as this used to) scales its border inward along
-     with everything else, so the seam visibly shifts a px or so on every
+     itself. The divider above belongs to the Minus button's own box --
+     transforming that box (as this used to) scales it inward along
+     with everything else, so the divider visibly shifts a px or so on every
      Minus press and snaps back on release (never noticeable on Plus, which
-     doesn't own the border). Scaling the icon instead leaves both buttons'
+     doesn't own the divider). Scaling the icon instead leaves both buttons'
      boxes -- and the seam between them -- completely static. */
   transition: transform 0.08s ease;
 }
