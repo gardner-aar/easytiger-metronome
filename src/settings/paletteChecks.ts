@@ -17,10 +17,12 @@
 // palette (Settings > Color > Separate Animation Area Color). The animation area re-declares --surface/--text-*/--accent*/
 // --highlight* on its own element, so every --anim-* token comes from the
 // animation palette, while --bg (the page it sits on) always comes from the
-// main palette. A pairing like "anim-line on bg" is therefore a CROSS pairing.
+// main palette. --anim-bg / --anim-fill mix the two (the animation accent
+// into the main --bg), so a pairing like "anim-line on anim-bg" is a CROSS
+// pairing.
 
 import { PALETTES, type Palette } from './palettes.ts';
-import { contrastRgb, hexToRgb, type RGB } from './colorMath.ts';
+import { contrastRgb, hexToRgb, mixHex, type RGB } from './colorMath.ts';
 import { derive, onHighlight, TEXT_MIN, type Mode } from './paletteDerive.ts';
 
 export type Tier = 'text' | 'graphic' | 'decor';
@@ -55,13 +57,12 @@ export const PAIRS: Pair[] = [
   { label: 'inverse-fg on inverse-bg (update banner, keypad confirm key, toasts)', fg: '--inverse-fg', bg: '--inverse-bg', tier: 'text' },
   { label: 'inverse-accent on inverse-bg (Tap toast Undo link)', fg: '--inverse-accent', bg: '--inverse-bg', tier: 'text' },
   // --- Animation area (see index.css --anim-*) ---
-  { label: 'anim-count on bg (count numbers)', fg: '--anim-count', bg: '--bg', tier: 'text' },
+  { label: 'anim-count on anim-bg (count numbers)', fg: '--anim-count', bg: '--anim-bg', tier: 'text' },
   { label: 'anim-count on anim-fill (Orbit count number)', fg: '--anim-count', bg: '--anim-fill', tier: 'text' },
-  { label: 'anim-count-off on bg (Pendulum count numbers)', fg: '--anim-count-off', bg: '--bg', tier: 'text' },
-  { label: 'anim-marker on bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--bg', tier: 'graphic' },
+  { label: 'anim-marker on anim-bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Orbit idle dots)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
-  { label: 'anim-line on bg (box, arc, end ticks)', fg: '--anim-line', bg: '--bg', tier: 'graphic' },
-  { label: 'anim-line on anim-fill (Orbit outline + subdivision ticks)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-line on anim-bg (box, arc, end ticks)', fg: '--anim-line', bg: '--anim-bg', tier: 'graphic' },
+  { label: 'anim-line on anim-fill (Orbit outline)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
   // --- Other graphics ---
   { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },
   // --- Held to no bar, on purpose (but never worse than what already ships) ---
@@ -70,10 +71,12 @@ export const PAIRS: Pair[] = [
   // label, so the color is not the only cue. Deepening them would change the app's signature look.
   { label: 'accent (fill/stroke) on bg', fg: '--accent', bg: '--bg', tier: 'decor' },
   // The lit-beat highlight (Box-Dots active stroke, Orbit active dot): also signalled by fill and stroke weight.
-  { label: 'anim-on (lit stroke/dot) on bg', fg: '--anim-on', bg: '--bg', tier: 'decor' },
+  { label: 'anim-on (lit stroke/dot) on anim-bg', fg: '--anim-on', bg: '--anim-bg', tier: 'decor' },
   { label: 'anim-on (lit dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-mark (idle dot) on anim-on-soft (lit box)', fg: '--anim-mark', bg: '--anim-on-soft', tier: 'decor' },
-  { label: 'anim-line-faint on bg', fg: '--anim-line-faint', bg: '--bg', tier: 'decor' },
+  { label: 'anim-mark (Box-Dots idle dots) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
+  { label: 'anim-on-soft (lit box fill) on anim-bg', fg: '--anim-on-soft', bg: '--anim-bg', tier: 'decor' },
+  { label: 'anim-line-faint on anim-bg', fg: '--anim-line-faint', bg: '--anim-bg', tier: 'decor' },
   { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },
 ];
 
@@ -92,6 +95,10 @@ const ink = (hex: string, alpha = 1): Ink => ({ hex, alpha });
 
 // index.css: --neutral, deliberately independent of Color and Light/Dark.
 const NEUTRAL = '#949494';
+// index.css: --anim-bg / --anim-fill are the animation accent mixed into the
+// page's --bg at these fractions.
+const ANIM_BG_TINT = 0.08;
+const ANIM_FILL_TINT = 0.15;
 // index.css: --tick-major / --tick-minor are --text-primary at these alphas.
 const TICK_MAJOR = 0.75;
 const TICK_MINOR = 0.35;
@@ -123,13 +130,13 @@ export function tokensFor(p: Palette, mode: Mode): Tokens {
     // index.css aliases:
     '--anim-line': ink(m.textPrimary, TICK_MAJOR),
     '--anim-line-faint': ink(m.textPrimary, TICK_MINOR),
-    '--anim-fill': ink(m.surface),
+    '--anim-bg': ink(mixHex(m.bg, m.accent, ANIM_BG_TINT)),
+    '--anim-fill': ink(mixHex(m.bg, m.accent, ANIM_FILL_TINT)),
     '--anim-marker': ink(m.textPrimary),
     '--anim-mark': ink(m.accent),
     '--anim-on': ink(p.highlight),
     '--anim-on-soft': ink(p.highlightSoft),
     '--anim-count': ink(d.accentText),
-    '--anim-count-off': ink(m.textSecondary),
   };
 }
 
@@ -141,6 +148,12 @@ export function comboTokens(main: Palette, anim: Palette, mode: Mode): Tokens {
   for (const [name, value] of Object.entries(tokensFor(anim, mode))) {
     if (name.startsWith('--anim-')) t[name] = value;
   }
+  // The tinted backgrounds mix the ANIMATION accent into the MAIN page's --bg
+  // (the animation area doesn't re-declare --bg).
+  const bg = main[mode].bg;
+  const accent = anim[mode].accent;
+  t['--anim-bg'] = ink(mixHex(bg, accent, ANIM_BG_TINT));
+  t['--anim-fill'] = ink(mixHex(bg, accent, ANIM_FILL_TINT));
   return t;
 }
 

@@ -52,7 +52,7 @@ const SEAM_INSET_X = 30;
 // A small fixed end-cap, not a real metronome's sliding tempo weight --
 // static and non-interactive, so it never reads as a second way to set
 // BPM alongside the main dial.
-const BOB_RADIUS = 6;
+const BOB_RADIUS = 3;
 
 // The needle tapers like a VU meter's: this half-width at the (hidden)
 // pivot, narrowing to NEEDLE_TIP_HALF_W at the tip.

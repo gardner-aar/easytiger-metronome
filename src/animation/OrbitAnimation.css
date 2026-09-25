@@ -21,13 +21,11 @@
   stroke-width: var(--anim-stroke-outline);
 }
 
-/* Subdivision tick marks across the outline -- purely static reference
-   marks, never flash (unlike the vertex dots below). Same ink and weight as
-   the Pendulum's arc ticks. */
-.orbit__tick {
-  stroke: var(--anim-line);
-  stroke-width: var(--anim-stroke-tick);
-  stroke-linecap: round;
+/* Subdivision dots on the outline -- purely static reference marks, never
+   flash (unlike the vertex dots below). The accent, like BoxDots' idle
+   subdivision dots, so the two animations mark subdivisions the same way. */
+.orbit__sub-dot {
+  fill: var(--anim-mark);
 }
 
 /* Vertex markers -- one per beat. --anim-marker, the same quiet ink as

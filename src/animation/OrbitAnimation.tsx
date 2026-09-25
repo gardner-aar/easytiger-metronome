@@ -41,10 +41,11 @@ const TRIANGLE_SHIFT_Y = SHAPE_R * (1 - Math.sqrt(3) / 2);
 
 const CURSOR_DOT_R = 12; // CURSOR DOT SIZE slider default
 const VERTEX_DOT_R = 8; // VERTEX DOT SIZE slider default
-// Long enough to cross the outline (it used to be 4 -- shorter than the
-// outline's then 8-wide stroke, so every tick was hidden inside it).
-const TICK_LENGTH = 14;
-const SHORT_TICK_RATIO = 0.65; // Sub=4's 1st/3rd ticks vs. the middle one
+// Subdivision marks are small dots on the outline (they were tick lines,
+// which read as jagged, and whose angle never sat well on the ellipse and
+// circle). Well under VERTEX_DOT_R, so they can't be mistaken for beats.
+const SUB_DOT_R = 3.5;
+const SHORT_SUB_DOT_RATIO = 0.75; // Sub=4's 1st/3rd dots vs. the middle one
 
 const CURSOR_FADE_MS = 300; // On Stop, the cursor fades out in place over this long.
 // Not a prototype slider -- BoxDotsAnimation.tsx's own on-device testing
@@ -75,7 +76,7 @@ interface Layout {
   swing: boolean;
 }
 
-// Rebuilds the shape outline, subdivision ticks, and vertex dots for a given
+// Rebuilds the shape outline, subdivision dots, and vertex dots for a given
 // Count/Subdivision/Swing. Pure DOM construction, no React/props involved --
 // callers decide what triple to build for for (see ensureLayoutFor).
 function buildLayout(
@@ -84,13 +85,13 @@ function buildLayout(
   swing: boolean,
   shapePath: SVGPathElement,
   vertexGroup: SVGGElement,
-  tickGroup: SVGGElement,
+  subDotGroup: SVGGElement,
   clearFlashTimeouts: () => void,
 ): Layout {
   shapePath.setAttribute('d', shapePathD(count));
 
   vertexGroup.innerHTML = '';
-  tickGroup.innerHTML = '';
+  subDotGroup.innerHTML = '';
   clearFlashTimeouts();
 
   const vertexCount = getVertexCount(count);
@@ -116,17 +117,19 @@ function buildLayout(
     vertexDots.push(dot);
   }
 
-  // Static reference marks only -- ticks never flash (unlike the vertex
-  // dots), so there's no paired halo element here.
+  // Static reference marks only -- subdivision dots never flash (unlike the
+  // vertex dots), so there's no paired halo element here. Each sits exactly
+  // where the cursor will be when that subdivision clicks.
   const fractions = subdivisionFractions(subdivision, swing);
   for (let e = 0; e < vertexCount; e++) {
     for (let i = 0; i < fractions.length; i++) {
-      const len = getTickLength(i, subdivision);
-      const { p, nx, ny } = tickAt(count, e, fractions[i]);
-      const line = document.createElementNS(SVG_NS, 'line');
-      setTickLine(line, p, nx, ny, len);
-      line.setAttribute('class', 'orbit__tick');
-      tickGroup.appendChild(line);
+      const p = cursorXY(count, e, fractions[i]);
+      const dot = document.createElementNS(SVG_NS, 'circle');
+      dot.setAttribute('cx', String(p.x));
+      dot.setAttribute('cy', String(p.y));
+      dot.setAttribute('r', String(getSubDotRadius(i, subdivision)));
+      dot.setAttribute('class', 'orbit__sub-dot');
+      subDotGroup.appendChild(dot);
     }
   }
 
@@ -144,7 +147,7 @@ interface OrbitAnimationProps {
 // Reads the audio clock directly every frame per CLAUDE.md's animation-sync
 // rule.
 //
-// Geometry (shape outline, subdivision ticks, vertex dots) is rebuilt by
+// Geometry (shape outline, subdivision dots, vertex dots) is rebuilt by
 // ensureLayoutFor, called from inside the rAF loop itself using whichever
 // beat the loop is *already* about to render -- not from a separate
 // React-prop-driven effect. That used to be two independently-clocked
@@ -165,7 +168,7 @@ interface OrbitAnimationProps {
 export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, swing }: OrbitAnimationProps) {
   const shapePathRef = useRef<SVGPathElement | null>(null);
   const vertexGroupRef = useRef<SVGGElement | null>(null);
-  const tickGroupRef = useRef<SVGGElement | null>(null);
+  const subDotGroupRef = useRef<SVGGElement | null>(null);
   const countNumRef = useRef<SVGTextElement | null>(null);
   const cursorRef = useRef<SVGCircleElement | null>(null);
   const fadeCursorRef = useRef<SVGCircleElement | null>(null);
@@ -214,9 +217,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     }
     const shapePath = shapePathRef.current;
     const vertexGroup = vertexGroupRef.current;
-    const tickGroup = tickGroupRef.current;
-    if (!shapePath || !vertexGroup || !tickGroup) return null;
-    const built = buildLayout(targetCount, targetSubdivision, targetSwing, shapePath, vertexGroup, tickGroup, clearFlashTimeouts);
+    const subDotGroup = subDotGroupRef.current;
+    if (!shapePath || !vertexGroup || !subDotGroup) return null;
+    const built = buildLayout(targetCount, targetSubdivision, targetSwing, shapePath, vertexGroup, subDotGroup, clearFlashTimeouts);
     layoutRef.current = built;
     return built;
   }
@@ -377,7 +380,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
     <div className="orbit">
       <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="orbit__svg" preserveAspectRatio="xMidYMid meet">
         <path ref={shapePathRef} className="orbit__shape" />
-        <g ref={tickGroupRef} />
+        <g ref={subDotGroupRef} />
         <g ref={vertexGroupRef} />
         <text ref={countNumRef} textAnchor="middle" dominantBaseline="middle" className="anim-count-num" />
         <circle ref={fadeCursorRef} r={CURSOR_DOT_R} className="orbit__cursor orbit__cursor--fade" style={{ opacity: 0 }} />
@@ -482,46 +485,11 @@ function shapePathD(count: CountValue): string {
   return `M ${v[0].x} ${v[0].y} ` + v.slice(1).map((p) => `L ${p.x} ${p.y}`).join(' ') + ' Z';
 }
 
-// A tick's position + outward unit normal at fraction `f` along edge/slot
-// `edgeIndex` -- perpendicular-to-edge for the polygon shapes, radial for
-// the ellipse/circle (which isn't a straight edge).
-function tickAt(
-  count: CountValue,
-  edgeIndex: number,
-  f: number,
-): { p: { x: number; y: number }; nx: number; ny: number } {
-  if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
-    const nSlots = count === null ? 1 : 2;
-    const slotAngle = (2 * Math.PI) / nSlots;
-    const angle = (edgeIndex + f) * slotAngle;
-    return { p: ellipsePoint(rx, ry, angle), nx: Math.sin(angle), ny: Math.cos(angle) };
-  }
-  const v = getPolygonVertices(count);
-  const n = v.length;
-  const p1 = v[edgeIndex % n];
-  const p2 = v[(edgeIndex + 1) % n];
-  const p = { x: p1.x + (p2.x - p1.x) * f, y: p1.y + (p2.y - p1.y) * f };
-  let dx = p2.x - p1.x;
-  let dy = p2.y - p1.y;
-  const len = Math.hypot(dx, dy) || 1;
-  dx /= len;
-  dy /= len;
-  return { p, nx: -dy, ny: dx }; // perpendicular unit vector
-}
-
-function setTickLine(el: SVGLineElement, p: { x: number; y: number }, nx: number, ny: number, len: number): void {
-  el.setAttribute('x1', String(p.x - (nx * len) / 2));
-  el.setAttribute('y1', String(p.y - (ny * len) / 2));
-  el.setAttribute('x2', String(p.x + (nx * len) / 2));
-  el.setAttribute('y2', String(p.y + (ny * len) / 2));
-}
-
-// Sub=4 always produces exactly 3 ticks; the 1st and 3rd are drawn a little
-// shorter than the middle one.
-function getTickLength(index: number, subdivision: SubdivisionValue): number {
-  if (subdivision === 4 && (index === 0 || index === 2)) return TICK_LENGTH * SHORT_TICK_RATIO;
-  return TICK_LENGTH;
+// Sub=4 always produces exactly 3 dots; the 1st and 3rd are drawn a little
+// smaller than the middle one (the "and").
+function getSubDotRadius(index: number, subdivision: SubdivisionValue): number {
+  if (subdivision === 4 && (index === 0 || index === 2)) return SUB_DOT_R * SHORT_SUB_DOT_RATIO;
+  return SUB_DOT_R;
 }
 
 // The equilateral triangle's base/apex aren't symmetric around CENTER_Y (the

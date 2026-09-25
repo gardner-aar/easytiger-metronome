@@ -9,7 +9,6 @@ import { CLICK_KIT_KEYS, CLICK_KITS } from '../audio/clickKits';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
-import { ChevronLeftIcon, ChevronRightIcon } from '../components/icons';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapSession } from '../bpm/useTapSession';
@@ -537,9 +536,8 @@ export function MainScreen() {
   // never running -- or being drawn -- at once.
   const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
 
-  // Shared by the swipe gesture below and the stopped-state chevron nav
-  // buttons (see main-screen__nav-btn) -- same wraparound stepping either
-  // way.
+  // Shared by the swipe gesture below and the animation keyboard shortcuts
+  // -- same wraparound stepping either way.
   function stepAnimation(direction: 1 | -1) {
     setAnimationKey((prev) => {
       const currentIndex = ANIMATION_ORDER.indexOf(prev);
@@ -842,36 +840,6 @@ export function MainScreen() {
         onPointerCancel={onAnimationPointerCancel}
       >
         <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
-          {/* Only while stopped -- while playing, the animation itself is
-              the point of focus and swiping is still the way to switch (see
-              onAnimationPointerUp); these are a discoverable, tap-friendly
-              alternative for a teacher who hasn't found the swipe gesture
-              yet. Plain chevrons in a muted, low-opacity ghost circle --
-              deliberately not a filled accent circle like the Play button
-              (BpmStepperRow.css), so they don't read as another transport
-              control. */}
-          {!isPlaying && (
-            <>
-              <button
-                type="button"
-                className="main-screen__nav-btn main-screen__nav-btn--left"
-                onClick={() => stepAnimation(-1)}
-                title={hintTitle('Previous animation', 'animPrev')}
-                aria-label="Previous animation"
-              >
-                <ChevronLeftIcon className="main-screen__nav-icon" />
-              </button>
-              <button
-                type="button"
-                className="main-screen__nav-btn main-screen__nav-btn--right"
-                onClick={() => stepAnimation(1)}
-                title={hintTitle('Next animation', 'animNext')}
-                aria-label="Next animation"
-              >
-                <ChevronRightIcon className="main-screen__nav-icon" />
-              </button>
-            </>
-          )}
           {animationKey === 'boxDots' ? (
             <BoxDotsAnimation
               isPlaying={isPlaying}

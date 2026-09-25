@@ -161,7 +161,7 @@ function nudged(hex: string, direction: 1 | -1): string {
 // `npm run audit:palette -- --strict` reports it.
 function culprit(label: string): 'textPrimary' | 'textSecondary' | 'accent' | 'highlight' | 'highlightSoft' | null {
   if (label.startsWith('text-primary')) return 'textPrimary';
-  if (label.startsWith('text-secondary') || label.startsWith('anim-count-off')) return 'textSecondary';
+  if (label.startsWith('text-secondary')) return 'textSecondary';
   if (label.startsWith('accent (fill/stroke)')) return 'accent';
   if (label.startsWith('anim-on (')) return 'highlight';
   if (label.startsWith('anim-on-soft')) return 'highlightSoft';
