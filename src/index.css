@@ -38,7 +38,7 @@
        on-soft     the lit box's fill
        count       the current count number
        downbeat    count position 1 (the accented beat): its lit stroke, dot,
-                   cursor and vertex -- the Color's partner hue
+                   cursor and vertex -- a hue next to the lit beat's
        downbeat-soft   the lit downbeat box's fill
        count-downbeat  the "1" count number */
   --anim-line: var(--tick-major);

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
+import { PAGE_DOTS_CLEARANCE_Y } from './animLayout';
 import { mostRecentBeat, subdivisionFractions } from './animTiming';
 import './animCommon.css';
 import './OrbitAnimation.css';
@@ -25,14 +26,20 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 const VIEW_W = 240;
 const VIEW_H = 220;
 const CENTER_X = VIEW_W / 2;
-const CENTER_Y = VIEW_H / 2;
 
-// Half the square's side. Was the prototype's SIZE default (25% of the
-// width, 60); 88 makes the square fill ~80% of the viewBox height, leaving
-// room for the cursor dot at the corners.
-const SHAPE_R = 88;
+// Every shape spans from SHAPE_TOP_Y down to just above the page dots
+// (animLayout.ts) -- the circle and oval put beat 1 at bottom-center, right
+// where the dots sit, and the square's and triangle's bottom edges crossed
+// them on short frames. SHAPE_R is half the square's side (the prototype's
+// SIZE default was 60); the top margin leaves room for the cursor dot at the
+// top corners.
+const SHAPE_TOP_Y = 22;
+const SHAPE_BOTTOM_Y = VIEW_H - PAGE_DOTS_CLEARANCE_Y;
+const SHAPE_R = (SHAPE_BOTTOM_Y - SHAPE_TOP_Y) / 2;
+// The shapes' vertical center (the viewBox's own is VIEW_H / 2).
+const CENTER_Y = SHAPE_TOP_Y + SHAPE_R;
 
-const ELLIPSE_RX_RATIO = 0.3; // Count=2's horizontal radius as a fraction of SHAPE_R
+const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of SHAPE_R
 const CIRCLE_SIZE_RATIO = 1; // Count=Off's circle radius as a fraction of SHAPE_R (was a half-size 0.5)
 
 // The equilateral triangle (base width 2R) is shorter than the square, so it
@@ -100,7 +107,7 @@ function buildLayout(
   for (let k = 0; k < vertexCount; k++) {
     const p = vertexPoint(count, k);
     // With a Count, vertex 0 is count position 1 -- the accented downbeat,
-    // drawn in the partner hue (--anim-downbeat) even at rest, so "the bar
+    // drawn in the downbeat hue (--anim-downbeat) even at rest, so "the bar
     // starts here" reads before Play. Count=Off has no downbeat.
     const isDownbeat = count !== null && k === 0;
 
@@ -420,18 +427,12 @@ function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
   return { rx: SHAPE_R * ELLIPSE_RX_RATIO, ry: SHAPE_R };
 }
 
-// Beat 1 must always be the vertex closest to the bottom-left corner, for
-// consistency with the polygon shapes below (whose vertex 0 is always the
-// literal bottom-left corner). A plain angle=0 reference point sits at
-// bottom-CENTER for the ellipse/circle -- nowhere near bottom-left -- so
-// vertex 0's angle is offset by 45° toward the left before applying the
-// standard ellipse parametrization; ccw traversal then reads bottom-left ->
-// top-right for Count=2's two vertices (top-right -> bottom-left for the
-// return trip), or just sits bottom-left for Count=Off's single vertex.
-const BOTTOM_LEFT_ANGLE = -Math.PI / 4;
+// The circle and the oval start at bottom-CENTER (angle 0): beat 1 sits at
+// the bottom, and Count=2's beat 2 at the top. Increasing angle moves right
+// first -- counterclockwise on screen, the same way round as the polygons
+// (bottom-left -> bottom-right -> up).
 function ellipsePoint(rx: number, ry: number, angle: number): { x: number; y: number } {
-  const a = angle + BOTTOM_LEFT_ANGLE;
-  return { x: CENTER_X + rx * Math.sin(a), y: CENTER_Y + ry * Math.cos(a) };
+  return { x: CENTER_X + rx * Math.sin(angle), y: CENTER_Y + ry * Math.cos(angle) };
 }
 
 function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {

@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
+import { PAGE_DOTS_CLEARANCE_Y } from './animLayout';
 import { mostRecentSlice } from './animTiming';
 import './animCommon.css';
 import './BoxDotsAnimation.css';
@@ -40,10 +41,14 @@ const BOX_RX = 8;
 const NUM_BAND_H = 40;
 // Minimum space kept above the band and below the boxes.
 const MARGIN_Y = 6;
+// The band + boxes center in the space above the page dots (animLayout.ts);
+// the Count=Off box, which has no band, still centers in the whole view, and
+// MAX_BOX_H keeps it clear of the dots too.
+const DOTS_CLEARANCE_Y = PAGE_DOTS_CLEARANCE_Y;
 // Ceiling on how tall a scaled box is allowed to get, regardless of how
 // large Beat Box Scale and the step count push the raw multiplier (see
 // computeBoxScale).
-const MAX_BOX_H = VIEW_H - NUM_BAND_H - MARGIN_Y * 2;
+const MAX_BOX_H = VIEW_H - NUM_BAND_H - DOTS_CLEARANCE_Y - MARGIN_Y;
 
 const DOT_FILL_RATIO = 0.5;
 const DOT_GAP_RATIO = 0.35;
@@ -370,10 +375,13 @@ function buildLayout(
   const scale = computeBoxScale(count, beatBoxScale, boxCount);
   const boxW = BOX_W_REF * scale;
   const boxH = BOX_H_REF * scale;
-  // Center the number band + boxes as one group. Count=Off has no number, so
-  // the box centers on its own.
-  const bandH = count === null ? 0 : NUM_BAND_H;
-  const boxTopY = (VIEW_H - bandH - boxH) / 2 + bandH;
+  // Center the number band + boxes as one group, above the page dots (see
+  // DOTS_CLEARANCE_Y). Count=Off has no number, so its box centers on its own
+  // in the whole view.
+  const boxTopY =
+    count === null
+      ? (VIEW_H - boxH) / 2
+      : MARGIN_Y + (VIEW_H - MARGIN_Y - DOTS_CLEARANCE_Y - NUM_BAND_H - boxH) / 2 + NUM_BAND_H;
   const boxCenterY = boxTopY + boxH / 2;
 
   const totalRowW = boxW * boxCount + GAP_X * (boxCount - 1);
@@ -386,7 +394,7 @@ function buildLayout(
     const cx = boxLeftX + boxW / 2;
 
     // With a Count, box 0 is count position 1 -- the accented downbeat,
-    // drawn in the partner hue (--anim-downbeat). With Count=Off every beat
+    // drawn in the downbeat hue (--anim-downbeat). With Count=Off every beat
     // is the same, so nothing is marked.
     const isDownbeat = count !== null && i === 0;
 

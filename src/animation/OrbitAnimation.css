@@ -49,7 +49,7 @@
   pointer-events: none;
 }
 
-/* Vertex 1 (Count 2+): the accented downbeat, in the partner hue at rest
+/* Vertex 1 (Count 2+): the accented downbeat, in the downbeat hue at rest
    and when it flashes -- its halo marks the flash. */
 .orbit__dot--downbeat,
 .orbit__dot--downbeat.orbit__dot--active,

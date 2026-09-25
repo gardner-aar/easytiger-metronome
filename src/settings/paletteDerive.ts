@@ -47,11 +47,14 @@ export function animFill(paper: string, accent: string): string {
 }
 
 // The downbeat (count position 1) is drawn in this Color's highlight rotated
-// round the color wheel by this much -- its partner hue (explorerPartner is
-// +150 degrees; the Classic PARTNER_HUE pairs are 145-165 apart). Same OKLCH
-// lightness and chroma (less chroma if it would leave sRGB), so it glows as
-// strongly as the regular lit beat, just in the complementary color.
-const DOWNBEAT_HUE_SHIFT = 150;
+// round the color wheel by a small step -- an ANALOGOUS hue, a near neighbor
+// of the regular lit beat rather than its complement (a +150 partner hue was
+// tried first and read as unrelated). Same OKLCH lightness and chroma (less
+// chroma if it would leave sRGB), so it glows as strongly as the lit beat.
+// The step goes whichever way lands farther from MUDDY_HUE: rotated into the
+// olive/yellow-green band, oranges turned mustard and greens turned khaki.
+const DOWNBEAT_HUE_STEP = 40;
+const MUDDY_HUE = 105;
 const DOWNBEAT_TEXT_MARGIN = 0.2;
 
 // Walk `start` toward darker or lighter -- OKLCH lightness only, same hue and
@@ -106,15 +109,25 @@ function inverseAccent(p: Palette, mode: Mode): string {
 
 function rotateHue(hex: string, degrees: number): string {
   const [L, C, H] = hexToOklch(hex);
-  return oklchToHex([L, C, (H + degrees) % 360]);
+  return oklchToHex([L, C, (H + degrees + 360) % 360]);
+}
+
+// Circular distance between two hues, in degrees (0..180).
+function hueDistance(a: number, b: number): number {
+  const d = Math.abs(a - b) % 360;
+  return d > 180 ? 360 - d : d;
 }
 
 // --downbeat / --downbeat-soft: the lit downbeat's stroke/dot and box fill.
-// Like --highlight(-soft), the same in Light and Dark.
+// Like --highlight(-soft), the same in Light and Dark. The direction is picked
+// from the highlight and applied to both, so the pair stays matched.
 export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string } {
+  const H = hexToOklch(p.highlight)[2];
+  const away = (step: number) => hueDistance(H + step, MUDDY_HUE);
+  const shift = away(DOWNBEAT_HUE_STEP) >= away(-DOWNBEAT_HUE_STEP) ? DOWNBEAT_HUE_STEP : -DOWNBEAT_HUE_STEP;
   return {
-    downbeat: rotateHue(p.highlight, DOWNBEAT_HUE_SHIFT),
-    downbeatSoft: rotateHue(p.highlightSoft, DOWNBEAT_HUE_SHIFT),
+    downbeat: rotateHue(p.highlight, shift),
+    downbeatSoft: rotateHue(p.highlightSoft, shift),
   };
 }
 

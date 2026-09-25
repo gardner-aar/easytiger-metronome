@@ -36,7 +36,7 @@
   stroke-width: var(--anim-stroke-lit);
 }
 
-/* Box 1 (Count 2+): the accented downbeat, in the partner hue -- outlined in
+/* Box 1 (Count 2+): the accented downbeat, in the downbeat hue -- outlined in
    it even at rest, so "the bar starts here" reads before Play. */
 .boxdots__box--downbeat {
   stroke: var(--anim-downbeat);

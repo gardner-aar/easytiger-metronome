@@ -89,7 +89,7 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 | `--anim-on` | `--highlight` | the lit beat: stroke, dot, cursor |
 | `--anim-on-soft` | `--highlight-soft` | lit-box fill |
 | `--anim-count` | `--accent-text` | the current count number |
-| `--anim-downbeat` | `--downbeat` (generated: `--highlight` rotated 150° in OKLCH, the partner hue) | count position 1: lit box stroke/dot, box 1 outline, Orbit vertex 1 and cursor on beat 1 |
+| `--anim-downbeat` | `--downbeat` (generated: `--highlight` rotated ±40° in OKLCH, an analogous hue, away from olive) | count position 1: lit box stroke/dot, box 1 outline, Orbit vertex 1 and cursor on beat 1 |
 | `--anim-downbeat-soft` | `--downbeat-soft` (`--highlight-soft` rotated the same) | lit box 1 fill |
 | `--anim-count-downbeat` | `--downbeat-text` (generated, solved to 4.7:1 on the animation backgrounds) | the "1" count number |
 
