@@ -122,15 +122,12 @@ export function MainScreen() {
   const [dialCutoutPercent, setDialCutoutPercent] = useState(persisted.dialCutoutPercent);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
-  const [dialDragMode, setDialDragMode] = useState(persisted.dialDragMode);
-  const [dialDoubleTapSet, setDialDoubleTapSet] = useState(persisted.dialDoubleTapSet);
   const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
   const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
   const [dialDoubleTapSnapMM, setDialDoubleTapSnapMM] = useState(persisted.dialDoubleTapSnapMM);
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
-  const [dialLook, setDialLook] = useState(persisted.dialLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -319,15 +316,12 @@ export function MainScreen() {
       dialCutoutPercent,
       noStartRadius,
       dialOuterStartRadius,
-      dialDragMode,
-      dialDoubleTapSet,
       dialDoubleTapGapMs,
       dialDoubleTapHints,
       dialDoubleTapSnapMM,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
       startStopLook,
-      dialLook,
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
@@ -372,15 +366,12 @@ export function MainScreen() {
       dialCutoutPercent,
       noStartRadius,
       dialOuterStartRadius,
-      dialDragMode,
-      dialDoubleTapSet,
       dialDoubleTapGapMs,
       dialDoubleTapHints,
       dialDoubleTapSnapMM,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
       startStopLook,
-      dialLook,
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
@@ -448,15 +439,12 @@ export function MainScreen() {
     setDialCutoutPercent(ADVANCED_DEFAULTS.dialCutoutPercent);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
-    setDialDragMode(ADVANCED_DEFAULTS.dialDragMode);
-    setDialDoubleTapSet(ADVANCED_DEFAULTS.dialDoubleTapSet);
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
     setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
     setDialDoubleTapSnapMM(ADVANCED_DEFAULTS.dialDoubleTapSnapMM);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
-    setDialLook(ADVANCED_DEFAULTS.dialLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -939,7 +927,6 @@ export function MainScreen() {
           a drag can start anywhere in the cluster but never over these controls. */}
       <BPMDial
         bpm={bpm}
-        look={dialLook}
         onChange={setBpm}
         tapSession={tapSession}
         tapActiveSize={tapActiveSize}
@@ -949,8 +936,6 @@ export function MainScreen() {
         dialCutoutPercent={dialCutoutPercent}
         noStartRadius={noStartRadius}
         outerStartRadius={dialOuterStartRadius}
-        dragMode={dialDragMode}
-        doubleTapSet={dialDoubleTapSet}
         doubleTapGapMs={dialDoubleTapGapMs}
         doubleTapHints={dialDoubleTapHints}
         doubleTapSnapMM={dialDoubleTapSnapMM}
@@ -1027,10 +1012,6 @@ export function MainScreen() {
             onNoStartRadiusChange={setNoStartRadius}
             dialOuterStartRadius={dialOuterStartRadius}
             onDialOuterStartRadiusChange={setDialOuterStartRadius}
-            dialDragMode={dialDragMode}
-            onDialDragModeChange={setDialDragMode}
-            dialDoubleTapSet={dialDoubleTapSet}
-            onDialDoubleTapSetChange={setDialDoubleTapSet}
             dialDoubleTapGapMs={dialDoubleTapGapMs}
             onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
             dialDoubleTapHints={dialDoubleTapHints}
@@ -1069,8 +1050,6 @@ export function MainScreen() {
             onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
-            dialLook={dialLook}
-            onDialLookChange={setDialLook}
             bpmNumberWeight={bpmNumberWeight}
             onBpmNumberWeightChange={setBpmNumberWeight}
             bpmNumberSize={bpmNumberSize}

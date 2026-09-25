@@ -64,16 +64,13 @@
 }
 
 .bpm-dial__progress {
-  /* Settings > Advanced > BPM Dial > Arc: Strong Color swaps this. */
-  --dial-arc: var(--accent);
+  /* The Strong shade, like the thumb's outline and the BPM number: one gauge
+     (locked in 2026-09-25; was the Arc: Strong Color test, off = --accent). */
+  --dial-arc: var(--accent-text);
   fill: none;
   stroke: var(--dial-arc);
   stroke-width: 10;
   stroke-linecap: round;
-}
-
-.bpm-dial__progress--strong {
-  --dial-arc: var(--accent-text);
 }
 
 .bpm-dial__progress--active {
@@ -207,25 +204,11 @@
 
 /* The outline is the Strong shade, matching the BPM number (the same value).
    Radius and stroke width come from thumbGeometry() in dialLook.ts. */
+/* A page-colored center in a Strong outline (the Thumb: Filled and Gap Ring
+   tests were settled off, 2026-09-25). */
 .bpm-dial__thumb {
   fill: var(--bg);
   stroke: var(--accent-text);
-}
-
-/* Settings > Advanced > BPM Dial > Thumb: Filled. */
-.bpm-dial__thumb--filled {
-  fill: var(--accent-text);
-}
-
-/* Thumb: Gap Ring -- drawn behind the thumb, covering the arc around it. */
-.bpm-dial__thumb-halo {
-  fill: var(--bg);
-  stroke: var(--bg);
-}
-
-/* Gap Higher Side Only: an open half ring, so no fill. */
-.bpm-dial__thumb-halo--half {
-  fill: none;
 }
 
 .bpm-dial__debug-hit-area {
@@ -234,15 +217,13 @@
 }
 
 .bpm-dial__debug-no-start {
-  fill: rgba(0, 0, 0, 0.4);
+  /* An outline only: a touchdown inside still starts a (relative) drag; the
+     zone only keeps a double-tap from setting the tempo there. */
+  fill: none;
   stroke: #00e5ff;
   stroke-width: 2;
   stroke-dasharray: 4 4;
   pointer-events: none;
-}
-
-.bpm-dial__debug-no-start--outline {
-  fill: none;
 }
 
 .bpm-dial__debug-min-radius {

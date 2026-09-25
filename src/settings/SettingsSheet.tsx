@@ -60,7 +60,6 @@ import {
 } from '../mainScreen/animFrameLook';
 import type { PersistedAppState } from '../persistence/appState';
 import { BackupRestore } from './BackupRestore';
-import type { DialLook } from '../bpm/dialLook';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
 import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
@@ -70,7 +69,6 @@ import {
   DIAL_DRAG_GAIN_STEP,
   DOUBLE_TAP_GAP_MAX_MS,
   DOUBLE_TAP_GAP_MIN_MS,
-  type DialDragMode,
 } from '../bpm/relativeDrag';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
@@ -232,10 +230,6 @@ interface SettingsSheetProps {
   dialOuterStartRadius: number;
   onDialOuterStartRadiusChange: (radius: number) => void;
   // Relative drag + double-tap-to-set test modes -- see bpm/relativeDrag.ts.
-  dialDragMode: DialDragMode;
-  onDialDragModeChange: (mode: DialDragMode) => void;
-  dialDoubleTapSet: boolean;
-  onDialDoubleTapSetChange: (enabled: boolean) => void;
   dialDoubleTapGapMs: number;
   onDialDoubleTapGapMsChange: (gapMs: number) => void;
   dialDoubleTapHints: boolean;
@@ -278,8 +272,6 @@ interface SettingsSheetProps {
   onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  dialLook: DialLook;
-  onDialLookChange: (look: DialLook) => void;
   bpmNumberWeight: number;
   onBpmNumberWeightChange: (weight: number) => void;
   bpmNumberSize: number;
@@ -466,10 +458,6 @@ export function SettingsSheet({
   onNoStartRadiusChange,
   dialOuterStartRadius,
   onDialOuterStartRadiusChange,
-  dialDragMode,
-  onDialDragModeChange,
-  dialDoubleTapSet,
-  onDialDoubleTapSetChange,
   dialDoubleTapGapMs,
   onDialDoubleTapGapMsChange,
   dialDoubleTapHints,
@@ -508,8 +496,6 @@ export function SettingsSheet({
   onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
-  dialLook,
-  onDialLookChange,
   bpmNumberWeight,
   onBpmNumberWeightChange,
   bpmNumberSize,
@@ -966,32 +952,6 @@ export function SettingsSheet({
   if (page === 'advDial') {
     return (
       <SettingsPageShell title="BPM Dial" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <LookToggle
-          label="Thumb: Filled"
-          on={dialLook.thumbFilled}
-          onChange={(v) => onDialLookChange({ ...dialLook, thumbFilled: v })}
-        />
-        <LookToggle
-          label="Thumb: Gap Ring"
-          on={dialLook.thumbGap}
-          onChange={(v) => onDialLookChange({ ...dialLook, thumbGap: v })}
-        />
-        <LookToggle
-          label="Thumb: Gap Higher Side Only"
-          on={dialLook.thumbGapHigherOnly}
-          onChange={(v) => onDialLookChange({ ...dialLook, thumbGapHigherOnly: v })}
-        />
-        <LookToggle
-          label="Arc: Strong Color"
-          on={dialLook.arcStrong}
-          onChange={(v) => onDialLookChange({ ...dialLook, arcStrong: v })}
-        />
-        <p className="settings-hint">
-          Filled: a solid dot in the strong shade. Gap Ring: a page-colored ring lifts the thumb off the arc;
-          Higher Side Only (needs Gap Ring) keeps the gap ahead of the thumb, so it stays joined to the filled
-          arc. Arc: the filled part of the arc in the strong shade too.
-        </p>
-
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Dial Cutout</span>
@@ -1054,6 +1014,10 @@ export function SettingsSheet({
             aria-label="No-start radius"
           />
         </div>
+        <p className="settings-hint">
+          A double-tap whose second tap lands inside this circle (around Tap) doesn't set the BPM, so a near-miss on
+          Tap can't change the tempo. A plain touch or drag starts anywhere.
+        </p>
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
@@ -1105,52 +1069,14 @@ export function SettingsSheet({
           shrinks to match. The volume and gear buttons stay in the corners on top of it. Portrait only.
         </p>
 
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Relative Drag (test)</span>
-          <button
-            type="button"
-            className={
-              dialDragMode === 'relative' ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onDialDragModeChange(dialDragMode === 'relative' ? 'direct' : 'relative')}
-            aria-pressed={dialDragMode === 'relative'}
-            aria-label="Toggle relative drag on the dial"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
-        </div>
+        <h3 className="settings-section-title">Drag &amp; Double-Tap</h3>
         <p className="settings-hint">
-          Off: touching the dial sets the BPM to that spot. On: touching changes nothing; dragging anywhere on the dial
-          turns the thumb by the same amount, so you can nudge from wherever your thumb rests.
+          Touching the dial never changes the BPM by itself: dragging anywhere on it turns the thumb by as much as
+          your finger turns (times Drag Gain), and a double-tap jumps to the spot you tapped -- hold the second tap
+          and drag to keep steering from there.
         </p>
 
-        <div className={dialDragMode === 'relative' ? 'settings-toggle-row' : 'settings-toggle-row settings-row--disabled'}>
-          <span className="settings-toggle-row__label">Double-Tap to Set (test)</span>
-          <button
-            type="button"
-            className={
-              dialDoubleTapSet ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'
-            }
-            onClick={() => onDialDoubleTapSetChange(!dialDoubleTapSet)}
-            aria-pressed={dialDoubleTapSet}
-            aria-label="Toggle double-tap to set BPM"
-            disabled={dialDragMode !== 'relative'}
-          >
-            <span className="settings-toggle-knob" />
-          </button>
-        </div>
-        <p className="settings-hint">
-          Relative Drag only. Double-tap the dial to jump the BPM to that spot; hold the second tap and drag to keep
-          steering from there.
-        </p>
-
-        <div
-          className={
-            dialDragMode === 'relative' && dialDoubleTapSet
-              ? 'settings-slider-row'
-              : 'settings-slider-row settings-row--disabled'
-          }
-        >
+        <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Double-Tap Window</span>
             <span className="settings-slider-row__value">{dialDoubleTapGapMs}ms</span>
@@ -1168,7 +1094,6 @@ export function SettingsSheet({
             onChange={(e) => onDialDoubleTapGapMsChange(Number(e.target.value))}
             className="settings-slider"
             aria-label="Double-tap window, in milliseconds"
-            disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
           />
         </div>
         <p className="settings-hint">
@@ -1177,14 +1102,8 @@ export function SettingsSheet({
           "tap, wait, tap again" feel.
         </p>
 
-        <div
-          className={
-            dialDragMode === 'relative' && dialDoubleTapSet
-              ? 'settings-toggle-row'
-              : 'settings-toggle-row settings-row--disabled'
-          }
-        >
-          <span className="settings-toggle-row__label">Double-Tap Toast & Ripple (test)</span>
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Double-Tap Toast & Ripple</span>
           <button
             type="button"
             className={
@@ -1193,25 +1112,18 @@ export function SettingsSheet({
             onClick={() => onDialDoubleTapHintsChange(!dialDoubleTapHints)}
             aria-pressed={dialDoubleTapHints}
             aria-label="Toggle the double-tap toast and ripple cue"
-            disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
           >
             <span className="settings-toggle-knob" />
           </button>
         </div>
         <p className="settings-hint">
-          Needs Double-Tap to Set. After a single tap, a hole opens where you touched while a double-tap is still
+          After a single tap, a hole opens where you touched while a double-tap is still
           possible; if it closes with no second tap, the hole shrinks shut and fades out, and a "Double-tap sets
           BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the ripple
           instead -- so does any other tap or drag). Debug &gt; Restore Tip Counters brings the toast back.
         </p>
 
-        <div
-          className={
-            dialDragMode === 'relative' && dialDoubleTapSet
-              ? 'settings-toggle-row'
-              : 'settings-toggle-row settings-row--disabled'
-          }
-        >
+        <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Double-Tap Snaps to M.M.</span>
           <button
             type="button"
@@ -1221,20 +1133,19 @@ export function SettingsSheet({
             onClick={() => onDialDoubleTapSnapMMChange(!dialDoubleTapSnapMM)}
             aria-pressed={dialDoubleTapSnapMM}
             aria-label="Toggle double-tap snapping to the nearest M.M. value"
-            disabled={dialDragMode !== 'relative' || !dialDoubleTapSet}
           >
             <span className="settings-toggle-knob" />
           </button>
         </div>
         <p className="settings-hint">
-          Needs Double-Tap to Set. A double-tap lands on the M.M. tick nearest where you touched instead of the exact
+          A double-tap lands on the M.M. tick nearest where you touched instead of the exact
           BPM under your finger, with a "Double-tap MM snap On" toast above where you tapped on the first 5 snaps
           (Debug &gt; Restore Tip Counters brings it back). Dragging on from there is unaffected.
         </p>
 
-        <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>
+        <div className="settings-slider-row">
           <div className="settings-slider-row__header">
-            <span>Relative Drag Gain</span>
+            <span>Drag Gain</span>
             <span className="settings-slider-row__value">{dialDragGain.toFixed(1)}x</span>
           </div>
           <div className="settings-slider-row__scale">
@@ -1249,8 +1160,7 @@ export function SettingsSheet({
             value={dialDragGain}
             onChange={(e) => onDialDragGainChange(Number(e.target.value))}
             className="settings-slider"
-            aria-label="Relative drag gain"
-            disabled={dialDragMode !== 'relative'}
+            aria-label="Drag gain"
           />
         </div>
 

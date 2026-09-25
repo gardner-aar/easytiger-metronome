@@ -12,9 +12,6 @@
 // rounded integer `bpm` prop, so every per-event delta under 0.5 BPM rounded
 // away and slow drags stalled (see git show 70068ff).
 
-export type DialDragMode = 'direct' | 'relative';
-export const DIAL_DRAG_MODES: readonly DialDragMode[] = ['direct', 'relative'];
-
 export const DIAL_DRAG_GAIN_MIN = 0.5;
 export const DIAL_DRAG_GAIN_MAX = 2;
 export const DIAL_DRAG_GAIN_STEP = 0.1;

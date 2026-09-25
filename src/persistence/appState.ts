@@ -7,8 +7,6 @@ import {
   DOUBLE_TAP_GAP_MIN_MS,
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
-  DIAL_DRAG_MODES,
-  type DialDragMode,
 } from '../bpm/relativeDrag';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
@@ -27,7 +25,6 @@ import type { SoundMode, CountValue } from '../audio/scheduler';
 import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
-import { DEFAULT_DIAL_LOOK, normalizeDialLook, type DialLook } from '../bpm/dialLook';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../mainScreen/animFrameLook';
@@ -74,12 +71,9 @@ export interface PersistedAppState {
   // dotted circle in Debug Drag Overlay), in the dial's 320-unit viewBox
   // (center 160,160; the ring's own edge is ~133). See BPMDial.tsx.
   dialOuterStartRadius: number;
-  // Settings > Advanced > Dial: 'direct' (touching the ring sets BPM to that
-  // angle -- the original behavior) or 'relative' (touching changes nothing;
-  // moving turns the thumb by the same angle x dialDragGain). See
-  // bpm/relativeDrag.ts. dialDoubleTapSet only acts in 'relative' mode.
-  dialDragMode: DialDragMode;
-  dialDoubleTapSet: boolean;
+  // Dragging is always relative and double-tap always sets the BPM (locked
+  // in 2026-09-25: the old dialDragMode / dialDoubleTapSet toggles are gone;
+  // a saved value for either is just ignored). See bpm/relativeDrag.ts.
   // How long the second tap has to land within, after the first one's
   // pointerup -- see relativeDrag.ts's DOUBLE_TAP_GAP_MIN_MS/MAX_MS. Also how
   // long the ripple ("hole") stays visibly open, since both are driven by the
@@ -89,7 +83,7 @@ export interface PersistedAppState {
   dialDoubleTapGapMs: number;
   // The double-tap cues (a "Double-tap sets BPM" toast on the first few single
   // taps, and the ring arc staying dark while the double-tap window is open).
-  // Only acts with relative mode + dialDoubleTapSet. dialDoubleTapHintsShown
+  // dialDoubleTapHintsShown
   // counts the toasts shown so far (DOUBLE_TAP_HINT_MAX retires it).
   dialDoubleTapHints: boolean;
   // Settings > Advanced > BPM Dial > Double-Tap Snaps to M.M.: a double-tap
@@ -101,8 +95,8 @@ export interface PersistedAppState {
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
   startStopLook: PlayButtonLook;
-  // Settings > Advanced > BPM Dial's thumb/arc look tests (dialLook.ts).
-  dialLook: DialLook;
+  // (The thumb/arc look tests, dialLook, were settled 2026-09-25 -- see
+  // bpm/dialLook.ts.)
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
   // Settings > Advanced > Audio > Volume Pop-Up: the footer's speaker is a
@@ -189,7 +183,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // tapped.
   tapTimeoutMs: 1600,
   tapActiveSize: 120,
-  dialTickSpacing: 0.6,
+  // 0.66 puts 112 at the top of the dial (2026-09-25).
+  dialTickSpacing: 0.66,
   dialCutoutPercent: DEFAULT_DIAL_CUTOUT_PERCENT,
   // Neither a tap nor a drag can START within this radius of center (a
   // likely near-miss on the Play/Stop button), but a drag already under
@@ -206,8 +201,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialOuterStartRadius: 178,
   // Direct is the original, already-shipped behavior; relative and
   // double-tap-to-set are opt-in test modes.
-  dialDragMode: 'direct',
-  dialDoubleTapSet: false,
   // 450 from product direction (2026-09-21) -- more forgiving than the
   // original fixed 300ms while still short enough to read as one gesture;
   // see the field's own comment above.
@@ -218,7 +211,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
   startStopLook: DEFAULT_PLAY_LOOK,
-  dialLook: DEFAULT_DIAL_LOOK,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -316,8 +308,6 @@ export const ADVANCED_DEFAULTS = {
   dialCutoutPercent: DEFAULT_APP_STATE.dialCutoutPercent,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
-  dialDragMode: DEFAULT_APP_STATE.dialDragMode,
-  dialDoubleTapSet: DEFAULT_APP_STATE.dialDoubleTapSet,
   dialDoubleTapGapMs: DEFAULT_APP_STATE.dialDoubleTapGapMs,
   dialDoubleTapHints: DEFAULT_APP_STATE.dialDoubleTapHints,
   dialDoubleTapSnapMM: DEFAULT_APP_STATE.dialDoubleTapSnapMM,
@@ -325,7 +315,6 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   startStopLook: DEFAULT_APP_STATE.startStopLook,
-  dialLook: DEFAULT_APP_STATE.dialLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   volumePopup: DEFAULT_APP_STATE.volumePopup,
@@ -543,11 +532,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
       ? p.dialOuterStartRadius
       : DEFAULT_APP_STATE.dialOuterStartRadius,
-    dialDragMode: DIAL_DRAG_MODES.includes(p.dialDragMode as DialDragMode)
-      ? (p.dialDragMode as DialDragMode)
-      : DEFAULT_APP_STATE.dialDragMode,
-    dialDoubleTapSet:
-      typeof p.dialDoubleTapSet === 'boolean' ? p.dialDoubleTapSet : DEFAULT_APP_STATE.dialDoubleTapSet,
     dialDoubleTapGapMs: isValidDoubleTapGapMs(p.dialDoubleTapGapMs)
       ? p.dialDoubleTapGapMs
       : DEFAULT_APP_STATE.dialDoubleTapGapMs,
@@ -563,7 +547,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
     dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
     startStopLook: normalizePlayLook(p.startStopLook),
-    dialLook: normalizeDialLook(p.dialLook),
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     queueDebugOverlay:
       typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
