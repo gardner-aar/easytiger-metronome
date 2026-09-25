@@ -44,10 +44,10 @@ export const FRAME_LOOK_RANGES = {
 } satisfies Record<Exclude<keyof AnimFrameLook, 'border'>, Range>;
 
 export const DEFAULT_FRAME_LOOK: AnimFrameLook = {
-  border: 'accentSoft',
-  shadowDepth: 4,
-  shadowBlur: 8,
-  shadowStrength: 40,
+  border: 'glow',
+  shadowDepth: 2,
+  shadowBlur: 2,
+  shadowStrength: 30,
   lightAngle: 0,
 };
 
