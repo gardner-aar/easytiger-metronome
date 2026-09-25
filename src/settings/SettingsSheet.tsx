@@ -1202,7 +1202,7 @@ export function SettingsSheet({
           Needs Double-Tap to Set. After a single tap, a hole opens where you touched while a double-tap is still
           possible; if it closes with no second tap, the hole shrinks shut and fades out, and a "Double-tap sets
           BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the ripple
-          instead -- so does any other tap or drag). Debug > Restore Tip Counters brings the toast back.
+          instead -- so does any other tap or drag). Debug &gt; Restore Tip Counters brings the toast back.
         </p>
 
         <div
@@ -1229,7 +1229,7 @@ export function SettingsSheet({
         <p className="settings-hint">
           Needs Double-Tap to Set. A double-tap lands on the M.M. tick nearest where you touched instead of the exact
           BPM under your finger, with a "Double-tap MM snap On" toast above where you tapped on the first 5 snaps
-          (Debug > Restore Tip Counters brings it back). Dragging on from there is unaffected.
+          (Debug &gt; Restore Tip Counters brings it back). Dragging on from there is unaffected.
         </p>
 
         <div className={dialDragMode === 'relative' ? 'settings-slider-row' : 'settings-slider-row settings-row--disabled'}>
