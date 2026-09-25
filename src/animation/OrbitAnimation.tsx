@@ -28,7 +28,7 @@ const VIEW_H = 220;
 const CENTER_X = VIEW_W / 2;
 
 // Every shape spans from SHAPE_TOP_Y down to just above the page dots
-// (animLayout.ts) -- the Count=Off line and the oval put beat 1 at bottom-center, right
+// (animLayout.ts) -- the oval puts beat 1 at bottom-center, right
 // where the dots sit, and the square's and triangle's bottom edges crossed
 // them on short frames. SHAPE_R is half the square's side (the prototype's
 // SIZE default was 60); the top margin leaves room for the cursor dot at the
@@ -41,19 +41,19 @@ const CENTER_Y = SHAPE_TOP_Y + SHAPE_R;
 
 const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of SHAPE_R
 
-// Count=Off is a vertical line the length of the square's side, with its one
-// click point at the BOTTOM: the cursor falls top -> bottom over each beat,
-// clicks, and reappears at the top (see LINE_WRAP_FADE_MS). It used to be a
-// circle, but a single click on a loop had the cursor racing round with
-// nothing to mark, and with no downbeat Count=Off isn't the same kind of shape
-// as the others anyway.
-const LINE_TOP_Y = SHAPE_TOP_Y;
-const LINE_BOTTOM_Y = SHAPE_BOTTOM_Y;
-// The jump from the bottom back to the top is a crossfade, not a teleport: a
-// ghost left at the bottom fades out while the cursor fades in at the top,
-// both over this long (or a third of the beat, if that's shorter, so a fast
-// tempo still shows a solid cursor for most of the fall). Timed on the audio
-// clock, from the click.
+// Count=Off is a horizontal line the length of the square's side, with its
+// one click point at the LEFT end: the cursor leaves it on the click, travels
+// right over the beat, and at the right end jumps back to the dot for the
+// next click (see LINE_WRAP_FADE_MS). It used to be a circle, but a single
+// click on a loop had the cursor racing round with nothing to mark, and with
+// no downbeat Count=Off isn't the same kind of shape as the others anyway.
+const LINE_LEFT_X = CENTER_X - SHAPE_R;
+const LINE_RIGHT_X = CENTER_X + SHAPE_R;
+// The jump from the right end back to the dot is a crossfade, not a
+// teleport: a ghost left at the right end fades out while the cursor fades in
+// on the dot, both over this long (or a third of the beat, if that's shorter,
+// so a fast tempo still shows a solid cursor for most of the trip). Timed on
+// the audio clock, from the click.
 const LINE_WRAP_FADE_MS = 160;
 
 // The equilateral triangle (base width 2R) is shorter than the square, so it
@@ -294,9 +294,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       el.classList.remove('orbit__cursor--visible');
     }
 
-    // Count=Off's line: right after each click the cursor is back at the top,
-    // so crossfade it in there while a ghost fades out at the bottom, where
-    // it clicked (see LINE_WRAP_FADE_MS). Every other shape is a closed loop
+    // Count=Off's line: on each click the cursor is back on the dot at the
+    // left, so crossfade it in there while a ghost fades out at the right end,
+    // where the last beat finished (see LINE_WRAP_FADE_MS). Every other shape is a closed loop
     // and needs none of this, so it clears the inline opacity. Stays out of
     // the way while the Stop fade owns the ghost.
     function applyLineWrap(el: SVGCircleElement | null, count: CountValue, sinceClick: number, secondsPerBeat: number) {
@@ -312,8 +312,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       el.style.opacity = String(t);
       if (ghost && fadeStartRef.current === null) {
         ghost.classList.remove('orbit__cursor--downbeat');
-        ghost.setAttribute('cx', String(CENTER_X));
-        ghost.setAttribute('cy', String(LINE_BOTTOM_Y));
+        ghost.setAttribute('cx', String(LINE_RIGHT_X));
+        ghost.setAttribute('cy', String(CENTER_Y));
         ghost.style.opacity = String(1 - t);
       }
     }
@@ -451,8 +451,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 // ---------------------------------------------------------------------------
 // Shape geometry. Count=2 is an ellipse, one full lap split across its two
 // beats; Count 3/4 use straight-line interpolation between polygon vertices.
-// Count=Off (null) is the one special case: an open vertical line the cursor
-// falls down, wrapping back to the top by a crossfade (applyLineWrap).
+// Count=Off (null) is the one special case: an open horizontal line the
+// cursor crosses left to right, wrapping back to the left by a crossfade
+// (applyLineWrap).
 // Direction is hardcoded counter-clockwise (no toggle) per product direction.
 // ---------------------------------------------------------------------------
 
@@ -495,16 +496,15 @@ function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
 }
 
 function vertexPoint(count: CountValue, index: number): { x: number; y: number } {
-  if (count === null) return { x: CENTER_X, y: LINE_BOTTOM_Y };
+  if (count === null) return { x: LINE_LEFT_X, y: CENTER_Y };
   if (count === 2) return ellipsePoint(index * Math.PI);
   return getPolygonVertices(count)[index];
 }
 
 // Where the cursor sits at `frac` (0..1) through edge/slot `edgeIndex`.
-// On the Count=Off line, the fall from the top, reaching the bottom (the
-// click) at frac 1.
+// On the Count=Off line, left (the dot, where it clicks) to right.
 function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: number; y: number } {
-  if (count === null) return { x: CENTER_X, y: LINE_TOP_Y + (LINE_BOTTOM_Y - LINE_TOP_Y) * frac };
+  if (count === null) return { x: LINE_LEFT_X + (LINE_RIGHT_X - LINE_LEFT_X) * frac, y: CENTER_Y };
   if (count === 2) return ellipsePoint((edgeIndex + frac) * Math.PI);
   const v = getPolygonVertices(count);
   const n = v.length;
@@ -514,7 +514,7 @@ function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: numb
 }
 
 function shapePathD(count: CountValue): string {
-  if (count === null) return `M ${CENTER_X} ${LINE_TOP_Y} L ${CENTER_X} ${LINE_BOTTOM_Y}`;
+  if (count === null) return `M ${LINE_LEFT_X} ${CENTER_Y} L ${LINE_RIGHT_X} ${CENTER_Y}`;
   if (count === 2) {
     const left = { x: CENTER_X - ELLIPSE_RX, y: CENTER_Y };
     const right = { x: CENTER_X + ELLIPSE_RX, y: CENTER_Y };
