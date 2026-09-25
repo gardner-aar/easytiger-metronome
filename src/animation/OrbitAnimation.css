@@ -62,6 +62,15 @@
   transition: opacity 0.05s linear;
 }
 
+/* Count=Off's receiver at the right end of the line: a hole the cursor drops
+   into (OrbitAnimation.tsx applyLineConveyor) -- a shaded well with the
+   outline's rim, so it reads as an opening rather than another beat dot. */
+.orbit__hole {
+  fill: var(--anim-line-faint);
+  stroke: var(--anim-line);
+  stroke-width: var(--anim-stroke-outline);
+}
+
 /* The moving beat-click cursor -- direct attribute writes every frame (no
    CSS transition on position), matching PendulumAnimation.tsx. Visibility
    itself does use a quick opacity transition so parking/hiding doesn't hard-

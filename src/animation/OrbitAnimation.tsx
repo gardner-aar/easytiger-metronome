@@ -41,30 +41,32 @@ const CENTER_Y = SHAPE_TOP_Y + SHAPE_R;
 
 const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of SHAPE_R
 
-// Count=Off is a horizontal line the length of the square's side, with its
-// one click point at the LEFT end: the cursor leaves it on the click, travels
-// right over the beat, and just before the next click is back on the dot (see
-// LINE_WRAP_FADE_*). It used to be a circle, but a single
-// click on a loop had the cursor racing round with nothing to mark, and with
-// no downbeat Count=Off isn't the same kind of shape as the others anyway.
+// Count=Off is a horizontal line the length of the square's side: its one
+// click point (the beat dot) at the LEFT end, and a receiver -- a hole the
+// cursor drops into -- at the RIGHT end. Like a conveyor belt: each cursor
+// leaves the dot on its click, travels right over the beat at full strength,
+// and on the next click sinks into the hole (see LINE_SINK_MS) while the next
+// one spawns on the dot. It used to be a circle, but a single click on a loop
+// had the cursor racing round with nothing to mark, and with no downbeat
+// Count=Off isn't the same kind of shape as the others anyway.
 const LINE_LEFT_X = CENTER_X - SHAPE_R;
 const LINE_RIGHT_X = CENTER_X + SHAPE_R;
-// The way back is a crossfade that ENDS on the click: over the last part of
-// the beat the cursor fades out as it nears the right end while a copy fades
-// in on the dot, so at the click the cursor is simply there -- as if the
-// right end and the dot were the same point. The fade is the last
-// LINE_WRAP_FADE_FRACTION of the beat, at most LINE_WRAP_FADE_MAX_MS, eased
-// (smoothstep) so it's soft at both ends. Timed on the audio clock. Nothing
-// shows at the right end when playback starts: the first click has no fade
-// before it, so the cursor just starts on the dot.
-const LINE_WRAP_FADE_FRACTION = 0.4;
-const LINE_WRAP_FADE_MAX_MS = 450;
+// On each click: the arriving cursor shrinks away into the hole over
+// LINE_SINK_MS, and the new one grows in on the dot over LINE_SPAWN_MS (each
+// capped at a quarter of the beat, for fast tempos). Timed on the audio clock
+// from the click. The first click after Play has no cursor arriving, so
+// nothing sinks.
+const LINE_SINK_MS = 180;
+const LINE_SPAWN_MS = 120;
 
 // The equilateral triangle (base width 2R) is shorter than the square, so it
 // is shifted up by this much to center it vertically in the viewBox.
 const TRIANGLE_SHIFT_Y = SHAPE_R * (1 - Math.sqrt(3) / 2);
 
 const CURSOR_DOT_R = 12; // CURSOR DOT SIZE slider default
+// The Count=Off receiver hole: just bigger than the cursor, so the cursor
+// visibly fits inside it as it arrives.
+const LINE_HOLE_R = CURSOR_DOT_R + 3;
 const VERTEX_DOT_R = 8; // VERTEX DOT SIZE slider default
 // Subdivision marks are small dots on the outline (they were tick lines,
 // which read as jagged, and whose angle never sat well on the curve of the
@@ -118,6 +120,15 @@ function buildLayout(
   vertexGroup.innerHTML = '';
   subDotGroup.innerHTML = '';
   clearFlashTimeouts();
+
+  if (count === null) {
+    const hole = document.createElementNS(SVG_NS, 'circle');
+    hole.setAttribute('cx', String(LINE_RIGHT_X));
+    hole.setAttribute('cy', String(CENTER_Y));
+    hole.setAttribute('r', String(LINE_HOLE_R));
+    hole.setAttribute('class', 'orbit__hole');
+    vertexGroup.appendChild(hole);
+  }
 
   const vertexCount = getVertexCount(count);
   const vertexDots: DotEl[] = [];
@@ -263,9 +274,9 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // than snapping to a rest position.
   const fadeStartRef = useRef<number | null>(null);
   const fadeXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
-  // The cursor's opacity when Stop froze it -- below 1 if Count=Off's wrap
-  // (applyLineWrap) was mid-fade, so the ghost doesn't flash back to full.
-  const fadeFromOpacityRef = useRef(1);
+  // Whether the current beat's click has a cursor arriving at Count=Off's
+  // hole to sink (false for the first click after Play).
+  const lineSinkRef = useRef(false);
 
   // While stopped, keep geometry in sync with the live prop selections --
   // matching the Goal's "not running -> changes take effect immediately".
@@ -297,33 +308,36 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 
     function setCursorHidden(el: SVGCircleElement | null) {
       if (!el) return;
-      el.style.opacity = ''; // the Count=Off wrap's inline fade (applyLineWrap) would override the class
       el.classList.remove('orbit__cursor--visible');
     }
 
-    // Count=Off's line: as the beat ends, fade the cursor out near the right
-    // end and a ghost in on the dot at the left, so the cursor is back on the
-    // dot for the click (see LINE_WRAP_FADE_*). Every other shape is a closed loop
-    // and needs none of this, so it clears the inline opacity. Stays out of
-    // the way while the Stop fade owns the ghost.
-    function applyLineWrap(el: SVGCircleElement | null, count: CountValue, sinceClick: number, secondsPerBeat: number) {
+    // Count=Off's line, on each click: the arriving cursor (the ghost, left
+    // at the hole) shrinks into the hole while the cursor grows in on the dot
+    // (see LINE_SINK_MS). Every other shape is a closed loop and needs none
+    // of this, so it resets the cursor's size and hides the ghost. Stays out
+    // of the way while the Stop fade owns the ghost.
+    function applyLineConveyor(el: SVGCircleElement | null, count: CountValue, sinceClick: number, secondsPerBeat: number) {
       if (!el) return;
       const ghost = fadeCursorRef.current;
+      const ghostFree = ghost && fadeStartRef.current === null;
       if (count !== null) {
-        el.style.opacity = '';
-        if (ghost && fadeStartRef.current === null) ghost.style.opacity = '0';
+        el.setAttribute('r', String(CURSOR_DOT_R));
+        if (ghostFree) ghost.style.opacity = '0';
         return;
       }
-      const fadeSec = Math.min(LINE_WRAP_FADE_MAX_MS / 1000, secondsPerBeat * LINE_WRAP_FADE_FRACTION);
-      const untilClick = secondsPerBeat - sinceClick;
-      const t = Math.min(1, Math.max(0, 1 - untilClick / fadeSec));
-      const eased = t * t * (3 - 2 * t);
-      el.style.opacity = String(1 - eased);
-      if (ghost && fadeStartRef.current === null) {
+      const spawnSec = Math.min(LINE_SPAWN_MS / 1000, secondsPerBeat / 4);
+      const grow = Math.min(1, Math.max(0, sinceClick / spawnSec));
+      el.setAttribute('r', String(CURSOR_DOT_R * (1 - (1 - grow) * (1 - grow))));
+      if (ghostFree) {
+        const sinkSec = Math.min(LINE_SINK_MS / 1000, secondsPerBeat / 4);
+        const t = Math.min(1, Math.max(0, sinceClick / sinkSec));
+        const sinking = lineSinkRef.current && t < 1;
         ghost.classList.remove('orbit__cursor--downbeat');
-        ghost.setAttribute('cx', String(LINE_LEFT_X));
+        ghost.setAttribute('cx', String(LINE_RIGHT_X));
         ghost.setAttribute('cy', String(CENTER_Y));
-        ghost.style.opacity = String(eased);
+        // Ease-in: it drops away slowly at first, then quickly, like falling in.
+        ghost.setAttribute('r', String(CURSOR_DOT_R * (1 - t * t)));
+        ghost.style.opacity = sinking ? '1' : '0';
       }
     }
 
@@ -359,7 +373,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       // into a fade-out ghost rather than letting it snap to a rest position.
       if (wasPlaying && !playing) {
         fadeXYRef.current = { ...lastCursorXYRef.current };
-        fadeFromOpacityRef.current = cursorEl?.style.opacity ? Number(cursorEl.style.opacity) : 1;
+        cursorEl?.setAttribute('r', String(CURSOR_DOT_R));
+        fadeCursorRef.current?.setAttribute('r', String(CURSOR_DOT_R));
         fadeCursorRef.current?.classList.toggle(
           'orbit__cursor--downbeat',
           cursorEl?.classList.contains('orbit__cursor--downbeat') ?? false,
@@ -398,6 +413,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           const edgeIndex = beat.beatNumber % layout.vertexCount;
 
           if (lastBeatTimeRef.current !== beat.time) {
+            lineSinkRef.current = lastBeatTimeRef.current !== null;
             lastBeatTimeRef.current = beat.time;
             flashVertex(layout, edgeIndex);
             // The cursor travels beat 1's edge in the downbeat color.
@@ -413,7 +429,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           const frac = Math.min(1, Math.max(0, (now - beat.time) / secondsPerBeat));
           const p = cursorXY(beat.count, edgeIndex, frac);
           setCursorVisible(cursorEl, p.x, p.y);
-          applyLineWrap(cursorEl, beat.count, now - beat.time, secondsPerBeat);
+          applyLineConveyor(cursorEl, beat.count, now - beat.time, secondsPerBeat);
         }
       }
 
@@ -426,7 +442,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
         if (age < CURSOR_FADE_MS) {
           fadeEl.setAttribute('cx', String(fadeXYRef.current.x));
           fadeEl.setAttribute('cy', String(fadeXYRef.current.y));
-          fadeEl.style.opacity = String(fadeFromOpacityRef.current * (1 - age / CURSOR_FADE_MS));
+          fadeEl.style.opacity = String(1 - age / CURSOR_FADE_MS);
         } else {
           fadeStartRef.current = null;
           fadeEl.style.opacity = '0';
@@ -462,8 +478,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
 // Shape geometry. Count=2 is an ellipse, one full lap split across its two
 // beats; Count 3/4 use straight-line interpolation between polygon vertices.
 // Count=Off (null) is the one special case: an open horizontal line the
-// cursor crosses left to right, crossfading back onto the dot at the left
-// just before each click (applyLineWrap).
+// cursor crosses left to right into a receiver hole, the next cursor
+// spawning on the dot at the left on each click (applyLineConveyor).
 // Direction is hardcoded counter-clockwise (no toggle) per product direction.
 // ---------------------------------------------------------------------------
 
@@ -524,7 +540,8 @@ function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: numb
 }
 
 function shapePathD(count: CountValue): string {
-  if (count === null) return `M ${LINE_LEFT_X} ${CENTER_Y} L ${LINE_RIGHT_X} ${CENTER_Y}`;
+  // Stops at the hole's rim, so it doesn't show through the hole's shaded fill.
+  if (count === null) return `M ${LINE_LEFT_X} ${CENTER_Y} L ${LINE_RIGHT_X - LINE_HOLE_R} ${CENTER_Y}`;
   if (count === 2) {
     const left = { x: CENTER_X - ELLIPSE_RX, y: CENTER_Y };
     const right = { x: CENTER_X + ELLIPSE_RX, y: CENTER_Y };
