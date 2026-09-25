@@ -952,6 +952,7 @@ export function SettingsSheet({
   if (page === 'advDial') {
     return (
       <SettingsPageShell title="BPM Dial" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <h3 className="settings-section-title">Look</h3>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
             <span>Dial Cutout</span>
@@ -994,56 +995,7 @@ export function SettingsSheet({
           />
         </div>
 
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>No-Start Radius</span>
-            <span className="settings-slider-row__value">{noStartRadius}px</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Off</span>
-            <span>Larger</span>
-          </div>
-          <input
-            type="range"
-            min={NO_START_RADIUS_MIN}
-            max={NO_START_RADIUS_MAX}
-            step={NO_START_RADIUS_STEP}
-            value={noStartRadius}
-            onChange={(e) => onNoStartRadiusChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="No-start radius"
-          />
-        </div>
-        <p className="settings-hint">
-          A double-tap whose second tap lands inside this circle (around Tap) doesn't set the BPM, so a near-miss on
-          Tap can't change the tempo. A plain touch or drag starts anywhere.
-        </p>
-
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Outer Start Radius</span>
-            <span className="settings-slider-row__value">{dialOuterStartRadius}px</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Ring only</span>
-            <span>Wider</span>
-          </div>
-          <input
-            type="range"
-            min={DIAL_OUTER_START_RADIUS_MIN}
-            max={DIAL_OUTER_START_RADIUS_MAX}
-            step={OUTER_START_RADIUS_STEP}
-            value={dialOuterStartRadius}
-            onChange={(e) => onDialOuterStartRadiusChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="Outer start radius"
-          />
-        </div>
-        <p className="settings-hint">
-          How far from the dial's center a touch can start steering it (the yellow dotted circle in Debug Drag Overlay).
-          Play/Stop, the -/+ rocker, the BPM number and Tap always win over a drag that starts under them.
-        </p>
-
+        <h3 className="settings-section-title">Position</h3>
         <LookSlider
           label="Space Above Dial"
           value={bpmRowDialOffset}
@@ -1075,6 +1027,27 @@ export function SettingsSheet({
           your finger turns (times Drag Gain), and a double-tap jumps to the spot you tapped -- hold the second tap
           and drag to keep steering from there.
         </p>
+
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Drag Gain</span>
+            <span className="settings-slider-row__value">{dialDragGain.toFixed(1)}x</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Finer</span>
+            <span>Faster</span>
+          </div>
+          <input
+            type="range"
+            min={DIAL_DRAG_GAIN_MIN}
+            max={DIAL_DRAG_GAIN_MAX}
+            step={DIAL_DRAG_GAIN_STEP}
+            value={dialDragGain}
+            onChange={(e) => onDialDragGainChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Drag gain"
+          />
+        </div>
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
@@ -1145,25 +1118,53 @@ export function SettingsSheet({
 
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
-            <span>Drag Gain</span>
-            <span className="settings-slider-row__value">{dialDragGain.toFixed(1)}x</span>
+            <span>No-Start Radius</span>
+            <span className="settings-slider-row__value">{noStartRadius}px</span>
           </div>
           <div className="settings-slider-row__scale">
-            <span>Finer</span>
-            <span>Faster</span>
+            <span>Off</span>
+            <span>Larger</span>
           </div>
           <input
             type="range"
-            min={DIAL_DRAG_GAIN_MIN}
-            max={DIAL_DRAG_GAIN_MAX}
-            step={DIAL_DRAG_GAIN_STEP}
-            value={dialDragGain}
-            onChange={(e) => onDialDragGainChange(Number(e.target.value))}
+            min={NO_START_RADIUS_MIN}
+            max={NO_START_RADIUS_MAX}
+            step={NO_START_RADIUS_STEP}
+            value={noStartRadius}
+            onChange={(e) => onNoStartRadiusChange(Number(e.target.value))}
             className="settings-slider"
-            aria-label="Drag gain"
+            aria-label="No-start radius"
           />
         </div>
+        <p className="settings-hint">
+          A double-tap whose second tap lands inside this circle (around Tap) doesn't set the BPM, so a near-miss on
+          Tap can't change the tempo. A plain touch or drag starts anywhere.
+        </p>
 
+        <div className="settings-slider-row">
+          <div className="settings-slider-row__header">
+            <span>Outer Start Radius</span>
+            <span className="settings-slider-row__value">{dialOuterStartRadius}px</span>
+          </div>
+          <div className="settings-slider-row__scale">
+            <span>Ring only</span>
+            <span>Wider</span>
+          </div>
+          <input
+            type="range"
+            min={DIAL_OUTER_START_RADIUS_MIN}
+            max={DIAL_OUTER_START_RADIUS_MAX}
+            step={OUTER_START_RADIUS_STEP}
+            value={dialOuterStartRadius}
+            onChange={(e) => onDialOuterStartRadiusChange(Number(e.target.value))}
+            className="settings-slider"
+            aria-label="Outer start radius"
+          />
+        </div>
+        <p className="settings-hint">
+          How far from the dial's center a touch can start steering it (the yellow dotted circle in Debug Drag Overlay).
+          Play/Stop, the -/+ rocker, the BPM number and Tap always win over a drag that starts under them.
+        </p>
       </SettingsPageShell>
     );
   }
