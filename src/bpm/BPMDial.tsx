@@ -162,10 +162,8 @@ export interface DialDebugInfo {
   touch?: 'tap' | 'double-tap' | 'drag';
 }
 
-// How long the "Snapped to M.M." toast stays, and how far (SVG units) its
-// center is kept from the ring box's sides.
+// How long the "Snapped to M.M." toast stays.
 const SNAP_TOAST_MS = 1500;
-const SNAP_TOAST_EDGE = 62;
 
 // The M.M. tick nearest `bpm` by where it sits on the ring (the ring isn't
 // linear in BPM, so "nearest on screen" is what a finger aims at).
@@ -251,9 +249,12 @@ interface BPMDialProps {
   // both come from the same timer below.
   doubleTapGapMs: number;
   // A double-tap lands on the M.M. tick nearest the touch (by angle) instead
-  // of the raw BPM, with a "Snapped to M.M." toast above that tick. Relative
-  // mode + doubleTapSet only, like the other double-tap options.
+  // of the raw BPM. Relative mode + doubleTapSet only, like the other
+  // double-tap options.
   doubleTapSnapMM?: boolean;
+  // The "Snapped to M.M." toast, drawn under the BPM number by BpmStepperRow
+  // (MainScreen passes it across): a fresh id each snap, null to hide it.
+  onSnapToastChange?: (id: number | null) => void;
   dragGain: number;
   // True while the BPM row's Minus/Plus hold-to-skip-MM is actively
   // repeating (useHoldToSkipMM.ts's isHolding, owned by MainScreen.tsx --
@@ -296,6 +297,7 @@ export function BPMDial({
   onDoubleTapHintsShownChange,
   doubleTapGapMs,
   doubleTapSnapMM = false,
+  onSnapToastChange,
   dragGain,
   stepperHoldActive = false,
   stepperSkipPulseId = 0,
@@ -351,18 +353,22 @@ export function BPMDial({
   const rippleClearTimerRef = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(rippleClearTimerRef.current), []);
 
-  // The "Snapped to M.M." toast (doubleTapSnapMM): where to show it (SVG
-  // units, like the ripple) and the value it's for -- dragging on to a
-  // different BPM dismisses it, as does the next touch.
-  const [snapToast, setSnapToast] = useState<{ id: number; x: number; y: number } | null>(null);
+  // The "Snapped to M.M." toast (doubleTapSnapMM): shown while the value it
+  // was for still stands -- dragging on to a different BPM dismisses it, as
+  // does the next touch or SNAP_TOAST_MS passing.
   const snapValueRef = useRef<number | null>(null);
+  const snapIdRef = useRef(0);
   const snapTimerRef = useRef<number | undefined>(undefined);
+  const onSnapToastChangeRef = useRef(onSnapToastChange);
+  useEffect(() => {
+    onSnapToastChangeRef.current = onSnapToastChange;
+  }, [onSnapToastChange]);
   useEffect(() => () => window.clearTimeout(snapTimerRef.current), []);
   const hideSnapToast = useCallback(() => {
     if (snapValueRef.current === null) return;
     snapValueRef.current = null;
     window.clearTimeout(snapTimerRef.current);
-    setSnapToast(null);
+    onSnapToastChangeRef.current?.(null);
   }, []);
 
   const clearHintTimers = useCallback(() => {
@@ -557,10 +563,8 @@ export function BPMDial({
           value = liveValueFromVector(v);
           if (doubleTapSnapMM) {
             value = nearestMMTickByAngle(value, anchors);
-            // Just above the tick, on the ring: the thumb lands there too.
-            const at = polar(CENTER, CENTER, TRACK_RADIUS, bpmToAngle(value, anchors));
             snapValueRef.current = value;
-            setSnapToast((prev) => ({ id: (prev?.id ?? 0) + 1, x: at.x, y: at.y }));
+            onSnapToastChangeRef.current?.(++snapIdRef.current);
             window.clearTimeout(snapTimerRef.current);
             snapTimerRef.current = window.setTimeout(hideSnapToast, SNAP_TOAST_MS);
           }
@@ -993,23 +997,6 @@ export function BPMDial({
               className={`bpm-dial__ripple bpm-dial__ripple--${ripple.phase}`}
               style={{ left: `${50 + (ripple.x / SIZE) * 100}%`, top: `${50 + (ripple.y / SIZE) * 100}%` }}
             />
-          )}
-
-          {/* "Snapped to M.M." (doubleTapSnapMM), just above the tick the
-              double-tap snapped to. Pulled in from the sides so it can't hang
-              off the screen next to 40 or 240. */}
-          {snapToast && (
-            <div
-              key={snapToast.id}
-              className="bpm-dial__tap-toast bpm-dial__snap-toast"
-              role="status"
-              style={{
-                left: `${(Math.min(SIZE - SNAP_TOAST_EDGE, Math.max(SNAP_TOAST_EDGE, snapToast.x)) / SIZE) * 100}%`,
-                top: `${(snapToast.y / SIZE) * 100}%`,
-              }}
-            >
-              Snapped to M.M.
-            </div>
           )}
 
           {/* Centered above the Tap button, roughly midway between it and the

@@ -36,6 +36,9 @@ interface BpmStepperRowProps {
   startStopSide?: StartStopSide;
   // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
   startStopLook?: PlayButtonLook;
+  // The dial's "Snapped to M.M." toast (BPMDial.tsx onSnapToastChange),
+  // shown under the number it just set: an id per snap, null when hidden.
+  snapToastId?: number | null;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -58,6 +61,7 @@ export function BpmStepperRow({
   debugOverlay = false,
   startStopSide = 'right',
   startStopLook = DEFAULT_PLAY_LOOK,
+  snapToastId = null,
 }: BpmStepperRowProps) {
   const bpmTitle = useShortcutTitle('Type a BPM', 'keypadDigit', 'keypadOpen');
   const minusTitle = useShortcutTitle('BPM −1', 'bpmDown');
@@ -155,6 +159,11 @@ export function BpmStepperRow({
               ))}
           </span>
         </button>
+        {snapToastId != null && (
+          <div key={snapToastId} className="bpm-row__snap-toast" role="status">
+            Snapped to M.M.
+          </div>
+        )}
       </div>
 
       <div className="bpm-row__stepper">

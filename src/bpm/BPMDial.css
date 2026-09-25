@@ -432,22 +432,6 @@
   z-index: 2;
 }
 
-/* "Snapped to M.M." (BPMDial.tsx snapToast): anchored at the snapped tick
-   on the ring (left/top set inline) and lifted clear of the thumb. */
-.bpm-dial__snap-toast {
-  bottom: auto;
-  transform: translate(-50%, calc(-100% - 16px));
-  z-index: 3;
-  animation: bpm-dial-snap-toast-in 0.12s ease-out;
-}
-
-@keyframes bpm-dial-snap-toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, calc(-100% - 10px));
-  }
-}
-
 /* "Double-tap sets BPM" / "3 more to set BPM": on two short lines so it sits
    between the dial's 76 and 144 tick labels instead of covering their ends. */
 .bpm-dial__hint-toast {
