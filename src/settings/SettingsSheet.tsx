@@ -1362,6 +1362,23 @@ export function SettingsSheet({
           ))}
         </ul>
         <p className="settings-hint">All but Grey are shades of the animation area's own Color.</p>
+        <LookSlider
+          label="Grey Border Shade"
+          value={animFrameLook.greyLevel}
+          display={`${animFrameLook.greyLevel}%`}
+          range={FR.greyLevel}
+          scale={['Black', 'Very light grey']}
+          disabled={animFrameLook.border !== 'grey'}
+          onChange={(v) => setFrame('greyLevel', v)}
+        />
+        <LookSlider
+          label="Corner Radius"
+          value={animFrameLook.radius}
+          display={`${animFrameLook.radius}px`}
+          range={FR.radius}
+          scale={['Square', 'Rounder']}
+          onChange={(v) => setFrame('radius', v)}
+        />
 
         <h3 className="settings-section-title">Frame Inner Shadow</h3>
         <LookSlider

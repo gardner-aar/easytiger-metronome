@@ -20,6 +20,10 @@ export const FRAME_BORDER_OPTIONS: readonly { key: FrameBorder; label: string }[
 
 export interface AnimFrameLook {
   border: FrameBorder;
+  // Lightness (%) of the Grey border: 0 = black .. 92 = very light grey.
+  // Only used when border is 'grey'. 56 is the original --neutral (#8e8e8e).
+  greyLevel: number;
+  radius: number; // px, the panel's corner radius
   // Inner shadow. depth = how far it's offset in from the lit edge (0 = no
   // shadow); lightAngle = where the light comes from, degrees clockwise from
   // straight above -- the shadow lies along the rim on that side, the way a
@@ -37,6 +41,8 @@ interface Range {
 }
 
 export const FRAME_LOOK_RANGES = {
+  greyLevel: { min: 0, max: 92, step: 1 },
+  radius: { min: 0, max: 32, step: 1 },
   shadowDepth: { min: 0, max: 12, step: 0.5 },
   shadowBlur: { min: 0, max: 24, step: 1 },
   shadowStrength: { min: 5, max: 80, step: 5 },
@@ -45,6 +51,8 @@ export const FRAME_LOOK_RANGES = {
 
 export const DEFAULT_FRAME_LOOK: AnimFrameLook = {
   border: 'glow',
+  greyLevel: 56,
+  radius: 12,
   shadowDepth: 2,
   shadowBlur: 2,
   shadowStrength: 30,
@@ -82,6 +90,8 @@ export function animFrameLookProps(look: AnimFrameLook): { 'data-frame-border': 
     '--frame-shadow-y': `${on ? y.toFixed(2) : 0}px`,
     '--frame-shadow-blur': `${on ? look.shadowBlur : 0}px`,
     '--frame-shadow-alpha': `${on ? look.shadowStrength : 0}%`,
+    '--frame-grey': `hsl(0 0% ${look.greyLevel}%)`,
+    '--frame-radius': `${look.radius}px`,
   } as CSSProperties;
   return { 'data-frame-border': look.border, style };
 }

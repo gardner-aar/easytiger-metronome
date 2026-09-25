@@ -103,11 +103,11 @@
      variables, set inline). The shadow is painted under the animation's
      SVG, over the background: the panel looks set a little below the
      screen, lit from the Light From side. */
-  --frame-border: var(--neutral);
+  --frame-border: var(--frame-grey, var(--neutral));
   border: 1px solid var(--frame-border);
   box-shadow: inset var(--frame-shadow-x, 0) var(--frame-shadow-y, 0) var(--frame-shadow-blur, 0)
     color-mix(in srgb, var(--anim-shade) var(--frame-shadow-alpha, 0%), transparent);
-  border-radius: 12px;
+  border-radius: var(--frame-radius, 12px);
   display: flex;
   align-items: center;
   justify-content: center;
