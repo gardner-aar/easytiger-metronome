@@ -1,13 +1,14 @@
 // The role tokens DERIVED from a palette's authored colors so they meet a
 // contrast bar against them: --accent-text, --on-accent, --on-highlight,
-// --inverse-accent. Shared by scripts/generatePalette.ts (which writes them
+// --inverse-accent, and the animation downbeat colors (--downbeat,
+// --downbeat-soft, --downbeat-text). Shared by scripts/generatePalette.ts (which writes them
 // into src/palette.generated.css) and settings/paletteChecks.ts (which models
 // the same tokens to check any main + animation pairing), so the two can't
 // drift. Pure: no `document`, and only relative `.ts` imports, because the
 // node-side scripts load it directly.
 
 import type { ModeColors, Palette } from './palettes.ts';
-import { contrastHex, hexToOklch, luminanceHex, oklchToHex } from './colorMath.ts';
+import { contrastHex, hexToOklch, luminanceHex, mixHex, oklchToHex } from './colorMath.ts';
 
 // WCAG bar for small text. Icons and large text only need 3:1, but one token
 // serves both, so it's solved for the stricter one.
@@ -16,6 +17,20 @@ const WHITE = '#ffffff';
 const BLACK = '#000000';
 
 export type Mode = 'light' | 'dark';
+
+// index.css: --anim-bg / --anim-fill mix the animation accent into the page's
+// --bg at these fractions (the animation area's tinted background, and the
+// Orbit shape's stronger fill on it).
+export const ANIM_BG_TINT = 0.08;
+export const ANIM_FILL_TINT = 0.15;
+
+// The downbeat (count position 1) is drawn in this Color's highlight rotated
+// round the color wheel by this much -- its partner hue (explorerPartner is
+// +150 degrees; the Classic PARTNER_HUE pairs are 145-165 apart). Same OKLCH
+// lightness and chroma (less chroma if it would leave sRGB), so it glows as
+// strongly as the regular lit beat, just in the complementary color.
+const DOWNBEAT_HUE_SHIFT = 150;
+const DOWNBEAT_TEXT_MARGIN = 0.2;
 
 // Walk `start` toward darker or lighter -- OKLCH lightness only, same hue and
 // chroma, so a pastel orange becomes a burnt orange rather than brown -- until
@@ -67,10 +82,40 @@ function inverseAccent(p: Palette, mode: Mode): string {
   return (ok(other.accent) ? other.accent : deepen(other.accent, direction, ok)) ?? (direction === 'darker' ? BLACK : WHITE);
 }
 
+function rotateHue(hex: string, degrees: number): string {
+  const [L, C, H] = hexToOklch(hex);
+  return oklchToHex([L, C, (H + degrees) % 360]);
+}
+
+// --downbeat / --downbeat-soft: the lit downbeat's stroke/dot and box fill.
+// Like --highlight(-soft), the same in Light and Dark.
+export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string } {
+  return {
+    downbeat: rotateHue(p.highlight, DOWNBEAT_HUE_SHIFT),
+    downbeatSoft: rotateHue(p.highlightSoft, DOWNBEAT_HUE_SHIFT),
+  };
+}
+
+// --downbeat-text: the downbeat as ink, for the "1" count number -- deepened
+// (Light) or lightened (Dark) just until it clears TEXT_MIN on the animation
+// area's backgrounds (the tinted --anim-bg and the Orbit's --anim-fill).
+function downbeatText(p: Palette, mode: Mode): string {
+  const m = p[mode];
+  const backgrounds = [m.bg, mixHex(m.bg, m.accent, ANIM_BG_TINT), mixHex(m.bg, m.accent, ANIM_FILL_TINT)];
+  const worst = (c: string) => Math.min(...backgrounds.map((b) => contrastHex(c, b)));
+  // A little headroom over TEXT_MIN: the animation area can sit on another
+  // Color's page (a separate Animation Color), whose --bg differs slightly.
+  const bar = TEXT_MIN + DOWNBEAT_TEXT_MARGIN;
+  const start = downbeat(p).downbeat;
+  if (worst(start) >= bar) return start;
+  return deepen(start, mode === 'light' ? 'darker' : 'lighter', (c) => worst(c) >= bar) ?? (mode === 'light' ? BLACK : WHITE);
+}
+
 export interface Derived {
   accentText: string;
   onAccent: string;
   inverseAccent: string;
+  downbeatText: string;
 }
 
 export function derive(p: Palette, mode: Mode): Derived {
@@ -79,6 +124,7 @@ export function derive(p: Palette, mode: Mode): Derived {
     // The ink is always Light's text color, which is the dark one.
     onAccent: onColor(p[mode].accent, p.light.textPrimary),
     inverseAccent: inverseAccent(p, mode),
+    downbeatText: downbeatText(p, mode),
   };
 }
 

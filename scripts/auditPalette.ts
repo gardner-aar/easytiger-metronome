@@ -114,7 +114,8 @@ function parseColor(s: string, tokens: Record<string, string>): RGBA {
     const a = parseColor(tokens[m[1]], tokens);
     const b = parseColor(tokens[m[3]], tokens);
     const t = Number(m[2]) / 100;
-    return [0, 1, 2].map((i) => a[i] * t + b[i] * (1 - t)).concat(1) as RGBA;
+    // Rounded to 8-bit, as it's displayed (and as paletteChecks' mixHex models it).
+    return [0, 1, 2].map((i) => Math.round(a[i] * t + b[i] * (1 - t))).concat(1) as RGBA;
   }
   throw new Error(`can't parse color: ${s}`);
 }

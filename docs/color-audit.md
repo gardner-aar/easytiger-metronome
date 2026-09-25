@@ -81,12 +81,15 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 | `--anim-bg` | `--accent` 8% into `--bg` | the animation area's own background (subtly tinted panel) |
 | `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks |
 | `--anim-line-faint` | `--tick-minor` | Pendulum sub-ticks |
-| `--anim-fill` | `--accent` 15% into `--bg` | Orbit shape fill (stronger than `--anim-bg`) |
+| `--anim-fill` | `--accent` 15% into `--bg` | Orbit shape fill, Pendulum meter face, idle box face (stronger than `--anim-bg`) |
 | `--anim-marker` | `--text-primary` | Pendulum rod + bob, Orbit idle dots (quiet ink, never an accent) |
 | `--anim-mark` | `--accent` | idle beat dots and halos, Orbit subdivision dots |
 | `--anim-on` | `--highlight` | the lit beat: stroke, dot, cursor |
 | `--anim-on-soft` | `--highlight-soft` | lit-box fill |
 | `--anim-count` | `--accent-text` | the current count number |
+| `--anim-downbeat` | `--downbeat` (generated: `--highlight` rotated 150° in OKLCH, the partner hue) | count position 1: lit box stroke/dot, box 1 outline, Orbit vertex 1 and cursor on beat 1 |
+| `--anim-downbeat-soft` | `--downbeat-soft` (`--highlight-soft` rotated the same) | lit box 1 fill |
+| `--anim-count-downbeat` | `--downbeat-text` (generated, solved to 4.7:1 on the animation backgrounds) | the "1" count number |
 
 **Settings > Color > Separate Animation Area Color** (off by default) sets `data-anim-hue` on
 `.main-screen__animation-frame` to the Animation area's Color; off, the attribute is absent and the

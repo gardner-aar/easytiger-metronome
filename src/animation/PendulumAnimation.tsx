@@ -121,6 +121,7 @@ export function PendulumAnimation({
 }: PendulumAnimationProps) {
   const rodGroupRef = useRef<SVGGElement | null>(null);
   const arcPathRef = useRef<SVGPathElement | null>(null);
+  const facePathRef = useRef<SVGPathElement | null>(null);
   const endTickLeftRef = useRef<SVGLineElement | null>(null);
   const endTickRightRef = useRef<SVGLineElement | null>(null);
   const subTicksGroupRef = useRef<SVGGElement | null>(null);
@@ -167,14 +168,16 @@ export function PendulumAnimation({
     amplitudeDegRef.current = amplitude;
 
     const arcPath = arcPathRef.current;
+    const facePath = facePathRef.current;
     const endTickLeft = endTickLeftRef.current;
     const endTickRight = endTickRightRef.current;
     const subTicksGroup = subTicksGroupRef.current;
     const numLeft = numLeftRef.current;
     const numRight = numRightRef.current;
-    if (!arcPath || !endTickLeft || !endTickRight || !subTicksGroup || !numLeft || !numRight) return;
+    if (!arcPath || !facePath || !endTickLeft || !endTickRight || !subTicksGroup || !numLeft || !numRight) return;
 
     arcPath.setAttribute('d', arcPathD(amplitude));
+    facePath.setAttribute('d', facePathD(amplitude));
     setLine(endTickLeft, armPoint(-amplitude, ARC_R), armPoint(-amplitude, ARC_R + TICK_DEPTH));
     setLine(endTickRight, armPoint(amplitude, ARC_R), armPoint(amplitude, ARC_R + TICK_DEPTH));
 
@@ -229,13 +232,16 @@ export function PendulumAnimation({
       const label = countPosition != null ? String(countPosition) : '';
       const numLeft = numLeftRef.current;
       const numRight = numRightRef.current;
+      const isDownbeat = countPosition === 1;
       if (numLeft) {
         numLeft.textContent = !isRight ? label : '';
         numLeft.classList.toggle('anim-count-num--on', !isRight && label !== '');
+        numLeft.classList.toggle('anim-count-num--downbeat', isDownbeat);
       }
       if (numRight) {
         numRight.textContent = isRight ? label : '';
         numRight.classList.toggle('anim-count-num--on', isRight && label !== '');
+        numRight.classList.toggle('anim-count-num--downbeat', isDownbeat);
       }
     }
 
@@ -374,6 +380,7 @@ export function PendulumAnimation({
         </defs>
 
         <g className={showArc ? 'pendulum__arc-group' : 'pendulum__arc-group pendulum__arc-group--hidden'}>
+          <path ref={facePathRef} className="pendulum__face" />
           <path ref={arcPathRef} className="pendulum__arc" />
           <line ref={endTickLeftRef} className="pendulum__end-tick" />
           <line ref={endTickRightRef} className="pendulum__end-tick" />
@@ -423,6 +430,17 @@ function arcPathD(amplitudeDeg: number): string {
   const p0 = armPoint(-amplitudeDeg, ARC_R);
   const p1 = armPoint(amplitudeDeg, ARC_R);
   return `M ${p0.x} ${p0.y} A ${ARC_R} ${ARC_R} 0 0 1 ${p1.x} ${p1.y}`;
+}
+
+// The meter face: the fan the needle sweeps, from the arc down to the seam
+// (where the two extreme needle angles cross the seam line).
+function facePathD(amplitudeDeg: number): string {
+  const seamR = SEAM_DIST_FROM_PIVOT / Math.cos((amplitudeDeg * Math.PI) / 180);
+  const s0 = armPoint(-amplitudeDeg, seamR);
+  const s1 = armPoint(amplitudeDeg, seamR);
+  const a0 = armPoint(-amplitudeDeg, ARC_R);
+  const a1 = armPoint(amplitudeDeg, ARC_R);
+  return `M ${s0.x} ${s0.y} L ${a0.x} ${a0.y} A ${ARC_R} ${ARC_R} 0 0 1 ${a1.x} ${a1.y} L ${s1.x} ${s1.y} Z`;
 }
 
 // Pure linear sweep: +amplitude at progress 0 -> -amplitude at progress 1.

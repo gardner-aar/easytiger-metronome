@@ -23,7 +23,7 @@
 
 import { PALETTES, type Palette } from './palettes.ts';
 import { contrastRgb, hexToRgb, mixHex, type RGB } from './colorMath.ts';
-import { derive, onHighlight, TEXT_MIN, type Mode } from './paletteDerive.ts';
+import { ANIM_BG_TINT, ANIM_FILL_TINT, derive, downbeat, onHighlight, TEXT_MIN, type Mode } from './paletteDerive.ts';
 
 export type Tier = 'text' | 'graphic' | 'decor';
 
@@ -59,6 +59,8 @@ export const PAIRS: Pair[] = [
   // --- Animation area (see index.css --anim-*) ---
   { label: 'anim-count on anim-bg (count numbers)', fg: '--anim-count', bg: '--anim-bg', tier: 'text' },
   { label: 'anim-count on anim-fill (Orbit count number)', fg: '--anim-count', bg: '--anim-fill', tier: 'text' },
+  { label: 'anim-count-downbeat on anim-bg (the "1" count number)', fg: '--anim-count-downbeat', bg: '--anim-bg', tier: 'text' },
+  { label: 'anim-count-downbeat on anim-fill (Orbit "1")', fg: '--anim-count-downbeat', bg: '--anim-fill', tier: 'text' },
   { label: 'anim-marker on anim-bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Orbit idle dots)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-line on anim-bg (box, arc, end ticks)', fg: '--anim-line', bg: '--anim-bg', tier: 'graphic' },
@@ -73,8 +75,12 @@ export const PAIRS: Pair[] = [
   // The lit-beat highlight (Box-Dots active stroke, Orbit active dot): also signalled by fill and stroke weight.
   { label: 'anim-on (lit stroke/dot) on anim-bg', fg: '--anim-on', bg: '--anim-bg', tier: 'decor' },
   { label: 'anim-on (lit dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
+  // The downbeat (count 1): also signalled by position (box 1, the first vertex) and the "1" count number.
+  { label: 'anim-downbeat (lit stroke/dot/cursor) on anim-bg', fg: '--anim-downbeat', bg: '--anim-bg', tier: 'decor' },
+  { label: 'anim-downbeat (cursor, vertex) on anim-fill', fg: '--anim-downbeat', bg: '--anim-fill', tier: 'decor' },
+  { label: 'anim-downbeat (lit dot) on anim-downbeat-soft (lit box 1)', fg: '--anim-downbeat', bg: '--anim-downbeat-soft', tier: 'decor' },
   { label: 'anim-mark (idle dot) on anim-on-soft (lit box)', fg: '--anim-mark', bg: '--anim-on-soft', tier: 'decor' },
-  { label: 'anim-mark (Box-Dots idle dots) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
+  { label: 'anim-mark (Box-Dots idle dots) on anim-fill (box face)', fg: '--anim-mark', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-on-soft (lit box fill) on anim-bg', fg: '--anim-on-soft', bg: '--anim-bg', tier: 'decor' },
   { label: 'anim-line-faint on anim-bg', fg: '--anim-line-faint', bg: '--anim-bg', tier: 'decor' },
   { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },
@@ -95,10 +101,6 @@ const ink = (hex: string, alpha = 1): Ink => ({ hex, alpha });
 
 // index.css: --neutral, deliberately independent of Color and Light/Dark.
 const NEUTRAL = '#949494';
-// index.css: --anim-bg / --anim-fill are the animation accent mixed into the
-// page's --bg at these fractions.
-const ANIM_BG_TINT = 0.08;
-const ANIM_FILL_TINT = 0.15;
 // index.css: --tick-major / --tick-minor are --text-primary at these alphas.
 const TICK_MAJOR = 0.75;
 const TICK_MINOR = 0.35;
@@ -110,6 +112,7 @@ export type Tokens = Record<string, Ink>;
 export function tokensFor(p: Palette, mode: Mode): Tokens {
   const m = p[mode];
   const d = derive(p, mode);
+  const db = downbeat(p);
   return {
     '--bg': ink(m.bg),
     '--surface': ink(m.surface),
@@ -137,6 +140,9 @@ export function tokensFor(p: Palette, mode: Mode): Tokens {
     '--anim-on': ink(p.highlight),
     '--anim-on-soft': ink(p.highlightSoft),
     '--anim-count': ink(d.accentText),
+    '--anim-downbeat': ink(db.downbeat),
+    '--anim-downbeat-soft': ink(db.downbeatSoft),
+    '--anim-count-downbeat': ink(d.downbeatText),
   };
 }
 

@@ -99,12 +99,16 @@ function buildLayout(
   const vertexHalos: DotEl[] = [];
   for (let k = 0; k < vertexCount; k++) {
     const p = vertexPoint(count, k);
+    // With a Count, vertex 0 is count position 1 -- the accented downbeat,
+    // drawn in the partner hue (--anim-downbeat) even at rest, so "the bar
+    // starts here" reads before Play. Count=Off has no downbeat.
+    const isDownbeat = count !== null && k === 0;
 
     const halo = document.createElementNS(SVG_NS, 'circle');
     halo.setAttribute('cx', String(p.x));
     halo.setAttribute('cy', String(p.y));
     halo.setAttribute('r', String(VERTEX_HALO_R));
-    halo.setAttribute('class', 'orbit__dot-halo');
+    halo.setAttribute('class', isDownbeat ? 'orbit__dot-halo orbit__dot-halo--downbeat' : 'orbit__dot-halo');
     vertexGroup.appendChild(halo);
     vertexHalos.push(halo);
 
@@ -112,7 +116,7 @@ function buildLayout(
     dot.setAttribute('cx', String(p.x));
     dot.setAttribute('cy', String(p.y));
     dot.setAttribute('r', String(VERTEX_DOT_R));
-    dot.setAttribute('class', 'orbit__dot');
+    dot.setAttribute('class', isDownbeat ? 'orbit__dot orbit__dot--downbeat' : 'orbit__dot');
     vertexGroup.appendChild(dot);
     vertexDots.push(dot);
   }
@@ -299,6 +303,10 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       // into a fade-out ghost rather than letting it snap to a rest position.
       if (wasPlaying && !playing) {
         fadeXYRef.current = { ...lastCursorXYRef.current };
+        fadeCursorRef.current?.classList.toggle(
+          'orbit__cursor--downbeat',
+          cursorEl?.classList.contains('orbit__cursor--downbeat') ?? false,
+        );
         fadeStartRef.current = performance.now();
         lastBeatTimeRef.current = null;
         setCursorHidden(cursorEl);
@@ -335,6 +343,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           if (lastBeatTimeRef.current !== beat.time) {
             lastBeatTimeRef.current = beat.time;
             flashVertex(layout, edgeIndex);
+            // The cursor travels beat 1's edge in the downbeat color.
+            cursorEl?.classList.toggle('orbit__cursor--downbeat', beat.countPosition === 1);
             if (beat.count !== null) {
               showCountNum(countNumRef.current, beat.count, beat.countPosition ?? edgeIndex + 1);
             } else {
@@ -507,6 +517,7 @@ function showCountNum(el: SVGTextElement | null, count: CountValue, countPositio
   el.setAttribute('y', String(countNumY(count)));
   el.textContent = String(countPosition);
   el.classList.add('anim-count-num--on');
+  el.classList.toggle('anim-count-num--downbeat', countPosition === 1);
 }
 
 function hideCountNum(el: SVGTextElement | null): void {

@@ -34,7 +34,11 @@
        mark        idle beat dots and their halos
        on          the lit beat: stroke, dot, cursor
        on-soft     the lit box's fill
-       count       the current count number */
+       count       the current count number
+       downbeat    count position 1 (the accented beat): its lit stroke, dot,
+                   cursor and vertex -- the Color's partner hue
+       downbeat-soft   the lit downbeat box's fill
+       count-downbeat  the "1" count number */
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
   --anim-bg: color-mix(in srgb, var(--accent) 8%, var(--bg));
@@ -44,6 +48,9 @@
   --anim-on: var(--highlight);
   --anim-on-soft: var(--highlight-soft);
   --anim-count: var(--accent-text);
+  --anim-downbeat: var(--downbeat);
+  --anim-downbeat-soft: var(--downbeat-soft);
+  --anim-count-downbeat: var(--downbeat-text);
 }
 
 :root {

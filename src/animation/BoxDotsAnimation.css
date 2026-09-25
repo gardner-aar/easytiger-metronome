@@ -23,7 +23,8 @@
    regardless of app theme, the way a real VU meter's face doesn't change
    with room lighting. */
 .boxdots__box {
-  fill: none;
+  /* A tinted face, a step stronger than the animation area's own --anim-bg. */
+  fill: var(--anim-fill);
   stroke: var(--anim-line);
   stroke-width: var(--anim-stroke-outline);
   transition: fill 0.12s ease, stroke 0.12s ease, stroke-width 0.12s ease;
@@ -33,6 +34,17 @@
   fill: var(--anim-on-soft);
   stroke: var(--anim-on);
   stroke-width: var(--anim-stroke-lit);
+}
+
+/* Box 1 (Count 2+): the accented downbeat, in the partner hue -- outlined in
+   it even at rest, so "the bar starts here" reads before Play. */
+.boxdots__box--downbeat {
+  stroke: var(--anim-downbeat);
+}
+
+.boxdots__box--downbeat.boxdots__box--active {
+  fill: var(--anim-downbeat-soft);
+  stroke: var(--anim-downbeat);
 }
 
 /* Subdivision dots (or swing long/short bars) inside each box -- only the
@@ -65,6 +77,10 @@
   transition: fill 0.02s linear;
 }
 
+.boxdots__dot--downbeat.boxdots__dot--active {
+  fill: var(--anim-downbeat);
+}
+
 /* A larger, dimmer copy of each dot/bar sitting just behind it (see
    buildDots in BoxDotsAnimation.tsx) -- invisible at rest, and only the
    ring around the real dot's edge shows once it lights up (the dot itself
@@ -92,6 +108,10 @@
   opacity: 0;
   transition: opacity 0.3s linear;
   pointer-events: none;
+}
+
+.boxdots__dot-halo--downbeat {
+  fill: var(--anim-downbeat);
 }
 
 .boxdots__dot-halo--active {

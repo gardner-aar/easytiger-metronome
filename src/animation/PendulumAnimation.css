@@ -39,6 +39,13 @@
   display: none;
 }
 
+/* The meter face (facePathD): the fan the needle sweeps, tinted a step
+   stronger than the animation area's own --anim-bg. Part of the arc group, so
+   it hides with the arc. */
+.pendulum__face {
+  fill: var(--anim-fill);
+}
+
 .pendulum__arc {
   fill: none;
   stroke: var(--anim-line);

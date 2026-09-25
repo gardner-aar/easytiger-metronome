@@ -311,6 +311,7 @@ function showCountNum(el: SVGTextElement | null, cx: number, boxTopY: number, co
   el.setAttribute('y', String(boxTopY - NUM_BAND_H / 2));
   el.textContent = String(countPosition);
   el.classList.add('anim-count-num--on');
+  el.classList.toggle('anim-count-num--downbeat', countPosition === 1);
 }
 
 function hideCountNum(el: SVGTextElement | null): void {
@@ -384,8 +385,13 @@ function buildLayout(
     const boxLeftX = rowLeftX + i * (boxW + GAP_X);
     const cx = boxLeftX + boxW / 2;
 
+    // With a Count, box 0 is count position 1 -- the accented downbeat,
+    // drawn in the partner hue (--anim-downbeat). With Count=Off every beat
+    // is the same, so nothing is marked.
+    const isDownbeat = count !== null && i === 0;
+
     const rectEl = document.createElementNS(SVG_NS, 'rect');
-    rectEl.setAttribute('class', 'boxdots__box');
+    rectEl.setAttribute('class', isDownbeat ? 'boxdots__box boxdots__box--downbeat' : 'boxdots__box');
     rectEl.setAttribute('x', String(boxLeftX));
     rectEl.setAttribute('y', String(boxTopY));
     rectEl.setAttribute('width', String(boxW));
@@ -394,6 +400,10 @@ function buildLayout(
     group.appendChild(rectEl);
 
     const { dots, halos } = buildDots(group, subCount, swing, boxLeftX, boxW, boxCenterY, boxH);
+    if (isDownbeat) {
+      dots.forEach((d) => d.classList.add('boxdots__dot--downbeat'));
+      halos.forEach((h) => h.classList.add('boxdots__dot-halo--downbeat'));
+    }
 
     boxes.push({ rectEl, dots, halos, cx });
   }

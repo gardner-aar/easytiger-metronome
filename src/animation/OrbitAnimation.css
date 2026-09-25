@@ -49,6 +49,14 @@
   pointer-events: none;
 }
 
+/* Vertex 1 (Count 2+): the accented downbeat, in the partner hue at rest
+   and when it flashes -- its halo marks the flash. */
+.orbit__dot--downbeat,
+.orbit__dot--downbeat.orbit__dot--active,
+.orbit__dot-halo--downbeat {
+  fill: var(--anim-downbeat);
+}
+
 .orbit__dot-halo--active {
   opacity: 0.55;
   transition: opacity 0.05s linear;
@@ -67,6 +75,11 @@
 
 .orbit__cursor--visible {
   opacity: 1;
+}
+
+/* The cursor while it travels beat 1's edge. */
+.orbit__cursor--downbeat {
+  fill: var(--anim-downbeat);
 }
 
 /* The Stop fade-out ghost -- opacity is driven entirely by JS (see

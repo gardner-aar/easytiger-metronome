@@ -30,3 +30,10 @@
 .anim-count-num--on {
   opacity: 1;
 }
+
+/* Count position 1 -- the accented downbeat -- in the partner hue, as ink
+   (--anim-count-downbeat meets the text contrast bar; --anim-downbeat is the
+   fill/stroke version). */
+.anim-count-num--downbeat {
+  fill: var(--anim-count-downbeat);
+}
