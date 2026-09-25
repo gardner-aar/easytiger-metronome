@@ -56,6 +56,8 @@ import {
   lightAngleLabel,
   type AnimFrameLook,
 } from '../mainScreen/animFrameLook';
+import type { PersistedAppState } from '../persistence/appState';
+import { BackupRestore } from './BackupRestore';
 import type { DialLook } from '../bpm/dialLook';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
@@ -152,6 +154,7 @@ type SettingsPage =
   | 'advAudio'
   | 'advFonts'
   | 'advDebug'
+  | 'advBackup'
   | 'bpmFont'
   | 'clickSound'
   | 'buttonLayout'
@@ -168,6 +171,7 @@ const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
   { page: 'advAudio', label: 'Audio' },
   { page: 'advFonts', label: 'Fonts & Header' },
   { page: 'advDebug', label: 'Debug' },
+  { page: 'advBackup', label: 'Backup & Restore' },
 ];
 
 interface SettingsSheetProps {
@@ -250,6 +254,8 @@ interface SettingsSheetProps {
   onBeatBoxScaleChange: (scale: number) => void;
   animFrameLook: AnimFrameLook;
   onAnimFrameLookChange: (look: AnimFrameLook) => void;
+  // Everything persisted, for Advanced > Backup & Restore's export.
+  persistedState: PersistedAppState;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
   // also applied to the Click Sound picker's preview below.
   clickRoleGainsDb: ClickRoleGainsDb;
@@ -473,6 +479,7 @@ export function SettingsSheet({
   onBeatBoxScaleChange,
   animFrameLook,
   onAnimFrameLookChange,
+  persistedState,
   clickRoleGainsDb,
   onClickRoleGainDbChange,
   startStopSide,
@@ -1465,6 +1472,14 @@ export function SettingsSheet({
             aria-label="Box-Dots beat box scale"
           />
         </div>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'advBackup') {
+    return (
+      <SettingsPageShell title="Backup & Restore" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <BackupRestore current={persistedState} />
       </SettingsPageShell>
     );
   }

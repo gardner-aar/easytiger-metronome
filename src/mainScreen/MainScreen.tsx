@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
@@ -28,7 +28,13 @@ import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet } from '../settings/SettingsSheet';
 import { AppNamesModal } from '../settings/AppNamesModal';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
-import { ADVANCED_DEFAULTS, loadPersistedState, savePersistedState, type AnimationKey } from '../persistence/appState';
+import {
+  ADVANCED_DEFAULTS,
+  loadPersistedState,
+  savePersistedState,
+  type AnimationKey,
+  type PersistedAppState,
+} from '../persistence/appState';
 import { bpmNumberFitCqw, digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
@@ -282,6 +288,109 @@ export function MainScreen() {
     document.documentElement.style.setProperty('--bpm-dial-font-size', `${bpmDialFontSize}px`);
   }, [bpmDialFontSize]);
 
+  // Everything that's persisted, as one value: what the debounced save below
+  // writes, and what Settings > Advanced > Backup & Restore exports.
+  const persistedSnapshot: PersistedAppState = useMemo(
+    () => ({
+      bpm,
+      animationKey,
+      volume,
+      soundMode,
+      clickConfig,
+      drumGrooveKey,
+      theme,
+      hueTheme,
+      separateAnimationHue,
+      animationHue,
+      tapAverageGaps,
+      tapMinTaps,
+      tapAlgorithm,
+      tapEmaAlpha,
+      tapTimeoutMs,
+      tapActiveSize,
+      dialTickSpacing,
+      dialCutoutPercent,
+      noStartRadius,
+      dialOuterStartRadius,
+      dialDragMode,
+      dialDoubleTapSet,
+      dialDoubleTapGapMs,
+      dialDoubleTapHints,
+      dialDoubleTapHintsShown,
+      startStopLook,
+      dialLook,
+      dialDragGain,
+      dialDebugOverlay,
+      queueDebugOverlay,
+      pendulumArcWidth,
+      pendulumStopFallbackThreshold,
+      beatBoxScale,
+      animFrameLook,
+      clickRoleGainsDb,
+      darken,
+      bpmFontKey,
+      bpmDialFontSize,
+      bpmNumberWeight,
+      bpmNumberSize,
+      bpmRowDialOffset,
+      startStopSide,
+      appHeaderName,
+      appHeaderNamesCsv,
+      keyboardShortcuts,
+      keyboardHints,
+      keyboardSeen,
+    }),
+    [
+      bpm,
+      animationKey,
+      volume,
+      soundMode,
+      clickConfig,
+      drumGrooveKey,
+      theme,
+      hueTheme,
+      separateAnimationHue,
+      animationHue,
+      tapAverageGaps,
+      tapMinTaps,
+      tapAlgorithm,
+      tapEmaAlpha,
+      tapTimeoutMs,
+      tapActiveSize,
+      dialTickSpacing,
+      dialCutoutPercent,
+      noStartRadius,
+      dialOuterStartRadius,
+      dialDragMode,
+      dialDoubleTapSet,
+      dialDoubleTapGapMs,
+      dialDoubleTapHints,
+      dialDoubleTapHintsShown,
+      startStopLook,
+      dialLook,
+      dialDragGain,
+      dialDebugOverlay,
+      queueDebugOverlay,
+      pendulumArcWidth,
+      pendulumStopFallbackThreshold,
+      beatBoxScale,
+      animFrameLook,
+      clickRoleGainsDb,
+      darken,
+      bpmFontKey,
+      bpmDialFontSize,
+      bpmNumberWeight,
+      bpmNumberSize,
+      bpmRowDialOffset,
+      startStopSide,
+      appHeaderName,
+      appHeaderNamesCsv,
+      keyboardShortcuts,
+      keyboardHints,
+      keyboardSeen,
+    ],
+  );
+
   // Debounced so rapid changes (dragging the BPM dial, dragging a slider)
   // don't hit localStorage's synchronous write on every frame.
   const isFirstSave = useRef(true);
@@ -290,107 +399,9 @@ export function MainScreen() {
       isFirstSave.current = false;
       return;
     }
-    const timer = setTimeout(() => {
-      savePersistedState({
-        bpm,
-        animationKey,
-        volume,
-        soundMode,
-        clickConfig,
-        drumGrooveKey,
-        theme,
-        hueTheme,
-        separateAnimationHue,
-        animationHue,
-        tapAverageGaps,
-        tapMinTaps,
-        tapAlgorithm,
-        tapEmaAlpha,
-        tapTimeoutMs,
-        tapActiveSize,
-        dialTickSpacing,
-        dialCutoutPercent,
-        noStartRadius,
-        dialOuterStartRadius,
-        dialDragMode,
-        dialDoubleTapSet,
-        dialDoubleTapGapMs,
-        dialDoubleTapHints,
-        dialDoubleTapHintsShown,
-        startStopLook,
-        dialLook,
-        dialDragGain,
-        dialDebugOverlay,
-        queueDebugOverlay,
-        pendulumArcWidth,
-        pendulumStopFallbackThreshold,
-        beatBoxScale,
-        animFrameLook,
-        clickRoleGainsDb,
-        darken,
-        bpmFontKey,
-        bpmDialFontSize,
-        bpmNumberWeight,
-        bpmNumberSize,
-        bpmRowDialOffset,
-        startStopSide,
-        appHeaderName,
-        appHeaderNamesCsv,
-        keyboardShortcuts,
-        keyboardHints,
-        keyboardSeen,
-      });
-    }, SAVE_DEBOUNCE_MS);
+    const timer = setTimeout(() => savePersistedState(persistedSnapshot), SAVE_DEBOUNCE_MS);
     return () => clearTimeout(timer);
-  }, [
-    bpm,
-    animationKey,
-    volume,
-    soundMode,
-    clickConfig,
-    drumGrooveKey,
-    theme,
-    hueTheme,
-    separateAnimationHue,
-    animationHue,
-    tapAverageGaps,
-    tapMinTaps,
-    tapAlgorithm,
-    tapEmaAlpha,
-    tapTimeoutMs,
-    tapActiveSize,
-    dialTickSpacing,
-    dialCutoutPercent,
-    noStartRadius,
-    dialOuterStartRadius,
-    dialDragMode,
-    dialDoubleTapSet,
-    dialDoubleTapGapMs,
-    dialDoubleTapHints,
-    dialDoubleTapHintsShown,
-    startStopLook,
-    dialLook,
-    dialDragGain,
-    dialDebugOverlay,
-    queueDebugOverlay,
-    pendulumArcWidth,
-    pendulumStopFallbackThreshold,
-    beatBoxScale,
-    animFrameLook,
-    clickRoleGainsDb,
-    darken,
-    bpmFontKey,
-    bpmDialFontSize,
-    bpmNumberWeight,
-    bpmNumberSize,
-    bpmRowDialOffset,
-    startStopSide,
-    appHeaderName,
-    appHeaderNamesCsv,
-    keyboardShortcuts,
-    keyboardHints,
-    keyboardSeen,
-  ]);
+  }, [persistedSnapshot]);
 
   async function handlePlayStop() {
     if (isPlaying) {
@@ -1017,6 +1028,7 @@ export function MainScreen() {
             onBeatBoxScaleChange={setBeatBoxScale}
             animFrameLook={animFrameLook}
             onAnimFrameLookChange={setAnimFrameLook}
+            persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
             startStopSide={startStopSide}

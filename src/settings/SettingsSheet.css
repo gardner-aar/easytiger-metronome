@@ -273,6 +273,33 @@
   resize: vertical;
 }
 
+.settings-backup__text {
+  min-height: 150px;
+}
+
+.settings-backup__error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.settings-backup__preview {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+.settings-backup__preview p {
+  margin: 0;
+}
+
+.settings-backup__preview strong {
+  color: var(--text-primary);
+}
+
 .settings-info-logs__actions {
   display: flex;
   gap: 10px;

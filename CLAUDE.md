@@ -125,6 +125,10 @@ Bottom sheets use `Sheet.tsx`. The main screen behind an open sheet stays as it 
 
 Implemented: `vite-plugin-pwa` (`generateSW`, `registerType: 'prompt'`) precaches the built app -- JS, CSS, HTML and the sample Click-Kit WAVs (`workbox.globPatterns` in `vite.config.ts` includes `wav`; Workbox's default omits it) -- so it's designed to run with zero network connectivity after the first load. Updates are applied through the update-available banner (`src/pwa/PwaUpdatePrompt.tsx`), never silently; `clientsClaim` is deliberately off (see the comment in `vite.config.ts`). Real-device airplane-mode behavior has not been verified yet.
 
+## Settings backup (export/import)
+
+Settings > Advanced > Backup & Restore (`src/persistence/configExport.ts`, `src/settings/BackupRestore.tsx`) exports the whole persisted state as pretty JSON in an envelope (`app`, `format`, `exportedAt`, `build`, `device`, `settings`) and restores a pasted one by saving it and reloading. Compatibility comes from the loader, not the format: import runs through `normalizePersistedState` (the same per-field validation as localStorage), so unknown keys are skipped, invalid values take their default, and keys the export lacks keep the device's current value. A new persisted setting therefore just needs its field in `normalizePersistedState` and in MainScreen's `persistedSnapshot` -- and renaming or re-ranging a field is what breaks old exports (and saved state) for that one setting. Bump `EXPORT_FORMAT` only if the envelope itself changes.
+
 ## Logging & error reporting
 
 - During solo development: plain `console.log`, gated behind `import.meta.env.DEV` so verbose logs are stripped from production builds.

@@ -463,102 +463,107 @@ export function loadPersistedState(): PersistedAppState {
     const parsed: unknown = JSON.parse(raw);
     if (typeof parsed !== 'object' || parsed === null) return DEFAULT_APP_STATE;
     const p = parsed as Record<string, unknown>;
-
-    const result: PersistedAppState = {
-      bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
-      animationKey: VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
-        ? (p.animationKey as AnimationKey)
-        : DEFAULT_APP_STATE.animationKey,
-      volume: isValidVolume(p.volume) ? p.volume : DEFAULT_APP_STATE.volume,
-      soundMode: VALID_SOUND_MODES.includes(p.soundMode as SoundMode)
-        ? (p.soundMode as SoundMode)
-        : DEFAULT_APP_STATE.soundMode,
-      clickConfig: normalizeClickConfig(p.clickConfig) ?? DEFAULT_APP_STATE.clickConfig,
-      drumGrooveKey: VALID_DRUM_GROOVES.includes(p.drumGrooveKey as DrumGrooveKey)
-        ? (p.drumGrooveKey as DrumGrooveKey)
-        : DEFAULT_APP_STATE.drumGrooveKey,
-      theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
-      // Any Color the app knows; one that no longer exists falls back.
-      hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
-      ...normalizeAnimationHue(p, isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme),
-      tapAverageGaps:
-        inRange(p.tapAverageGaps, TAP_AVERAGE_GAPS_RANGE) && Number.isInteger(p.tapAverageGaps)
-          ? p.tapAverageGaps
-          : DEFAULT_APP_STATE.tapAverageGaps,
-      tapMinTaps:
-        inRange(p.tapMinTaps, TAP_MIN_TAPS_RANGE) && Number.isInteger(p.tapMinTaps)
-          ? p.tapMinTaps
-          : DEFAULT_APP_STATE.tapMinTaps,
-      tapEmaAlpha: inRange(p.tapEmaAlpha, TAP_EMA_ALPHA_RANGE) ? p.tapEmaAlpha : DEFAULT_APP_STATE.tapEmaAlpha,
-      tapAlgorithm: p.tapAlgorithm === 'average' || p.tapAlgorithm === 'ema' ? p.tapAlgorithm : DEFAULT_APP_STATE.tapAlgorithm,
-      tapTimeoutMs: inRange(p.tapTimeoutMs, TAP_TIMEOUT_MS_RANGE) ? p.tapTimeoutMs : DEFAULT_APP_STATE.tapTimeoutMs,
-      tapActiveSize: inRange(p.tapActiveSize, TAP_ACTIVE_SIZE_RANGE) ? p.tapActiveSize : DEFAULT_APP_STATE.tapActiveSize,
-      dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
-      dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
-        ? p.dialCutoutPercent
-        : DEFAULT_APP_STATE.dialCutoutPercent,
-      noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
-      dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
-        ? p.dialOuterStartRadius
-        : DEFAULT_APP_STATE.dialOuterStartRadius,
-      dialDragMode: DIAL_DRAG_MODES.includes(p.dialDragMode as DialDragMode)
-        ? (p.dialDragMode as DialDragMode)
-        : DEFAULT_APP_STATE.dialDragMode,
-      dialDoubleTapSet:
-        typeof p.dialDoubleTapSet === 'boolean' ? p.dialDoubleTapSet : DEFAULT_APP_STATE.dialDoubleTapSet,
-      dialDoubleTapGapMs: isValidDoubleTapGapMs(p.dialDoubleTapGapMs)
-        ? p.dialDoubleTapGapMs
-        : DEFAULT_APP_STATE.dialDoubleTapGapMs,
-      dialDoubleTapHints:
-        typeof p.dialDoubleTapHints === 'boolean' ? p.dialDoubleTapHints : DEFAULT_APP_STATE.dialDoubleTapHints,
-      dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
-        ? p.dialDoubleTapHintsShown
-        : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
-      dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
-      startStopLook: normalizePlayLook(p.startStopLook),
-      dialLook: normalizeDialLook(p.dialLook),
-      dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
-      queueDebugOverlay:
-        typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
-      pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
-      pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
-        ? p.pendulumStopFallbackThreshold
-        : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-      beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
-      animFrameLook: normalizeFrameLook(p.animFrameLook),
-      clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
-        ? p.clickRoleGainsDb
-        : DEFAULT_APP_STATE.clickRoleGainsDb,
-      darken: isValidDarken(p.darken) ? p.darken : DEFAULT_APP_STATE.darken,
-      bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
-      bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
-        ? p.bpmDialFontSize
-        : DEFAULT_APP_STATE.bpmDialFontSize,
-      bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
-      bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
-      bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)
-        ? p.bpmRowDialOffset
-        : DEFAULT_APP_STATE.bpmRowDialOffset,
-      startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
-        ? (p.startStopSide as StartStopSide)
-        : DEFAULT_APP_STATE.startStopSide,
-      keyboardShortcuts:
-        typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
-      keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,
-      keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
-      // Free text, so any string is valid -- a name that no longer matches
-      // the CSV just falls back to the primary name (resolveAppHeaderName).
-      appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,
-      appHeaderNamesCsv:
-        typeof p.appHeaderNamesCsv === 'string' ? p.appHeaderNamesCsv : DEFAULT_APP_STATE.appHeaderNamesCsv,
-    };
-
+    const result = normalizePersistedState(p);
     logFallbackFields(p, result);
-
     return result;
   } catch {
     return DEFAULT_APP_STATE;
   }
+}
+
+// The field-by-field validation itself, for any untrusted object: the
+// localStorage blob above, or a pasted settings export (configExport.ts).
+// Unknown keys are ignored; a missing or invalid field takes its default.
+export function normalizePersistedState(p: Record<string, unknown>): PersistedAppState {
+  const result: PersistedAppState = {
+    bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
+    animationKey: VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
+      ? (p.animationKey as AnimationKey)
+      : DEFAULT_APP_STATE.animationKey,
+    volume: isValidVolume(p.volume) ? p.volume : DEFAULT_APP_STATE.volume,
+    soundMode: VALID_SOUND_MODES.includes(p.soundMode as SoundMode)
+      ? (p.soundMode as SoundMode)
+      : DEFAULT_APP_STATE.soundMode,
+    clickConfig: normalizeClickConfig(p.clickConfig) ?? DEFAULT_APP_STATE.clickConfig,
+    drumGrooveKey: VALID_DRUM_GROOVES.includes(p.drumGrooveKey as DrumGrooveKey)
+      ? (p.drumGrooveKey as DrumGrooveKey)
+      : DEFAULT_APP_STATE.drumGrooveKey,
+    theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
+    // Any Color the app knows; one that no longer exists falls back.
+    hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
+    ...normalizeAnimationHue(p, isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme),
+    tapAverageGaps:
+      inRange(p.tapAverageGaps, TAP_AVERAGE_GAPS_RANGE) && Number.isInteger(p.tapAverageGaps)
+        ? p.tapAverageGaps
+        : DEFAULT_APP_STATE.tapAverageGaps,
+    tapMinTaps:
+      inRange(p.tapMinTaps, TAP_MIN_TAPS_RANGE) && Number.isInteger(p.tapMinTaps)
+        ? p.tapMinTaps
+        : DEFAULT_APP_STATE.tapMinTaps,
+    tapEmaAlpha: inRange(p.tapEmaAlpha, TAP_EMA_ALPHA_RANGE) ? p.tapEmaAlpha : DEFAULT_APP_STATE.tapEmaAlpha,
+    tapAlgorithm: p.tapAlgorithm === 'average' || p.tapAlgorithm === 'ema' ? p.tapAlgorithm : DEFAULT_APP_STATE.tapAlgorithm,
+    tapTimeoutMs: inRange(p.tapTimeoutMs, TAP_TIMEOUT_MS_RANGE) ? p.tapTimeoutMs : DEFAULT_APP_STATE.tapTimeoutMs,
+    tapActiveSize: inRange(p.tapActiveSize, TAP_ACTIVE_SIZE_RANGE) ? p.tapActiveSize : DEFAULT_APP_STATE.tapActiveSize,
+    dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
+    dialCutoutPercent: isValidCutoutPercent(p.dialCutoutPercent)
+      ? p.dialCutoutPercent
+      : DEFAULT_APP_STATE.dialCutoutPercent,
+    noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
+    dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
+      ? p.dialOuterStartRadius
+      : DEFAULT_APP_STATE.dialOuterStartRadius,
+    dialDragMode: DIAL_DRAG_MODES.includes(p.dialDragMode as DialDragMode)
+      ? (p.dialDragMode as DialDragMode)
+      : DEFAULT_APP_STATE.dialDragMode,
+    dialDoubleTapSet:
+      typeof p.dialDoubleTapSet === 'boolean' ? p.dialDoubleTapSet : DEFAULT_APP_STATE.dialDoubleTapSet,
+    dialDoubleTapGapMs: isValidDoubleTapGapMs(p.dialDoubleTapGapMs)
+      ? p.dialDoubleTapGapMs
+      : DEFAULT_APP_STATE.dialDoubleTapGapMs,
+    dialDoubleTapHints:
+      typeof p.dialDoubleTapHints === 'boolean' ? p.dialDoubleTapHints : DEFAULT_APP_STATE.dialDoubleTapHints,
+    dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
+      ? p.dialDoubleTapHintsShown
+      : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
+    dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
+    startStopLook: normalizePlayLook(p.startStopLook),
+    dialLook: normalizeDialLook(p.dialLook),
+    dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
+    queueDebugOverlay:
+      typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
+    pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
+    pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
+      ? p.pendulumStopFallbackThreshold
+      : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
+    beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
+    animFrameLook: normalizeFrameLook(p.animFrameLook),
+    clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
+      ? p.clickRoleGainsDb
+      : DEFAULT_APP_STATE.clickRoleGainsDb,
+    darken: isValidDarken(p.darken) ? p.darken : DEFAULT_APP_STATE.darken,
+    bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
+    bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
+      ? p.bpmDialFontSize
+      : DEFAULT_APP_STATE.bpmDialFontSize,
+    bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
+    bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
+    bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)
+      ? p.bpmRowDialOffset
+      : DEFAULT_APP_STATE.bpmRowDialOffset,
+    startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
+      ? (p.startStopSide as StartStopSide)
+      : DEFAULT_APP_STATE.startStopSide,
+    keyboardShortcuts:
+      typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
+    keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,
+    keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
+    // Free text, so any string is valid -- a name that no longer matches
+    // the CSV just falls back to the primary name (resolveAppHeaderName).
+    appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,
+    appHeaderNamesCsv:
+      typeof p.appHeaderNamesCsv === 'string' ? p.appHeaderNamesCsv : DEFAULT_APP_STATE.appHeaderNamesCsv,
+  };
+  return result;
 }
 
 // Diffs the validated result against the raw persisted blob and logs which
@@ -578,7 +583,16 @@ function logFallbackFields(raw: Record<string, unknown>, result: PersistedAppSta
   }
 }
 
+// Set just before a settings restore reloads the page (configExport.ts), so
+// a debounced save of the old state still pending can't overwrite the
+// restored one on its way out.
+let persistenceSuspended = false;
+export function suspendPersistence(): void {
+  persistenceSuspended = true;
+}
+
 export function savePersistedState(state: PersistedAppState): void {
+  if (persistenceSuspended) return;
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
