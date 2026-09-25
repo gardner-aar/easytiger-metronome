@@ -40,7 +40,18 @@ const SHAPE_R = (SHAPE_BOTTOM_Y - SHAPE_TOP_Y) / 2;
 const CENTER_Y = SHAPE_TOP_Y + SHAPE_R;
 
 const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of SHAPE_R
-const CIRCLE_SIZE_RATIO = 1; // Count=Off's circle radius as a fraction of SHAPE_R (was a half-size 0.5)
+
+// Count=Off's circle is sized by rule: its circumference (the cursor's travel
+// per click) matches ONE side of the Count=2 oval (one beat), so the cursor
+// moves at the same speed as it does there. A full-size circle made it race
+// round a big loop between single clicks, and with no downbeat Count=Off
+// isn't the same kind of shape as the others anyway. Half the oval's
+// perimeter by Ramanujan's approximation, divided by 2*pi; it comes out a bit
+// narrower than the oval (~31 vs ~37 radius).
+function ellipseHalfPerimeter(a: number, b: number): number {
+  return (Math.PI / 2) * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
+}
+const CIRCLE_R = ellipseHalfPerimeter(SHAPE_R * ELLIPSE_RX_RATIO, SHAPE_R) / (2 * Math.PI);
 
 // The equilateral triangle (base width 2R) is shorter than the square, so it
 // is shifted up by this much to center it vertically in the viewBox.
@@ -423,7 +434,7 @@ function getVertexCount(count: CountValue): number {
 }
 
 function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
-  if (count === null) return { rx: SHAPE_R * CIRCLE_SIZE_RATIO, ry: SHAPE_R * CIRCLE_SIZE_RATIO };
+  if (count === null) return { rx: CIRCLE_R, ry: CIRCLE_R };
   return { rx: SHAPE_R * ELLIPSE_RX_RATIO, ry: SHAPE_R };
 }
 
