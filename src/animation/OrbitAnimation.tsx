@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
-import { PAGE_DOTS_CLEARANCE_Y } from './animLayout';
+import { useAnimView, type AnimView } from './animLayout';
 import { beatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
 import './animCommon.css';
 import './OrbitAnimation.css';
@@ -20,26 +20,20 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // OrbitAnimation.css) is the one deliberate departure from the prototype's
 // own default.
 //
-// Same viewBox as PendulumAnimation.tsx/BoxDotsAnimation.tsx so the Animation
-// Area doesn't visibly resize when swiping between animations.
+// The viewBox follows the frame's shape (animLayout.ts); the shape's size and
+// center come from it (orbitGeom).
 // ---------------------------------------------------------------------------
-const VIEW_W = 240;
-const VIEW_H = 220;
-const CENTER_X = VIEW_W / 2;
 
-// Every shape spans from SHAPE_TOP_Y down to just above the page dots
-// (animLayout.ts) -- the circle and oval put beat 1 at bottom-center, right
-// where the dots sit, and the square's and triangle's bottom edges crossed
-// them on short frames. SHAPE_R is half the square's side (the prototype's
-// SIZE default was 60); the top margin leaves room for the cursor dot at the
-// top corners.
+// Every shape spans from SHAPE_TOP_Y down to just above the page dots (the
+// view's dotsClearance) -- the circle and oval put beat 1 at bottom-center,
+// right where the dots sit, and the square's and triangle's bottom edges
+// crossed them on short frames. The top margin (and SHAPE_SIDE_X at the
+// sides, on a tall narrow frame) leaves room for the cursor dot at the
+// corners.
 const SHAPE_TOP_Y = 22;
-const SHAPE_BOTTOM_Y = VIEW_H - PAGE_DOTS_CLEARANCE_Y;
-const SHAPE_R = (SHAPE_BOTTOM_Y - SHAPE_TOP_Y) / 2;
-// The shapes' vertical center (the viewBox's own is VIEW_H / 2).
-const CENTER_Y = SHAPE_TOP_Y + SHAPE_R;
+const SHAPE_SIDE_X = 22;
 
-const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of SHAPE_R
+const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of the shape radius
 
 // Count=Off's circle is sized by rule: its circumference (the cursor's travel
 // per click) matches ONE side of the Count=2 oval (one beat), so the cursor
@@ -47,15 +41,35 @@ const ELLIPSE_RX_RATIO = 0.45; // Count=2's horizontal radius as a fraction of S
 // round a big loop between single clicks, and with no downbeat Count=Off
 // isn't the same kind of shape as the others anyway. Half the oval's
 // perimeter by Ramanujan's approximation, divided by 2*pi; it comes out a bit
-// narrower than the oval (~31 vs ~37 radius).
+// narrower than the oval (~0.84 of its width).
 function ellipseHalfPerimeter(a: number, b: number): number {
   return (Math.PI / 2) * (3 * (a + b) - Math.sqrt((3 * a + b) * (a + 3 * b)));
 }
-const CIRCLE_R = ellipseHalfPerimeter(SHAPE_R * ELLIPSE_RX_RATIO, SHAPE_R) / (2 * Math.PI);
 
-// The equilateral triangle (base width 2R) is shorter than the square, so it
-// is shifted up by this much to center it vertically in the viewBox.
-const TRIANGLE_SHIFT_Y = SHAPE_R * (1 - Math.sqrt(3) / 2);
+// Where and how big the shapes are, for one view. Rebuilt only on resize.
+interface OrbitGeom {
+  cx: number;
+  cy: number;
+  // Half the square's side (the prototype's SIZE default was 60); the oval's
+  // vertical radius.
+  r: number;
+  circleR: number;
+  // The equilateral triangle (base width 2R) is shorter than the square, so
+  // it is shifted up by this much to center it vertically.
+  triShift: number;
+}
+
+function orbitGeom(view: AnimView): OrbitGeom {
+  const bottom = view.h - view.dotsClearance;
+  const r = Math.min((bottom - SHAPE_TOP_Y) / 2, view.w / 2 - SHAPE_SIDE_X);
+  return {
+    cx: view.w / 2,
+    cy: (SHAPE_TOP_Y + bottom) / 2,
+    r,
+    circleR: ellipseHalfPerimeter(r * ELLIPSE_RX_RATIO, r) / (2 * Math.PI),
+    triShift: r * (1 - Math.sqrt(3) / 2),
+  };
+}
 
 const CURSOR_DOT_R = 12; // CURSOR DOT SIZE slider default
 const VERTEX_DOT_R = 8; // VERTEX DOT SIZE slider default
@@ -92,6 +106,7 @@ interface Layout {
   vertexHalos: DotEl[];
   // subDots[edge][i]: the i-th subdivision dot on that edge/beat.
   subDots: DotEl[][];
+  geom: OrbitGeom;
   // What this layout was actually built for -- lets ensureLayoutFor cheaply
   // detect "still matches" vs. "needs a rebuild" without redoing the DOM
   // work every frame.
@@ -104,6 +119,7 @@ interface Layout {
 // Count/Subdivision/Swing. Pure DOM construction, no React/props involved --
 // callers decide what triple to build for for (see ensureLayoutFor).
 function buildLayout(
+  g: OrbitGeom,
   count: CountValue,
   subdivision: SubdivisionValue,
   swing: boolean,
@@ -112,7 +128,7 @@ function buildLayout(
   subDotGroup: SVGGElement,
   clearFlashTimeouts: () => void,
 ): Layout {
-  shapePath.setAttribute('d', shapePathD(count));
+  shapePath.setAttribute('d', shapePathD(g, count));
 
   vertexGroup.innerHTML = '';
   subDotGroup.innerHTML = '';
@@ -122,7 +138,7 @@ function buildLayout(
   const vertexDots: DotEl[] = [];
   const vertexHalos: DotEl[] = [];
   for (let k = 0; k < vertexCount; k++) {
-    const p = vertexPoint(count, k);
+    const p = vertexPoint(g, count, k);
     // With a Count, vertex 0 is count position 1 -- the accented downbeat,
     // drawn in the downbeat hue (--anim-downbeat) even at rest, so "the bar
     // starts here" reads before Play. Count=Off has no downbeat.
@@ -152,7 +168,7 @@ function buildLayout(
   for (let e = 0; e < vertexCount; e++) {
     subDots.push([]);
     for (let i = 0; i < fractions.length; i++) {
-      const p = cursorXY(count, e, fractions[i]);
+      const p = cursorXY(g, count, e, fractions[i]);
       const dot = document.createElementNS(SVG_NS, 'circle');
       dot.setAttribute('cx', String(p.x));
       dot.setAttribute('cy', String(p.y));
@@ -163,7 +179,7 @@ function buildLayout(
     }
   }
 
-  return { vertexCount, vertexDots, vertexHalos, subDots, count, subdivision, swing };
+  return { vertexCount, vertexDots, vertexHalos, subDots, geom: g, count, subdivision, swing };
 }
 
 interface OrbitAnimationProps {
@@ -196,6 +212,10 @@ interface OrbitAnimationProps {
 // draw fixed it, not just for a frame. Deriving geometry from the same beat
 // object driving everything else removes the second clock entirely.
 export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, swing }: OrbitAnimationProps) {
+  const [wrapRef, view] = useAnimView<HTMLDivElement>();
+  // The rAF loop reads the geometry through this ref (it's keyed only on
+  // getScheduler); a new one makes ensureLayoutFor rebuild.
+  const geomRef = useRef<OrbitGeom>(orbitGeom(view));
   const shapePathRef = useRef<SVGPathElement | null>(null);
   const vertexGroupRef = useRef<SVGGElement | null>(null);
   const subDotGroupRef = useRef<SVGGElement | null>(null);
@@ -245,14 +265,15 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // already built.
   function ensureLayoutFor(targetCount: CountValue, targetSubdivision: SubdivisionValue, targetSwing: boolean): Layout | null {
     const current = layoutRef.current;
-    if (current && current.count === targetCount && current.subdivision === targetSubdivision && current.swing === targetSwing) {
+    const g = geomRef.current;
+    if (current && current.geom === g && current.count === targetCount && current.subdivision === targetSubdivision && current.swing === targetSwing) {
       return current;
     }
     const shapePath = shapePathRef.current;
     const vertexGroup = vertexGroupRef.current;
     const subDotGroup = subDotGroupRef.current;
     if (!shapePath || !vertexGroup || !subDotGroup) return null;
-    const built = buildLayout(targetCount, targetSubdivision, targetSwing, shapePath, vertexGroup, subDotGroup, clearFlashTimeouts);
+    const built = buildLayout(g, targetCount, targetSubdivision, targetSwing, shapePath, vertexGroup, subDotGroup, clearFlashTimeouts);
     layoutRef.current = built;
     return built;
   }
@@ -260,13 +281,13 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // Motion state -- refs, not React state, since they're mutated every frame
   // (see CLAUDE.md's animation-sync rule) and must persist across renders.
   const lastBeatTimeRef = useRef<number | null>(null);
-  const lastCursorXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
+  const lastCursorXYRef = useRef({ x: 0, y: 0 });
   const wasPlayingRef = useRef(false);
 
   // Fade-out-on-Stop state -- the cursor freezes in place and fades rather
   // than snapping to a rest position.
   const fadeStartRef = useRef<number | null>(null);
-  const fadeXYRef = useRef({ x: CENTER_X, y: CENTER_Y });
+  const fadeXYRef = useRef({ x: 0, y: 0 });
 
   // While stopped, keep geometry in sync with the live prop selections --
   // matching the Goal's "not running -> changes take effect immediately".
@@ -274,7 +295,11 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // so Play/Stop toggling alone doesn't tear this down): the rAF loop below
   // owns geometry then, rebuilding it from whichever beat is actually
   // driving the display so the two can never disagree (see ensureLayoutFor).
+  //
+  // A resize replaces the geometry; while playing, the loop's next
+  // ensureLayoutFor picks it up.
   useEffect(() => {
+    geomRef.current = orbitGeom(view);
     if (isPlayingRef.current) return;
     ensureLayoutFor(count, subdivision, swing);
     return () => {
@@ -282,7 +307,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       clearFlashTimeouts();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [count, subdivision, swing]);
+  }, [view, count, subdivision, swing]);
 
   useEffect(() => {
     let rafId: number;
@@ -404,19 +429,19 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
             // The cursor travels beat 1's edge in the downbeat color.
             cursorEl?.classList.toggle('orbit__cursor--downbeat', beat.countPosition === 1);
             if (beat.count !== null) {
-              showCountNum(countNumRef.current, beat.count, beat.countPosition ?? edgeIndex + 1);
+              showCountNum(countNumRef.current, layout.geom, beat.count, beat.countPosition ?? edgeIndex + 1);
             } else {
               hideCountNum(countNumRef.current);
             }
           }
 
           const frac = beatProgress(now, beat.time, scheduler.getBpm());
-          const p = cursorXY(beat.count, edgeIndex, frac);
+          const p = cursorXY(layout.geom, beat.count, edgeIndex, frac);
           setCursorVisible(cursorEl, p.x, p.y);
           updateSubDots(layout, edgeIndex, beat.time, now);
           const trail = trailRef.current;
           if (trail) {
-            trail.setAttribute('d', trailPathD(beat.count, edgeIndex, frac));
+            trail.setAttribute('d', trailPathD(layout.geom, beat.count, edgeIndex, frac));
             trail.style.opacity = '';
             trail.classList.toggle('orbit__trail--downbeat', beat.countPosition === 1);
           }
@@ -453,8 +478,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   }, [getScheduler]);
 
   return (
-    <div className="orbit">
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="orbit__svg" preserveAspectRatio="xMidYMid meet">
+    <div className="orbit" ref={wrapRef}>
+      <svg viewBox={`0 0 ${view.w} ${view.h}`} className="orbit__svg" preserveAspectRatio="xMidYMid meet">
         <path ref={shapePathRef} className="orbit__shape" />
         <path ref={trailRef} className="orbit__trail" />
         <g ref={subDotGroupRef} />
@@ -482,9 +507,9 @@ function getVertexCount(count: CountValue): number {
   return count;
 }
 
-function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
-  if (count === null) return { rx: CIRCLE_R, ry: CIRCLE_R };
-  return { rx: SHAPE_R * ELLIPSE_RX_RATIO, ry: SHAPE_R };
+function getEllipseRadii(g: OrbitGeom, count: 2 | null): { rx: number; ry: number } {
+  if (count === null) return { rx: g.circleR, ry: g.circleR };
+  return { rx: g.r * ELLIPSE_RX_RATIO, ry: g.r };
 }
 
 // The oval starts at bottom-CENTER (angle 0): beat 1 sits at the bottom, like
@@ -496,15 +521,15 @@ function getEllipseRadii(count: 2 | null): { rx: number; ry: number } {
 function ellipseStart(count: 2 | null): number {
   return count === null ? Math.PI : 0;
 }
-function ellipsePoint(rx: number, ry: number, angle: number): { x: number; y: number } {
-  return { x: CENTER_X + rx * Math.sin(angle), y: CENTER_Y + ry * Math.cos(angle) };
+function ellipsePoint(g: OrbitGeom, rx: number, ry: number, angle: number): { x: number; y: number } {
+  return { x: g.cx + rx * Math.sin(angle), y: g.cy + ry * Math.cos(angle) };
 }
 
-function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
-  const cx = CENTER_X;
-  const R = SHAPE_R;
+function getPolygonVertices(g: OrbitGeom, count: 3 | 4): { x: number; y: number }[] {
+  const cx = g.cx;
+  const R = g.r;
   if (count === 3) {
-    const cy = CENTER_Y - TRIANGLE_SHIFT_Y;
+    const cy = g.cy - g.triShift;
     const apexY = cy + R - R * Math.sqrt(3); // equilateral, base width 2R
     return [
       { x: cx - R, y: cy + R },
@@ -512,7 +537,7 @@ function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
       { x: cx, y: apexY },
     ];
   }
-  const cy = CENTER_Y;
+  const cy = g.cy;
   return [
     { x: cx - R, y: cy + R },
     { x: cx + R, y: cy + R },
@@ -521,25 +546,25 @@ function getPolygonVertices(count: 3 | 4): { x: number; y: number }[] {
   ];
 }
 
-function vertexPoint(count: CountValue, index: number): { x: number; y: number } {
+function vertexPoint(g: OrbitGeom, count: CountValue, index: number): { x: number; y: number } {
   if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
+    const { rx, ry } = getEllipseRadii(g, count);
     const nSlots = count === null ? 1 : 2;
     const angle = index * ((2 * Math.PI) / nSlots);
-    return ellipsePoint(rx, ry, ellipseStart(count) + angle);
+    return ellipsePoint(g, rx, ry, ellipseStart(count) + angle);
   }
-  return getPolygonVertices(count)[index];
+  return getPolygonVertices(g, count)[index];
 }
 
 // Where the cursor sits at `frac` (0..1) through edge/slot `edgeIndex`.
-function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: number; y: number } {
+function cursorXY(g: OrbitGeom, count: CountValue, edgeIndex: number, frac: number): { x: number; y: number } {
   if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
+    const { rx, ry } = getEllipseRadii(g, count);
     const nSlots = count === null ? 1 : 2;
     const slotAngle = (2 * Math.PI) / nSlots;
-    return ellipsePoint(rx, ry, ellipseStart(count) + (edgeIndex + frac) * slotAngle);
+    return ellipsePoint(g, rx, ry, ellipseStart(count) + (edgeIndex + frac) * slotAngle);
   }
-  const v = getPolygonVertices(count);
+  const v = getPolygonVertices(g, count);
   const n = v.length;
   const p1 = v[edgeIndex % n];
   const p2 = v[(edgeIndex + 1) % n];
@@ -549,28 +574,28 @@ function cursorXY(count: CountValue, edgeIndex: number, frac: number): { x: numb
 // The inked trail: the current beat's edge from its vertex to the cursor.
 // Sampled along cursorXY, so it follows the curve of the oval and circle; a
 // polygon edge is straight, so two points do.
-function trailPathD(count: CountValue, edgeIndex: number, frac: number): string {
+function trailPathD(g: OrbitGeom, count: CountValue, edgeIndex: number, frac: number): string {
   const steps = count === null || count === 2 ? Math.max(1, Math.ceil(TRAIL_CURVE_STEPS * frac)) : 1;
   const points: string[] = [];
   for (let k = 0; k <= steps; k++) {
-    const p = cursorXY(count, edgeIndex, (frac * k) / steps);
+    const p = cursorXY(g, count, edgeIndex, (frac * k) / steps);
     points.push(`${p.x} ${p.y}`);
   }
   return `M ${points.join(' L ')}`;
 }
 
-function shapePathD(count: CountValue): string {
+function shapePathD(g: OrbitGeom, count: CountValue): string {
   if (count === null || count === 2) {
-    const { rx, ry } = getEllipseRadii(count);
-    const left = { x: CENTER_X - rx, y: CENTER_Y };
-    const right = { x: CENTER_X + rx, y: CENTER_Y };
+    const { rx, ry } = getEllipseRadii(g, count);
+    const left = { x: g.cx - rx, y: g.cy };
+    const right = { x: g.cx + rx, y: g.cy };
     return (
       `M ${left.x} ${left.y} ` +
       `A ${rx} ${ry} 0 0 1 ${right.x} ${right.y} ` +
       `A ${rx} ${ry} 0 0 1 ${left.x} ${left.y} Z`
     );
   }
-  const v = getPolygonVertices(count);
+  const v = getPolygonVertices(g, count);
   return `M ${v[0].x} ${v[0].y} ` + v.slice(1).map((p) => `L ${p.x} ${p.y}`).join(' ') + ' Z';
 }
 
@@ -581,19 +606,19 @@ function getSubDotRadius(index: number, subdivision: SubdivisionValue): number {
   return SUB_DOT_R;
 }
 
-// The equilateral triangle's base/apex aren't symmetric around CENTER_Y (the
-// apex sits closer to it than the base does), so CENTER_Y alone reads as too
-// high; its centroid -- which is also the incenter for an equilateral
-// triangle -- is the visually-centered point instead.
-function countNumY(count: CountValue): number {
-  if (count === 3) return CENTER_Y - TRIANGLE_SHIFT_Y + (SHAPE_R * (3 - Math.sqrt(3))) / 3;
-  return CENTER_Y;
+// The equilateral triangle's base/apex aren't symmetric around the shapes'
+// center (the apex sits closer to it than the base does), so the center alone
+// reads as too high; its centroid -- which is also the incenter for an
+// equilateral triangle -- is the visually-centered point instead.
+function countNumY(g: OrbitGeom, count: CountValue): number {
+  if (count === 3) return g.cy - g.triShift + (g.r * (3 - Math.sqrt(3))) / 3;
+  return g.cy;
 }
 
-function showCountNum(el: SVGTextElement | null, count: CountValue, countPosition: number): void {
+function showCountNum(el: SVGTextElement | null, g: OrbitGeom, count: CountValue, countPosition: number): void {
   if (!el) return;
-  el.setAttribute('x', String(CENTER_X));
-  el.setAttribute('y', String(countNumY(count)));
+  el.setAttribute('x', String(g.cx));
+  el.setAttribute('y', String(countNumY(g, count)));
   el.textContent = String(countPosition);
   el.classList.add('anim-count-num--on');
   el.classList.toggle('anim-count-num--downbeat', countPosition === 1);

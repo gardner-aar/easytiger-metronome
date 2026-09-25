@@ -1,9 +1,70 @@
-// Layout shared by the animations (all three draw into the same 240x220
-// viewBox).
+import { useLayoutEffect, useRef, useState } from 'react';
 
-// The bottom strip of the viewBox to keep clear: MainScreen's page dots
-// overlay the animation frame there (MainScreen.css .main-screen__dots, 16px
-// up from the frame's bottom edge). On the shortest frame, an iPhone SE's
-// ~343x166, the viewBox scales to 0.75px per unit, so 34 units leaves a ~10px
-// gap above the dots; taller frames scale up and the dots take fewer units.
-export const PAGE_DOTS_CLEARANCE_Y = 34;
+// Layout shared by the animations (Pendulum, BoxDots, Orbit).
+//
+// Each one draws into a viewBox shaped like its frame, not a fixed 240x220
+// letterboxed with `meet`: the frame's aspect runs from ~0.94 (big phones) to
+// ~2.1 (iPhone SE, desktop card, phone landscape), and a fixed box left the
+// SE's drawing ~180px wide in a ~340px frame. The design box (BASE_W x BASE_H)
+// always fits inside the view; the extra room goes to whichever side is
+// longer, and each animation decides what to do with it. Geometry rebuilds
+// only when the size changes, never per frame.
+
+export const BASE_W = 240;
+export const BASE_H = 220;
+// Clamp the aspect so an odd frame (a very short desktop card, a debug panel
+// squeezing it) can't stretch a layout into something silly.
+const MIN_ASPECT = 0.6;
+const MAX_ASPECT = 2.6;
+
+// MainScreen's page dots overlay the animation frame's bottom
+// (MainScreen.css .main-screen__dots: 10px up + a 6px dot). This many CSS px
+// at the bottom of the view are kept clear of shapes and boxes -- ~10px of
+// gap above the dots. Converted to viewBox units per frame (dotsClearance):
+// ~34 units on the SE, fewer on taller frames, where the view scales up.
+const DOTS_CLEARANCE_PX = 26;
+
+export interface AnimView {
+  w: number;
+  h: number;
+  // Bottom strip (viewBox units) to keep clear of the page dots.
+  dotsClearance: number;
+}
+
+export const DEFAULT_VIEW: AnimView = { w: BASE_W, h: BASE_H, dotsClearance: 34 };
+
+export function viewForFrame(frameW: number, frameH: number): AnimView {
+  if (frameW <= 0 || frameH <= 0) return DEFAULT_VIEW;
+  const aspect = Math.min(MAX_ASPECT, Math.max(MIN_ASPECT, frameW / frameH));
+  const wide = aspect >= BASE_W / BASE_H;
+  // Rounded to a whole unit, so sub-pixel resize noise doesn't rebuild.
+  const w = wide ? Math.round(BASE_H * aspect) : BASE_W;
+  const h = wide ? BASE_H : Math.round(BASE_W / aspect);
+  const unitsPerPx = h / frameH;
+  return { w, h, dotsClearance: Math.round(DOTS_CLEARANCE_PX * unitsPerPx) };
+}
+
+// Measures the element the returned ref is attached to (the animation's
+// wrapper, which fills the frame) and returns the view for it. A React state
+// value, so the geometry effects that depend on it re-run on resize; the rAF
+// loops are keyed only on getScheduler (CLAUDE.md's stale-closure note), so
+// anything they need from the view has to reach them through a ref.
+export function useAnimView<T extends HTMLElement>() {
+  const ref = useRef<T | null>(null);
+  const [view, setView] = useState<AnimView>(DEFAULT_VIEW);
+
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const next = viewForFrame(el.clientWidth, el.clientHeight);
+      setView((prev) => (prev.w === next.w && prev.h === next.h && prev.dotsClearance === next.dotsClearance ? prev : next));
+    };
+    update(); // before first paint, so there's no 240x220 flash
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  return [ref, view] as const;
+}

@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
-import { PAGE_DOTS_CLEARANCE_Y } from './animLayout';
+import { useAnimView, type AnimView } from './animLayout';
 import { beatProgress, mostRecentBeat, mostRecentSlice } from './animTiming';
 import './animCommon.css';
 import './BoxDotsAnimation.css';
@@ -12,27 +12,16 @@ import './BoxDotsAnimation.css';
 const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
-// Geometry. Same viewBox as PendulumAnimation.tsx/the former
-// FallingNotesAnimation.tsx (240x220) so the Animation Area doesn't visibly
-// resize/jump when swiping between animations.
+// Geometry. The viewBox follows the frame's shape (animLayout.ts), so the
+// row's width and the boxes' height limit come from the view.
 // ---------------------------------------------------------------------------
-const VIEW_W = 240;
-const VIEW_H = 220;
-const CENTER_X = VIEW_W / 2;
-
 const PADDING_X = 8;
 const GAP_X = 8;
 
-// The reference (1x) box size: width from fitting 4 boxes across the row
-// with padding/gaps, height a fixed proportion of that width. This is the
-// Beat Box Scale slider's baseline (Count=4, 0 steps away -- see
-// computeBoxScale) -- every other Count scales up from here, never down, so
-// Count=4 is always the smallest a box gets.
-const AVAILABLE_W = VIEW_W - PADDING_X * 2;
-const BOX_W_REF = (AVAILABLE_W - GAP_X * 3) / 4;
-// Taller than wide (was 0.9), so a Count=4 row fills more of the Animation
-// Area's height instead of sitting in a thin strip across its middle.
-const BOX_H_REF = BOX_W_REF * 1.5;
+// A box's height as a multiple of its width. Taller than wide (was 0.9), so
+// a Count=4 row fills more of the Animation Area's height instead of sitting
+// in a thin strip across its middle.
+const BOX_ASPECT = 1.5;
 const BOX_RX = 8;
 
 // The count number sits in a band of this height directly above the boxes;
@@ -41,14 +30,25 @@ const BOX_RX = 8;
 const NUM_BAND_H = 40;
 // Minimum space kept above the band and below the boxes.
 const MARGIN_Y = 6;
-// The band + boxes center in the space above the page dots (animLayout.ts);
-// the Count=Off box, which has no band, still centers in the whole view, and
-// MAX_BOX_H keeps it clear of the dots too.
-const DOTS_CLEARANCE_Y = PAGE_DOTS_CLEARANCE_Y;
-// Ceiling on how tall a scaled box is allowed to get, regardless of how
-// large Beat Box Scale and the step count push the raw multiplier (see
-// computeBoxScale).
-const MAX_BOX_H = VIEW_H - NUM_BAND_H - DOTS_CLEARANCE_Y - MARGIN_Y;
+// The band + boxes center in the space above the page dots (the view's
+// dotsClearance); the Count=Off box, which has no band, still centers in the
+// whole view, and maxBoxH keeps it clear of the dots too.
+
+// The reference (1x) box size: the largest Count=4 box that fits the view --
+// four across the row with padding/gaps, or as tall as the space above the
+// dots allows, whichever is smaller. This is the Beat Box Scale slider's
+// baseline (Count=4, 0 steps away -- see computeBoxScale) -- every other
+// Count scales up from here, never down, so Count=4 is always the smallest a
+// box gets. On a wide frame (iPhone SE) the height limit binds first, so
+// every Count ends up the same, full-height size.
+function boxMetrics(view: AnimView) {
+  const availableW = view.w - PADDING_X * 2;
+  // Ceiling on how tall a scaled box is allowed to get, regardless of how
+  // large Beat Box Scale and the step count push the raw multiplier.
+  const maxBoxH = view.h - NUM_BAND_H - view.dotsClearance - MARGIN_Y;
+  const boxWRef = Math.min((availableW - GAP_X * 3) / 4, maxBoxH / BOX_ASPECT);
+  return { availableW, maxBoxH, boxWRef, boxHRef: boxWRef * BOX_ASPECT };
+}
 
 const DOT_FILL_RATIO = 0.5;
 const DOT_GAP_RATIO = 0.35;
@@ -137,6 +137,7 @@ interface Layout {
 // scheduler's most recently fired slice -- never on its not-yet-fired
 // lookahead queue.
 export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, swing, beatBoxScale }: BoxDotsAnimationProps) {
+  const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const groupRef = useRef<SVGGElement | null>(null);
   const layoutRef = useRef<Layout | null>(null);
 
@@ -172,13 +173,13 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   }, [isPlaying]);
 
   // Rebuild the boxes/dots whenever their shape changes. Never runs per
-  // frame -- these props change only on user action.
+  // frame -- these props change only on user action, the view on resize.
   useEffect(() => {
     const group = groupRef.current;
     if (!group) return;
 
     group.innerHTML = '';
-    const layout = buildLayout(group, count, subdivision, swing, beatBoxScale);
+    const layout = buildLayout(group, view, count, subdivision, swing, beatBoxScale);
     layoutRef.current = layout;
 
     // See the comment on activeBoxIndexRef above -- the old elements these
@@ -191,7 +192,7 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
     return () => {
       layoutRef.current = null;
     };
-  }, [count, subdivision, swing, beatBoxScale]);
+  }, [view, count, subdivision, swing, beatBoxScale]);
 
   useEffect(() => {
     let rafId: number;
@@ -326,8 +327,8 @@ export function BoxDotsAnimation({ isPlaying, getScheduler, count, subdivision, 
   }, [getScheduler]);
 
   return (
-    <div className="boxdots">
-      <svg viewBox={`0 0 ${VIEW_W} ${VIEW_H}`} className="boxdots__svg" preserveAspectRatio="xMidYMid meet">
+    <div className="boxdots" ref={wrapRef}>
+      <svg viewBox={`0 0 ${view.w} ${view.h}`} className="boxdots__svg" preserveAspectRatio="xMidYMid meet">
         <g ref={groupRef} />
       </svg>
     </div>
@@ -366,18 +367,20 @@ function countSteps(count: CountValue): number {
 // deliberately applied to the *scale itself*, not just the resulting width,
 // so a clamped box still keeps the same width:height ratio as an unclamped
 // one rather than getting squashed.
-function computeBoxScale(count: CountValue, beatBoxScale: number, boxCount: number): number {
+function computeBoxScale(view: AnimView, count: CountValue, beatBoxScale: number, boxCount: number): number {
   const steps = countSteps(count);
   const desiredScale = 1 + steps * beatBoxScale;
 
-  const maxWidthScale = (AVAILABLE_W - GAP_X * (boxCount - 1)) / (BOX_W_REF * boxCount);
-  const maxHeightScale = MAX_BOX_H / BOX_H_REF;
+  const { availableW, maxBoxH, boxWRef, boxHRef } = boxMetrics(view);
+  const maxWidthScale = (availableW - GAP_X * (boxCount - 1)) / (boxWRef * boxCount);
+  const maxHeightScale = maxBoxH / boxHRef;
 
   return Math.min(desiredScale, maxWidthScale, maxHeightScale);
 }
 
 function buildLayout(
   group: SVGGElement,
+  view: AnimView,
   count: CountValue,
   subdivision: SubdivisionValue,
   swing: boolean,
@@ -386,20 +389,21 @@ function buildLayout(
   const boxCount = count ?? 1;
   const subCount = subdivision ?? 0;
 
-  const scale = computeBoxScale(count, beatBoxScale, boxCount);
-  const boxW = BOX_W_REF * scale;
-  const boxH = BOX_H_REF * scale;
-  // Center the number band + boxes as one group, above the page dots (see
-  // DOTS_CLEARANCE_Y). Count=Off has no number, so its box centers on its own
-  // in the whole view.
+  const scale = computeBoxScale(view, count, beatBoxScale, boxCount);
+  const { boxWRef, boxHRef } = boxMetrics(view);
+  const boxW = boxWRef * scale;
+  const boxH = boxHRef * scale;
+  // Center the number band + boxes as one group, above the page dots (the
+  // view's dotsClearance). Count=Off has no number, so its box centers on its
+  // own in the whole view.
   const boxTopY =
     count === null
-      ? (VIEW_H - boxH) / 2
-      : MARGIN_Y + (VIEW_H - MARGIN_Y - DOTS_CLEARANCE_Y - NUM_BAND_H - boxH) / 2 + NUM_BAND_H;
+      ? (view.h - boxH) / 2
+      : MARGIN_Y + (view.h - MARGIN_Y - view.dotsClearance - NUM_BAND_H - boxH) / 2 + NUM_BAND_H;
   const boxCenterY = boxTopY + boxH / 2;
 
   const totalRowW = boxW * boxCount + GAP_X * (boxCount - 1);
-  const rowLeftX = CENTER_X - totalRowW / 2;
+  const rowLeftX = view.w / 2 - totalRowW / 2;
 
   // Layered back to front: box faces, the progress bar, the dots, the numbers.
   const rectGroup = document.createElementNS(SVG_NS, 'g');
