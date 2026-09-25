@@ -18,11 +18,33 @@ const BLACK = '#000000';
 
 export type Mode = 'light' | 'dark';
 
-// index.css: --anim-bg / --anim-fill mix the animation accent into the page's
-// --bg at these fractions (the animation area's tinted background, and the
-// Orbit shape's stronger fill on it).
-export const ANIM_BG_TINT = 0.08;
+// Page vs. animation-area background: the animation panel is always the
+// LIGHTER of the two, so the eye goes to it. In Light the page (--bg) is the
+// authored white with this Color's accent mixed in, and the animation area
+// sits on the plain white (--paper); in Dark the page is the authored bg and
+// the animation panel is the tinted one. --bg is written already tinted into
+// the generated CSS, so every contrast rule solves against the page as it
+// really looks.
+export const PAGE_TINT: Record<Mode, number> = { light: 0.08, dark: 0 };
+// index.css: --anim-bg mixes the ANIMATION accent into --paper at this
+// fraction (the generator writes it as --anim-bg-tint), and --anim-fill (the
+// meter face, box faces, Orbit shape) at ANIM_FILL_TINT in both modes.
+export const ANIM_BG_TINT: Record<Mode, number> = { light: 0, dark: 0.08 };
 export const ANIM_FILL_TINT = 0.15;
+
+// The page background as the CSS writes it (--bg).
+export function pageBg(m: ModeColors, mode: Mode): string {
+  return mixHex(m.bg, m.accent, PAGE_TINT[mode]);
+}
+
+// The animation area's backgrounds, given the page's --paper (the authored
+// bg) and the animation accent.
+export function animBg(paper: string, accent: string, mode: Mode): string {
+  return mixHex(paper, accent, ANIM_BG_TINT[mode]);
+}
+export function animFill(paper: string, accent: string): string {
+  return mixHex(paper, accent, ANIM_FILL_TINT);
+}
 
 // The downbeat (count position 1) is drawn in this Color's highlight rotated
 // round the color wheel by this much -- its partner hue (explorerPartner is
@@ -51,7 +73,7 @@ function deepen(start: string, direction: 'darker' | 'lighter', ok: (c: string) 
 // (Dark) just until it clears TEXT_MIN on the worst of those three
 // backgrounds; unchanged if it already passes.
 function accentText(m: ModeColors, mode: Mode): string {
-  const backgrounds = [m.bg, m.surface, m.accentMuted];
+  const backgrounds = [pageBg(m, mode), m.surface, m.accentMuted];
   const worst = (c: string) => Math.min(...backgrounds.map((b) => contrastHex(c, b)));
   if (worst(m.accent) >= TEXT_MIN) return m.accent;
   return deepen(m.accent, mode === 'light' ? 'darker' : 'lighter', (c) => worst(c) >= TEXT_MIN) ?? (mode === 'light' ? BLACK : WHITE);
@@ -98,13 +120,13 @@ export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string }
 
 // --downbeat-text: the downbeat as ink, for the "1" count number -- deepened
 // (Light) or lightened (Dark) just until it clears TEXT_MIN on the animation
-// area's backgrounds (the tinted --anim-bg and the Orbit's --anim-fill).
+// area's backgrounds (--anim-bg and the faces' --anim-fill).
 function downbeatText(p: Palette, mode: Mode): string {
   const m = p[mode];
-  const backgrounds = [m.bg, mixHex(m.bg, m.accent, ANIM_BG_TINT), mixHex(m.bg, m.accent, ANIM_FILL_TINT)];
+  const backgrounds = [animBg(m.bg, m.accent, mode), animFill(m.bg, m.accent)];
   const worst = (c: string) => Math.min(...backgrounds.map((b) => contrastHex(c, b)));
   // A little headroom over TEXT_MIN: the animation area can sit on another
-  // Color's page (a separate Animation Color), whose --bg differs slightly.
+  // Color's page (a separate Animation Color), whose --paper differs slightly.
   const bar = TEXT_MIN + DOWNBEAT_TEXT_MARGIN;
   const start = downbeat(p).downbeat;
   if (worst(start) >= bar) return start;

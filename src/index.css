@@ -23,11 +23,13 @@
      token; a different animation palette means re-pointing these (or, as
      [data-anim-hue] does, re-declaring the tokens they alias).
        bg          the animation area's own background (the frame in
-                   MainScreen.css): the page's --bg lightly tinted with the
-                   animation accent, so the area reads as its own panel
+                   MainScreen.css), always the lighter panel: plain --paper
+                   (white) in Light, where the page --bg is the tinted one;
+                   --paper tinted with the animation accent in Dark
        line        idle outlines: box, shape, arc, end ticks
        line-faint  Pendulum sub-ticks
-       fill        Orbit shape fill: a stronger tint than bg, so the shape
+       fill        faces (meter, boxes, Orbit shape): --paper tinted with
+                   the animation accent; a stronger tint than bg, so the shape
                    still stands out on it
        marker      Pendulum rod + bob, Orbit idle dots -- the "quiet" dark
                    ink, never accent-colored (it isn't a control you drag)
@@ -41,8 +43,8 @@
        count-downbeat  the "1" count number */
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
-  --anim-bg: color-mix(in srgb, var(--accent) 8%, var(--bg));
-  --anim-fill: color-mix(in srgb, var(--accent) 15%, var(--bg));
+  --anim-bg: color-mix(in srgb, var(--accent) var(--anim-bg-tint), var(--paper));
+  --anim-fill: color-mix(in srgb, var(--accent) 15%, var(--paper));
   --anim-marker: var(--text-primary);
   --anim-mark: var(--accent);
   --anim-on: var(--highlight);
@@ -69,9 +71,10 @@
      (declared only here, on the bare :root, so no palette block needs to
      repeat it) -- used for the Volume slider (FooterRow.css) so it reads as
      visually distinct from whichever accent/hue the user has picked, per
-     docs/wireframe - main screen.png. #949494 is the lightest grey that still
-     clears 3:1 against white. */
-  --neutral: #949494;
+     docs/wireframe - main screen.png. #8e8e8e is the lightest grey that still
+     clears 3:1 against every Color's page --bg (Light's is tinted, not pure
+     white). */
+  --neutral: #8e8e8e;
   /* The BPM Dial's own OUTER (SVG viewBox) width (BPMDial.css). vw, not a
      percentage of either one's own container: --dial-ring-width below is
      shared with the Volume slider group (FooterRow.css), which lives in a

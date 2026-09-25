@@ -16,14 +16,14 @@
 // Two areas: the page ("main") and the animation area, which can run its own
 // palette (Settings > Color > Separate Animation Area Color). The animation area re-declares --surface/--text-*/--accent*/
 // --highlight* on its own element, so every --anim-* token comes from the
-// animation palette, while --bg (the page it sits on) always comes from the
-// main palette. --anim-bg / --anim-fill mix the two (the animation accent
-// into the main --bg), so a pairing like "anim-line on anim-bg" is a CROSS
+// animation palette, while --bg / --paper (the page it sits on) always come
+// from the main palette. --anim-bg / --anim-fill mix the two (the animation
+// accent into the main --paper), so a pairing like "anim-line on anim-bg" is a CROSS
 // pairing.
 
 import { PALETTES, type Palette } from './palettes.ts';
-import { contrastRgb, hexToRgb, mixHex, type RGB } from './colorMath.ts';
-import { ANIM_BG_TINT, ANIM_FILL_TINT, derive, downbeat, onHighlight, TEXT_MIN, type Mode } from './paletteDerive.ts';
+import { contrastRgb, hexToRgb, type RGB } from './colorMath.ts';
+import { animBg, animFill, derive, pageBg, downbeat, onHighlight, TEXT_MIN, type Mode } from './paletteDerive.ts';
 
 export type Tier = 'text' | 'graphic' | 'decor';
 
@@ -100,7 +100,7 @@ interface Ink {
 const ink = (hex: string, alpha = 1): Ink => ({ hex, alpha });
 
 // index.css: --neutral, deliberately independent of Color and Light/Dark.
-const NEUTRAL = '#949494';
+const NEUTRAL = '#8e8e8e';
 // index.css: --tick-major / --tick-minor are --text-primary at these alphas.
 const TICK_MAJOR = 0.75;
 const TICK_MINOR = 0.35;
@@ -114,7 +114,8 @@ export function tokensFor(p: Palette, mode: Mode): Tokens {
   const d = derive(p, mode);
   const db = downbeat(p);
   return {
-    '--bg': ink(m.bg),
+    '--bg': ink(pageBg(m, mode)),
+    '--paper': ink(m.bg),
     '--surface': ink(m.surface),
     '--text-primary': ink(m.textPrimary),
     '--text-secondary': ink(m.textSecondary),
@@ -127,14 +128,14 @@ export function tokensFor(p: Palette, mode: Mode): Tokens {
     '--highlight-soft': ink(p.highlightSoft),
     '--on-highlight': ink(onHighlight(p)),
     '--inverse-bg': ink(m.textPrimary),
-    '--inverse-fg': ink(m.bg),
+    '--inverse-fg': ink(pageBg(m, mode)),
     '--track': ink(m.border),
     '--neutral': ink(NEUTRAL),
     // index.css aliases:
     '--anim-line': ink(m.textPrimary, TICK_MAJOR),
     '--anim-line-faint': ink(m.textPrimary, TICK_MINOR),
-    '--anim-bg': ink(mixHex(m.bg, m.accent, ANIM_BG_TINT)),
-    '--anim-fill': ink(mixHex(m.bg, m.accent, ANIM_FILL_TINT)),
+    '--anim-bg': ink(animBg(m.bg, m.accent, mode)),
+    '--anim-fill': ink(animFill(m.bg, m.accent)),
     '--anim-marker': ink(m.textPrimary),
     '--anim-mark': ink(m.accent),
     '--anim-on': ink(p.highlight),
@@ -154,12 +155,12 @@ export function comboTokens(main: Palette, anim: Palette, mode: Mode): Tokens {
   for (const [name, value] of Object.entries(tokensFor(anim, mode))) {
     if (name.startsWith('--anim-')) t[name] = value;
   }
-  // The tinted backgrounds mix the ANIMATION accent into the MAIN page's --bg
-  // (the animation area doesn't re-declare --bg).
-  const bg = main[mode].bg;
+  // The animation backgrounds mix the ANIMATION accent into the MAIN page's
+  // --paper (the animation area doesn't re-declare --paper).
+  const paper = main[mode].bg;
   const accent = anim[mode].accent;
-  t['--anim-bg'] = ink(mixHex(bg, accent, ANIM_BG_TINT));
-  t['--anim-fill'] = ink(mixHex(bg, accent, ANIM_FILL_TINT));
+  t['--anim-bg'] = ink(animBg(paper, accent, mode));
+  t['--anim-fill'] = ink(animFill(paper, accent));
   return t;
 }
 

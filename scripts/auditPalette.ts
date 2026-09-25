@@ -108,12 +108,14 @@ function parseColor(s: string, tokens: Record<string, string>): RGBA {
     const base = parseColor(tokens[m[1]], tokens);
     return [base[0], base[1], base[2], Number(m[2]) / 100];
   }
-  // Tinted backgrounds (see index.css --anim-bg): color-mix(in srgb, var(--a) N%, var(--b)), both opaque.
-  m = s.match(/^color-mix\(in srgb, var\((--[a-z-]+)\) (\d+)%, var\((--[a-z-]+)\)\)$/);
+  // Tinted backgrounds (see index.css --anim-bg): color-mix(in srgb, var(--a) N%, var(--b)), both opaque;
+  // N may itself be a var() holding a percentage (--anim-bg-tint).
+  m = s.match(/^color-mix\(in srgb, var\((--[a-z-]+)\) (\d+%|var\(--[a-z-]+\)), var\((--[a-z-]+)\)\)$/);
   if (m) {
     const a = parseColor(tokens[m[1]], tokens);
     const b = parseColor(tokens[m[3]], tokens);
-    const t = Number(m[2]) / 100;
+    const pct = m[2].startsWith('var(') ? tokens[m[2].slice(4, -1)] : m[2];
+    const t = parseFloat(pct) / 100;
     // Rounded to 8-bit, as it's displayed (and as paletteChecks' mixHex models it).
     return [0, 1, 2].map((i) => Math.round(a[i] * t + b[i] * (1 - t))).concat(1) as RGBA;
   }

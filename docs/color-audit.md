@@ -63,9 +63,11 @@ only OKLCH lightness moves, so a pastel orange becomes a burnt orange rather tha
   queued badge): this Color's dark ink, else white, else black, whichever clears 4.5:1.
 - `--inverse-accent` -- an accent link that stays legible on an inverse surface (the Tap toast's Undo).
 
+**Page tint (2026-09-24):** in Light, the generated `--bg` is the authored white with 8% of the Color's accent mixed in (`PAGE_TINT` in `paletteDerive.ts`), so every derived token and audit pair is solved against the page as it looks; `--paper` is the untinted authored bg, which the animation area sits on. Dark is unchanged (`--bg` = `--paper`). `--neutral` moved to `#8e8e8e` to keep 3:1 on the tinted pages.
+
 **Aliases in `index.css`:** `--inverse-bg`/`--inverse-fg` (= `--text-primary`/`--bg`: banner,
 toasts; the BPM Keypad's ✓ moved to `--accent`/`--on-accent` 2026-09-22), `--track` (= `--border`: empty slider track, inactive page dots, sheet grabber),
-`--tick-major`/`--tick-minor` (`color-mix` of `--text-primary` at 75%/35%), `--neutral` (`#949494`, the
+`--tick-major`/`--tick-minor` (`color-mix` of `--text-primary` at 75%/35%), `--neutral` (`#8e8e8e`, the
 lightest grey that clears 3:1 on white; Volume fill), and the animation roles below.
 
 **Removed:** `--accent2`/`--accent2-muted` (48 declarations, referenced only in comments), and the
@@ -78,10 +80,10 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 
 | Role | Aliases | Used for |
 |---|---|---|
-| `--anim-bg` | `--accent` 8% into `--bg` | the animation area's own background (subtly tinted panel) |
+| `--anim-bg` | `--accent` `--anim-bg-tint` into `--paper` (0% Light, 8% Dark) | the animation area's own background, always the lighter panel: plain white in Light (the page `--bg` is the tinted one), tinted in Dark |
 | `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks |
 | `--anim-line-faint` | `--tick-minor` | Pendulum sub-ticks |
-| `--anim-fill` | `--accent` 15% into `--bg` | Orbit shape fill, Pendulum meter face, idle box face (stronger than `--anim-bg`) |
+| `--anim-fill` | `--accent` 15% into `--paper` | Orbit shape fill, Pendulum meter face, idle box face (stronger than `--anim-bg`) |
 | `--anim-marker` | `--text-primary` | Pendulum rod + bob, Orbit idle dots (quiet ink, never an accent) |
 | `--anim-mark` | `--accent` | idle beat dots and halos, Orbit subdivision dots |
 | `--anim-on` | `--highlight` | the lit beat: stroke, dot, cursor |
