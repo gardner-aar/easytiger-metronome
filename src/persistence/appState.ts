@@ -27,7 +27,6 @@ import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
-import { ANIM_FONT_KEYS, DEFAULT_ANIM_FONT_KEY } from '../animation/animFonts';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
 import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../mainScreen/animFrameLook';
 
@@ -62,9 +61,6 @@ export interface PersistedAppState {
   // (downbeatFlash.ts). Main settings, so Restore Defaults leaves them.
   beatCounter: boolean;
   downbeatFlash: DownbeatFlash;
-  // Settings > Animation > Count Number Font -- temporary font-testing tool
-  // (animFonts.ts).
-  animCountFontKey: string;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
   // gaps, or an EMA with tapEmaAlpha -- both kept for beta testers to
@@ -187,7 +183,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationHue: 'apricot',
   beatCounter: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
-  animCountFontKey: DEFAULT_ANIM_FONT_KEY,
   tapAlgorithm: 'average',
   tapAverageGaps: 4,
   tapEmaAlpha: 0.2,
@@ -578,9 +573,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.startStopSide,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
-    animCountFontKey: ANIM_FONT_KEYS.includes(p.animCountFontKey as string)
-      ? (p.animCountFontKey as string)
-      : DEFAULT_APP_STATE.animCountFontKey,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
     keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,

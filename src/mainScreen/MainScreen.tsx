@@ -28,7 +28,6 @@ import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
-import { animFontByKey } from '../animation/animFonts';
 import { MoreIcon } from '../components/icons';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
@@ -120,7 +119,6 @@ export function MainScreen() {
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [animCountFontKey, setAnimCountFontKey] = useState(persisted.animCountFontKey);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
   const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
@@ -284,14 +282,6 @@ export function MainScreen() {
     document.documentElement.style.setProperty('--bpm-number-fit', `${bpmNumberFitCqw(font).toFixed(1)}cqw`);
   }, [bpmFontKey]);
 
-  // Settings > Animation > Count Number Font (animFonts.ts) -- same
-  // temporary-tool approach as the BPM font above.
-  useEffect(() => {
-    const font = animFontByKey(animCountFontKey);
-    ensureTestFontLoaded(font);
-    document.documentElement.style.setProperty('--anim-count-font', font.cssFamily);
-  }, [animCountFontKey]);
-
   // Settings > Advanced > Fonts & Header > BPM Number Weight/Size -- same
   // direct-custom-property approach as the font above.
   useEffect(() => {
@@ -331,7 +321,6 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
-      animCountFontKey,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -383,7 +372,6 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
-      animCountFontKey,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -1037,8 +1025,6 @@ export function MainScreen() {
             onBeatCounterChange={setBeatCounter}
             downbeatFlash={downbeatFlash}
             onDownbeatFlashChange={setDownbeatFlash}
-            animCountFontKey={animCountFontKey}
-            onAnimCountFontKeyChange={setAnimCountFontKey}
             isPlaying={isPlaying}
             volume={volume}
             clickKit={clickConfig.clickKit}
