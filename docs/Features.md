@@ -73,7 +73,7 @@ Settings and the BPM Keypad are bottom sheets (`Sheet.tsx`): they slide up from 
 While a sheet is open, the whole main screen -- including the BPM number, -/+ and Start/Stop row -- stays in place and visible, dimmed behind the sheet's backdrop; a tap there hits the backdrop (closing the sheet), never the control under it. Start/Stop stays reachable with Space on a keyboard. (Originally the plan was for Start/Stop and the BPM number to move up above an open sheet; a floating BPM/Play bar did that until 2026-09-15. Until 2026-09-24 the BPM row was still hidden while a sheet was open, which left an empty strip above short Settings pages like Button Layout.)
 
 ## Animation Area
-Two animations for beta: Pendulum and Shapes. Swipe left/right (or A / the arrows / H-L) to switch, or pick one in Settings > Animation. The ⋯ button at the area's bottom right opens Settings > Animation. There are no page dots (removed 2026-09-27: they were confusing next to the Beat Counter's dots, and the ⋯ button is the easy way to pick).
+Two animations for beta: Pendulum and Spinner. Swipe left/right (or A / the arrows / H-L) to switch, or pick one in Settings > Animation. The ⋯ button at the area's bottom right opens Settings > Animation. There are no page dots (removed 2026-09-27: they were confusing next to the Beat Counter's dots, and the ⋯ button is the easy way to pick).
 
 **Animation Box** (Settings > Advanced > Animations, default off since 2026-09-27, from a no-box wireframe): on, the animation sits in a bordered, tinted panel (the frame look below); off, it draws straight on the page's background, with no border, tint or shadow.
 
@@ -85,7 +85,7 @@ Animation 1: Pendulum (2026-09-26, replaced the VU-meter needle). An abstract me
 
 (Box-Dots, one box per beat with subdivision dots inside, was removed 2026-09-26: the Beat Counter covers what it showed. It's in git history before that date.)
 
-Shapes (Orbit): the current edge inks in behind the cursor (downbeat hue on beat 1), and each subdivision dot lights and grows briefly as the cursor crosses it.
+Animation 2: Spinner (2026-09-27, replaced Shapes/Orbit; `SpinnerAnimation.tsx`). A hand turns once per beat, clockwise from 12 o'clock, around a hub. A spoke runs out to a dot for each click of the beat: the beat at 12 (downbeat hue), then one per subdivision click at the angle where it sounds, so the hand crosses each dot on its click (Sub off: just the beat's; Sub 2: up/down; 3: a Y; 4: a cross; Swing moves the dots to the swung positions). A dot grows as its click sounds (a subdivision dot also lights; the beat dot grows more on count 1). The turn's timing comes from `BeatProgress`, like the Pendulum. On Stop the hand finishes its turn to 12 in at most 0.4s, or eases back if the turn had barely started. Colors match the Pendulum: the hand and hub its arm's ink, the spokes its case outline. Settings > Advanced > Animations > Spinner, on trial: Show Circle (a pale ring through the dots, default off), Beat Hierarchy (weaker clicks on shorter spokes -- the beat at full length, "&" at 80%, "e"/"a" and triplets at 65%; default on) and Size by Tempo (the spinner shrinks from full size at 40 BPM to 55% at 240, a notch per M.M. value, gliding; default off). A saved Shapes choice loads as the Spinner.
 
 ## Play Button 
 It should have some 3D visual treatment so it is very obvious it is a primary button.
@@ -195,12 +195,12 @@ Theme and Color are main settings: Advanced > Restore Defaults doesn't change th
 ## App Settings
 A bottom sheet opened by the gear button (or `,`). Every change applies and saves immediately; the header's ✓ just closes it. Top-level rows:
 - **Click Sound** -- see Click Sound above (includes the Filter slider).
-- **Animation** -- which animation shows (Pendulum / Shapes), Beat Counter, Flash Downbeat; see Animation Area. Also opened by the ⋯ button in the animation area.
+- **Animation** -- which animation shows (Pendulum / Spinner), Beat Counter, Flash Downbeat; see Animation Area. Also opened by the ⋯ button in the animation area.
 - **Button Layout** -- Start/Stop on the right (default) or left of the BPM row, for left-handed one-handed use.
 - **Theme** -- Light, Dark or System.
 - **Color** -- see Themes.
 - **Keyboard Shortcuts** -- On/Off (default on), Show Hints (default on) and View Shortcuts; see Keyboard Shortcuts above.
-- **Advanced > Animations** also has Animation Box, Header Line, and (with the box on) the frame's look: Frame Border (Grey, Ink, Accent, Accent soft, Glow, or None), Light Mode Background (the animation area's background in Light, as a tint of the animation Color's accent: White (original), Soft Tint (4%, default), Match Page (8%, the page's own tint) or Deep Tint (14%, a recessed panel); the shapes' face fill steps up with it; Dark always uses an 8% tint), and the inner shadow. The palette audit checks readability against Deep Tint, the worst case.
+- **Advanced > Animations** also has Animation Box, Header Line, the Spinner's switches (see Animation Area), and (with the box on) the frame's look: Frame Border (Grey, Ink, Accent, Accent soft, Glow, or None), Light Mode Background (the animation area's background in Light, as a tint of the animation Color's accent: White (original), Soft Tint (4%, default), Match Page (8%, the page's own tint) or Deep Tint (14%, a recessed panel); the shapes' face fill steps up with it; Dark always uses an 8% tint), and the inner shadow. The palette audit checks readability against Deep Tint, the worst case.
 - **Advanced** -- tuning and test pages (their sheet headers are an accent-colored band with a small "ADVANCED" label over the title, so they're easy to tell from the regular pages): BPM Dial, Tap Tempo (Algorithm: Average with Average Of, or EMA with EMA Alpha; Minimum Taps, Timeout, Active Tap Size -- see Tap Tempo above), Start/Stop Button, Animations, Audio (Click Level), Fonts & Header, Debug (overlays, Console Debug Logging, Info Logs, Restore Defaults). Restore Defaults resets only these Advanced settings.
 - **Check for Updates** button and the build ID at the bottom.
 

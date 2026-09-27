@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { MetronomeScheduler } from '../audio/scheduler';
-import { MAX_BPM, MIN_BPM, MM_TICKS } from '../bpm/constants';
+import { MM_TICKS, nearestMMIndex } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
 import { BeatProgress, mostRecentBeat } from './animTiming';
@@ -63,17 +63,10 @@ const AMPLITUDE_MAX_DEG = 60;
 
 // Where the bob sits for a BPM, as a distance up the arm from the pivot. MM
 // values are evenly spaced, and the bob sits on the MM value nearest the BPM
-// (a midpoint rounds up) rather than proportionally between two: dragging the
-// BPM dial around then moves it a notch at a time instead of constantly
-// (2026-09-27). Rounding the fractional tick index is the same as picking the
-// nearest MM value, since it's linear in BPM between two ticks.
+// rather than proportionally between two, so dragging the BPM dial around
+// moves it a notch at a time instead of constantly (2026-09-27).
 function bobDistance(bpm: number): number {
-  const last = MM_TICKS.length - 1;
-  const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
-  let i = 0;
-  while (i < last - 1 && MM_TICKS[i + 1] <= clamped) i++;
-  const tick = Math.round(i + (clamped - MM_TICKS[i]) / (MM_TICKS[i + 1] - MM_TICKS[i]));
-  return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * (tick / last);
+  return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * (nearestMMIndex(bpm) / (MM_TICKS.length - 1));
 }
 
 // Where the metronome sits for one view and swing. Rebuilt only on resize or

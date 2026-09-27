@@ -58,13 +58,11 @@ export const PAIRS: Pair[] = [
   { label: 'inverse-accent on inverse-bg (Tap toast Undo link)', fg: '--inverse-accent', bg: '--inverse-bg', tier: 'text' },
   // --- Animation area (see index.css --anim-*) ---
   { label: 'anim-count on anim-bg (count numbers)', fg: '--anim-count', bg: '--anim-bg', tier: 'text' },
-  { label: 'anim-count on anim-fill (Orbit count number)', fg: '--anim-count', bg: '--anim-fill', tier: 'text' },
   { label: 'anim-count-downbeat on anim-bg (the "1" count number)', fg: '--anim-count-downbeat', bg: '--anim-bg', tier: 'text' },
-  { label: 'anim-count-downbeat on anim-fill (Orbit "1")', fg: '--anim-count-downbeat', bg: '--anim-fill', tier: 'text' },
-  { label: 'anim-marker on anim-bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
-  { label: 'anim-marker on anim-fill (Orbit idle dots)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-marker on anim-bg (Pendulum rod + bob, Spinner hand + hub)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
+  { label: 'anim-marker on anim-fill (Pendulum arm over its case)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-count on anim-bg (Spinner subdivision dots)', fg: '--anim-count', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-line on anim-bg (box, arc, end ticks)', fg: '--anim-line', bg: '--anim-bg', tier: 'graphic' },
-  { label: 'anim-line on anim-fill (Orbit outline)', fg: '--anim-line', bg: '--anim-fill', tier: 'graphic' },
   // --- Other graphics ---
   { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },
   // --- Held to no bar, on purpose (but never worse than what already ships) ---
@@ -72,12 +70,12 @@ export const PAIRS: Pair[] = [
   // Light accents these are 1.5-2.9:1 against white, but the value is ALSO carried by a number, a position or a
   // label, so the color is not the only cue. Deepening them would change the app's signature look.
   { label: 'accent (fill/stroke) on bg', fg: '--accent', bg: '--bg', tier: 'decor' },
-  // The lit-beat highlight (Box-Dots active stroke, Orbit active dot): also signalled by fill and stroke weight.
+  // Fill-grade accent strokes: the Pendulum's case outline, the Spinner's spokes. Also carried by shape/position.
+  { label: 'anim-mark (Pendulum case, Spinner spokes) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
+  // The lit-beat highlight (a lit dot or stroke): also signalled by size and timing.
   { label: 'anim-on (lit stroke/dot) on anim-bg', fg: '--anim-on', bg: '--anim-bg', tier: 'decor' },
-  { label: 'anim-on (lit dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
   // The downbeat (count 1): also signalled by position (box 1, the first vertex) and the "1" count number.
   { label: 'anim-downbeat (lit stroke/dot/cursor) on anim-bg', fg: '--anim-downbeat', bg: '--anim-bg', tier: 'decor' },
-  { label: 'anim-downbeat (cursor, vertex) on anim-fill', fg: '--anim-downbeat', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-downbeat (lit dot) on anim-downbeat-soft (lit box 1)', fg: '--anim-downbeat', bg: '--anim-downbeat-soft', tier: 'decor' },
   { label: 'anim-mark (idle dot) on anim-on-soft (lit box)', fg: '--anim-mark', bg: '--anim-on-soft', tier: 'decor' },
   { label: 'anim-mark (Box-Dots idle dots) on anim-fill (box face)', fg: '--anim-mark', bg: '--anim-fill', tier: 'decor' },

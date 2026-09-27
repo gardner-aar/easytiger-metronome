@@ -22,7 +22,7 @@ import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { animFrameLookProps } from './animFrameLook';
-import { OrbitAnimation } from '../animation/OrbitAnimation';
+import { SpinnerAnimation } from '../animation/SpinnerAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
@@ -141,6 +141,7 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
+  const [spinnerLook, setSpinnerLook] = useState(persisted.spinnerLook);
   // Settings > Advanced > Animations > Light Background: the generated palette
   // reads it from :root (data-anim-bg-light), where the animation tokens are
   // declared.
@@ -340,6 +341,7 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       animFrameLook,
+      spinnerLook,
       clickRoleGainsDb,
       darken,
       bpmFontKey,
@@ -389,6 +391,7 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       animFrameLook,
+      spinnerLook,
       clickRoleGainsDb,
       darken,
       bpmFontKey,
@@ -459,6 +462,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
+    setSpinnerLook(ADVANCED_DEFAULTS.spinnerLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -887,13 +891,14 @@ export function MainScreen() {
           {/* The animation gets whatever the Beat Counter leaves; each one
               re-fits itself to it (useAnimView's ResizeObserver). */}
           <div className="main-screen__animation-stage">
-          {animationKey === 'orbit' ? (
-            <OrbitAnimation
+          {animationKey === 'spinner' ? (
+            <SpinnerAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
-              count={gatedPattern.count}
               subdivision={gatedPattern.subdivision}
               swing={gatedPattern.swing}
+              bpm={bpm}
+              look={spinnerLook}
             />
           ) : (
             <PendulumAnimation
@@ -1047,6 +1052,8 @@ export function MainScreen() {
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             animFrameLook={animFrameLook}
             onAnimFrameLookChange={setAnimFrameLook}
+            spinnerLook={spinnerLook}
+            onSpinnerLookChange={setSpinnerLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}

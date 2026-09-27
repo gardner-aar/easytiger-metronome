@@ -75,6 +75,7 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
+import type { SpinnerLook } from '../animation/spinnerLook';
 import './SettingsSheet.css';
 
 
@@ -262,6 +263,8 @@ interface SettingsSheetProps {
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   animFrameLook: AnimFrameLook;
+  spinnerLook: SpinnerLook;
+  onSpinnerLookChange: (look: SpinnerLook) => void;
   onAnimFrameLookChange: (look: AnimFrameLook) => void;
   // Everything persisted, for Advanced > Backup & Restore's export.
   persistedState: PersistedAppState;
@@ -479,6 +482,8 @@ export function SettingsSheet({
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
   animFrameLook,
+  spinnerLook,
+  onSpinnerLookChange,
   onAnimFrameLookChange,
   persistedState,
   clickRoleGainsDb,
@@ -1462,6 +1467,31 @@ export function SettingsSheet({
             Reset Frame Look
           </button>
         </div>
+
+        <h3 className="settings-section-title">Spinner</h3>
+        <LookToggle
+          label="Show Circle"
+          on={spinnerLook.circle}
+          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, circle: on })}
+        />
+        <p className="settings-hint">A pale circle through the dots, one for each spoke length.</p>
+        <LookToggle
+          label="Beat Hierarchy"
+          on={spinnerLook.hierarchy}
+          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, hierarchy: on })}
+        />
+        <p className="settings-hint">
+          Weaker clicks on shorter spokes: the beat farthest out, then &ldquo;&amp;&rdquo;, then &ldquo;e&rdquo; and
+          &ldquo;a&rdquo; (and triplets). Off: every dot at the same distance.
+        </p>
+        <LookToggle
+          label="Size by Tempo"
+          on={spinnerLook.sizeByTempo}
+          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, sizeByTempo: on })}
+        />
+        <p className="settings-hint">
+          Smaller at faster tempos, a notch per M.M. value: a slower beat is a longer trip round the circle.
+        </p>
 
         <h3 className="settings-section-title">Pendulum</h3>
         <div className="settings-slider-row">

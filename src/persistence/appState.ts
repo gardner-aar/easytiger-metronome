@@ -29,11 +29,12 @@ import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
 import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../mainScreen/animFrameLook';
+import { DEFAULT_SPINNER_LOOK, normalizeSpinnerLook, type SpinnerLook } from '../animation/spinnerLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
 // A saved 'boxDots' (removed 2026-09-26) loads as the default.
-export type AnimationKey = 'pendulum' | 'orbit';
+export type AnimationKey = 'pendulum' | 'spinner';
 
 // Settings > Start/Stop Location -- which side of the BPM row the Play/Stop
 // button sits on (the BPM number takes the other side). 'right' is the
@@ -116,6 +117,8 @@ export interface PersistedAppState {
   // Settings > Advanced > Animations > Frame: the animation area's border
   // color and inner shadow (animFrameLook.ts).
   animFrameLook: AnimFrameLook;
+  // Settings > Advanced > Animations > Spinner (spinnerLook.ts).
+  spinnerLook: SpinnerLook;
   // Settings > Click Sound > Filter (-3 darkest .. 0 off) -- see outputBus.ts.
   // A listener setting, so not part of ADVANCED_DEFAULTS. (An earlier build
   // saved this as `tone`, -1..1; that key is simply ignored now.)
@@ -229,6 +232,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
   animFrameLook: DEFAULT_FRAME_LOOK,
+  spinnerLook: DEFAULT_SPINNER_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
   bpmFontKey: DEFAULT_TEST_FONT_KEY,
@@ -310,6 +314,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   animFrameLook: DEFAULT_APP_STATE.animFrameLook,
+  spinnerLook: DEFAULT_APP_STATE.spinnerLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
@@ -328,7 +333,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
-const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'orbit'];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'spinner'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
@@ -476,9 +481,13 @@ export function loadPersistedState(): PersistedAppState {
 export function normalizePersistedState(p: Record<string, unknown>): PersistedAppState {
   const result: PersistedAppState = {
     bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
-    animationKey: VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
-      ? (p.animationKey as AnimationKey)
-      : DEFAULT_APP_STATE.animationKey,
+    // 'orbit' (Shapes) was replaced by the Spinner on 2026-09-27.
+    animationKey:
+      p.animationKey === 'orbit'
+        ? 'spinner'
+        : VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
+          ? (p.animationKey as AnimationKey)
+          : DEFAULT_APP_STATE.animationKey,
     volume: isValidVolume(p.volume) ? p.volume : DEFAULT_APP_STATE.volume,
     soundMode: VALID_SOUND_MODES.includes(p.soundMode as SoundMode)
       ? (p.soundMode as SoundMode)
@@ -532,6 +541,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.pendulumStopFallbackThreshold
       : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
     animFrameLook: normalizeFrameLook(p.animFrameLook),
+    spinnerLook: normalizeSpinnerLook(p.spinnerLook),
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,

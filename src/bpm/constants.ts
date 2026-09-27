@@ -11,6 +11,19 @@ export const MM_TICKS: readonly number[] = [
   176, 184, 192, 200, 208, 216, 224, 232, 240,
 ];
 
+// Index into MM_TICKS of the MM value nearest a BPM (a midpoint rounds up).
+// The animations place things by this, so dragging the BPM dial moves them a
+// notch at a time instead of constantly (the Pendulum's bob, the Spinner's
+// Size by Tempo). Rounding the fractional index between the two ticks either
+// side is the same as picking the nearer one, since it's linear in BPM there.
+export function nearestMMIndex(bpm: number): number {
+  const last = MM_TICKS.length - 1;
+  const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
+  let i = 0;
+  while (i < last - 1 && MM_TICKS[i + 1] <= clamped) i++;
+  return Math.round(i + (clamped - MM_TICKS[i]) / (MM_TICKS[i + 1] - MM_TICKS[i]));
+}
+
 export function clampBpm(bpm: number): number {
   return Math.min(MAX_BPM, Math.max(MIN_BPM, Math.round(bpm)));
 }

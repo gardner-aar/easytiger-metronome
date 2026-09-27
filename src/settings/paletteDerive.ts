@@ -26,7 +26,7 @@ export const PAGE_TINT: Record<Mode, number> = { light: 0.08, dark: 0 };
 
 // The animation area mixes the ANIMATION accent into --paper (the authored bg):
 // `bg` for its background (--anim-bg), `fill` for the faces drawn on it
-// (--anim-fill: the Pendulum's case, the Orbit shape) -- always a step stronger
+// (--anim-fill: the Pendulum's case) -- always a step stronger
 // than bg, so a face still stands out on it. index.css reads them as
 // --anim-bg-tint / --anim-fill-tint.
 //
