@@ -24,7 +24,7 @@
 .beat-counter__num {
   font-size: 26px;
   font-weight: 700;
-  font-family: ui-serif, Georgia, serif;
+  font-family: var(--anim-count-font, ui-serif, Georgia, serif);
   font-variant-numeric: tabular-nums;
   fill: var(--anim-count);
 }

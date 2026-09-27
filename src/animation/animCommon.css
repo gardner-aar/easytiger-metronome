@@ -19,7 +19,8 @@
 .anim-count-num {
   font-size: 30px;
   font-weight: 700;
-  font-family: ui-serif, Georgia, serif;
+  /* Settings > Animation > Count Number Font (animFonts.ts, temporary). */
+  font-family: var(--anim-count-font, ui-serif, Georgia, serif);
   font-variant-numeric: tabular-nums;
   fill: var(--anim-count);
   opacity: 0;

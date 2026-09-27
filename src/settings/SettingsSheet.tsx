@@ -17,6 +17,7 @@ import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { ANIMATION_OPTIONS, animationLabel } from '../animation/animationList';
+import { ANIM_FONT_OPTIONS } from '../animation/animFonts';
 import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash } from '../animation/downbeatFlash';
 import type { AnimationKey } from '../persistence/appState';
 import { checkForUpdate } from '../pwa/checkForUpdate';
@@ -71,7 +72,7 @@ import {
   DOUBLE_TAP_GAP_MAX_MS,
   DOUBLE_TAP_GAP_MIN_MS,
 } from '../bpm/relativeDrag';
-import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
+import { ensureTestFontLoaded, TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { parseAppHeaderNamesCsv } from './appHeaderNames';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
@@ -202,6 +203,9 @@ interface SettingsSheetProps {
   onBeatCounterChange: (on: boolean) => void;
   downbeatFlash: DownbeatFlash;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
+  // Settings > Animation > Count Number Font -- temporary (animFonts.ts).
+  animCountFontKey: string;
+  onAnimCountFontKeyChange: (key: string) => void;
   // Gates the Click Sound picker's audio preview -- per its own page's
   // comment, a preview only ever plays while the metronome itself is
   // stopped.
@@ -444,6 +448,8 @@ export function SettingsSheet({
   onBeatCounterChange,
   downbeatFlash,
   onDownbeatFlashChange,
+  animCountFontKey,
+  onAnimCountFontKeyChange,
   isPlaying,
   volume,
   clickKit,
@@ -534,6 +540,11 @@ export function SettingsSheet({
   useEffect(() => {
     if (isOpen && initialPage) setPage(initialPage);
   }, [isOpen, initialPage]);
+  // Settings > Animation's font rows each show a sample in their own face, so
+  // load every candidate once that page opens (temporary tool, animFonts.ts).
+  useEffect(() => {
+    if (page === 'animation') ANIM_FONT_OPTIONS.forEach((f) => void ensureTestFontLoaded(f));
+  }, [page]);
   const [colorArea, setColorArea] = useState<ColorArea>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
@@ -756,6 +767,26 @@ export function SettingsSheet({
           ))}
         </ul>
         <p className="settings-hint">A quick flash of the animation area on beat 1. Needs a Count.</p>
+        <h3 className="settings-section-title">Count Number Font (testing)</h3>
+        <ul className="settings-list">
+          {ANIM_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onAnimCountFontKeyChange(key)}>
+                <span>{label}</span>
+                <span className="settings-row__trailing">
+                  <span className="settings-font-sample" style={{ fontFamily: cssFamily }}>
+                    1 2 3 4
+                  </span>
+                  {animCountFontKey === key ? (
+                    <CheckIcon className="settings-row__check" />
+                  ) : (
+                    <span className="settings-row__check" aria-hidden="true" />
+                  )}
+                </span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </SettingsPageShell>
     );
   }

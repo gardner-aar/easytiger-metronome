@@ -411,3 +411,13 @@
   outline-offset: -3px;
   border-radius: 12px;
 }
+
+/* Settings > Animation > Count Number Font: each row's "1 2 3 4" in its own
+   face, at the count numbers' bold weight (temporary, animFonts.ts). */
+.settings-font-sample {
+  font-size: 20px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
