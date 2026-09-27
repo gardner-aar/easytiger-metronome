@@ -22,10 +22,22 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // timing, wrapped around a circle. Lines and colors follow the Pendulum (the
 // hand is its arm's ink, the spokes its case outline).
 //
-// Settings > Advanced > Animations > Spinner (spinnerLook.ts): a pale circle
-// through the dots; Size by Tempo (the whole spinner smaller at faster tempos,
-// snapped to the nearest MM value like the Pendulum's bob); Beat Hierarchy
-// (weaker clicks on shorter spokes).
+// Two styles (Settings > Advanced > Animations > Spinner > Style, on trial):
+// - Pie (default): no hand. A translucent pie fills clockwise from 12 on one
+//   beat and is erased clockwise from 12 on the next, alternating, so the only
+//   thing that moves is its edge -- calmer than a line whipping round at 2.4
+//   turns a second (144 BPM), and never a whole-circle blink on the click
+//   (which at 240 BPM would be 4 flashes a second, over the 3-a-second
+//   guideline for flashing content).
+// - Hand: a hand like a clock's.
+//
+// The top dot is the beat: the downbeat hue and full size on count 1, the
+// dark marker ink and a step smaller on the other beats.
+//
+// Also in Settings (spinnerLook.ts): a pale circle through the dots; Size by
+// Tempo (the whole spinner smaller at faster tempos, snapped to the nearest
+// MM value like the Pendulum's bob); Beat Hierarchy (weaker clicks on shorter
+// spokes).
 //
 // Everything is drawn around the hub at 0,0 inside a translated <g>; the
 // scale and rotation are SVG transform attributes (never CSS transform-box,
@@ -40,6 +52,8 @@ const HUB_R = 8;
 // (CLICK_FLASH_SEC); the beat dot a little more on count position 1.
 const LIT_SCALE = 1.35;
 const DOWNBEAT_LIT_SCALE = 1.5;
+// The top dot on beats other than count 1: a step smaller than the downbeat.
+const BEAT_SCALE = 0.85;
 const EDGE_MARGIN = 4;
 // The hand, as a fraction of the beat spoke: short enough to pass under the
 // beat dot rather than cover it.
@@ -70,6 +84,8 @@ const SIZE_GLIDE_TAU_SEC = 0.08;
 const STOP_FINISH_MAX_SEC = 0.4;
 const STOP_BACK_FRACTION = 0.1;
 const STOP_BACK_SEC = 0.25;
+// Pie style's Stop: the pie freezes and fades out over this long.
+const PIE_FADE_SEC = 0.3;
 
 interface Dot {
   // Fraction of a turn (0 = 12 o'clock) and of the full radius.
@@ -106,9 +122,29 @@ function sizeScale(bpm: number, sizeByTempo: boolean, radius: number): number {
   return Math.max(scale, Math.min(1, MIN_SCALED_RADIUS / radius));
 }
 
+function turnXY(turn: number, radius: number): { x: number; y: number } {
+  const a = turn * 2 * Math.PI;
+  return { x: Math.sin(a) * radius, y: -Math.cos(a) * radius };
+}
+
 function dotXY(dot: Dot, radius: number): { x: number; y: number } {
-  const a = dot.turn * 2 * Math.PI;
-  return { x: Math.sin(a) * radius * dot.reach, y: -Math.cos(a) * radius * dot.reach };
+  return turnXY(dot.turn, radius * dot.reach);
+}
+
+const f2 = (n: number) => n.toFixed(2);
+
+// The pie slice from turn `from` to turn `to` (0..1, clockwise from 12) as
+// an SVG path; empty or a full circle at the ends.
+function sectorPath(from: number, to: number, radius: number): string {
+  const span = to - from;
+  if (span <= 0.0005) return '';
+  if (span >= 0.9995) {
+    return `M 0 ${f2(-radius)} A ${f2(radius)} ${f2(radius)} 0 1 1 0 ${f2(radius)} A ${f2(radius)} ${f2(radius)} 0 1 1 0 ${f2(-radius)} Z`;
+  }
+  const a = turnXY(from, radius);
+  const b = turnXY(to, radius);
+  const large = span > 0.5 ? 1 : 0;
+  return `M 0 0 L ${f2(a.x)} ${f2(a.y)} A ${f2(radius)} ${f2(radius)} 0 ${large} 1 ${f2(b.x)} ${f2(b.y)} Z`;
 }
 
 interface SpinnerAnimationProps {
@@ -126,8 +162,8 @@ interface SpinnerAnimationProps {
 
 // Reads the audio clock directly every frame (CLAUDE.md's animation-sync
 // rule); React renders only the structure -- spokes, dots, circle -- and the
-// loop writes the hand's rotation, the size glide and the lit dot straight to
-// the DOM.
+// loop writes the hand's rotation or the pie, the size glide and the dots'
+// states straight to the DOM.
 export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, bpm, look }: SpinnerAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const { cx, cy, radius } = spinnerGeom(view);
@@ -137,13 +173,17 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
   // What the frame loop (keyed only on getScheduler) needs, through a ref. A
   // new `dots` array (every render) makes the loop re-place the dots at the
   // current Size by Tempo scale.
-  const live = useRef({ isPlaying, radius, dots, targetScale: sizeScale(bpm, look.sizeByTempo, radius) });
+  const pie = look.style === 'pie';
+  const live = useRef({ isPlaying, radius, dots, pie, targetScale: sizeScale(bpm, look.sizeByTempo, radius) });
   useEffect(() => {
-    live.current = { isPlaying, radius, dots, targetScale: sizeScale(bpm, look.sizeByTempo, radius) };
+    live.current = { isPlaying, radius, dots, pie, targetScale: sizeScale(bpm, look.sizeByTempo, radius) };
   });
 
   const scaledRef = useRef<SVGGElement | null>(null);
   const handRef = useRef<SVGGElement | null>(null);
+  const pieGroupRef = useRef<SVGGElement | null>(null);
+  const pieRef = useRef<SVGPathElement | null>(null);
+  const pieEdgeRef = useRef<SVGLineElement | null>(null);
   const dotGroupRef = useRef<SVGGElement | null>(null);
 
   useEffect(() => {
@@ -157,6 +197,14 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
     let lastProgress = 0;
     // A Stop still settling: the hand eases from `fromTurn` to `toTurn`.
     let settle: { fromTurn: number; toTurn: number; start: number; dur: number } | null = null;
+    // Pie style: beats since Play (odd ones fill, even ones erase), whether
+    // the current beat and the one before it were count 1 (an erase keeps the
+    // filling beat's color), and a Stop's fade.
+    let beatTime: number | null = null;
+    let beatIndex = 0;
+    let isDown = false;
+    let prevDown = false;
+    let pieFadeStart: number | null = null;
     // Last state written, so a frame only touches what changed.
     let shownScale = -1;
     let shownRadius = -1;
@@ -180,14 +228,22 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
       scale += (targetScale - scale) * (1 - Math.exp(-dt / SIZE_GLIDE_TAU_SEC));
       if (Math.abs(targetScale - scale) < 0.001) scale = targetScale;
 
-      // The hand, as a fraction of a turn, and which dot (if any) just clicked.
+      // The turn so far (the hand's angle, or the pie's edge), and which dot
+      // (if any) just clicked.
+      const pieStyle = live.current.pie;
       let turn = 0;
       let litIndex = -1;
-      let downbeat = false;
       if (playing) {
         settle = null; // Play again mid-settle: the new beat takes over
+        pieFadeStart = null;
         const beat = mostRecentBeat(getScheduler, now);
         if (beat) {
+          if (beat.time !== beatTime) {
+            beatTime = beat.time;
+            beatIndex++;
+            prevDown = isDown;
+            isDown = beat.countPosition === 1;
+          }
           turn = progress.update(getScheduler, now, beat.time, true);
           lastProgress = turn;
           const slice = mostRecentSlice(getScheduler, now);
@@ -195,25 +251,28 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
           // frame at most).
           if (slice && slice.time >= beat.time && now - slice.time < CLICK_FLASH_SEC && slice.subIndex < ds.length) {
             litIndex = slice.subIndex;
-            downbeat = beat.countPosition === 1;
           }
         } else {
           lastProgress = 0;
         }
       } else {
         if (wasPlaying && lastProgress > 0) {
-          // Stop pressed: finish the turn forward, or ease back if it had
-          // barely started.
-          const back = lastProgress < STOP_BACK_FRACTION;
-          const beatLeft = (1 - lastProgress) * (60 / getScheduler().getBpm());
-          settle = {
-            fromTurn: lastProgress,
-            toTurn: back ? 0 : 1,
-            start: now,
-            dur: back ? STOP_BACK_SEC : Math.min(STOP_FINISH_MAX_SEC, beatLeft),
-          };
+          if (pieStyle) {
+            // Stop pressed: the pie stays where it is and fades out.
+            pieFadeStart = now;
+          } else {
+            // Stop pressed: finish the turn forward, or ease back if it had
+            // barely started.
+            const back = lastProgress < STOP_BACK_FRACTION;
+            const beatLeft = (1 - lastProgress) * (60 / getScheduler().getBpm());
+            settle = {
+              fromTurn: lastProgress,
+              toTurn: back ? 0 : 1,
+              start: now,
+              dur: back ? STOP_BACK_SEC : Math.min(STOP_FINISH_MAX_SEC, beatLeft),
+            };
+          }
           progress.reset();
-          lastProgress = 0;
         }
         if (settle) {
           const t = settle.dur <= 0 ? 1 : Math.min(1, (now - settle.start) / settle.dur);
@@ -221,6 +280,56 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
           turn = settle.fromTurn + (settle.toTurn - settle.fromTurn) * eased;
           if (t >= 1) settle = null;
         }
+      }
+
+      if (!pieStyle && !playing) {
+        beatTime = null;
+        beatIndex = 0;
+        isDown = false;
+        prevDown = false;
+      }
+
+      // Pie style: the slice, its edge, and a Stop's fade.
+      if (pieStyle) {
+        let d = '';
+        let opacity = 1;
+        let fading = false;
+        if (playing && beatTime !== null) {
+          d = beatIndex % 2 === 1 ? sectorPath(0, turn, r) : sectorPath(turn, 1, r);
+        } else if (pieFadeStart !== null) {
+          const t = Math.min(1, (now - pieFadeStart) / PIE_FADE_SEC);
+          fading = true;
+          opacity = 1 - t;
+          if (t >= 1) {
+            pieFadeStart = null;
+            fading = false;
+          }
+        }
+        if (!playing && !fading) {
+          beatTime = null;
+          beatIndex = 0;
+          isDown = false;
+          prevDown = false;
+        }
+        const pieEl = pieRef.current;
+        // While fading, the frozen slice keeps its last path.
+        if (pieEl && !fading) {
+          if (pieEl.getAttribute('d') !== d) pieEl.setAttribute('d', d);
+          // Filling, the slice is this beat's; erasing, what's left is the
+          // previous (filling) beat's.
+          const down = beatIndex % 2 === 1 ? isDown : prevDown;
+          pieEl.classList.toggle('spinner__pie--down', down);
+        }
+        const edge = pieEdgeRef.current;
+        if (edge) {
+          const showEdge = playing && beatTime !== null;
+          const { x, y } = turnXY(turn, r);
+          edge.setAttribute('x2', f2(showEdge ? x : 0));
+          edge.setAttribute('y2', f2(showEdge ? y : 0));
+          edge.classList.toggle('spinner__pie-edge--down', isDown);
+        }
+        const group = pieGroupRef.current;
+        if (group) group.setAttribute('opacity', opacity.toFixed(3));
       }
       wasPlaying = playing;
 
@@ -245,14 +354,22 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
         handRef.current?.setAttribute('transform', `rotate(${deg.toFixed(2)})`);
       }
       if (dotEls) {
+        // The top dot is count 1's (downbeat hue, full size) or another
+        // beat's (marker ink, a step smaller). Stopped, and just after Play
+        // until the first click, it shows count 1 -- what Play starts on.
+        const topIsDown = !playing || beatTime === null || isDown;
         for (let i = 0; i < dotEls.length; i++) {
           const lit = i === litIndex;
-          const state = lit ? (downbeat && i === 0 ? 'down' : 'lit') : 'idle';
+          const down = i === 0 && topIsDown;
+          const base = i === 0 && !down ? BEAT_SCALE : 1;
+          const scaleBy = base * (lit ? (down ? DOWNBEAT_LIT_SCALE : LIT_SCALE) : 1);
+          const state = `${lit}-${down}-${scaleBy}`;
           const circle = dotEls[i].firstElementChild;
           if (!circle || shownDot.get(circle) === state) continue;
           shownDot.set(circle, state);
           circle.classList.toggle('spinner__dot--lit', lit);
-          if (lit) circle.setAttribute('transform', `scale(${state === 'down' ? DOWNBEAT_LIT_SCALE : LIT_SCALE})`);
+          circle.classList.toggle('spinner__dot--down', down);
+          if (scaleBy !== 1) circle.setAttribute('transform', `scale(${scaleBy})`);
           else circle.removeAttribute('transform');
         }
       }
@@ -269,6 +386,20 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="spinner__svg" preserveAspectRatio="xMidYMid meet">
         <g transform={`translate(${cx} ${cy})`}>
           <g ref={scaledRef}>
+            {pie && (
+              <g ref={pieGroupRef}>
+                <path ref={pieRef} className="spinner__pie" />
+                <line
+                  ref={pieEdgeRef}
+                  x1={0}
+                  y1={0}
+                  x2={0}
+                  y2={0}
+                  className="spinner__pie-edge"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            )}
             {look.circle &&
               reaches.map((reach) => (
                 <circle key={reach} r={radius * reach} className="spinner__circle" vectorEffect="non-scaling-stroke" />
@@ -279,9 +410,11 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
                 <line key={i} x1={0} y1={0} x2={x} y2={y} className="spinner__spoke" vectorEffect="non-scaling-stroke" />
               );
             })}
-            <g ref={handRef}>
-              <line x1={0} y1={0} x2={0} y2={-handLength} className="spinner__hand" vectorEffect="non-scaling-stroke" />
-            </g>
+            {!pie && (
+              <g ref={handRef}>
+                <line x1={0} y1={0} x2={0} y2={-handLength} className="spinner__hand" vectorEffect="non-scaling-stroke" />
+              </g>
+            )}
           </g>
           <g ref={dotGroupRef} key={`${subdivision}-${swing}-${look.hierarchy}-${radius}`}>
             {dots.map((dot, i) => {

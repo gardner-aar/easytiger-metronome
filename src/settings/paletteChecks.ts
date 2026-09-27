@@ -85,6 +85,14 @@ export const PAIRS: Pair[] = [
   // dots, the Pendulum's idle count pips. All also carried by position/motion.
   { label: 'anim-on-wash (Pendulum progress wedge) on anim-fill (meter face)', fg: '--anim-on-wash', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-downbeat-wash (Pendulum beat-1 wedge) on anim-fill (meter face)', fg: '--anim-downbeat-wash', bg: '--anim-fill', tier: 'decor' },
+  // The Spinner's Pie style: the translucent slice on the page, and the dots drawn over it. Also carried by
+  // position and timing.
+  { label: 'anim-on-wash (Spinner pie) on anim-bg', fg: '--anim-on-wash', bg: '--anim-bg', tier: 'decor' },
+  { label: 'anim-downbeat-wash (Spinner beat-1 pie) on anim-bg', fg: '--anim-downbeat-wash', bg: '--anim-bg', tier: 'decor' },
+  { label: 'anim-marker (Spinner beat dot) on anim-on-wash', fg: '--anim-marker', bg: '--anim-on-wash', tier: 'decor' },
+  { label: 'anim-downbeat (Spinner beat-1 dot) on anim-downbeat-wash', fg: '--anim-downbeat', bg: '--anim-downbeat-wash', tier: 'decor' },
+  { label: 'anim-count (Spinner sub dots) on anim-on-wash', fg: '--anim-count', bg: '--anim-on-wash', tier: 'decor' },
+  { label: 'anim-count (Spinner sub dots) on anim-downbeat-wash', fg: '--anim-count', bg: '--anim-downbeat-wash', tier: 'decor' },
   { label: 'anim-on (progress bar, played dots) on anim-on-soft (lit box)', fg: '--anim-on', bg: '--anim-on-soft', tier: 'decor' },
   { label: 'anim-mark (Pendulum count pips) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
   { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },

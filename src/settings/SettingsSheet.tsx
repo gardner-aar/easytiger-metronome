@@ -75,7 +75,7 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import type { SpinnerLook } from '../animation/spinnerLook';
+import { SPINNER_STYLE_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
 import './SettingsSheet.css';
 
 
@@ -1469,6 +1469,25 @@ export function SettingsSheet({
         </div>
 
         <h3 className="settings-section-title">Spinner</h3>
+        <ul className="settings-list">
+          {SPINNER_STYLE_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className="settings-row"
+                onClick={() => onSpinnerLookChange({ ...spinnerLook, style: key })}
+              >
+                <span>{label}</span>
+                {spinnerLook.style === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">
+          {spinnerLook.style === 'pie'
+            ? 'Pie: a pie fills round on one beat and empties round on the next -- only its edge moves.'
+            : "Hand: a hand turns once per beat, like a clock's."}
+        </p>
         <LookToggle
           label="Show Circle"
           on={spinnerLook.circle}

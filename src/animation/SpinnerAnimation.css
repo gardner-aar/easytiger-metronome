@@ -42,9 +42,35 @@
   fill: var(--anim-marker);
 }
 
-/* The beat, at 12 o'clock, in the downbeat hue. It grows when it clicks but
-   keeps its color. */
+/* Pie style: the slice so far, translucent, under the spokes and dots -- the
+   lit-beat wash, or the downbeat's on count 1. */
+.spinner__pie {
+  fill: var(--anim-on-wash);
+}
+
+.spinner__pie--down {
+  fill: var(--anim-downbeat-wash);
+}
+
+/* The pie's moving edge, so it's easy to follow. */
+.spinner__pie-edge {
+  stroke: var(--anim-on);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.spinner__pie-edge--down {
+  stroke: var(--anim-downbeat);
+}
+
+/* The beat, at 12 o'clock: count 1 in the downbeat hue (and full size, set
+   in SpinnerAnimation.tsx); the other beats in the marker ink, a step
+   smaller. It grows when it clicks but keeps its color. */
 .spinner__dot--beat {
+  fill: var(--anim-marker);
+}
+
+.spinner__dot--beat.spinner__dot--down {
   fill: var(--anim-downbeat);
 }
 
