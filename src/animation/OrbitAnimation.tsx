@@ -3,7 +3,7 @@ import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
-import { beatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
+import { BeatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
 import './animCommon.css';
 import './OrbitAnimation.css';
 
@@ -281,6 +281,8 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
   // Motion state -- refs, not React state, since they're mutated every frame
   // (see CLAUDE.md's animation-sync rule) and must persist across renders.
   const lastBeatTimeRef = useRef<number | null>(null);
+  // How far along the current edge the cursor is (animTiming.ts).
+  const beatProgressRef = useRef(new BeatProgress());
   const lastCursorXYRef = useRef({ x: 0, y: 0 });
   const wasPlayingRef = useRef(false);
 
@@ -399,7 +401,6 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
       if (!playing) {
         setCursorHidden(cursorEl);
       } else {
-        const scheduler = getScheduler();
         const beat = mostRecentBeat(getScheduler, now);
         // Derive geometry from the SAME beat driving everything else below,
         // not from the (possibly one-render-cycle-stale) count/subdivision/
@@ -435,7 +436,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
             }
           }
 
-          const frac = beatProgress(now, beat.time, scheduler.getBpm());
+          const frac = beatProgressRef.current.update(getScheduler, now, beat.time, true);
           const p = cursorXY(layout.geom, beat.count, edgeIndex, frac);
           setCursorVisible(cursorEl, p.x, p.y);
           updateSubDots(layout, edgeIndex, beat.time, now);

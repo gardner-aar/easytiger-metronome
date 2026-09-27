@@ -239,6 +239,33 @@ export class MetronomeScheduler {
     return this.bpm;
   }
 
+  // When the beat after the one sounding now will start -- the end of the
+  // current beat, for animations that sweep across a beat. Unlike `60 / bpm`
+  // from the last beat, this is right even when the tempo changed mid-beat:
+  // each slice's duration is fixed when it's queued, so a beat already
+  // partly queued at the old tempo still ends on the old timing (the bug
+  // where the Pendulum ran at the new speed and then jumped to the far side).
+  // Exact when the next beat start is already queued; otherwise the queue's
+  // end plus the current beat's unqueued slices at the current tempo, which
+  // is what they'll be queued at unless the tempo changes again. Always
+  // available, so it doesn't depend on SCHEDULE_AHEAD_SEC.
+  getNextBeatTime(now: number): number {
+    let next: number | null = null;
+    for (const beat of this.recentBeats) {
+      if (beat.time > now && (next === null || beat.time < next)) next = beat.time;
+    }
+    if (next !== null) return next;
+    if (this.subIndex === 0) return this.nextNoteTime;
+    const isDrums = this.activeSoundMode === 'drums';
+    const groove = DRUM_GROOVES[this.activeGrooveKey];
+    const subCount = (isDrums ? groove.subdivision : this.activePattern.subdivision) ?? 1;
+    const swing = isDrums ? groove.swing : this.activePattern.swing;
+    const secondsPerBeat = 60 / this.bpm;
+    let t = this.nextNoteTime;
+    for (let k = this.subIndex; k < subCount; k++) t += sliceDurationSeconds(secondsPerBeat, subCount, k, swing);
+    return t;
+  }
+
   setVolume(volume: number): void {
     this.volume = volume;
   }

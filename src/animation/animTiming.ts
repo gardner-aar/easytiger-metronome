@@ -1,10 +1,11 @@
 import type { MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValue } from '../audio/scheduler';
 
 // Audio-clock helpers shared by the animations and the Beat Counter.
-// All of them only ever look at already-fired events (time <= now), never the
-// scheduler's not-yet-fired lookahead queue -- see CLAUDE.md's animation-sync
-// rule for why a beat's period comes from `60 / bpm`, not from the next
-// scheduled beat.
+// What's lit comes only from already-fired events (time <= now). How far
+// through a beat we are comes from BeatProgress below, which asks the
+// scheduler for the beat's end (getNextBeatTime) -- always available, never
+// waiting on the lookahead queue to reach the next beat (see CLAUDE.md's
+// animation-sync rule).
 
 // The beat most recently on-or-before "now" -- i.e. whichever beat's click
 // most recently fired.
@@ -42,10 +43,49 @@ export function subdivisionFractions(n: SubdivisionValue, swingOn: boolean): num
   return [1 / 3, 1 / 2, 5 / 6]; // two long-short pairs
 }
 
-// How far (0..1) through a beat "now" is, given that beat's click time and the
-// live tempo -- CLAUDE.md's `(now - beat.time) / (60 / bpm)`, clamped.
-export function beatProgress(now: number, beatTime: number, bpm: number): number {
-  return Math.min(1, Math.max(0, (now - beatTime) / (60 / bpm)));
+// How far (0..1) through the current beat "now" is, for animations that sweep
+// across a beat (the Pendulum's swing, the Orbit cursor). One per animation,
+// held in a ref; call update() every frame.
+//
+// The beat's end comes from the scheduler (getNextBeatTime), not `60 / bpm`
+// from its start: after a mid-beat tempo change the beat in flight keeps the
+// timing it was queued with, and the live-BPM formula then ran the animation
+// at the new speed and snapped it to the far side on the next click (240 ->
+// 40 made the Pendulum jump). And the progress moves continuously toward that
+// end rather than being recomputed from the beat's start, so when the end
+// itself moves (the rest of a subdivided beat getting queued at a new tempo)
+// the motion bends to the new speed instead of jumping. With an unchanging
+// end this is exactly (now - start) / (end - start).
+export class BeatProgress {
+  private beatTime: number | null = null;
+  private progress = 0;
+  private lastNow = 0;
+  private end = 0;
+
+  // `beatTime` is the current beat's click time; `playing` false (a Stop
+  // still finishing its swing) keeps the last known end, since a stopped
+  // scheduler no longer predicts one.
+  update(getScheduler: () => MetronomeScheduler, now: number, beatTime: number, playing: boolean): number {
+    if (playing) this.end = getScheduler().getNextBeatTime(now);
+    if (this.beatTime !== beatTime) {
+      this.beatTime = beatTime;
+      this.progress = 0;
+      this.lastNow = beatTime;
+      if (!playing) this.end = beatTime + 60 / getScheduler().getBpm();
+    }
+    const remaining = this.end - this.lastNow;
+    if (remaining <= 0) {
+      this.progress = 1;
+    } else if (now > this.lastNow) {
+      this.progress = Math.min(1, this.progress + ((1 - this.progress) * (now - this.lastNow)) / remaining);
+    }
+    this.lastNow = Math.max(this.lastNow, now);
+    return this.progress;
+  }
+
+  reset(): void {
+    this.beatTime = null;
+  }
 }
 
 // A subdivision/beat click reads as "just clicked" for this long after it

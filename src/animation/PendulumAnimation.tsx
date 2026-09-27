@@ -4,7 +4,7 @@ import type { MetronomeScheduler } from '../audio/scheduler';
 import { MAX_BPM, MIN_BPM, MM_TICKS } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
-import { beatProgress, mostRecentBeat } from './animTiming';
+import { BeatProgress, mostRecentBeat } from './animTiming';
 import './animCommon.css';
 import './PendulumAnimation.css';
 
@@ -164,6 +164,8 @@ export function PendulumAnimation({
   const fallbackStartProgressRef = useRef(0);
   const fallbackStartTimeRef = useRef(0);
   const wasPlayingRef = useRef(false);
+  // How far through the current beat the swing is (animTiming.ts).
+  const beatProgressRef = useRef(new BeatProgress());
 
   useEffect(() => {
     let rafId: number;
@@ -187,7 +189,6 @@ export function PendulumAnimation({
     }
 
     function frame() {
-      const scheduler = getScheduler();
       const now = getAudioContext().currentTime;
       const playing = isPlayingRef.current;
       const wasPlaying = wasPlayingRef.current;
@@ -229,7 +230,7 @@ export function PendulumAnimation({
         lastBeatTimeRef.current = prev.time;
       }
 
-      const progress = beatProgress(now, prev.time, scheduler.getBpm());
+      const progress = beatProgressRef.current.update(getScheduler, now, prev.time, playing);
 
       // Falling edge (Stop pressed): decide once, using this frame's
       // up-to-date progress/side (resolved above, after any same-frame beat
