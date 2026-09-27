@@ -178,3 +178,27 @@
   color: var(--text-primary);
   text-align: center;
 }
+
+/* Settings > Advanced and its pages (SheetHeader's `advanced`): the header is
+   an accent band, with a small "ADVANCED" label over the title. The label and
+   title use --on-accent, which the palette generator derives to meet 4.5:1 on
+   --accent. The side buttons keep their own --surface circles. */
+.sheet-header--advanced {
+  background: var(--accent);
+  border-bottom-color: var(--accent);
+}
+
+.sheet-header--advanced .sheet-header__title {
+  color: var(--on-accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.sheet-header__eyebrow {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

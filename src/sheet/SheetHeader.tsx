@@ -12,18 +12,27 @@ interface SheetHeaderProps {
   // the title centered either way) rather than rendering a dead button.
   left?: ReactNode;
   right?: ReactNode;
+  // Settings > Advanced and its pages: an accent-filled header, so they can't
+  // be mistaken for the regular Settings pages at a glance...
+  advanced?: boolean;
+  // ...with this small label over the title (omitted on the Advanced page
+  // itself, where it would just repeat the title).
+  eyebrow?: string;
 }
 
 // The Back/X -- Title -- Done/check bar shared by Settings pages
 // (SettingsPageShell) and the BPM Keypad, so every
 // sheet's header looks the same by construction. Buttons in the side slots
 // use the .sheet-header__btn / .sheet-header__icon classes.
-export function SheetHeader({ headerSlot, title, left, right }: SheetHeaderProps) {
+export function SheetHeader({ headerSlot, title, left, right, advanced = false, eyebrow }: SheetHeaderProps) {
   if (!headerSlot) return null;
   return createPortal(
-    <div className="sheet-header">
+    <div className={advanced ? 'sheet-header sheet-header--advanced' : 'sheet-header'}>
       {left ?? <span />}
-      <span className="sheet-header__title">{title}</span>
+      <span className="sheet-header__title">
+        {eyebrow && <span className="sheet-header__eyebrow">{eyebrow}</span>}
+        {title}
+      </span>
       {right ?? <span />}
     </div>,
     headerSlot,

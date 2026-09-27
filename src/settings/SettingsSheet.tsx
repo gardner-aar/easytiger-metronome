@@ -852,7 +852,7 @@ export function SettingsSheet({
 
   if (page === 'bpmFont') {
     return (
-      <SettingsPageShell title="BPM Font" onBack={() => setPage('advFonts')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="BPM Font" advanced onBack={() => setPage('advFonts')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
           {TEST_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
             <li key={key}>
@@ -963,7 +963,7 @@ export function SettingsSheet({
 
   if (page === 'infoLogs') {
     return (
-      <SettingsPageShell title="Info Logs" onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Info Logs" advanced onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-info-logs__hint">
           Captures meaningful app events automatically, even with Console Debug Logging off. Copy and paste into an
           email or message when reporting a problem.
@@ -994,7 +994,7 @@ export function SettingsSheet({
   // drill-down page below. Order here is the order shown.
   if (page === 'advanced') {
     return (
-      <SettingsPageShell title="Advanced" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Advanced" advanced onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <ul className="settings-list">
           {ADVANCED_GROUPS.map(({ page: groupPage, label }) => (
             <li key={groupPage}>
@@ -1011,7 +1011,7 @@ export function SettingsSheet({
 
   if (page === 'advDial') {
     return (
-      <SettingsPageShell title="BPM Dial" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="BPM Dial" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <h3 className="settings-section-title">Look</h3>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
@@ -1210,7 +1210,7 @@ export function SettingsSheet({
 
   if (page === 'advTap') {
     return (
-      <SettingsPageShell title="Tap Tempo" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Tap Tempo" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
           Once you've tapped enough, every tap sets the BPM from the gaps between your taps. A session ends when you
           stop tapping or press anything else.
@@ -1293,7 +1293,7 @@ export function SettingsSheet({
       onStartStopLookChange({ ...startStopLook, [key]: value });
     const R = PLAY_LOOK_RANGES;
     return (
-      <SettingsPageShell title="Start/Stop Button" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Start/Stop Button" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <StartStopPreview look={startStopLook} side={startStopSide} />
 
         <LookSlider
@@ -1369,7 +1369,7 @@ export function SettingsSheet({
     const FR = FRAME_LOOK_RANGES;
     const shadowOff = animFrameLook.shadowDepth === 0;
     return (
-      <SettingsPageShell title="Animations" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Animations" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <h3 className="settings-section-title">Frame Border</h3>
         <ul className="settings-list">
           {FRAME_BORDER_OPTIONS.map(({ key, label }) => (
@@ -1495,7 +1495,7 @@ export function SettingsSheet({
 
   if (page === 'advBackup') {
     return (
-      <SettingsPageShell title="Backup & Restore" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Backup & Restore" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <BackupRestore current={persistedState} />
       </SettingsPageShell>
     );
@@ -1503,7 +1503,7 @@ export function SettingsSheet({
 
   if (page === 'advAudio') {
     return (
-      <SettingsPageShell title="Audio" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Audio" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <LookToggle label="Volume Pop-Up" on={volumePopup} onChange={onVolumePopupChange} />
         <p className="settings-hint">
           On: the speaker is a button that opens a vertical volume slider above it; tap anywhere else to close it.
@@ -1536,7 +1536,7 @@ export function SettingsSheet({
 
   if (page === 'advFonts') {
     return (
-      <SettingsPageShell title="Fonts & Header" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Fonts & Header" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         {/* Font-testing tool -- see testFonts.ts's own comment on why this
             row (and the whole picker) is meant to go away once a final
             font is chosen. */}
@@ -1615,7 +1615,7 @@ export function SettingsSheet({
 
   if (page === 'advDebug') {
     return (
-      <SettingsPageShell title="Debug" onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Debug" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Debug Drag Overlay</span>
           <button
@@ -1694,7 +1694,7 @@ export function SettingsSheet({
 
   if (page === 'restoreDefaults') {
     return (
-      <SettingsPageShell title="Restore Defaults" onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Restore Defaults" advanced onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
           Resets every Advanced setting to its default: dial and tap tuning, animations, click levels, fonts, app
           name candidates and the debug switches. Your BPM, volume, Click Sound, Button Layout, Keyboard Shortcuts, Theme and Color
@@ -1798,6 +1798,8 @@ export function SettingsSheet({
 
 interface SettingsPageShellProps {
   title: string;
+  // Settings > Advanced and the pages under it (SheetHeader's advanced look).
+  advanced?: boolean;
   // Omitted on the root page -- nothing to go back to there, so the header
   // just leaves that grid cell empty (see .sheet-header's own
   // fixed-width columns in Sheet.css) rather than rendering a
@@ -1816,7 +1818,7 @@ interface SettingsPageShellProps {
   children: ReactNode;
 }
 
-function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
+function SettingsPageShell({ title, advanced, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
   const pageRef = useRef<HTMLDivElement | null>(null);
   useTouchSliders(pageRef);
   return (
@@ -1824,6 +1826,8 @@ function SettingsPageShell({ title, onBack, onDone, headerSlot, children }: Sett
       <SheetHeader
         headerSlot={headerSlot}
         title={title}
+        advanced={advanced}
+        eyebrow={advanced && title !== 'Advanced' ? 'Advanced' : undefined}
         left={
           onBack && (
             <button type="button" className="sheet-header__btn" onClick={onBack} aria-label="Back">
