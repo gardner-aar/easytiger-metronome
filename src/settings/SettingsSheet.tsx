@@ -200,6 +200,8 @@ interface SettingsSheetProps {
   onAnimationKeyChange: (key: AnimationKey) => void;
   beatCounter: boolean;
   onBeatCounterChange: (on: boolean) => void;
+  beatCounterStartLit: boolean;
+  onBeatCounterStartLitChange: (on: boolean) => void;
   downbeatFlash: DownbeatFlash;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
   // Gates the Click Sound picker's audio preview -- per its own page's
@@ -442,6 +444,8 @@ export function SettingsSheet({
   onAnimationKeyChange,
   beatCounter,
   onBeatCounterChange,
+  beatCounterStartLit,
+  onBeatCounterStartLitChange,
   downbeatFlash,
   onDownbeatFlashChange,
   isPlaying,
@@ -740,10 +744,17 @@ export function SettingsSheet({
         </ul>
         <p className="settings-hint">You can also swipe the animation area left or right.</p>
         <LookToggle label="Beat Counter" on={beatCounter} onChange={onBeatCounterChange} />
-        <p className="settings-hint">
-          Beat numbers and subdivision dots across the top of the animation. They go dark as the bar plays and all light
-          up again on beat 1.
-        </p>
+        <p className="settings-hint">Beat numbers and subdivision dots across the top of the animation.</p>
+        {beatCounter && (
+          <>
+            <LookToggle label="Start All Lit" on={beatCounterStartLit} onChange={onBeatCounterStartLitChange} />
+            <p className="settings-hint">
+              {beatCounterStartLit
+                ? 'On: everything starts lit and goes dark as the bar plays, then all lights up again on beat 1.'
+                : 'Off: everything starts dark and lights up as the bar plays, then starts over on beat 1.'}
+            </p>
+          </>
+        )}
         <h3 className="settings-section-title">Flash Downbeat</h3>
         <ul className="settings-list">
           {DOWNBEAT_FLASH_OPTIONS.map(({ key, label }) => (
