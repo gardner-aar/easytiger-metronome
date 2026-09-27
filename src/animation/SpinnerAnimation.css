@@ -63,9 +63,8 @@
   stroke: var(--anim-downbeat);
 }
 
-/* The beat, at 12 o'clock: count 1 in the downbeat hue (and full size, set
-   in SpinnerAnimation.tsx); the other beats in the marker ink, a step
-   smaller. It grows when it clicks but keeps its color. */
+/* The beat, at 12 o'clock: count 1 in the downbeat hue, the other beats in
+   the marker ink. */
 .spinner__dot--beat {
   fill: var(--anim-marker);
 }

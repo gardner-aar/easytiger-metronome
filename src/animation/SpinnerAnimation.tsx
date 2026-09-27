@@ -31,8 +31,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 //   guideline for flashing content).
 // - Hand: a hand like a clock's.
 //
-// The top dot is the beat: the downbeat hue and full size on count 1, the
-// dark marker ink and a step smaller on the other beats.
+// The top dot is the beat: the downbeat hue on count 1, the dark marker ink
+// on the other beats. Dots change color on their click, never size.
 //
 // Also in Settings (spinnerLook.ts): a pale circle through the dots; Size by
 // Tempo (the whole spinner smaller at faster tempos, snapped to the nearest
@@ -48,12 +48,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 const BEAT_DOT_R = 12;
 const SUB_DOT_R = 10;
 const HUB_R = 8;
-// A dot grows by this much while its click is "just clicked"
-// (CLICK_FLASH_SEC); the beat dot a little more on count position 1.
-const LIT_SCALE = 1.35;
-const DOWNBEAT_LIT_SCALE = 1.5;
-// The top dot on beats other than count 1: a step smaller than the downbeat.
-const BEAT_SCALE = 0.85;
+// Dots never change size while playing -- only color (the growing flash on
+// each click was distracting at fast tempos, 2026-09-27).
 const EDGE_MARGIN = 4;
 // The hand, as a fraction of the beat spoke: short enough to pass under the
 // beat dot rather than cover it.
@@ -112,7 +108,7 @@ function spinnerDots(subdivision: SubdivisionValue, swing: boolean, hierarchy: b
 // bottomClearance (off the ⋯ button), with room for a lit beat dot.
 function spinnerGeom(view: AnimView): { cx: number; cy: number; radius: number } {
   const avail = view.h - view.bottomClearance;
-  const radius = Math.min(avail, view.w) / 2 - BEAT_DOT_R * DOWNBEAT_LIT_SCALE - EDGE_MARGIN;
+  const radius = Math.min(avail, view.w) / 2 - BEAT_DOT_R - EDGE_MARGIN;
   return { cx: view.w / 2, cy: avail / 2, radius: Math.max(20, radius) };
 }
 
@@ -354,23 +350,19 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
         handRef.current?.setAttribute('transform', `rotate(${deg.toFixed(2)})`);
       }
       if (dotEls) {
-        // The top dot is count 1's (downbeat hue, full size) or another
-        // beat's (marker ink, a step smaller). Stopped, and just after Play
-        // until the first click, it shows count 1 -- what Play starts on.
+        // The top dot is count 1's (downbeat hue) or another beat's (marker
+        // ink). Stopped, and just after Play until the first click, it shows
+        // count 1 -- what Play starts on.
         const topIsDown = !playing || beatTime === null || isDown;
         for (let i = 0; i < dotEls.length; i++) {
           const lit = i === litIndex;
           const down = i === 0 && topIsDown;
-          const base = i === 0 && !down ? BEAT_SCALE : 1;
-          const scaleBy = base * (lit ? (down ? DOWNBEAT_LIT_SCALE : LIT_SCALE) : 1);
-          const state = `${lit}-${down}-${scaleBy}`;
+          const state = `${lit}-${down}`;
           const circle = dotEls[i].firstElementChild;
           if (!circle || shownDot.get(circle) === state) continue;
           shownDot.set(circle, state);
           circle.classList.toggle('spinner__dot--lit', lit);
           circle.classList.toggle('spinner__dot--down', down);
-          if (scaleBy !== 1) circle.setAttribute('transform', `scale(${scaleBy})`);
-          else circle.removeAttribute('transform');
         }
       }
       rafId = requestAnimationFrame(frame);
