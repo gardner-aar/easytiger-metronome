@@ -1,0 +1,56 @@
+/* The Beat Counter strip (BeatCounter.tsx) across the top of the animation
+   frame. Only --anim-* colors, like every animation stylesheet. */
+.beat-counter {
+  flex: none;
+  height: 34px;
+  padding: 6px 12px 0;
+  box-sizing: content-box;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  /* Paints over the frame's Background flash wash. */
+  position: relative;
+}
+
+.beat-counter__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* Lit (the resting state): dots in the lit-beat glow, numbers in the
+   animation's count ink, 1 in the downbeat hue. */
+.beat-counter__num {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: ui-serif, Georgia, serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--anim-count);
+}
+
+.beat-counter__num--downbeat {
+  fill: var(--anim-count-downbeat);
+}
+
+.beat-counter__dot,
+.beat-counter__beat-dot {
+  fill: var(--anim-on);
+}
+
+/* The click that just sounded, for CLICK_FLASH_SEC: a little bigger. */
+.beat-counter__item {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.beat-counter__item--current {
+  transform: scale(1.3);
+}
+
+/* Already played this bar. Set from the audio clock every frame, so no
+   transition -- the relight on the downbeat should be instant. */
+.beat-counter__item--dark {
+  fill: var(--anim-line-faint);
+  opacity: 0.45;
+}

@@ -13,100 +13,34 @@
   height: 100%;
 }
 
-/* A tapered filled shape (NEEDLE_D in PendulumAnimation.tsx), not a stroked
-   line, so it narrows toward the tip like a VU meter's needle. */
-.pendulum__rod {
-  fill: var(--anim-marker);
+/* The metronome's case: the animation area's accent outline, filled a step
+   stronger than the area's own --anim-bg. */
+.pendulum__case {
+  fill: var(--anim-fill);
+  stroke: var(--anim-mark);
+  stroke-width: 5;
 }
 
-.pendulum__bob {
-  /* The rod's own --anim-marker ink as an end-cap -- never an accent color,
-     so it doesn't read as a draggable-looking control (it isn't one; only
-     the main BPM dial sets tempo). It used to be a fixed #2b2420, which is
-     near-invisible against the Dark-mode background (1.2:1). */
-  fill: var(--anim-marker);
+.pendulum__crossbar {
+  stroke: var(--anim-mark);
+  stroke-width: 4;
 }
 
-/* VU meter face-plate bottom edge -- see the comment beside it in
-   PendulumAnimation.tsx. Same weight/color as the arc's own end ticks so it
-   reads as part of the same static reference geometry. */
-.pendulum__seam {
-  stroke: var(--anim-line);
-  stroke-width: var(--anim-stroke-tick);
+/* The moving parts in the quiet --anim-marker ink -- never an accent color,
+   so the fixed thumb doesn't read as a control (only the main BPM dial sets
+   tempo). */
+.pendulum__arm {
+  stroke: var(--anim-marker);
+  stroke-width: 9;
   stroke-linecap: round;
 }
 
-.pendulum__arc-group--hidden {
-  display: none;
+.pendulum__thumb,
+.pendulum__weight {
+  fill: var(--anim-marker);
 }
 
-/* The meter face (facePathD): the fan the needle sweeps, tinted a step
-   stronger than the animation area's own --anim-bg. Part of the arc group, so
-   it hides with the arc. */
-.pendulum__face {
+/* The pivot, as a small dot of the case's own fill on the arm. */
+.pendulum__hub {
   fill: var(--anim-fill);
 }
-
-.pendulum__arc {
-  fill: none;
-  stroke: var(--anim-line);
-  stroke-width: var(--anim-stroke-outline);
-}
-
-.pendulum__end-tick {
-  stroke: var(--anim-line);
-  stroke-width: var(--anim-stroke-tick);
-  stroke-linecap: round;
-}
-
-.pendulum__sub-tick {
-  stroke: var(--anim-line-faint);
-  stroke-width: var(--anim-stroke-tick);
-  stroke-linecap: round;
-}
-
-/* The progress wedge (wedgePathD): the face filling in behind the needle over
-   each beat, from the extreme it left -- a translucent wash of the lit-beat
-   color, in the downbeat hue on beat 1. (The solid --anim-on-soft was barely
-   distinguishable from the face on the pastel Light palettes, and glaring on
-   Dark.) Redrawn every frame from the audio clock, so no transition. */
-.pendulum__wedge {
-  fill: var(--anim-on-wash);
-}
-
-.pendulum__wedge--downbeat {
-  fill: var(--anim-downbeat-wash);
-}
-
-/* The tick that just clicked -- a subdivision tick the needle crossed, or the
-   end tick it's leaving on the beat -- lights for CLICK_FLASH_SEC
-   (animTiming.ts), toggled from the audio clock each frame. */
-.pendulum__tick--lit {
-  stroke: var(--anim-on);
-  stroke-width: var(--anim-stroke-lit);
-}
-
-.pendulum__tick--downbeat {
-  stroke: var(--anim-downbeat);
-}
-
-/* Count pips above the arc: idle beats in the accent, like Box-Dots' idle
-   dots; pip 1 in the downbeat hue even at rest; the current beat's pip lit
-   (and larger, set in PendulumAnimation.tsx). */
-.pendulum__pip {
-  fill: var(--anim-mark);
-}
-
-.pendulum__pip--downbeat {
-  fill: var(--anim-downbeat);
-}
-
-.pendulum__pip--lit {
-  fill: var(--anim-on);
-}
-
-.pendulum__pip--downbeat.pendulum__pip--lit {
-  fill: var(--anim-downbeat);
-}
-
-/* The count numbers use the shared .anim-count-num (animCommon.css). */

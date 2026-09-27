@@ -108,11 +108,107 @@
   box-shadow: inset var(--frame-shadow-x, 0) var(--frame-shadow-y, 0) var(--frame-shadow-blur, 0)
     color-mix(in srgb, var(--anim-shade) var(--frame-shadow-alpha, 0%), transparent);
   border-radius: var(--frame-radius, 12px);
+  /* The Beat Counter strip (when on) on top, the animation stage under it. */
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  position: relative;
+}
+
+/* Takes the height the Beat Counter leaves. The animation inside fills it
+   absolutely (against this box, not the viewport), so its height never
+   depends on percentage heights inside a flex item. */
+.main-screen__animation-stage {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+}
+
+.main-screen__animation-stage > * {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+}
+
+/* ---- Settings > Animation > Flash Downbeat (useDownbeatFlash.ts) ----
+   --flash runs 1 -> 0 over each downbeat's fade, written every animation
+   frame from the audio clock; data-flash-peak marks its first part. Nothing
+   here transitions: the value itself is the animation. */
+
+/* Background: a wash of the lit-beat glow behind the drawing (the counter and
+   the stage are positioned, so they paint over it). */
+.main-screen__animation-frame[data-flash-style='background']::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--anim-on);
+  opacity: calc(var(--flash, 0) * 0.45);
+  pointer-events: none;
+}
+
+/* Border: a thick ring of the glow just inside the frame's edge, over the
+   drawing. */
+.main-screen__animation-frame[data-flash-style='border']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 6px var(--anim-on);
+  opacity: var(--flash, 0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Invert: the whole panel's colors flip for the first part of the fade (a
+   partial invert is flat grey, so it can't fade). hue-rotate brings the hues
+   back, so it reads as light/dark swapped rather than a different Color. */
+.main-screen__animation-frame[data-flash-style='invert'][data-flash-peak] {
+  filter: invert(1) hue-rotate(180deg);
+}
+
+/* Glow Ring: a soft halo spreading outside the frame (into the area's
+   padding). Replaces the inset shadow for the moment it's lit. */
+.main-screen__animation-frame[data-flash-style='glow'] {
+  box-shadow:
+    inset var(--frame-shadow-x, 0) var(--frame-shadow-y, 0) var(--frame-shadow-blur, 0)
+      color-mix(in srgb, var(--anim-shade) var(--frame-shadow-alpha, 0%), transparent),
+    0 0 calc(var(--flash, 0) * 16px) calc(var(--flash, 0) * 5px) var(--anim-on);
+}
+
+/* The ⋯ button: opens Settings > Animation. Bottom-right, level with the page
+   dots; its own press never starts a swipe (onAnimationPointerDown skips
+   buttons). */
+.main-screen__anim-more {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 3;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--anim-line-faint);
+  background: color-mix(in srgb, var(--anim-bg) 80%, transparent);
+  color: var(--anim-marker);
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
-  position: relative;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A 44px touch area around the 32px circle. */
+.main-screen__anim-more::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+.main-screen__anim-more-icon {
+  width: 18px;
+  height: 18px;
 }
 
 /* Every choice but grey is the animation area's own Color (the --anim-*

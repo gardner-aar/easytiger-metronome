@@ -27,10 +27,13 @@ import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAMES_CSV, PRIMARY_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
+import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
 import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../mainScreen/animFrameLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
+// 'boxDots' is out of the rotation (animationList.ts); a saved one loads as
+// the default.
 export type AnimationKey = 'pendulum' | 'boxDots' | 'orbit';
 
 // Settings > Start/Stop Location -- which side of the BPM row the Play/Stop
@@ -53,6 +56,11 @@ export interface PersistedAppState {
   // it's off so turning it back on restores the last pick.
   separateAnimationHue: boolean;
   animationHue: HueTheme;
+  // Settings > Animation: the Beat Counter strip across the top of the
+  // animation area (BeatCounter.tsx), and the Flash Downbeat style
+  // (downbeatFlash.ts). Main settings, so Restore Defaults leaves them.
+  beatCounter: boolean;
+  downbeatFlash: DownbeatFlash;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
   // gaps, or an EMA with tapEmaAlpha -- both kept for beta testers to
@@ -173,6 +181,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Same Color as the rest of the UI, until someone picks otherwise.
   separateAnimationHue: false,
   animationHue: 'apricot',
+  beatCounter: true,
+  downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   tapAlgorithm: 'average',
   tapAverageGaps: 4,
   tapEmaAlpha: 0.2,
@@ -335,7 +345,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
-const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'orbit'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
@@ -561,6 +571,8 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
       ? (p.startStopSide as StartStopSide)
       : DEFAULT_APP_STATE.startStopSide,
+    beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
+    downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
     keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,

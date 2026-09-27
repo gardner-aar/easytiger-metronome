@@ -24,8 +24,13 @@ import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { animFrameLookProps } from './animFrameLook';
 import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
+import { BeatCounter } from '../animation/BeatCounter';
+import { useDownbeatFlash } from '../animation/useDownbeatFlash';
+import type { DownbeatFlash } from '../animation/downbeatFlash';
+import { ANIMATION_ORDER } from '../animation/animationList';
+import { MoreIcon } from '../components/icons';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
-import { SettingsSheet } from '../settings/SettingsSheet';
+import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
 import { AppNamesModal } from '../settings/AppNamesModal';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import {
@@ -65,9 +70,9 @@ const SWIPE_THRESHOLD_PX = 60;
 // tap" (rather than a swipe, or neither) is still needed either way.
 const HEADER_TAP_MAX_TRAVEL_PX = 10;
 
-// Swipe order for the Animation Area (see onAnimationPointerUp) -- swiping
-// left advances, swiping right goes back, wrapping at either end.
-const ANIMATION_ORDER: AnimationKey[] = ['pendulum', 'boxDots', 'orbit'];
+// Swipe order for the Animation Area (see onAnimationPointerUp) is
+// ANIMATION_ORDER (animationList.ts) -- swiping left advances, swiping right
+// goes back, wrapping at either end.
 
 // The volume keys' step -- coarser than VolumeSlider's own 1% arrow step,
 // which is for fine positioning once the slider has focus.
@@ -112,6 +117,8 @@ export function MainScreen() {
   const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
+  const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
+  const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
   const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
@@ -165,6 +172,13 @@ export function MainScreen() {
   const [consoleLoggingEnabled, setConsoleLoggingEnabledState] = useState(isConsoleLoggingEnabled);
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  // The page the animation area's ⋯ button opens Settings to; null (every
+  // other way in) reopens on whichever page was last showing.
+  const [settingsInitialPage, setSettingsInitialPage] = useState<SettingsEntryPage | null>(null);
+  function openSettings(page: SettingsEntryPage | null = null) {
+    setSettingsInitialPage(page);
+    setSettingsSheetOpen(true);
+  }
   const [isKeypadOpen, setKeypadOpen] = useState(false);
   const keypadAnchorRef = useRef<HTMLElement | null>(null);
   // A digit key opens the keypad with that digit already typed.
@@ -305,6 +319,8 @@ export function MainScreen() {
       hueTheme,
       separateAnimationHue,
       animationHue,
+      beatCounter,
+      downbeatFlash,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -354,6 +370,8 @@ export function MainScreen() {
       hueTheme,
       separateAnimationHue,
       animationHue,
+      beatCounter,
+      downbeatFlash,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -761,7 +779,7 @@ export function MainScreen() {
         setShortcutHelpOpen((open) => !open);
         break;
       case 'settings':
-        setSettingsSheetOpen(true);
+        openSettings();
         break;
       case 'appUpdate':
         requestUpdateKey();
@@ -813,6 +831,10 @@ export function MainScreen() {
   });
 
   const pendingTransition = usePendingTransition(getScheduler, isPlaying);
+
+  // Settings > Animation > Flash Downbeat, written straight onto the frame.
+  const animFrameRef = useRef<HTMLDivElement | null>(null);
+  useDownbeatFlash(animFrameRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
   return (
@@ -858,7 +880,24 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue} {...animFrameLookProps(animFrameLook)}>
+        <div
+          ref={animFrameRef}
+          className="main-screen__animation-frame"
+          data-anim-hue={shownAnimationHue}
+          data-flash-style={downbeatFlash}
+          {...animFrameLookProps(animFrameLook)}
+        >
+          {beatCounter && (
+            <BeatCounter
+              isPlaying={isPlaying}
+              getScheduler={getScheduler}
+              count={gatedPattern.count}
+              subdivision={gatedPattern.subdivision}
+            />
+          )}
+          {/* The animation gets whatever the Beat Counter leaves; each one
+              re-fits itself to it (useAnimView's ResizeObserver). */}
+          <div className="main-screen__animation-stage">
           {animationKey === 'boxDots' ? (
             <BoxDotsAnimation
               isPlaying={isPlaying}
@@ -880,14 +919,20 @@ export function MainScreen() {
             <PendulumAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
-              showArc
               arcWidthFraction={pendulumArcWidth}
-              count={gatedPattern.count}
-              subdivision={gatedPattern.subdivision}
-              swing={gatedPattern.swing}
               stopFallbackThreshold={pendulumStopFallbackThreshold}
             />
           )}
+          </div>
+
+          <button
+            type="button"
+            className="main-screen__anim-more"
+            onClick={() => openSettings('animation')}
+            aria-label="Animation settings"
+          >
+            <MoreIcon className="main-screen__anim-more-icon" />
+          </button>
 
           {/* Inside the frame, not a separate row above the dial cluster --
               the conventional placement for carousel/swipe page dots is
@@ -962,7 +1007,7 @@ export function MainScreen() {
       <FooterRow
         volume={volume}
         onVolumeChange={setVolume}
-        onOpenSettings={() => setSettingsSheetOpen(true)}
+        onOpenSettings={() => openSettings()}
         volumePopup={volumePopup}
         debugOverlay={dialDebugOverlay}
       />
@@ -973,6 +1018,13 @@ export function MainScreen() {
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
+            initialPage={settingsInitialPage}
+            animationKey={animationKey}
+            onAnimationKeyChange={setAnimationKey}
+            beatCounter={beatCounter}
+            onBeatCounterChange={setBeatCounter}
+            downbeatFlash={downbeatFlash}
+            onDownbeatFlashChange={setDownbeatFlash}
             isPlaying={isPlaying}
             volume={volume}
             clickKit={clickConfig.clickKit}

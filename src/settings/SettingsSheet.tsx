@@ -16,6 +16,9 @@ import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
+import { ANIMATION_OPTIONS, animationLabel } from '../animation/animationList';
+import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash } from '../animation/downbeatFlash';
+import type { AnimationKey } from '../persistence/appState';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BEAT_BOX_SCALE_MAX,
@@ -138,8 +141,13 @@ const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] 
 // Separate Animation Area Color on).
 type ColorArea = 'main' | 'anim';
 
+// The pages Settings can be opened straight to (the animation area's ⋯ button
+// opens 'animation'); otherwise it reopens on whichever page was last showing.
+export type SettingsEntryPage = 'animation';
+
 type SettingsPage =
   | 'root'
+  | 'animation'
   | 'theme'
   | 'color'
   | 'advanced'
@@ -184,6 +192,16 @@ interface SettingsSheetProps {
   // Back/Done handlers, e.g. Sheet.tsx's swipe-down-to-dismiss or backdrop
   // tap, both of which call onClose directly.
   isOpen: boolean;
+  // Set when Settings was opened to a specific page (see SettingsEntryPage).
+  initialPage?: SettingsEntryPage | null;
+  // Settings > Animation: which animation shows, the Beat Counter strip, and
+  // the Flash Downbeat style (useDownbeatFlash.ts).
+  animationKey: AnimationKey;
+  onAnimationKeyChange: (key: AnimationKey) => void;
+  beatCounter: boolean;
+  onBeatCounterChange: (on: boolean) => void;
+  downbeatFlash: DownbeatFlash;
+  onDownbeatFlashChange: (style: DownbeatFlash) => void;
   // Gates the Click Sound picker's audio preview -- per its own page's
   // comment, a preview only ever plays while the metronome itself is
   // stopped.
@@ -419,6 +437,13 @@ export function SettingsSheet({
   onClose,
   headerSlot,
   isOpen,
+  initialPage,
+  animationKey,
+  onAnimationKeyChange,
+  beatCounter,
+  onBeatCounterChange,
+  downbeatFlash,
+  onDownbeatFlashChange,
   isPlaying,
   volume,
   clickKit,
@@ -506,6 +531,9 @@ export function SettingsSheet({
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
+  useEffect(() => {
+    if (isOpen && initialPage) setPage(initialPage);
+  }, [isOpen, initialPage]);
   const [colorArea, setColorArea] = useState<ColorArea>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
@@ -695,6 +723,41 @@ export function SettingsSheet({
       // so this isn't a dead end, just a worse one.
       setCopyStatus('error');
     }
+  }
+
+  if (page === 'animation') {
+    return (
+      <SettingsPageShell title="Animation" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
+        <ul className="settings-list">
+          {ANIMATION_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onAnimationKeyChange(key)}>
+                <span>{label}</span>
+                {animationKey === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">You can also swipe the animation area left or right.</p>
+        <LookToggle label="Beat Counter" on={beatCounter} onChange={onBeatCounterChange} />
+        <p className="settings-hint">
+          Beat numbers and subdivision dots across the top of the animation. They go dark as the bar plays and all light
+          up again on beat 1.
+        </p>
+        <h3 className="settings-section-title">Flash Downbeat</h3>
+        <ul className="settings-list">
+          {DOWNBEAT_FLASH_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onDownbeatFlashChange(key)}>
+                <span>{label}</span>
+                {downbeatFlash === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">A quick flash of the animation area on beat 1. Needs a Count.</p>
+      </SettingsPageShell>
+    );
   }
 
   if (page === 'theme') {
@@ -1680,6 +1743,15 @@ export function SettingsSheet({
             <span>Button Layout</span>
             <span className="settings-row__trailing">
               <span className="settings-row__value">{startStopSideLabel(startStopSide)}</span>
+              <ChevronRightIcon className="settings-row__chevron" />
+            </span>
+          </button>
+        </li>
+        <li>
+          <button type="button" className="settings-row" onClick={() => setPage('animation')}>
+            <span>Animation</span>
+            <span className="settings-row__trailing">
+              <span className="settings-row__value">{animationLabel(animationKey)}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
           </button>

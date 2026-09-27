@@ -175,3 +175,14 @@ export function GearIcon({ className }: IconProps) {
     </svg>
   );
 }
+
+// "More" (three dots) -- the animation area's button to its settings.
+export function MoreIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
+      <circle cx="5.5" cy="12" r="2" />
+      <circle cx="12" cy="12" r="2" />
+      <circle cx="18.5" cy="12" r="2" />
+    </svg>
+  );
+}
