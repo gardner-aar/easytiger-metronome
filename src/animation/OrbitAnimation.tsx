@@ -84,14 +84,14 @@ const SUB_DOT_LIT_SCALE = 1.6; // a subdivision dot grows by this much while it 
 const TRAIL_CURVE_STEPS = 40;
 
 const CURSOR_FADE_MS = 300; // On Stop, the cursor fades out in place over this long.
-// Not a prototype slider -- BoxDotsAnimation.tsx's own on-device testing
+// Not a prototype slider -- the old Box-Dots animation's on-device testing
 // found <300ms reads as a flash, not a fade (see its halo comments), so the
 // vertex click-flash here uses that same figure rather than the prototype's
 // untested internal default (150ms).
 const FLASH_MS = 300;
 
 // How far a vertex's halo ring extends past the dot, as a fraction of the
-// dot's diameter -- BoxDotsAnimation.tsx's HALO_PAD_RATIO. The halo used to
+// dot's diameter -- the old Box-Dots animation's HALO_PAD_RATIO. The halo used to
 // have the dot's own radius, so the dot covered it completely.
 const HALO_PAD_RATIO = 0.32;
 const VERTEX_HALO_R = VERTEX_DOT_R * (1 + 2 * HALO_PAD_RATIO);
@@ -420,7 +420,7 @@ export function OrbitAnimation({ isPlaying, getScheduler, count, subdivision, sw
           // beatNumber is already a correct, reset-aware 0-indexed position
           // (the scheduler applies the Count-change transition rules itself
           // -- see scheduler.ts's advanceBeat) -- the modulo here is just
-          // defensive, matching BoxDotsAnimation.tsx's own `% boxCount`.
+          // defensive, as the old Box-Dots animation did.
           const edgeIndex = beat.beatNumber % layout.vertexCount;
 
           if (lastBeatTimeRef.current !== beat.time) {

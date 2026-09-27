@@ -22,7 +22,6 @@ import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { animFrameLookProps } from './animFrameLook';
-import { BoxDotsAnimation } from '../animation/BoxDotsAnimation';
 import { OrbitAnimation } from '../animation/OrbitAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
@@ -143,7 +142,6 @@ export function MainScreen() {
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
   );
-  const [beatBoxScale, setBeatBoxScale] = useState(persisted.beatBoxScale);
   const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
@@ -344,7 +342,6 @@ export function MainScreen() {
       volumePopup,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
-      beatBoxScale,
       animFrameLook,
       clickRoleGainsDb,
       darken,
@@ -396,7 +393,6 @@ export function MainScreen() {
       volumePopup,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
-      beatBoxScale,
       animFrameLook,
       clickRoleGainsDb,
       darken,
@@ -468,7 +464,6 @@ export function MainScreen() {
     setVolumePopup(ADVANCED_DEFAULTS.volumePopup);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
-    setBeatBoxScale(ADVANCED_DEFAULTS.beatBoxScale);
     setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
@@ -902,16 +897,7 @@ export function MainScreen() {
           {/* The animation gets whatever the Beat Counter leaves; each one
               re-fits itself to it (useAnimView's ResizeObserver). */}
           <div className="main-screen__animation-stage">
-          {animationKey === 'boxDots' ? (
-            <BoxDotsAnimation
-              isPlaying={isPlaying}
-              getScheduler={getScheduler}
-              count={gatedPattern.count}
-              subdivision={gatedPattern.subdivision}
-              swing={gatedPattern.swing}
-              beatBoxScale={beatBoxScale}
-            />
-          ) : animationKey === 'orbit' ? (
+          {animationKey === 'orbit' ? (
             <OrbitAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
@@ -1083,8 +1069,6 @@ export function MainScreen() {
             onPendulumArcWidthChange={setPendulumArcWidth}
             pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
-            beatBoxScale={beatBoxScale}
-            onBeatBoxScaleChange={setBeatBoxScale}
             animFrameLook={animFrameLook}
             onAnimFrameLookChange={setAnimFrameLook}
             persistedState={persistedSnapshot}

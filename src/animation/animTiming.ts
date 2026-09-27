@@ -1,6 +1,6 @@
 import type { MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValue } from '../audio/scheduler';
 
-// Audio-clock helpers shared by every animation (Pendulum, BoxDots, Orbit).
+// Audio-clock helpers shared by the animations and the Beat Counter.
 // All of them only ever look at already-fired events (time <= now), never the
 // scheduler's not-yet-fired lookahead queue -- see CLAUDE.md's animation-sync
 // rule for why a beat's period comes from `60 / bpm`, not from the next

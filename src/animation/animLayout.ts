@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// Layout shared by the animations (Pendulum, BoxDots, Orbit).
+// Layout shared by the animations (Pendulum, Orbit).
 //
 // Each one draws into a viewBox shaped like its frame, not a fixed 240x220
 // letterboxed with `meet`: the frame's aspect runs from ~0.94 (big phones) to

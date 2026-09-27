@@ -22,7 +22,7 @@
   stroke-width: var(--anim-stroke-outline);
 }
 
-/* Subdivision dots on the outline. The accent, like BoxDots' idle
+/* Subdivision dots on the outline. The accent, like the old Box-Dots' idle
    subdivision dots, so the two animations mark subdivisions the same way. */
 .orbit__sub-dot {
   fill: var(--anim-mark);

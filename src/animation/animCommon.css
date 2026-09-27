@@ -15,13 +15,12 @@
   unicode-range: U+30-39;
 }
 
-/* Shared visual conventions for the three animations (Pendulum, BoxDots,
-   Orbit), so they read as one family: one stroke-weight scale and one
+/* Shared visual conventions for the animations (Pendulum, Orbit), so they
+   read as one family: one stroke-weight scale and one
    count-number style. All three draw into the same 240x220 viewBox, so these
    are viewBox units. Colors stay in each animation's own stylesheet (and
    only ever as --anim-* tokens -- `npm run audit:palette` checks that). */
 .pendulum,
-.boxdots,
 .orbit {
   /* Idle outlines: the Pendulum's arc and seam, a box, the Orbit shape. */
   --anim-stroke-outline: 2.5;
@@ -42,12 +41,6 @@
   opacity: 0;
   transition: opacity 0.08s linear;
   pointer-events: none;
-}
-
-/* A count number shown dim, for a beat that isn't the current one (Box-Dots
-   numbers every box). Before --on, so a number that's both reads bright. */
-.anim-count-num--idle {
-  opacity: 0.35;
 }
 
 .anim-count-num--on {

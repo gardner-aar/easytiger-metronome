@@ -21,8 +21,6 @@ import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash } from '../animation/downbea
 import type { AnimationKey } from '../persistence/appState';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
-  BEAT_BOX_SCALE_MAX,
-  BEAT_BOX_SCALE_MIN,
   BPM_DIAL_FONT_SIZE_MAX,
   BPM_DIAL_FONT_SIZE_MIN,
   BPM_NUMBER_SIZE_MAX,
@@ -87,7 +85,6 @@ const SPACING_STEP = 0.01;
 const NO_START_RADIUS_STEP = 1;
 const OUTER_START_RADIUS_STEP = 2;
 
-const BEAT_BOX_SCALE_STEP = 0.1;
 const CLICK_ROLE_GAIN_STEP_DB = 0.5;
 const DARKEN_STEP = 0.25;
 
@@ -265,8 +262,6 @@ interface SettingsSheetProps {
   onPendulumArcWidthChange: (width: number) => void;
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
-  beatBoxScale: number;
-  onBeatBoxScaleChange: (scale: number) => void;
   animFrameLook: AnimFrameLook;
   onAnimFrameLookChange: (look: AnimFrameLook) => void;
   // Everything persisted, for Advanced > Backup & Restore's export.
@@ -500,8 +495,6 @@ export function SettingsSheet({
   onPendulumArcWidthChange,
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
-  beatBoxScale,
-  onBeatBoxScaleChange,
   animFrameLook,
   onAnimFrameLookChange,
   persistedState,
@@ -1453,10 +1446,10 @@ export function SettingsSheet({
           </button>
         </div>
 
-        <h3 className="settings-section-title">Pendulum &amp; Box-Dots</h3>
+        <h3 className="settings-section-title">Pendulum</h3>
         <div className="settings-slider-row">
           <div className="settings-slider-row__header">
-            <span>Pendulum Arc Width</span>
+            <span>Swing Width</span>
             <span className="settings-slider-row__value">{formatPercent(pendulumArcWidth)}</span>
           </div>
           <div className="settings-slider-row__scale">
@@ -1471,7 +1464,7 @@ export function SettingsSheet({
             value={pendulumArcWidth}
             onChange={(e) => onPendulumArcWidthChange(Number(e.target.value))}
             className="settings-slider"
-            aria-label="Pendulum arc width"
+            aria-label="Pendulum swing width"
           />
         </div>
 
@@ -1496,26 +1489,6 @@ export function SettingsSheet({
           />
         </div>
 
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Beat Box Scale</span>
-            <span className="settings-slider-row__value">{beatBoxScale.toFixed(1)}</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Off (Count=4 size always)</span>
-            <span>Larger per step down</span>
-          </div>
-          <input
-            type="range"
-            min={BEAT_BOX_SCALE_MIN}
-            max={BEAT_BOX_SCALE_MAX}
-            step={BEAT_BOX_SCALE_STEP}
-            value={beatBoxScale}
-            onChange={(e) => onBeatBoxScaleChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="Box-Dots beat box scale"
-          />
-        </div>
       </SettingsPageShell>
     );
   }

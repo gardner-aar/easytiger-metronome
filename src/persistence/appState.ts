@@ -32,9 +32,8 @@ import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../m
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
-// 'boxDots' is out of the rotation (animationList.ts); a saved one loads as
-// the default.
-export type AnimationKey = 'pendulum' | 'boxDots' | 'orbit';
+// A saved 'boxDots' (removed 2026-09-26) loads as the default.
+export type AnimationKey = 'pendulum' | 'orbit';
 
 // Settings > Start/Stop Location -- which side of the BPM row the Play/Stop
 // button sits on (the BPM number takes the other side). 'right' is the
@@ -117,7 +116,6 @@ export interface PersistedAppState {
   volumePopup: boolean;
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
-  beatBoxScale: number;
   // Settings > Advanced > Animations > Frame: the animation area's border
   // color and inner shadow (animFrameLook.ts).
   animFrameLook: AnimFrameLook;
@@ -237,11 +235,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // instead of continuing on to the far one (see PendulumAnimation.tsx) --
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
-  // Box-Dots animation (Settings > Advanced): how much bigger the beat box
-  // (and its dots/dash) get per step away from the Count=4 baseline -- see
-  // computeBoxScale in BoxDotsAnimation.tsx. A moderate default so the
-  // effect is visible without Count=Off's single box getting enormous.
-  beatBoxScale: 0.5,
   animFrameLook: DEFAULT_FRAME_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
@@ -262,10 +255,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   appHeaderName: PRIMARY_APP_HEADER_NAME,
   appHeaderNamesCsv: DEFAULT_APP_HEADER_NAMES_CSV,
 };
-
-export const BEAT_BOX_SCALE_MIN = 0;
-export const BEAT_BOX_SCALE_MAX = 2;
-
 
 export const NO_START_RADIUS_MIN = 0;
 export const NO_START_RADIUS_MAX = 100;
@@ -328,7 +317,6 @@ export const ADVANCED_DEFAULTS = {
   volumePopup: DEFAULT_APP_STATE.volumePopup,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-  beatBoxScale: DEFAULT_APP_STATE.beatBoxScale,
   animFrameLook: DEFAULT_APP_STATE.animFrameLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
@@ -405,10 +393,6 @@ function isValidSnapToastsShown(v: unknown): v is number {
 
 function isValidHintsShown(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= DOUBLE_TAP_HINT_MAX;
-}
-
-function isValidBeatBoxScale(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= BEAT_BOX_SCALE_MIN && v <= BEAT_BOX_SCALE_MAX;
 }
 
 function isValidDarken(v: unknown): v is number {
@@ -556,7 +540,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
       ? p.pendulumStopFallbackThreshold
       : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-    beatBoxScale: isValidBeatBoxScale(p.beatBoxScale) ? p.beatBoxScale : DEFAULT_APP_STATE.beatBoxScale,
     animFrameLook: normalizeFrameLook(p.animFrameLook),
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
