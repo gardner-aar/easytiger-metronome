@@ -80,10 +80,10 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 
 | Role | Aliases | Used for |
 |---|---|---|
-| `--anim-bg` | `--accent` `--anim-bg-tint` into `--paper` (0% Light, 8% Dark) | the animation area's own background, always the lighter panel: plain white in Light (the page `--bg` is the tinted one), tinted in Dark |
+| `--anim-bg` | `--accent` `--anim-bg-tint` into `--paper` (Dark 8%; Light per Settings > Advanced > Animations > Light Mode Background: 0 / 4 (default) / 8 / 14%, `ANIM_BG_LIGHT` in `paletteDerive.ts`, 2026-09-27) | the animation area's own background. The audit and `--downbeat-text` solve against the deepest Light option (14%), so every lighter one passes |
 | `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks |
 | `--anim-line-faint` | `--tick-minor` | Pendulum sub-ticks |
-| `--anim-fill` | `--accent` 15% into `--paper` | Orbit shape fill, Pendulum meter face, idle box face (stronger than `--anim-bg`) |
+| `--anim-fill` | `--accent` `--anim-fill-tint` into `--paper` (Dark 15%; Light 15 / 18 / 22 / 27%, a step above that option's bg) | Orbit shape fill, the Pendulum's case (stronger than `--anim-bg`) |
 | `--anim-marker` | `--text-primary` | Pendulum rod + bob, Orbit idle dots (quiet ink, never an accent) |
 | `--anim-mark` | `--accent` | idle beat dots and halos, Orbit subdivision dots |
 | `--anim-on` | `--highlight` | the lit beat: stroke, dot, cursor |
