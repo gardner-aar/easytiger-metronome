@@ -24,12 +24,9 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // center come from it (orbitGeom).
 // ---------------------------------------------------------------------------
 
-// Every shape spans from SHAPE_TOP_Y down to just above the page dots (the
-// view's dotsClearance) -- the circle and oval put beat 1 at bottom-center,
-// right where the dots sit, and the square's and triangle's bottom edges
-// crossed them on short frames. The top margin (and SHAPE_SIDE_X at the
-// sides, on a tall narrow frame) leaves room for the cursor dot at the
-// corners.
+// Every shape spans from SHAPE_TOP_Y down to the view's bottomClearance
+// (animLayout.ts). The top margin (and SHAPE_SIDE_X at the sides, on a tall
+// narrow frame) leaves room for the cursor dot at the corners.
 const SHAPE_TOP_Y = 22;
 const SHAPE_SIDE_X = 22;
 
@@ -60,7 +57,7 @@ interface OrbitGeom {
 }
 
 function orbitGeom(view: AnimView): OrbitGeom {
-  const bottom = view.h - view.dotsClearance;
+  const bottom = view.h - view.bottomClearance;
   const r = Math.min((bottom - SHAPE_TOP_Y) / 2, view.w / 2 - SHAPE_SIDE_X);
   return {
     cx: view.w / 2,

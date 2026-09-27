@@ -29,7 +29,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // MM value nearest the BPM. It only displays the BPM -- it isn't a control.
 //
 // All in viewBox units. The view is at least 240x220 (animLayout.ts), and the
-// case is centered in whatever height the view has above the page dots.
+// case is centered in whatever height the view has above its bottomClearance.
 // ---------------------------------------------------------------------------
 const CASE_H = 168;
 const CASE_W = 84;
@@ -85,7 +85,7 @@ interface PendulumGeom {
 
 function pendulumGeom(view: AnimView, arcWidthFraction: number): PendulumGeom {
   const amplitude = AMPLITUDE_MIN_DEG + (AMPLITUDE_MAX_DEG - AMPLITUDE_MIN_DEG) * arcWidthFraction;
-  const avail = view.h - view.dotsClearance;
+  const avail = view.h - view.bottomClearance;
   const top = Math.max(0, (avail - DRAWING_H) / 2);
   return { pivot: { x: view.w / 2, y: top + UPPER_ARM }, amplitude };
 }

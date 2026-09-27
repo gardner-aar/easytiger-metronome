@@ -12,8 +12,9 @@ const FLASH_BEAT_FRACTION = 0.4;
 // on/off for the first part of the fade.
 const PEAK_THRESHOLD = 0.3;
 
-// Writes `--flash` (1 at the downbeat's click, easing out to 0) and a
-// `data-flash-peak` attribute straight onto the frame element each animation
+// Writes `--flash` (1 at the downbeat's click, easing out to 0), the same as
+// a percentage in `--flash-pct` (for color-mix(), which then needs no calc()),
+// and a `data-flash-peak` attribute straight onto the frame element each animation
 // frame, from the audio clock (CLAUDE.md's animation-sync rule) -- no CSS
 // transition, no setTimeout, no React state. The style itself is the frame's
 // `data-flash-style` (MainScreen.css). Only beat 1 of a Count flashes: with
@@ -52,6 +53,7 @@ export function useDownbeatFlash(
       if (rounded !== shown && el) {
         shown = rounded;
         el.style.setProperty('--flash', String(rounded));
+        el.style.setProperty('--flash-pct', `${Math.round(rounded * 100)}%`);
         el.toggleAttribute('data-flash-peak', rounded > PEAK_THRESHOLD);
       }
       rafId = requestAnimationFrame(frame);
@@ -61,6 +63,7 @@ export function useDownbeatFlash(
     return () => {
       cancelAnimationFrame(rafId);
       el.style.removeProperty('--flash');
+      el.style.removeProperty('--flash-pct');
       el.removeAttribute('data-flash-peak');
     };
   }, [frameRef, getScheduler, style]);

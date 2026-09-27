@@ -73,7 +73,7 @@
      on them. */
   --inverse-bg: var(--text-primary);
   --inverse-fg: var(--bg);
-  /* The empty part of a slider/dial-style track, inactive page dots, the sheet
+  /* The empty part of a slider/dial-style track, the sheet
      grabber -- a quiet fill, as opposed to --border which is a hairline. */
   --track: var(--border);
   /* True neutral grey, deliberately independent of hue AND light/dark theme

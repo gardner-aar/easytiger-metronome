@@ -1,11 +1,13 @@
 import type { CSSProperties } from 'react';
 import { ANIM_BG_LIGHT, DEFAULT_ANIM_BG_LIGHT, type AnimBgLight } from '../settings/paletteDerive';
 
-// Settings > Advanced > Animations > Frame: live-tunable look tests for the
-// animation area's panel (.main-screen__animation-frame) -- its border color
-// and an inner shadow that makes it look set a little below the rest of the
-// screen. Same shape as playButtonLook.ts: one persisted object, read by
-// MainScreen.css through the --frame-* variables animFrameLookProps() sets.
+// Settings > Advanced > Animations: live-tunable look tests for the
+// animation area's panel (.main-screen__animation-frame) -- whether there's a
+// box at all, its border color and an inner shadow that makes it look set a
+// little below the rest of the screen -- plus the line under the header.
+// Same shape as playButtonLook.ts: one persisted object, read by
+// MainScreen.css through the data attributes and --frame-* variables
+// animFrameLookProps() sets.
 
 // Every choice but 'grey' and 'none' is a token of the animation area's own
 // Color (--anim-*, so a separate Animation Color applies to the border too).
@@ -20,6 +22,19 @@ export const FRAME_BORDER_OPTIONS: readonly { key: FrameBorder; label: string }[
   { key: 'none', label: 'None' },
 ];
 
+// The line between the header and the animation area (2026-09-27, the
+// no-box wireframe): a role color of the Main area's Color, or none.
+export type HeaderLine = 'off' | 'ink' | 'soft' | 'border' | 'accent' | 'highlight';
+
+export const HEADER_LINE_OPTIONS: readonly { key: HeaderLine; label: string }[] = [
+  { key: 'off', label: 'Off' },
+  { key: 'ink', label: 'Ink' },
+  { key: 'soft', label: 'Soft Ink' },
+  { key: 'border', label: 'Border' },
+  { key: 'accent', label: 'Accent' },
+  { key: 'highlight', label: 'Highlight' },
+];
+
 // The animation area's background in Light mode (Dark has one look): how much
 // of the animation Color's accent is mixed into white. The tints themselves
 // live in settings/paletteDerive.ts (ANIM_BG_LIGHT), where the palette audit
@@ -32,6 +47,10 @@ export const LIGHT_BG_OPTIONS: readonly { key: AnimBgLight; label: string; hint:
 ];
 
 export interface AnimFrameLook {
+  // false: no panel at all -- the animation draws straight on the page's
+  // background, with no border, shadow or tint (the 2026-09-27 wireframe).
+  box: boolean;
+  headerLine: HeaderLine;
   border: FrameBorder;
   lightBg: AnimBgLight;
   // Lightness (%) of the Grey border: 0 = black .. 92 = very light grey.
@@ -61,9 +80,11 @@ export const FRAME_LOOK_RANGES = {
   shadowBlur: { min: 0, max: 24, step: 1 },
   shadowStrength: { min: 5, max: 80, step: 5 },
   lightAngle: { min: 0, max: 345, step: 15 },
-} satisfies Record<Exclude<keyof AnimFrameLook, 'border' | 'lightBg'>, Range>;
+} satisfies Record<Exclude<keyof AnimFrameLook, 'box' | 'headerLine' | 'border' | 'lightBg'>, Range>;
 
 export const DEFAULT_FRAME_LOOK: AnimFrameLook = {
+  box: false,
+  headerLine: 'ink',
   border: 'glow',
   lightBg: DEFAULT_ANIM_BG_LIGHT,
   greyLevel: 56,
@@ -81,6 +102,8 @@ export function normalizeFrameLook(v: unknown): AnimFrameLook {
     const n = p[key];
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max) out[key] = n;
   }
+  if (typeof p.box === 'boolean') out.box = p.box;
+  if (HEADER_LINE_OPTIONS.some((o) => o.key === p.headerLine)) out.headerLine = p.headerLine as HeaderLine;
   if (FRAME_BORDER_OPTIONS.some((o) => o.key === p.border)) out.border = p.border as FrameBorder;
   if (typeof p.lightBg === 'string' && p.lightBg in ANIM_BG_LIGHT) out.lightBg = p.lightBg as AnimBgLight;
   return out;
@@ -93,14 +116,19 @@ export function lightAngleLabel(deg: number): string {
   return deg % 45 === 0 ? COMPASS[deg / 45] : `${deg}°`;
 }
 
-// data attribute + inline custom properties for the frame.
-export function animFrameLookProps(look: AnimFrameLook): { 'data-frame-border': FrameBorder; style: CSSProperties } {
+// data attributes + inline custom properties for the frame. With the box off
+// the border is 'none' and the shadow is off, whatever they're set to.
+export function animFrameLookProps(look: AnimFrameLook): {
+  'data-box': 'on' | 'off';
+  'data-frame-border': FrameBorder;
+  style: CSSProperties;
+} {
   const rad = (look.lightAngle * Math.PI) / 180;
   // Light from above (0) puts the shadow along the top rim: an inset shadow
   // offset downward, i.e. pushed away from the light.
   const x = -Math.sin(rad) * look.shadowDepth;
   const y = Math.cos(rad) * look.shadowDepth;
-  const on = look.shadowDepth > 0;
+  const on = look.box && look.shadowDepth > 0;
   const style = {
     '--frame-shadow-x': `${on ? x.toFixed(2) : 0}px`,
     '--frame-shadow-y': `${on ? y.toFixed(2) : 0}px`,
@@ -109,5 +137,5 @@ export function animFrameLookProps(look: AnimFrameLook): { 'data-frame-border': 
     '--frame-grey': `hsl(0 0% ${look.greyLevel}%)`,
     '--frame-radius': `${look.radius}px`,
   } as CSSProperties;
-  return { 'data-frame-border': look.border, style };
+  return { 'data-box': look.box ? 'on' : 'off', 'data-frame-border': look.box ? look.border : 'none', style };
 }

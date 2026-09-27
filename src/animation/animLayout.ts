@@ -17,21 +17,22 @@ export const BASE_H = 220;
 const MIN_ASPECT = 0.6;
 const MAX_ASPECT = 2.6;
 
-// MainScreen's page dots overlay the animation frame's bottom
-// (MainScreen.css .main-screen__dots: 10px up + a 6px dot). This many CSS px
-// at the bottom of the view are kept clear of shapes and boxes -- ~10px of
-// gap above the dots. Converted to viewBox units per frame (dotsClearance):
-// ~34 units on the SE, fewer on taller frames, where the view scales up.
-const DOTS_CLEARANCE_PX = 26;
+// This many CSS px at the bottom of the view are kept clear of shapes and
+// boxes, so a wide shape's bottom corner stays off the ⋯ button in the
+// frame's bottom-right corner (MainScreen.css .main-screen__anim-more). It
+// was sized for the page dots, since removed (2026-09-27). Converted to
+// viewBox units per frame (bottomClearance): ~34 units on the SE, fewer on
+// taller frames, where the view scales up.
+const BOTTOM_CLEARANCE_PX = 26;
 
 export interface AnimView {
   w: number;
   h: number;
-  // Bottom strip (viewBox units) to keep clear of the page dots.
-  dotsClearance: number;
+  // Bottom strip (viewBox units) to keep clear (see BOTTOM_CLEARANCE_PX).
+  bottomClearance: number;
 }
 
-export const DEFAULT_VIEW: AnimView = { w: BASE_W, h: BASE_H, dotsClearance: 34 };
+export const DEFAULT_VIEW: AnimView = { w: BASE_W, h: BASE_H, bottomClearance: 34 };
 
 export function viewForFrame(frameW: number, frameH: number): AnimView {
   if (frameW <= 0 || frameH <= 0) return DEFAULT_VIEW;
@@ -41,7 +42,7 @@ export function viewForFrame(frameW: number, frameH: number): AnimView {
   const w = wide ? Math.round(BASE_H * aspect) : BASE_W;
   const h = wide ? BASE_H : Math.round(BASE_W / aspect);
   const unitsPerPx = h / frameH;
-  return { w, h, dotsClearance: Math.round(DOTS_CLEARANCE_PX * unitsPerPx) };
+  return { w, h, bottomClearance: Math.round(BOTTOM_CLEARANCE_PX * unitsPerPx) };
 }
 
 // Measures the element the returned ref is attached to (the animation's
@@ -58,7 +59,7 @@ export function useAnimView<T extends HTMLElement>() {
     if (!el) return;
     const update = () => {
       const next = viewForFrame(el.clientWidth, el.clientHeight);
-      setView((prev) => (prev.w === next.w && prev.h === next.h && prev.dotsClearance === next.dotsClearance ? prev : next));
+      setView((prev) => (prev.w === next.w && prev.h === next.h && prev.bottomClearance === next.bottomClearance ? prev : next));
     };
     update(); // before first paint, so there's no 240x220 flash
     const ro = new ResizeObserver(update);

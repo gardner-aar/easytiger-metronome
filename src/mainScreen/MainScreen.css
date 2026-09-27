@@ -32,15 +32,72 @@
    BPM display's own font/color (BpmStepperRow.css, Settings > Advanced >
    BPM Font) rather than any fixed value, so the two stay in sync if that
    picker's selection changes. */
-/* The header line: the app name, plus the "? Shortcuts" chip on the right
-   where a keyboard is likely (MainScreen.tsx, hintsActive). The top padding
-   lives here so the chip lines up with the name; the chip is shorter than
-   the name's line, so the row's height doesn't change when it appears. */
+/* The header line: the app name, then on the right the "? Shortcuts" chip
+   where a keyboard is likely (MainScreen.tsx, hintsActive) and the Tips
+   button. The top padding lives here so the buttons line up with the name.
+   position: relative for the Header Line below. */
 .main-screen__header {
   display: flex;
   align-items: center;
   flex-shrink: 0;
-  padding-top: 6px;
+  padding: 6px 0 4px;
+  position: relative;
+}
+
+/* Header Line (Settings > Advanced > Animations, animFrameLook.ts): a thin
+   rule under the header, inset to the same 16px as the name and the Tips
+   button, in a role color of the Main area's Color. A pseudo-element, not an
+   element of its own, so phone landscape's grid (one area per child of
+   .main-screen) is untouched. */
+.main-screen__header:not([data-line='off'])::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 1px;
+  background: var(--header-line);
+  pointer-events: none;
+}
+.main-screen__header[data-line='ink'] {
+  --header-line: var(--text-primary);
+}
+.main-screen__header[data-line='soft'] {
+  --header-line: var(--text-secondary);
+}
+.main-screen__header[data-line='border'] {
+  --header-line: var(--border);
+}
+.main-screen__header[data-line='accent'] {
+  --header-line: var(--accent);
+}
+.main-screen__header[data-line='highlight'] {
+  --header-line: var(--highlight);
+}
+
+/* App Tips (guided tour): a placeholder for now -- MainScreen.tsx's handler
+   does nothing yet. A pill in the pattern buttons' colors; the ::after
+   stretches its touch area to 44px tall. */
+.main-screen__tips {
+  flex-shrink: 0;
+  position: relative;
+  margin-right: 16px;
+  height: 28px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: var(--accent-muted);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.main-screen__tips::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
 }
 
 .main-screen__header-row {
@@ -87,9 +144,7 @@
    --neutral (index.css) rather than --border: a plain medium grey that
    reads as neutral framing regardless of the picked Color theme, instead
    of --border's own hue-tinted value. position:relative is the positioning
-   context for .main-screen__dots below, which overlays this frame rather
-   than sitting in its own row outside it (the conventional placement for
-   carousel/swipe page dots). */
+   context for the ⋯ button and the flash overlays below. */
 .main-screen__animation-frame {
   width: 100%;
   height: 100%;
@@ -112,6 +167,16 @@
   flex-direction: column;
   overflow: hidden;
   position: relative;
+}
+
+/* Animation Box off (animFrameLook.ts): no panel -- the animation draws on
+   the page's own background. Re-pointing --anim-bg (rather than just the
+   background) keeps anything that knocks out to it (the ⋯ button) matching
+   the page. animFrameLookProps() already turns the border and shadow off.
+   Beats [data-anim-hue]'s own --anim-bg on specificity; the page --bg isn't
+   re-declared by an animation Color, so it's always the page's. */
+.main-screen__animation-frame[data-box='off'] {
+  --anim-bg: var(--bg);
 }
 
 /* Takes the height the Beat Counter leaves. The animation inside fills it
@@ -175,9 +240,42 @@
     0 0 calc(var(--flash, 0) * 16px) calc(var(--flash, 0) * 5px) var(--anim-on);
 }
 
-/* The ⋯ button: opens Settings > Animation. Bottom-right, level with the page
-   dots; its own press never starts a swipe (onAnimationPointerDown skips
-   buttons). */
+/* Inner Glow: a soft glow in from the area's edges, fading to nothing toward
+   the middle -- like Border, but with no hard edge, so with the box off it
+   doesn't draw the outline of a box that isn't there. */
+.main-screen__animation-frame[data-flash-style='inner']::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 28px 4px var(--anim-on);
+  opacity: var(--flash, 0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* Drawing: the animation's own lines and fills flash toward the lit-beat
+   color -- strokes and marker to --anim-on, fills to --anim-on-soft. Their
+   resting colors are captured on the frame (a custom property can't refer to
+   itself) and re-mixed on the stage, so the Beat Counter above isn't
+   affected. --flash-pct is --flash as a percentage (useDownbeatFlash.ts). */
+.main-screen__animation-frame[data-flash-style='drawing'] {
+  --drawing-line: var(--anim-line);
+  --drawing-line-faint: var(--anim-line-faint);
+  --drawing-mark: var(--anim-mark);
+  --drawing-marker: var(--anim-marker);
+  --drawing-fill: var(--anim-fill);
+}
+.main-screen__animation-frame[data-flash-style='drawing'] .main-screen__animation-stage {
+  --anim-line: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-line));
+  --anim-line-faint: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-line-faint));
+  --anim-mark: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-mark));
+  --anim-marker: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-marker));
+  --anim-fill: color-mix(in srgb, var(--anim-on-soft) var(--flash-pct, 0%), var(--drawing-fill));
+}
+
+/* The ⋯ button: opens Settings > Animation. Bottom-right; its own press never
+   starts a swipe (onAnimationPointerDown skips buttons). */
 .main-screen__anim-more {
   position: absolute;
   right: 8px;
@@ -230,30 +328,6 @@
   --frame-border: transparent;
 }
 
-.main-screen__dots {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  z-index: 1;
-}
-
-.main-screen__dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--track);
-}
-
-.main-screen__dot--active {
-  width: 8px;
-  height: 8px;
-  background: var(--text-secondary);
-}
-
 /* Space between the Click/Drum pattern buttons and the BPM display row,
    now that there's no divider line between them to supply it (removed per
    product direction -- see the wireframe). 26px matches the old divider's
@@ -297,7 +371,8 @@
    control competing with the metronome's own. */
 .main-screen__shortcuts-chip {
   flex-shrink: 0;
-  margin-right: 16px;
+  /* The Tips button follows it. */
+  margin-right: 10px;
   display: flex;
   align-items: center;
   gap: 4px;

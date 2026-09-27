@@ -834,7 +834,7 @@ export function MainScreen() {
           MainScreen.css. A button, not static text: tapping it cycles
           through the names in docs/app-name-candidates.md -- see
           appHeaderNames.ts and onHeaderPointerUp above. */}
-      <div className="main-screen__header">
+      <div className="main-screen__header" data-line={animFrameLook.headerLine}>
       <button
         ref={headerRef}
         type="button"
@@ -858,6 +858,10 @@ export function MainScreen() {
           <kbd className="main-screen__shortcuts-chip-key">?</kbd> Shortcuts
         </button>
       )}
+      {/* App Tips (a guided tour): a placeholder -- does nothing yet. */}
+      <button type="button" className="main-screen__tips" onClick={() => {}}>
+        Tips
+      </button>
       </div>
 
       <div
@@ -912,19 +916,6 @@ export function MainScreen() {
           >
             <MoreIcon className="main-screen__anim-more-icon" />
           </button>
-
-          {/* Inside the frame, not a separate row above the dial cluster --
-              the conventional placement for carousel/swipe page dots is
-              overlaid on the content they're paging through, not floating
-              in a strip outside it. */}
-          <div className="main-screen__dots">
-            {ANIMATION_ORDER.map((key) => (
-              <span
-                key={key}
-                className={key === animationKey ? 'main-screen__dot main-screen__dot--active' : 'main-screen__dot'}
-              />
-            ))}
-          </div>
         </div>
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
