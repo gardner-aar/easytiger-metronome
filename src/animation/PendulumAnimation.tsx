@@ -25,8 +25,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 //
 // The round bob slides along the upper arm to show the tempo, like a real
 // metronome's sliding weight: 40 BPM at the top of the arm, 240 just above the
-// pivot, with the MM values (MM_TICKS) evenly spaced between. It only displays
-// the BPM -- it isn't a control.
+// pivot, with the MM values (MM_TICKS) evenly spaced between, snapping to the
+// MM value nearest the BPM. It only displays the BPM -- it isn't a control.
 //
 // All in viewBox units. The view is at least 240x220 (animLayout.ts), and the
 // case is centered in whatever height the view has above the page dots.
@@ -62,15 +62,18 @@ const AMPLITUDE_MIN_DEG = 10;
 const AMPLITUDE_MAX_DEG = 60;
 
 // Where the bob sits for a BPM, as a distance up the arm from the pivot. MM
-// values are evenly spaced; a BPM between two of them sits proportionally
-// between their positions.
+// values are evenly spaced, and the bob sits on the MM value nearest the BPM
+// (a midpoint rounds up) rather than proportionally between two: dragging the
+// BPM dial around then moves it a notch at a time instead of constantly
+// (2026-09-27). Rounding the fractional tick index is the same as picking the
+// nearest MM value, since it's linear in BPM between two ticks.
 function bobDistance(bpm: number): number {
   const last = MM_TICKS.length - 1;
   const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
   let i = 0;
   while (i < last - 1 && MM_TICKS[i + 1] <= clamped) i++;
-  const f = (i + (clamped - MM_TICKS[i]) / (MM_TICKS[i + 1] - MM_TICKS[i])) / last;
-  return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * f;
+  const tick = Math.round(i + (clamped - MM_TICKS[i]) / (MM_TICKS[i + 1] - MM_TICKS[i]));
+  return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * (tick / last);
 }
 
 // Where the metronome sits for one view and swing. Rebuilt only on resize or
