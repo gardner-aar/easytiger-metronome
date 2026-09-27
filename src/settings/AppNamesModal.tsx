@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { appHeaderNameCycle } from './appHeaderNames';
+import { DEPLOYED_APP_HEADER_NAMES, extraAppHeaderNames } from './appHeaderNames';
 import { useRestoreFocus } from '../keyboard/useRestoreFocus';
 import './AppNamesModal.css';
 
@@ -76,11 +76,13 @@ export function AppNamesModal({ isOpen, csv, onCsvChange, onClose }: AppNamesMod
           spellCheck={false}
         />
         <p className="app-names-modal__hint">
-          Separate names with commas. Use $ as shorthand for &ldquo;Metronome&rdquo;. Tapping the app name at the top
-          of the main screen cycles through them (&ldquo;Metronome for Teachers&rdquo; is always first); swiping it
-          right jumps straight back here instead.
+          Extra names to try on this device, after the deployed list. Separate names with commas. Use $ as shorthand
+          for &ldquo;Metronome&rdquo;. Tapping the app name at the top of the main screen cycles through them all;
+          swiping it right jumps straight back here instead.
         </p>
-        <p className="app-names-modal__cycle">{appHeaderNameCycle(csv).join(' → ')}</p>
+        <p className="app-names-modal__cycle">
+          {[`${DEPLOYED_APP_HEADER_NAMES.length} listed`, ...extraAppHeaderNames(csv)].join(' → ')}
+        </p>
       </div>
     </div>,
     document.body,

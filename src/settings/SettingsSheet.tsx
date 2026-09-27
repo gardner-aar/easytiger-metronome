@@ -71,7 +71,7 @@ import {
   DOUBLE_TAP_GAP_MIN_MS,
 } from '../bpm/relativeDrag';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
-import { parseAppHeaderNamesCsv } from './appHeaderNames';
+import { DEPLOYED_APP_HEADER_NAMES, extraAppHeaderNames } from './appHeaderNames';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
@@ -327,8 +327,9 @@ function clickKitLabel(clickKit: ClickKitKey): string {
 }
 
 function appNameCandidatesSummary(csv: string): string {
-  const count = parseAppHeaderNamesCsv(csv).length;
-  return count === 0 ? 'None added' : `${count} added`;
+  const extras = extraAppHeaderNames(csv).length;
+  const listed = `${DEPLOYED_APP_HEADER_NAMES.length} listed`;
+  return extras === 0 ? listed : `${listed} + ${extras} added`;
 }
 
 const TAP_ALGORITHM_OPTIONS: { key: TapAlgorithm; label: string }[] = [
@@ -1624,7 +1625,8 @@ export function SettingsSheet({
         </ul>
         <p className="settings-hint">
           Tapping the app name at the top of the main screen cycles through the candidates live. Swiping it right
-          (instead) jumps straight here.
+          (instead) jumps straight here. The listed names come with each deploy; names added here are extra, on this
+          device only.
         </p>
       </SettingsPageShell>
     );

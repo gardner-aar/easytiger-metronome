@@ -158,7 +158,11 @@ export function MainScreen() {
   const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
   const [dialBottomSpace, setDialBottomSpace] = useState(persisted.dialBottomSpace);
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
-  const [appHeaderName, setAppHeaderName] = useState(persisted.appHeaderName);
+  // Resolved once on load so a name dropped from the deployed candidates
+  // list is replaced (and re-saved) with the list's first name.
+  const [appHeaderName, setAppHeaderName] = useState(() =>
+    resolveAppHeaderName(persisted.appHeaderName, persisted.appHeaderNamesCsv),
+  );
   const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
   const [keyboardHints, setKeyboardHints] = useState(persisted.keyboardHints);
