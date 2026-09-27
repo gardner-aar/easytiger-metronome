@@ -11,7 +11,7 @@ I've extended these from 208-240 going by 8s. Here is the full set of MM values 
 
 ## Main Screen
 Areas from top to bottom:
-- **Header row** -- the app name (tap cycles the App Name Candidates, swipe right edits them), plus a "? Shortcuts" chip on the right where a keyboard is likely (see Keyboard Shortcuts).
+- **Header row** -- the app name (tap cycles the App Name Candidates, swipe right edits them, swipe left checks for updates -- the same as the R key, so it reloads instead when the new-version banner is showing), plus a "? Shortcuts" chip on the right where a keyboard is likely (see Keyboard Shortcuts).
 - **Animation Area** -- most of the top half; swipe (or A / the left-right arrows / H-L on a keyboard) to change animation.
 - **Pattern row** -- Click/Drums, then Count and Sub (Click mode) or the Groove (Drums mode). See below.
 - **Dial cluster** -- the BPM row (BPM number, the -/+ pill, Start/Stop; Settings > Button Layout puts Start/Stop on the left or right) above the BPM Dial, with the Tap button in the dial's center.

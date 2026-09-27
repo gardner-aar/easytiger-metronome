@@ -542,11 +542,15 @@ export function MainScreen() {
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
 
-    if (dx >= SWIPE_THRESHOLD_PX && dx > Math.abs(dy)) {
-      // A rightward swipe: jump straight to the editor. Leftward swipes are
-      // deliberately unassigned (only one direction is a shortcut here,
-      // unlike the Animation Area's swipe below, which uses both).
-      setAppNamesEditorOpen(true);
+    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
+      if (dx > 0) {
+        // A rightward swipe: jump straight to the editor.
+        setAppNamesEditorOpen(true);
+      } else {
+        // A leftward swipe: check for updates -- exactly the R key (with its
+        // toast), so it also reloads when the new-version banner is showing.
+        requestUpdateKey();
+      }
       return;
     }
 
@@ -854,7 +858,7 @@ export function MainScreen() {
         onPointerDown={onHeaderPointerDown}
         onPointerUp={onHeaderPointerUp}
         onPointerCancel={onHeaderPointerCancel}
-        aria-label="App name -- tap to cycle, swipe right to edit candidates"
+        aria-label="App name -- tap to cycle, swipe right to edit candidates, swipe left to check for updates"
       >
         {resolveAppHeaderName(appHeaderName, appHeaderNamesCsv)}
       </button>

@@ -1,4 +1,5 @@
-// The R shortcut (keyboard/shortcuts.ts, 'appUpdate'). MainScreen's
+// The R shortcut (keyboard/shortcuts.ts, 'appUpdate'), also a leftward swipe
+// on the header (MainScreen's onHeaderPointerUp). MainScreen's
 // dispatcher can't reach PwaUpdatePrompt (a sibling in App.tsx), so it
 // signals it with a window event; PwaUpdatePrompt decides what R means
 // right now (see its onUpdateKey).
