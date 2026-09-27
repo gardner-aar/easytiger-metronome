@@ -17,8 +17,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Geometry: an abstract mechanical metronome, loosely a Wittner Taktell
 // super-mini (2026-09-26, replacing the VU-meter needle). A rounded case with
 // a crossbar partway down; the arm pivots on the crossbar. Upright, its upper
-// part reaches exactly to the case top (2026-09-27; it used to poke out above),
-// and at the ends of a wide swing it passes beyond the case sides, like the
+// part pokes just ARM_OVERHANG above the case top (enough to read as the arm,
+// not so much that it dominates), and at the ends of a wide swing it passes beyond the case sides, like the
 // real thing. Its short lower part ends in a counterweight inside the case,
 // sized so it clears the walls even at the widest swing -- the case's width is
 // fixed, not tied to the Swing Width setting.
@@ -31,13 +31,16 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // All in viewBox units. The view is at least 240x220 (animLayout.ts), and the
 // case is centered in whatever height the view has above the page dots.
 // ---------------------------------------------------------------------------
-const CASE_H = 176;
+const CASE_H = 168;
 const CASE_W = 84;
 const CASE_RADIUS = 14;
 // The crossbar (and pivot), as a fraction of the case height from its top.
 const PIVOT_FRACTION = 0.7;
 const CASE_TOP_FROM_PIVOT = CASE_H * PIVOT_FRACTION;
-const UPPER_ARM = CASE_TOP_FROM_PIVOT; // pivot to the arm's top end
+const ARM_OVERHANG = 12;
+const UPPER_ARM = CASE_TOP_FROM_PIVOT + ARM_OVERHANG; // pivot to the arm's top end
+// The whole drawing's height, upright: the overhang plus the case.
+const DRAWING_H = ARM_OVERHANG + CASE_H;
 const BOB_R = 11;
 // The bob's center along the arm, measured up from the pivot: at the top at
 // MIN_BPM, just above the pivot's hub at MAX_BPM.
@@ -80,8 +83,8 @@ interface PendulumGeom {
 function pendulumGeom(view: AnimView, arcWidthFraction: number): PendulumGeom {
   const amplitude = AMPLITUDE_MIN_DEG + (AMPLITUDE_MAX_DEG - AMPLITUDE_MIN_DEG) * arcWidthFraction;
   const avail = view.h - view.dotsClearance;
-  const top = Math.max(0, (avail - CASE_H) / 2);
-  return { pivot: { x: view.w / 2, y: top + CASE_TOP_FROM_PIVOT }, amplitude };
+  const top = Math.max(0, (avail - DRAWING_H) / 2);
+  return { pivot: { x: view.w / 2, y: top + UPPER_ARM }, amplitude };
 }
 
 // 'fallback' mode's own timing (seconds), fixed regardless of bpm -- it
