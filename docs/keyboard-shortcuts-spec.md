@@ -43,7 +43,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 
 | Group | Keys | Action | Repeats when held |
 |---|---|---|---|
-| Transport | `Space` | Play / Stop | no |
+| Transport | `Space`, `P` | Play / Stop (`P` added 2026-09-27: it works even when a Tabbed-to button has focus, where Space presses that button instead) | no |
 | | `T` | Tap tempo (timestamped with the key event's own `timeStamp`) | no |
 | | `Esc` | Close the shortcut list; otherwise end a tap session | no |
 | Tempo | `J` / `K`, `-` / `=`, `↓` / `↑` (numpad `-` / `+` too) | BPM -1 / +1, clamped to 40-240 | yes |
@@ -107,9 +107,9 @@ standard keyboard-navigable dialog instead (`useSettingsKeyboardNav.ts`):
 | Scope | When | What the dispatcher does |
 |---|---|---|
 | `main` | nothing open | every shortcut |
-| `sheet` | Settings open | `Space`, `T`, `?`, `R` (Settings' own keys handle the rest, including `Esc`) |
-| `keypad` | BPM Keypad open | `Space`, `T` (the Keypad handles digits/Enter/Backspace/Delete/Esc) |
-| `help` | `?` list open | `Space`, `?`, `Esc` |
+| `sheet` | Settings open | `Space`, `P`, `T`, `?`, `R` (Settings' own keys handle the rest, including `Esc`) |
+| `keypad` | BPM Keypad open | `Space`, `P`, `T` (the Keypad handles digits/Enter/Backspace/Delete/Esc) |
+| `help` | `?` list open | `Space`, `P`, `?`, `Esc` |
 | `modal` | AppNamesModal open | nothing |
 
 ### Ignore rules

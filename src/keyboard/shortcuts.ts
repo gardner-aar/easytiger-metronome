@@ -38,7 +38,7 @@ export type ShortcutId =
 //   navigation is useSettingsKeyboardNav.ts.
 // - keypad: the BPM Keypad owns digits/Enter/Backspace/Esc itself
 //   (BPMKeypadSheet.tsx); only transport keys pass through.
-// - help: the `?` overlay -- Space, `?` and Esc.
+// - help: the `?` overlay -- Space, P, `?` and Esc.
 // - modal: a text-entry modal (AppNamesModal) -- nothing.
 export type ShortcutScope = 'main' | 'sheet' | 'keypad' | 'help' | 'modal';
 
@@ -99,6 +99,9 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
               alsoIn: ['sheet', 'keypad', 'help'],
             },
           ],
+          // P, for when a Tabbed-to button has focus: Space then presses that
+          // button instead (see "Space and focus" in the spec); P never does.
+          [{ id: 'playStop', keys: ['P'], match: plainLetter('p'), alsoIn: ['sheet', 'keypad', 'help'] }],
         ],
       },
       {
