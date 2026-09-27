@@ -38,15 +38,9 @@
   fill: var(--anim-on);
 }
 
-/* The click that just sounded, for CLICK_FLASH_SEC: a little bigger. */
-.beat-counter__item {
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.beat-counter__item--current {
-  transform: scale(1.3);
-}
+/* The click that just sounded grows a little (CURRENT_SCALE, set as an SVG
+   transform attribute in BeatCounter.tsx -- not a CSS transform, which iOS
+   Safari scaled about the wrong origin). */
 
 /* Already played this bar. Set from the audio clock every frame, so no
    transition -- the relight on the downbeat should be instant. */

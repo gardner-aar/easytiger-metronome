@@ -1,9 +1,13 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
-import { getAudioContext } from '../audio/audioEngine';
-import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
-import { CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice } from './animTiming';
-import './animCommon.css';
-import './BeatCounter.css';
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { getAudioContext } from "../audio/audioEngine";
+import type {
+  CountValue,
+  MetronomeScheduler,
+  SubdivisionValue,
+} from "../audio/scheduler";
+import { CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice } from "./animTiming";
+import "./animCommon.css";
+import "./BeatCounter.css";
 
 // The Beat Counter (Settings > Animation, 2026-09-26): a strip across the top
 // of the animation area -- each beat's number followed by one dot per
@@ -24,14 +28,19 @@ const DOT_W = 14;
 const GROUP_GAP = 6;
 const DOT_R = 3.5;
 const BEAT_DOT_R = 5.5;
+// The click that just sounded, for CLICK_FLASH_SEC.
+const CURRENT_SCALE = 1.3;
 
 interface Item {
-  kind: 'num' | 'beatDot' | 'dot';
+  kind: "num" | "beatDot" | "dot";
   x: number;
   label?: string;
 }
 
-function buildItems(count: CountValue, subdivision: SubdivisionValue): { items: Item[]; width: number } {
+function buildItems(
+  count: CountValue,
+  subdivision: SubdivisionValue,
+): { items: Item[]; width: number } {
   const beats = count ?? 1;
   const sub = subdivision ?? 1;
   const items: Item[] = [];
@@ -39,13 +48,13 @@ function buildItems(count: CountValue, subdivision: SubdivisionValue): { items: 
   for (let b = 0; b < beats; b++) {
     if (b > 0) x += GROUP_GAP;
     if (count === null) {
-      items.push({ kind: 'beatDot', x: x + NUM_W / 2 });
+      items.push({ kind: "beatDot", x: x + NUM_W / 2 });
     } else {
-      items.push({ kind: 'num', x: x + NUM_W / 2, label: String(b + 1) });
+      items.push({ kind: "num", x: x + NUM_W / 2, label: String(b + 1) });
     }
     x += NUM_W;
     for (let s = 1; s < sub; s++) {
-      items.push({ kind: 'dot', x: x + DOT_W / 2 });
+      items.push({ kind: "dot", x: x + DOT_W / 2 });
       x += DOT_W;
     }
   }
@@ -63,7 +72,12 @@ interface BeatCounterProps {
 // (CLAUDE.md's animation-sync rule) and written straight to the DOM; React only
 // renders the row's structure, which changes when Count/Subdivision do (the
 // gated pattern, so a queued change lands when the audio does).
-export function BeatCounter({ isPlaying, getScheduler, count, subdivision }: BeatCounterProps) {
+export function BeatCounter({
+  isPlaying,
+  getScheduler,
+  count,
+  subdivision,
+}: BeatCounterProps) {
   const { items, width } = buildItems(count, subdivision);
   const svgRef = useRef<SVGSVGElement | null>(null);
   // The row's item elements in order, re-read whenever the structure changes;
@@ -72,7 +86,9 @@ export function BeatCounter({ isPlaying, getScheduler, count, subdivision }: Bea
   const subRef = useRef(subdivision ?? 1);
 
   useLayoutEffect(() => {
-    itemEls.current = svgRef.current ? Array.from(svgRef.current.querySelectorAll('.beat-counter__item')) : [];
+    itemEls.current = svgRef.current
+      ? Array.from(svgRef.current.querySelectorAll(".beat-counter__item"))
+      : [];
     subRef.current = subdivision ?? 1;
     // Fresh elements start lit, like the row itself at rest.
   }, [count, subdivision]);
@@ -105,12 +121,21 @@ export function BeatCounter({ isPlaying, getScheduler, count, subdivision }: Bea
         }
       }
       for (let i = 0; i < els.length; i++) {
-        const state = i < index ? 'dark' : i === index && current ? 'current' : 'lit';
+        const state =
+          i < index ? "dark" : i === index && current ? "current" : "lit";
         const el = els[i];
         if (shown.get(el) === state) continue;
         shown.set(el, state);
-        el.classList.toggle('beat-counter__item--dark', state === 'dark');
-        el.classList.toggle('beat-counter__item--current', state === 'current');
+        el.classList.toggle("beat-counter__item--dark", state === "dark");
+        el.classList.toggle("beat-counter__item--current", state === "current");
+        // An SVG transform attribute, not CSS: each item is drawn around its
+        // own 0,0 (inside a translated <g>), so a plain scale() grows it in
+        // place. CSS transform-box: fill-box did the same on desktop, but
+        // iOS Safari scaled SVG text about the SVG's origin instead, so each
+        // number jumped sideways -- farther the further right it sat.
+        if (state === "current")
+          el.setAttribute("transform", `scale(${CURRENT_SCALE})`);
+        else el.removeAttribute("transform");
       }
       rafId = requestAnimationFrame(frame);
     }
@@ -128,34 +153,35 @@ export function BeatCounter({ isPlaying, getScheduler, count, subdivision }: Bea
         preserveAspectRatio="xMidYMid meet"
         aria-hidden="true"
       >
-        {items.map((item, i) =>
-          item.kind === 'num' ? (
-            <text
-              key={`${count}-${subdivision}-${i}`}
-              x={item.x}
-              y={H / 2}
-              textAnchor="middle"
-              dominantBaseline="central"
-              className={
-                item.label === '1'
-                  ? 'beat-counter__item beat-counter__num beat-counter__num--downbeat'
-                  : 'beat-counter__item beat-counter__num'
-              }
-            >
-              {item.label}
-            </text>
-          ) : (
-            <circle
-              key={`${count}-${subdivision}-${i}`}
-              cx={item.x}
-              cy={H / 2}
-              r={item.kind === 'beatDot' ? BEAT_DOT_R : DOT_R}
-              className={
-                item.kind === 'beatDot' ? 'beat-counter__item beat-counter__beat-dot' : 'beat-counter__item beat-counter__dot'
-              }
-            />
-          ),
-        )}
+        {items.map((item, i) => (
+          <g
+            key={`${count}-${subdivision}-${i}`}
+            transform={`translate(${item.x} ${H / 2})`}
+          >
+            {item.kind === "num" ? (
+              <text
+                textAnchor="middle"
+                dominantBaseline="central"
+                className={
+                  item.label === "1"
+                    ? "beat-counter__item beat-counter__num beat-counter__num--downbeat"
+                    : "beat-counter__item beat-counter__num"
+                }
+              >
+                {item.label}
+              </text>
+            ) : (
+              <circle
+                r={item.kind === "beatDot" ? BEAT_DOT_R : DOT_R}
+                className={
+                  item.kind === "beatDot"
+                    ? "beat-counter__item beat-counter__beat-dot"
+                    : "beat-counter__item beat-counter__dot"
+                }
+              />
+            )}
+          </g>
+        ))}
       </svg>
     </div>
   );
