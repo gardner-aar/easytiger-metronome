@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { MetronomeScheduler } from '../audio/scheduler';
+import { MAX_BPM, MIN_BPM, MM_TICKS } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
 import { beatProgress, mostRecentBeat } from './animTiming';
@@ -15,60 +16,72 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // ---------------------------------------------------------------------------
 // Geometry: an abstract mechanical metronome, loosely a Wittner Taktell
 // super-mini (2026-09-26, replacing the VU-meter needle). A rounded case with
-// a crossbar partway down; the arm pivots on the crossbar, its long upper part
-// poking out of the case top at the extremes and carrying a fixed round
-// "thumb" (a real metronome's sliding tempo weight -- here it never moves, so
-// it can't read as a second way to set BPM), its short lower part ending in a
-// counterweight inside the case below the crossbar.
+// a crossbar partway down; the arm pivots on the crossbar. Upright, its upper
+// part reaches exactly to the case top (2026-09-27; it used to poke out above),
+// and at the ends of a wide swing it passes beyond the case sides, like the
+// real thing. Its short lower part ends in a counterweight inside the case,
+// sized so it clears the walls even at the widest swing -- the case's width is
+// fixed, not tied to the Swing Width setting.
 //
-// All in viewBox units, in a design box DESIGN_H tall; the view is at least
-// 240x220 (animLayout.ts), and the drawing is centered in whatever height the
-// view has above the page dots. The case's width follows the swing: just wide
-// enough that the counterweight never touches the walls.
+// The round bob slides along the upper arm to show the tempo, like a real
+// metronome's sliding weight: 40 BPM at the top of the arm, 240 just above the
+// pivot, with the MM values (MM_TICKS) evenly spaced between. It only displays
+// the BPM -- it isn't a control.
+//
+// All in viewBox units. The view is at least 240x220 (animLayout.ts), and the
+// case is centered in whatever height the view has above the page dots.
 // ---------------------------------------------------------------------------
-const CASE_H = 140;
+const CASE_H = 176;
+const CASE_W = 84;
 const CASE_RADIUS = 14;
 // The crossbar (and pivot), as a fraction of the case height from its top.
-const PIVOT_FRACTION = 0.62;
-const UPPER_ARM = 116; // pivot to the arm's top end
-const THUMB_DIST = 78; // pivot to the thumb's center
-const THUMB_R = 11;
-const LOWER_ARM = 36; // pivot to the counterweight's center
-const WEIGHT_W = 26;
-const WEIGHT_H = 16;
-const WEIGHT_RADIUS = 5;
-// Clearance between the counterweight's widest swing and the case wall.
-const WALL_GAP = 7;
-const MIN_CASE_W = 72;
-
+const PIVOT_FRACTION = 0.7;
 const CASE_TOP_FROM_PIVOT = CASE_H * PIVOT_FRACTION;
-const CASE_BOTTOM_FROM_PIVOT = CASE_H - CASE_TOP_FROM_PIVOT;
-// From the arm's top end (upright) down to the case bottom.
-const DESIGN_H = UPPER_ARM + CASE_BOTTOM_FROM_PIVOT;
+const UPPER_ARM = CASE_TOP_FROM_PIVOT; // pivot to the arm's top end
+const BOB_R = 11;
+// The bob's center along the arm, measured up from the pivot: at the top at
+// MIN_BPM, just above the pivot's hub at MAX_BPM.
+const HUB_R = 3;
+const BOB_TOP = UPPER_ARM - BOB_R;
+const BOB_BOTTOM = HUB_R + 3 + BOB_R;
+const LOWER_ARM = 24; // pivot to the counterweight's center
+const WEIGHT_W = 22;
+const WEIGHT_H = 12;
+const WEIGHT_RADIUS = 5;
 
-// Arc Width (Settings > Advanced) is a 0..1 fraction mapped into this degree
-// range -- the arm's swing amplitude. Narrower than the VU meter's needle
-// range: the arm is long, and past ~26 degrees the case gets squat.
-const AMPLITUDE_MIN_DEG = 12;
-const AMPLITUDE_MAX_DEG = 26;
+// Swing Width (Settings > Advanced > Animations, pendulumArcWidth) is a 0..1
+// fraction mapped into this degree range -- the arm's swing amplitude. The
+// top of the range is as wide as the drawing allows: at 60 degrees the
+// counterweight still clears the case walls (CASE_W / LOWER_ARM / WEIGHT_*
+// above are sized for it) and the arm's tip still fits in the narrowest view
+// (240 wide).
+const AMPLITUDE_MIN_DEG = 10;
+const AMPLITUDE_MAX_DEG = 60;
+
+// Where the bob sits for a BPM, as a distance up the arm from the pivot. MM
+// values are evenly spaced; a BPM between two of them sits proportionally
+// between their positions.
+function bobDistance(bpm: number): number {
+  const last = MM_TICKS.length - 1;
+  const clamped = Math.min(MAX_BPM, Math.max(MIN_BPM, bpm));
+  let i = 0;
+  while (i < last - 1 && MM_TICKS[i + 1] <= clamped) i++;
+  const f = (i + (clamped - MM_TICKS[i]) / (MM_TICKS[i + 1] - MM_TICKS[i])) / last;
+  return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * f;
+}
 
 // Where the metronome sits for one view and swing. Rebuilt only on resize or
-// an Arc Width change; the frame loop reads it through a ref.
+// a Swing Width change; the frame loop reads it through a ref.
 interface PendulumGeom {
   pivot: { x: number; y: number };
   amplitude: number;
-  caseW: number;
 }
 
 function pendulumGeom(view: AnimView, arcWidthFraction: number): PendulumGeom {
   const amplitude = AMPLITUDE_MIN_DEG + (AMPLITUDE_MAX_DEG - AMPLITUDE_MIN_DEG) * arcWidthFraction;
-  const rad = (amplitude * Math.PI) / 180;
-  // The counterweight's outer bottom corner is its farthest point sideways.
-  const reach = LOWER_ARM * Math.sin(rad) + (WEIGHT_W / 2) * Math.cos(rad) + (WEIGHT_H / 2) * Math.sin(rad);
-  const caseW = Math.max(MIN_CASE_W, 2 * (reach + WALL_GAP));
   const avail = view.h - view.dotsClearance;
-  const top = Math.max(0, (avail - DESIGN_H) / 2);
-  return { pivot: { x: view.w / 2, y: top + UPPER_ARM }, amplitude, caseW };
+  const top = Math.max(0, (avail - CASE_H) / 2);
+  return { pivot: { x: view.w / 2, y: top + CASE_TOP_FROM_PIVOT }, amplitude };
 }
 
 // 'fallback' mode's own timing (seconds), fixed regardless of bpm -- it
@@ -89,6 +102,9 @@ interface PendulumAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
   arcWidthFraction: number;
+  // Positions the bob on the arm (bobDistance). A prop, not read per frame:
+  // it only changes when the tempo does.
+  bpm: number;
   // Fraction (0..1) of the current half-swing's travel: pressing Stop
   // before this much has elapsed falls back to the near side instead of
   // continuing on to the far one (see the 'fallback' mode in the frame loop).
@@ -100,7 +116,13 @@ interface PendulumAnimationProps {
 // straight to the SVG DOM via a ref, bypassing render entirely. Count and
 // subdivision aren't drawn here: the frame-level Beat Counter (BeatCounter.tsx)
 // shows where in the bar you are, for every animation.
-export function PendulumAnimation({ isPlaying, getScheduler, arcWidthFraction, stopFallbackThreshold }: PendulumAnimationProps) {
+export function PendulumAnimation({
+  isPlaying,
+  getScheduler,
+  arcWidthFraction,
+  bpm,
+  stopFallbackThreshold,
+}: PendulumAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const geom = pendulumGeom(view, arcWidthFraction);
   // The frame loop is keyed only on getScheduler, so it reads the geometry here.
@@ -261,7 +283,8 @@ export function PendulumAnimation({ isPlaying, getScheduler, arcWidthFraction, s
     return () => cancelAnimationFrame(rafId);
   }, [getScheduler]);
 
-  const { pivot: p, caseW } = geom;
+  const { pivot: p } = geom;
+  const caseW = CASE_W;
   const caseTop = p.y - CASE_TOP_FROM_PIVOT;
   return (
     <div className="pendulum" ref={wrapRef}>
@@ -281,7 +304,6 @@ export function PendulumAnimation({ isPlaying, getScheduler, arcWidthFraction, s
             thing. */}
         <g ref={armGroupRef}>
           <line x1={p.x} y1={p.y - UPPER_ARM} x2={p.x} y2={p.y + LOWER_ARM} className="pendulum__arm" />
-          <circle cx={p.x} cy={p.y - THUMB_DIST} r={THUMB_R} className="pendulum__thumb" />
           <rect
             x={p.x - WEIGHT_W / 2}
             y={p.y + LOWER_ARM - WEIGHT_H / 2}
@@ -290,7 +312,18 @@ export function PendulumAnimation({ isPlaying, getScheduler, arcWidthFraction, s
             rx={WEIGHT_RADIUS}
             className="pendulum__weight"
           />
-          <circle cx={p.x} cy={p.y} r={3} className="pendulum__hub" />
+          <circle cx={p.x} cy={p.y} r={HUB_R} className="pendulum__hub" />
+          {/* Drawn at the pivot and moved up the arm by a CSS translate, so a
+              tempo change glides it there (PendulumAnimation.css) instead of
+              jumping. A plain translate doesn't depend on transform-origin,
+              which iOS Safari gets wrong on SVG (see BeatCounter.tsx). */}
+          <circle
+            cx={p.x}
+            cy={p.y}
+            r={BOB_R}
+            className="pendulum__bob"
+            style={{ transform: `translateY(${-bobDistance(bpm)}px)` }}
+          />
         </g>
       </svg>
     </div>

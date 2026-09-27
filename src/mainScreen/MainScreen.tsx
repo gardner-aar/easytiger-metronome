@@ -914,6 +914,7 @@ export function MainScreen() {
               isPlaying={isPlaying}
               getScheduler={getScheduler}
               arcWidthFraction={pendulumArcWidth}
+              bpm={bpm}
               stopFallbackThreshold={pendulumStopFallbackThreshold}
             />
           )}

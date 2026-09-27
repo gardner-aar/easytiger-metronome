@@ -226,10 +226,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // dev-only aid, same rationale as dialDebugOverlay.
   queueDebugOverlay: false,
   volumePopup: true,
-  // 0..1, mapped to a degree range in PendulumAnimation.tsx -- defaults to
-  // fully wide (1.0) for the VU-meter look, which reads best with a wide
-  // sweep across the visible meter area.
-  pendulumArcWidth: 1,
+  // Swing Width: 0..1, mapped to 10-60 degrees in PendulumAnimation.tsx.
+  // 0.7 = 45 degrees, about a real mechanical metronome's swing.
+  pendulumArcWidth: 0.7,
   // Fraction of the swing's travel distance: pressing Stop before this much
   // of the current half-swing has elapsed falls back to the near side
   // instead of continuing on to the far one (see PendulumAnimation.tsx) --

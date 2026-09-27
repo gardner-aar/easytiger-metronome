@@ -27,17 +27,24 @@
 }
 
 /* The moving parts in the quiet --anim-marker ink -- never an accent color,
-   so the fixed thumb doesn't read as a control (only the main BPM dial sets
-   tempo). */
+   so the bob doesn't read as a control (it only shows the BPM; the main BPM
+   dial sets it). */
 .pendulum__arm {
   stroke: var(--anim-marker);
   stroke-width: 9;
   stroke-linecap: round;
 }
 
-.pendulum__thumb,
+.pendulum__bob,
 .pendulum__weight {
   fill: var(--anim-marker);
+}
+
+/* The bob slides to a new tempo's position rather than jumping (a keypad
+   entry or Tap Tempo can move it a long way at once). Only changes with the
+   BPM, never per beat. */
+.pendulum__bob {
+  transition: transform 0.25s ease-out;
 }
 
 /* The pivot, as a small dot of the case's own fill on the arm. */
