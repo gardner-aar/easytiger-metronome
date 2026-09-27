@@ -143,7 +143,7 @@ export function tokensFor(p: Palette, mode: Mode): Tokens {
     '--anim-line': ink(m.textPrimary, TICK_MAJOR),
     '--anim-line-faint': ink(m.textPrimary, TICK_MINOR),
     '--anim-bg': ink(animBg(m.bg, m.accent, mode)),
-    '--anim-fill': ink(animFill(m.bg, m.accent)),
+    '--anim-fill': ink(animFill(m.bg, m.accent, mode)),
     '--anim-marker': ink(m.textPrimary),
     '--anim-mark': ink(m.accent),
     '--anim-on': ink(p.highlight),
@@ -170,7 +170,7 @@ export function comboTokens(main: Palette, anim: Palette, mode: Mode): Tokens {
   const paper = main[mode].bg;
   const accent = anim[mode].accent;
   t['--anim-bg'] = ink(animBg(paper, accent, mode));
-  t['--anim-fill'] = ink(animFill(paper, accent));
+  t['--anim-fill'] = ink(animFill(paper, accent, mode));
   return t;
 }
 

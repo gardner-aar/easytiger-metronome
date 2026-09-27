@@ -53,6 +53,7 @@ import {
 import {
   DEFAULT_FRAME_LOOK,
   FRAME_BORDER_OPTIONS,
+  LIGHT_BG_OPTIONS,
   FRAME_LOOK_RANGES,
   lightAngleLabel,
   type AnimFrameLook,
@@ -1381,7 +1382,23 @@ export function SettingsSheet({
             </li>
           ))}
         </ul>
-        <p className="settings-hint">All but Grey are shades of the animation area's own Color.</p>
+        <p className="settings-hint">Grey and None aside, these are shades of the animation area's own Color.</p>
+
+        <h3 className="settings-section-title">Light Mode Background</h3>
+        <ul className="settings-list">
+          {LIGHT_BG_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => setFrame('lightBg', key)}>
+                <span>{label}</span>
+                {animFrameLook.lightBg === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">
+          {LIGHT_BG_OPTIONS.find((o) => o.key === animFrameLook.lightBg)?.hint} The animation area in Light mode only; Dark
+          always has a slight tint of the Color.
+        </p>
         <LookSlider
           label="Grey Border Shade"
           value={animFrameLook.greyLevel}

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { ANIM_BG_LIGHT, DEFAULT_ANIM_BG_LIGHT, type AnimBgLight } from '../settings/paletteDerive';
 
 // Settings > Advanced > Animations > Frame: live-tunable look tests for the
 // animation area's panel (.main-screen__animation-frame) -- its border color
@@ -6,9 +7,9 @@ import type { CSSProperties } from 'react';
 // screen. Same shape as playButtonLook.ts: one persisted object, read by
 // MainScreen.css through the --frame-* variables animFrameLookProps() sets.
 
-// Every choice but 'grey' is a token of the animation area's own Color
-// (--anim-*, so a separate Animation Color applies to the border too).
-export type FrameBorder = 'grey' | 'ink' | 'accent' | 'accentSoft' | 'glow';
+// Every choice but 'grey' and 'none' is a token of the animation area's own
+// Color (--anim-*, so a separate Animation Color applies to the border too).
+export type FrameBorder = 'grey' | 'ink' | 'accent' | 'accentSoft' | 'glow' | 'none';
 
 export const FRAME_BORDER_OPTIONS: readonly { key: FrameBorder; label: string }[] = [
   { key: 'grey', label: 'Grey (original)' },
@@ -16,10 +17,23 @@ export const FRAME_BORDER_OPTIONS: readonly { key: FrameBorder; label: string }[
   { key: 'accent', label: 'Accent' },
   { key: 'accentSoft', label: 'Accent, soft' },
   { key: 'glow', label: 'Glow' },
+  { key: 'none', label: 'None' },
+];
+
+// The animation area's background in Light mode (Dark has one look): how much
+// of the animation Color's accent is mixed into white. The tints themselves
+// live in settings/paletteDerive.ts (ANIM_BG_LIGHT), where the palette audit
+// checks them.
+export const LIGHT_BG_OPTIONS: readonly { key: AnimBgLight; label: string; hint: string }[] = [
+  { key: 'white', label: 'White (original)', hint: 'Plain white, lighter than the page.' },
+  { key: 'soft', label: 'Soft Tint', hint: 'A hint of the Color, still lighter than the page.' },
+  { key: 'page', label: 'Match Page', hint: 'The same tint as the page around it.' },
+  { key: 'deep', label: 'Deep Tint', hint: 'A step deeper than the page, like a recessed panel.' },
 ];
 
 export interface AnimFrameLook {
   border: FrameBorder;
+  lightBg: AnimBgLight;
   // Lightness (%) of the Grey border: 0 = black .. 92 = very light grey.
   // Only used when border is 'grey'. 56 is the original --neutral (#8e8e8e).
   greyLevel: number;
@@ -47,10 +61,11 @@ export const FRAME_LOOK_RANGES = {
   shadowBlur: { min: 0, max: 24, step: 1 },
   shadowStrength: { min: 5, max: 80, step: 5 },
   lightAngle: { min: 0, max: 345, step: 15 },
-} satisfies Record<Exclude<keyof AnimFrameLook, 'border'>, Range>;
+} satisfies Record<Exclude<keyof AnimFrameLook, 'border' | 'lightBg'>, Range>;
 
 export const DEFAULT_FRAME_LOOK: AnimFrameLook = {
   border: 'glow',
+  lightBg: DEFAULT_ANIM_BG_LIGHT,
   greyLevel: 56,
   radius: 12,
   shadowDepth: 2,
@@ -67,6 +82,7 @@ export function normalizeFrameLook(v: unknown): AnimFrameLook {
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max) out[key] = n;
   }
   if (FRAME_BORDER_OPTIONS.some((o) => o.key === p.border)) out.border = p.border as FrameBorder;
+  if (typeof p.lightBg === 'string' && p.lightBg in ANIM_BG_LIGHT) out.lightBg = p.lightBg as AnimBgLight;
   return out;
 }
 

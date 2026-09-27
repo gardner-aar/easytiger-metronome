@@ -198,6 +198,7 @@ A bottom sheet opened by the gear button (or `,`). Every change applies and save
 - **Theme** -- Light, Dark or System.
 - **Color** -- see Themes.
 - **Keyboard Shortcuts** -- On/Off (default on), Show Hints (default on) and View Shortcuts; see Keyboard Shortcuts above.
+- **Advanced > Animations** also has the frame's look: Frame Border (Grey, Ink, Accent, Accent soft, Glow, or None), Light Mode Background (the animation area's background in Light, as a tint of the animation Color's accent: White (original), Soft Tint (4%, default), Match Page (8%, the page's own tint) or Deep Tint (14%, a recessed panel); the shapes' face fill steps up with it; Dark always uses an 8% tint), and the inner shadow. The palette audit checks readability against Deep Tint, the worst case.
 - **Advanced** -- tuning and test pages (their sheet headers are an accent-colored band with a small "ADVANCED" label over the title, so they're easy to tell from the regular pages): BPM Dial, Tap Tempo (Algorithm: Average with Average Of, or EMA with EMA Alpha; Minimum Taps, Timeout, Active Tap Size -- see Tap Tempo above), Start/Stop Button, Animations, Audio (Click Level), Fonts & Header, Debug (overlays, Console Debug Logging, Info Logs, Restore Defaults). Restore Defaults resets only these Advanced settings.
 - **Check for Updates** button and the build ID at the bottom.
 

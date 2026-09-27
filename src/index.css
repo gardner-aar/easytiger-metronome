@@ -19,18 +19,18 @@
   --tick-minor: color-mix(in srgb, var(--text-primary) 35%, transparent);
 
   /* The animation area's colors, by ROLE -- the only color tokens
-     BoxDots/Orbit/PendulumAnimation.css read. Today each simply aliases a UI
+     the animation stylesheets read. Today each simply aliases a UI
      token; a different animation palette means re-pointing these (or, as
      [data-anim-hue] does, re-declaring the tokens they alias).
        bg          the animation area's own background (the frame in
-                   MainScreen.css), always the lighter panel: plain --paper
-                   (white) in Light, where the page --bg is the tinted one;
-                   --paper tinted with the animation accent in Dark
+                   MainScreen.css): --paper tinted with the animation accent
+                   by --anim-bg-tint -- fixed in Dark, the Light Background
+                   choice in Light (settings/paletteDerive.ts ANIM_BG_LIGHT)
        line        idle outlines: box, shape, arc, end ticks
        line-faint  Pendulum sub-ticks
-       fill        faces (meter, boxes, Orbit shape): --paper tinted with
-                   the animation accent; a stronger tint than bg, so the shape
-                   still stands out on it
+       fill        faces (Pendulum case, Orbit shape): --paper tinted with
+                   the animation accent by --anim-fill-tint, a step stronger
+                   than bg, so the shape still stands out on it
        marker      Pendulum rod + bob, Orbit idle dots -- the "quiet" dark
                    ink, never accent-colored (it isn't a control you drag)
        mark        idle beat dots and their halos
@@ -50,7 +50,7 @@
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
   --anim-bg: color-mix(in srgb, var(--accent) var(--anim-bg-tint), var(--paper));
-  --anim-fill: color-mix(in srgb, var(--accent) 15%, var(--paper));
+  --anim-fill: color-mix(in srgb, var(--accent) var(--anim-fill-tint), var(--paper));
   --anim-marker: var(--text-primary);
   --anim-mark: var(--accent);
   --anim-on: var(--highlight);

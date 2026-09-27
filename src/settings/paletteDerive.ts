@@ -18,19 +18,40 @@ const BLACK = '#000000';
 
 export type Mode = 'light' | 'dark';
 
-// Page vs. animation-area background: the animation panel is always the
-// LIGHTER of the two, so the eye goes to it. In Light the page (--bg) is the
-// authored white with this Color's accent mixed in, and the animation area
-// sits on the plain white (--paper); in Dark the page is the authored bg and
-// the animation panel is the tinted one. --bg is written already tinted into
-// the generated CSS, so every contrast rule solves against the page as it
-// really looks.
+// Page vs. animation-area background. In Light the page (--bg) is the authored
+// white with this Color's accent mixed in; in Dark the page is the authored bg.
+// --bg is written already tinted into the generated CSS, so every contrast rule
+// solves against the page as it really looks.
 export const PAGE_TINT: Record<Mode, number> = { light: 0.08, dark: 0 };
-// index.css: --anim-bg mixes the ANIMATION accent into --paper at this
-// fraction (the generator writes it as --anim-bg-tint), and --anim-fill (the
-// meter face, box faces, Orbit shape) at ANIM_FILL_TINT in both modes.
-export const ANIM_BG_TINT: Record<Mode, number> = { light: 0, dark: 0.08 };
-export const ANIM_FILL_TINT = 0.15;
+
+// The animation area mixes the ANIMATION accent into --paper (the authored bg):
+// `bg` for its background (--anim-bg), `fill` for the faces drawn on it
+// (--anim-fill: the Pendulum's case, the Orbit shape) -- always a step stronger
+// than bg, so a face still stands out on it. index.css reads them as
+// --anim-bg-tint / --anim-fill-tint.
+//
+// Dark has one look: an 8% tint, a little lighter than the page. Light is a
+// choice (Settings > Advanced > Animations > Light Background, 2026-09-27):
+// plain white was the original, and felt stark.
+export interface AnimTint {
+  bg: number;
+  fill: number;
+}
+export type AnimBgLight = 'white' | 'soft' | 'page' | 'deep';
+export const ANIM_BG_LIGHT: Record<AnimBgLight, AnimTint> = {
+  white: { bg: 0, fill: 0.15 }, // the original: lighter than the page
+  soft: { bg: 0.04, fill: 0.18 }, // still lighter than the page, with some hue
+  page: { bg: 0.08, fill: 0.22 }, // the same tint as the page (PAGE_TINT)
+  deep: { bg: 0.14, fill: 0.27 }, // a step deeper than the page: a recessed panel
+};
+export const DEFAULT_ANIM_BG_LIGHT: AnimBgLight = 'soft';
+export const ANIM_TINT_DARK: AnimTint = { bg: 0.08, fill: 0.15 };
+// What the contrast checks and the derived ink (--downbeat-text) solve against:
+// the deepest Light option, the worst case for dark ink and for the pale accent
+// marks, so every lighter option passes too.
+function checkedTint(mode: Mode): AnimTint {
+  return mode === 'light' ? ANIM_BG_LIGHT.deep : ANIM_TINT_DARK;
+}
 
 // The page background as the CSS writes it (--bg).
 export function pageBg(m: ModeColors, mode: Mode): string {
@@ -40,10 +61,10 @@ export function pageBg(m: ModeColors, mode: Mode): string {
 // The animation area's backgrounds, given the page's --paper (the authored
 // bg) and the animation accent.
 export function animBg(paper: string, accent: string, mode: Mode): string {
-  return mixHex(paper, accent, ANIM_BG_TINT[mode]);
+  return mixHex(paper, accent, checkedTint(mode).bg);
 }
-export function animFill(paper: string, accent: string): string {
-  return mixHex(paper, accent, ANIM_FILL_TINT);
+export function animFill(paper: string, accent: string, mode: Mode): string {
+  return mixHex(paper, accent, checkedTint(mode).fill);
 }
 
 // The downbeat (count position 1) is drawn in this Color's highlight rotated
@@ -136,7 +157,7 @@ export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string }
 // area's backgrounds (--anim-bg and the faces' --anim-fill).
 function downbeatText(p: Palette, mode: Mode): string {
   const m = p[mode];
-  const backgrounds = [animBg(m.bg, m.accent, mode), animFill(m.bg, m.accent)];
+  const backgrounds = [animBg(m.bg, m.accent, mode), animFill(m.bg, m.accent, mode)];
   const worst = (c: string) => Math.min(...backgrounds.map((b) => contrastHex(c, b)));
   // A little headroom over TEXT_MIN: the animation area can sit on another
   // Color's page (a separate Animation Color), whose --paper differs slightly.

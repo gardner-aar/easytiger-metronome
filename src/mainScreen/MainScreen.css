@@ -225,6 +225,11 @@
 .main-screen__animation-frame[data-frame-border='glow'] {
   --frame-border: var(--anim-on);
 }
+/* Still a 1px border, just invisible, so choosing it doesn't shift the
+   layout. */
+.main-screen__animation-frame[data-frame-border='none'] {
+  --frame-border: transparent;
+}
 
 .main-screen__dots {
   position: absolute;

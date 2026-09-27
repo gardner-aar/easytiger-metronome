@@ -143,6 +143,12 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
+  // Settings > Advanced > Animations > Light Background: the generated palette
+  // reads it from :root (data-anim-bg-light), where the animation tokens are
+  // declared.
+  useEffect(() => {
+    document.documentElement.setAttribute('data-anim-bg-light', animFrameLook.lightBg);
+  }, [animFrameLook.lightBg]);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
