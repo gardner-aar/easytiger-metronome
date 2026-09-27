@@ -8,15 +8,13 @@ import './BeatCounter.css';
 // The Beat Counter (Settings > Animation, 2026-09-26): a strip across the top
 // of the animation area -- each beat's number followed by one dot per
 // subdivision click ("1 . . 2 . . 3 . ."). Rendered by MainScreen above
-// whichever animation is showing, so every animation gets it.
+// whichever animation is showing, so every animation gets it -- except with
+// Count and Sub both off, where it would be a lone dot (MainScreen hides it).
 //
-// Two ways to show progress through the bar (Settings > Animation > Start All
-// Lit, on trial):
-// - Start All Lit (default): everything lit; each click darkens as the bar
-//   moves past it, and the downbeat relights the whole row, so the start of
-//   every bar is hard to miss.
-// - Off: everything dark; each click lights as it sounds and stays lit to the
-//   end of the bar, and the downbeat drops back to just "1" lit.
+// Everything starts dark; each click lights as it sounds and stays lit to the
+// end of the bar, and the downbeat drops back to just "1" lit. (A "Start All
+// Lit" option -- everything lit, darkening as the bar played -- was tried and
+// removed 2026-09-27: lighting up reads better.)
 //
 // Evenly spaced even with Swing on: it's a counter, not a timeline.
 // Count Off has no bar, so it's one beat's worth (a larger beat dot instead of
@@ -65,15 +63,13 @@ interface BeatCounterProps {
   getScheduler: () => MetronomeScheduler;
   count: CountValue;
   subdivision: SubdivisionValue;
-  // Settings > Animation > Start All Lit (see the header comment).
-  startLit: boolean;
 }
 
 // Like the animations, lighting is read from the audio clock every frame
 // (CLAUDE.md's animation-sync rule) and written straight to the DOM; React only
 // renders the row's structure, which changes when Count/Subdivision do (the
 // gated pattern, so a queued change lands when the audio does).
-export function BeatCounter({ isPlaying, getScheduler, count, subdivision, startLit }: BeatCounterProps) {
+export function BeatCounter({ isPlaying, getScheduler, count, subdivision }: BeatCounterProps) {
   const { items, width } = buildItems(count, subdivision);
   const svgRef = useRef<SVGSVGElement | null>(null);
   // The row's item elements in order, re-read whenever the structure changes;
@@ -90,11 +86,6 @@ export function BeatCounter({ isPlaying, getScheduler, count, subdivision, start
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
-
-  const startLitRef = useRef(startLit);
-  useEffect(() => {
-    startLitRef.current = startLit;
-  }, [startLit]);
 
   useEffect(() => {
     let rafId: number;
@@ -118,11 +109,9 @@ export function BeatCounter({ isPlaying, getScheduler, count, subdivision, start
           current = now - (onBeat ? slice.time : beat.time) < CLICK_FLASH_SEC;
         }
       }
-      const startLit = startLitRef.current;
       for (let i = 0; i < els.length; i++) {
-        // Start All Lit darkens what's been played; off, it darkens what's
-        // still to come.
-        const dark = startLit ? i < index : i > index;
+        // What's still to come is dark.
+        const dark = i > index;
         const state = dark ? 'dark' : i === index && current ? 'current' : 'lit';
         const el = els[i];
         if (shown.get(el) === state) continue;

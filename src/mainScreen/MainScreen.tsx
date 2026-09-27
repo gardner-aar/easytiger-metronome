@@ -116,7 +116,6 @@ export function MainScreen() {
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
-  const [beatCounterStartLit, setBeatCounterStartLit] = useState(persisted.beatCounterStartLit);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
@@ -318,7 +317,6 @@ export function MainScreen() {
       separateAnimationHue,
       animationHue,
       beatCounter,
-      beatCounterStartLit,
       downbeatFlash,
       tapAverageGaps,
       tapMinTaps,
@@ -368,7 +366,6 @@ export function MainScreen() {
       separateAnimationHue,
       animationHue,
       beatCounter,
-      beatCounterStartLit,
       downbeatFlash,
       tapAverageGaps,
       tapMinTaps,
@@ -877,13 +874,14 @@ export function MainScreen() {
           data-flash-style={downbeatFlash}
           {...animFrameLookProps(animFrameLook)}
         >
-          {beatCounter && (
+          {/* Not with Count and Sub both off: it would be a single dot. The
+              gated pattern, so it goes and comes back when the audio does. */}
+          {beatCounter && (gatedPattern.count !== null || gatedPattern.subdivision !== null) && (
             <BeatCounter
               isPlaying={isPlaying}
               getScheduler={getScheduler}
               count={gatedPattern.count}
               subdivision={gatedPattern.subdivision}
-              startLit={beatCounterStartLit}
             />
           )}
           {/* The animation gets whatever the Beat Counter leaves; each one
@@ -993,8 +991,6 @@ export function MainScreen() {
             onAnimationKeyChange={setAnimationKey}
             beatCounter={beatCounter}
             onBeatCounterChange={setBeatCounter}
-            beatCounterStartLit={beatCounterStartLit}
-            onBeatCounterStartLitChange={setBeatCounterStartLit}
             downbeatFlash={downbeatFlash}
             onDownbeatFlashChange={setDownbeatFlash}
             isPlaying={isPlaying}

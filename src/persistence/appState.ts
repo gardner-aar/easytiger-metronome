@@ -59,9 +59,6 @@ export interface PersistedAppState {
   // animation area (BeatCounter.tsx), and the Flash Downbeat style
   // (downbeatFlash.ts). Main settings, so Restore Defaults leaves them.
   beatCounter: boolean;
-  // Settings > Animation > Start All Lit: the counter's resting row is lit and
-  // darkens as the bar plays (true), or dark and lights up (false).
-  beatCounterStartLit: boolean;
   downbeatFlash: DownbeatFlash;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
@@ -181,7 +178,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   separateAnimationHue: false,
   animationHue: 'apricot',
   beatCounter: true,
-  beatCounterStartLit: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   tapAlgorithm: 'average',
   tapAverageGaps: 4,
@@ -554,8 +550,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? (p.startStopSide as StartStopSide)
       : DEFAULT_APP_STATE.startStopSide,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
-    beatCounterStartLit:
-      typeof p.beatCounterStartLit === 'boolean' ? p.beatCounterStartLit : DEFAULT_APP_STATE.beatCounterStartLit,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
