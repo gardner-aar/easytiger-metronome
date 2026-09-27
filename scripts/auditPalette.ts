@@ -254,7 +254,7 @@ check(manifest.includes(`background_color: '${apricot.light.surface}'`), 'manife
 // ---------------------------------------------------------------------------
 
 console.log('\n=== 4. Hardcoded color literals outside index.css ===');
-const NOISE = /Debug|debug|Panel|AppNamesModal|Sheet\.css|box-shadow|rgba\(0, 0, 0|rgba\(255, 255, 255/;
+const NOISE = /Debug|debug|Panel|Sheet\.css|box-shadow|rgba\(0, 0, 0|rgba\(255, 255, 255/;
 let literals = 0;
 for (const f of files) {
   if (/\/(index|palette\.generated)\.css$|settings\/(theme|palettes|palette[A-Za-z]*|colorMath|explorerPalettes)\.ts$/.test(f)) continue;

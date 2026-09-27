@@ -1,4 +1,4 @@
-/* Above .sheet-overlay (z-index 50), like .app-names-modal -- this can open
+/* Above .sheet-overlay (z-index 50) -- this can open
    on top of the Settings sheet. */
 .shortcut-help {
   position: fixed;

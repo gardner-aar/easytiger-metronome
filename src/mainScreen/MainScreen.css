@@ -58,8 +58,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  /* A button now (tap cycles through Settings > Advanced > Fonts & Header >
-     App Name Candidates; double-tap jumps to that editor instead -- see
+  /* A button now (tap cycles through docs/app-name-candidates.md -- see
      MainScreen.tsx/appHeaderNames.ts) rather than static text -- no visible
      "button" styling of its own, just the same look the old div had, with a
      pointer cursor and no tap-flash to show it's interactive. */

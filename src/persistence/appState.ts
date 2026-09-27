@@ -24,7 +24,7 @@ import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
 import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
-import { DEFAULT_APP_HEADER_NAME, DEFAULT_APP_HEADER_NAMES_CSV } from '../settings/appHeaderNames';
+import { DEFAULT_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
@@ -152,16 +152,14 @@ export interface PersistedAppState {
   // keyboardSeen is set by the first real keypress outside a text field.
   keyboardHints: boolean;
   keyboardSeen: boolean;
-  // Settings > Advanced > Fonts & Header > "App Name Candidates" (see
-  // appHeaderNames.ts) -- the name currently showing in the header row above
-  // the Animation Area (see MainScreen.tsx/.css, in the BPM Font picker's font
-  // and the BPM display's own text color), and the raw comma-separated text of
-  // the extra names tapping that row cycles through. Both dev/test-only, per
-  // that module's comment. (Earlier builds saved `appHeaderNameKey` and
-  // `enabledAppHeaderNames` from a fixed list; those keys are simply ignored
-  // now.)
+  // The app name currently showing in the header row above the Animation
+  // Area (see MainScreen.tsx/.css, in the BPM Font picker's font and the BPM
+  // display's own text color); tapping that row cycles through
+  // docs/app-name-candidates.md (appHeaderNames.ts). Dev/test-only, per that
+  // module's comment. (Earlier builds also saved `appHeaderNamesCsv`, names
+  // typed in Settings, and before that `appHeaderNameKey` and
+  // `enabledAppHeaderNames`; those keys are simply ignored now.)
   appHeaderName: string;
-  appHeaderNamesCsv: string;
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -252,7 +250,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   keyboardHints: true,
   keyboardSeen: false,
   appHeaderName: DEFAULT_APP_HEADER_NAME,
-  appHeaderNamesCsv: DEFAULT_APP_HEADER_NAMES_CSV,
 };
 
 export const NO_START_RADIUS_MIN = 0;
@@ -325,7 +322,6 @@ export const ADVANCED_DEFAULTS = {
   bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
   dialBottomSpace: DEFAULT_APP_STATE.dialBottomSpace,
   appHeaderName: DEFAULT_APP_STATE.appHeaderName,
-  appHeaderNamesCsv: DEFAULT_APP_STATE.appHeaderNamesCsv,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -565,12 +561,10 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
     keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,
     keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
-    // Free text, so any string is valid -- a name no longer in the candidates
-    // file or the CSV falls back to the first name (resolveAppHeaderName, run
-    // on load by MainScreen).
+    // Any string is valid here -- a name no longer in the candidates file
+    // falls back to its first name (resolveAppHeaderName, run on load by
+    // MainScreen).
     appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,
-    appHeaderNamesCsv:
-      typeof p.appHeaderNamesCsv === 'string' ? p.appHeaderNamesCsv : DEFAULT_APP_STATE.appHeaderNamesCsv,
   };
   return result;
 }

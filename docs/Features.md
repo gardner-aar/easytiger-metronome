@@ -11,7 +11,7 @@ I've extended these from 208-240 going by 8s. Here is the full set of MM values 
 
 ## Main Screen
 Areas from top to bottom:
-- **Header row** -- the app name (tap cycles the App Name Candidates, swipe right edits them, swipe left checks for updates -- the same as the R key, so it reloads instead when the new-version banner is showing), plus a "? Shortcuts" chip on the right where a keyboard is likely (see Keyboard Shortcuts).
+- **Header row** -- the app name (tap cycles the names in `docs/app-name-candidates.md`, baked in at build time; swipe left checks for updates -- the same as the R key, so it reloads instead when the new-version banner is showing), plus a "? Shortcuts" chip on the right where a keyboard is likely (see Keyboard Shortcuts).
 - **Animation Area** -- most of the top half; swipe (or A / the left-right arrows / H-L on a keyboard) to change animation.
 - **Pattern row** -- Click/Drums, then Count and Sub (Click mode) or the Groove (Drums mode). See below.
 - **Dial cluster** -- the BPM row (BPM number, the -/+ pill, Start/Stop; Settings > Button Layout puts Start/Stop on the left or right) above the BPM Dial, with the Tap button in the dial's center.
@@ -106,7 +106,7 @@ Numeric BPM entry keypad as a bottom sheet. Match behavior especially for pointe
 **Real-device history (2026-09-21), for whoever touches this next:** two native-keyboard redesigns
 of this feature were tried and reverted before settling back on the custom grid below -- (1) a real
 `<input>` inline in the main screen's own layout in place of the Click/Count/Sub row, felt visually
-jarring; (2) the same input in a top-pinned modal (AppNamesModal.tsx's own recipe), which fixed the
+jarring; (2) the same input in a top-pinned modal (the since-removed AppNamesModal.tsx's recipe), which fixed the
 visual issue but not the ergonomics one: a numeric-only native keyboard has no built-in commit key,
 so wherever the Set/Done button ended up it was a reach away from the keyboard, unlike this grid's
 own checkmark key, which sits right where the thumb already is. Both attempts kept

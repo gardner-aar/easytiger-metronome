@@ -30,7 +30,6 @@ import { ANIMATION_ORDER } from '../animation/animationList';
 import { MoreIcon } from '../components/icons';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
-import { AppNamesModal } from '../settings/AppNamesModal';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import {
   ADVANCED_DEFAULTS,
@@ -160,10 +159,7 @@ export function MainScreen() {
   const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
   // Resolved once on load so a name dropped from the deployed candidates
   // list is replaced (and re-saved) with the list's first name.
-  const [appHeaderName, setAppHeaderName] = useState(() =>
-    resolveAppHeaderName(persisted.appHeaderName, persisted.appHeaderNamesCsv),
-  );
-  const [appHeaderNamesCsv, setAppHeaderNamesCsv] = useState(persisted.appHeaderNamesCsv);
+  const [appHeaderName, setAppHeaderName] = useState(() => resolveAppHeaderName(persisted.appHeaderName));
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
   const [keyboardHints, setKeyboardHints] = useState(persisted.keyboardHints);
   const [keyboardSeen, setKeyboardSeen] = useState(persisted.keyboardSeen);
@@ -193,13 +189,6 @@ export function MainScreen() {
   // A digit key opens the keypad with that digit already typed.
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  // AppNamesModal's own open state, owned here (not inside SettingsSheet) so
-  // the header's swipe-right shortcut (see onHeaderPointerUp) can show just
-  // the modal without also opening the whole Settings sheet underneath it --
-  // the "get in, get out" quick-edit this shortcut is for. The Advanced >
-  // Fonts & Header > App Name Candidates row opens the exact same modal
-  // instance via onOpenAppNamesEditor below. Ephemeral, not persisted.
-  const [appNamesEditorOpen, setAppNamesEditorOpen] = useState(false);
 
   // data-anim-hue on the animation area; unset, it follows the page's Color.
   const shownAnimationHue = separateAnimationHue ? animationHue : undefined;
@@ -363,7 +352,6 @@ export function MainScreen() {
       dialBottomSpace,
       startStopSide,
       appHeaderName,
-      appHeaderNamesCsv,
       keyboardShortcuts,
       keyboardHints,
       keyboardSeen,
@@ -414,7 +402,6 @@ export function MainScreen() {
       dialBottomSpace,
       startStopSide,
       appHeaderName,
-      appHeaderNamesCsv,
       keyboardShortcuts,
       keyboardHints,
       keyboardSeen,
@@ -483,7 +470,6 @@ export function MainScreen() {
     setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
     setDialBottomSpace(ADVANCED_DEFAULTS.dialBottomSpace);
     setAppHeaderName(ADVANCED_DEFAULTS.appHeaderName);
-    setAppHeaderNamesCsv(ADVANCED_DEFAULTS.appHeaderNamesCsv);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
     // declaration above) -- reset directly for consistency with every other
     // Advanced toggle this button resets.
@@ -496,15 +482,11 @@ export function MainScreen() {
   }
 
   // The header row's own gesture handling: a single tap steps to the next
-  // name in the cycle (the primary name, then the App Name Candidates typed
-  // in Settings > Advanced > Fonts & Header -- see appHeaderNames.ts),
-  // firing the instant it qualifies -- there's no double-tap here anymore to
-  // disambiguate against (see the swipe-right branch below), so unlike the
-  // dropped double-tap design this never has to wait out a timeout first. A
-  // rightward swipe instead opens the App Name Candidates editor directly
-  // (AppNamesModal, owned by this component -- see appNamesEditorOpen above)
-  // -- a shortcut for the same row in Settings, which stays in place either
-  // way. Deliberately not the BPM dial's gesture machinery
+  // name in the cycle (docs/app-name-candidates.md -- see appHeaderNames.ts),
+  // firing the instant it qualifies -- there's no double-tap here to
+  // disambiguate against, so this never has to wait out a timeout first. A
+  // leftward swipe checks for updates; a rightward one does nothing.
+  // Deliberately not the BPM dial's gesture machinery
   // (relativeDrag.ts), which also has to handle a hold-and-drag continuation
   // that doesn't apply here.
   const headerRef = useRef<HTMLButtonElement | null>(null);
@@ -553,14 +535,10 @@ export function MainScreen() {
     const dy = e.clientY - start.y;
 
     if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
-      if (dx > 0) {
-        // A rightward swipe: jump straight to the editor.
-        setAppNamesEditorOpen(true);
-      } else {
-        // A leftward swipe: check for updates -- exactly the R key (with its
-        // toast), so it also reloads when the new-version banner is showing.
-        requestUpdateKey();
-      }
+      // A leftward swipe: check for updates -- exactly the R key (with its
+      // toast), so it also reloads when the new-version banner is showing.
+      // A rightward swipe is ignored (it used to open the name editor).
+      if (dx < 0) requestUpdateKey();
       return;
     }
 
@@ -571,7 +549,7 @@ export function MainScreen() {
     }
 
     // A clean tap: cycle immediately.
-    setAppHeaderName((prev) => nextAppHeaderName(prev, appHeaderNamesCsv));
+    setAppHeaderName(nextAppHeaderName);
   }
 
   function onHeaderPointerCancel() {
@@ -683,13 +661,11 @@ export function MainScreen() {
   // the rest behave exactly as they do for a tap.
   const shortcutScope: ShortcutScope = isShortcutHelpOpen
     ? 'help'
-    : appNamesEditorOpen
-      ? 'modal'
-      : isKeypadOpen
-        ? 'keypad'
-        : isSettingsSheetOpen
-          ? 'sheet'
-          : 'main';
+    : isKeypadOpen
+      ? 'keypad'
+      : isSettingsSheetOpen
+        ? 'sheet'
+        : 'main';
 
   function handleShortcut(id: ShortcutId, e: KeyboardEvent) {
     // Like any other control, a shortcut ends a tap session -- except Tap.
@@ -856,10 +832,8 @@ export function MainScreen() {
           border below (both come from this same 16px), in the BPM Font
           picker's font and the BPM display's own text color -- see
           MainScreen.css. A button, not static text: tapping it cycles
-          through whichever App Name Candidates (Settings > Advanced > Fonts &
-          Header) are in the candidates list, and swiping it right jumps
-          straight to that editor instead -- see appHeaderNames.ts and
-          onHeaderPointerUp above. */}
+          through the names in docs/app-name-candidates.md -- see
+          appHeaderNames.ts and onHeaderPointerUp above. */}
       <div className="main-screen__header">
       <button
         ref={headerRef}
@@ -868,9 +842,9 @@ export function MainScreen() {
         onPointerDown={onHeaderPointerDown}
         onPointerUp={onHeaderPointerUp}
         onPointerCancel={onHeaderPointerCancel}
-        aria-label="App name -- tap to cycle, swipe right to edit candidates, swipe left to check for updates"
+        aria-label="App name -- tap to cycle, swipe left to check for updates"
       >
-        {resolveAppHeaderName(appHeaderName, appHeaderNamesCsv)}
+        {resolveAppHeaderName(appHeaderName)}
       </button>
       {/* Where a keyboard is likely (hintsActive): a way to find the
           shortcut list without knowing about `?`. */}
@@ -1108,8 +1082,6 @@ export function MainScreen() {
             onBpmRowDialOffsetChange={setBpmRowDialOffset}
             dialBottomSpace={dialBottomSpace}
             onDialBottomSpaceChange={setDialBottomSpace}
-            appHeaderNamesCsv={appHeaderNamesCsv}
-            onOpenAppNamesEditor={() => setAppNamesEditorOpen(true)}
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
@@ -1130,17 +1102,6 @@ export function MainScreen() {
         initialDigits={keypadInitialDigits}
         onClose={() => setKeypadOpen(false)}
         onCommit={setBpm}
-      />
-
-      {/* Owned here (not inside SettingsSheet) so the header's swipe-right
-          shortcut can open just this, without isSettingsSheetOpen -- see
-          appNamesEditorOpen above. Settings' own "App Name Candidates" row
-          opens the exact same modal via onOpenAppNamesEditor. */}
-      <AppNamesModal
-        isOpen={appNamesEditorOpen}
-        csv={appHeaderNamesCsv}
-        onCsvChange={setAppHeaderNamesCsv}
-        onClose={() => setAppNamesEditorOpen(false)}
       />
 
       <ShortcutHelp isOpen={isShortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />

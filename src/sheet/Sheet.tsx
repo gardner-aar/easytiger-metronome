@@ -75,7 +75,7 @@ export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps)
       const i = els.indexOf(document.activeElement as HTMLElement);
       if (i === -1) {
         // Focus isn't in the sheet yet (e.g. opened with a tap): start there.
-        // A modal on top of the sheet (AppNamesModal, the shortcut list)
+        // A modal on top of the sheet (the shortcut list)
         // manages its own focus.
         if (document.activeElement !== document.body && !panel.contains(document.activeElement)) {
           const inOverlay = (document.activeElement as Element | null)?.closest('[aria-modal="true"]');
@@ -135,9 +135,9 @@ export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps)
           opens Settings right under the finger), that delayed click can land
           on the backdrop instead of its original target and close the sheet
           it just opened. Found 2026-09-21 via a real-device report: the App
-          Name Candidates editor "flashed and closed instantly" after its
-          double-tap shortcut -- see AppNamesModal.tsx's own backdrop, which
-          had the identical bug for the same reason. onPointerDown sidesteps
+          Name Candidates editor (a modal, since removed) "flashed and closed
+          instantly" after its double-tap shortcut -- its own backdrop had the
+          identical bug for the same reason. onPointerDown sidesteps
           it entirely: it's the real event, not a synthesized one. */}
       <div className="sheet-overlay__backdrop" onPointerDown={onClose} />
 

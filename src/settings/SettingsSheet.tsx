@@ -71,7 +71,6 @@ import {
   DOUBLE_TAP_GAP_MIN_MS,
 } from '../bpm/relativeDrag';
 import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
-import { DEPLOYED_APP_HEADER_NAMES, extraAppHeaderNames } from './appHeaderNames';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
@@ -291,15 +290,6 @@ interface SettingsSheetProps {
   onBpmRowDialOffsetChange: (offset: number) => void;
   dialBottomSpace: number;
   onDialBottomSpaceChange: (space: number) => void;
-  // Settings > Advanced > Fonts & Header > "App Name Candidates" -- just the
-  // summary text for this page's own row (appNameCandidatesSummary below).
-  // AppNamesModal itself (the actual editor) is owned and rendered by
-  // MainScreen.tsx, not here -- see onOpenAppNamesEditor -- so the same
-  // modal instance serves both this row AND the header's swipe-right
-  // shortcut, and the shortcut can open it WITHOUT also opening this whole
-  // sheet underneath it.
-  appHeaderNamesCsv: string;
-  onOpenAppNamesEditor: () => void;
   // Settings > Advanced > Debug > "Console Debug Logging" (src/debug/log.ts) --
   // gates live console output for debug/info-level logs; info/error entries
   // are captured into the log buffer regardless of this flag (see Debug
@@ -324,12 +314,6 @@ function colorLabel(hue: HueTheme, separateAnimationHue: boolean, animationHue: 
 
 function clickKitLabel(clickKit: ClickKitKey): string {
   return CLICK_KIT_OPTIONS.find((o) => o.key === clickKit)?.label ?? 'Synth 1';
-}
-
-function appNameCandidatesSummary(csv: string): string {
-  const extras = extraAppHeaderNames(csv).length;
-  const listed = `${DEPLOYED_APP_HEADER_NAMES.length} listed`;
-  return extras === 0 ? listed : `${listed} + ${extras} added`;
 }
 
 const TAP_ALGORITHM_OPTIONS: { key: TapAlgorithm; label: string }[] = [
@@ -521,8 +505,6 @@ export function SettingsSheet({
   onBpmRowDialOffsetChange,
   dialBottomSpace,
   onDialBottomSpaceChange,
-  appHeaderNamesCsv,
-  onOpenAppNamesEditor,
   consoleLoggingEnabled,
   onConsoleLoggingEnabledChange,
   onRestoreAdvancedDefaults,
@@ -1612,21 +1594,9 @@ export function SettingsSheet({
           />
         </div>
 
-        <ul className="settings-list">
-          <li>
-            <button type="button" className="settings-row" onClick={onOpenAppNamesEditor}>
-              <span>App Name Candidates</span>
-              <span className="settings-row__trailing">
-                <span className="settings-row__value">{appNameCandidatesSummary(appHeaderNamesCsv)}</span>
-                <ChevronRightIcon className="settings-row__chevron" />
-              </span>
-            </button>
-          </li>
-        </ul>
         <p className="settings-hint">
-          Tapping the app name at the top of the main screen cycles through the candidates live. Swiping it right
-          (instead) jumps straight here. The listed names come with each deploy; names added here are extra, on this
-          device only.
+          Tapping the app name at the top of the main screen cycles through the app name candidates. The list comes
+          with each update.
         </p>
       </SettingsPageShell>
     );

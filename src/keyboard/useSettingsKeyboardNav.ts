@@ -154,7 +154,7 @@ export function useSettingsKeyboardNav<Page extends string>({ isOpen, page, head
       if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
       const target = e.target instanceof Element ? e.target : null;
       // Only keys aimed at this sheet or at the main screen behind it -- not
-      // at a modal opened on top of it (AppNamesModal, the shortcut list),
+      // at a modal opened on top of it (the shortcut list),
       // which is portaled outside .main-screen. The main screen counts
       // because opening Settings with a mouse leaves focus on the Gear button
       // (only a keyboard open moves it into the sheet), and then Esc and the

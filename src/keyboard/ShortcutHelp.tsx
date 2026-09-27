@@ -14,8 +14,8 @@ interface ShortcutHelpProps {
 // always lists exactly what the keys do. A centered card (it's mostly for
 // desktop, where there's a keyboard); on a phone, reached from Settings, the
 // same card just fills the width and scrolls. Esc and `?` are handled by the
-// dispatcher (the 'help' scope), not here. Portaled to <body> like
-// AppNamesModal, so it sits above the Settings sheet it can be opened from.
+// dispatcher (the 'help' scope), not here. Portaled to <body>, so it sits
+// above the Settings sheet it can be opened from.
 export function ShortcutHelp({ isOpen, onClose }: ShortcutHelpProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   useRestoreFocus(isOpen);
@@ -28,7 +28,7 @@ export function ShortcutHelp({ isOpen, onClose }: ShortcutHelpProps) {
 
   return createPortal(
     <div className="shortcut-help" role="dialog" aria-modal="true" aria-labelledby="shortcut-help-title">
-      {/* onPointerDown, not onClick -- see AppNamesModal's backdrop. */}
+      {/* onPointerDown, not onClick -- see Sheet.tsx's backdrop. */}
       <div className="shortcut-help__backdrop" onPointerDown={onClose} />
       <div className="shortcut-help__panel" ref={panelRef} tabIndex={-1}>
         <div className="shortcut-help__header">

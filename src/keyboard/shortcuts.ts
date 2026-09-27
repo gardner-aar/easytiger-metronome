@@ -39,8 +39,7 @@ export type ShortcutId =
 // - keypad: the BPM Keypad owns digits/Enter/Backspace/Esc itself
 //   (BPMKeypadSheet.tsx); only transport keys pass through.
 // - help: the `?` overlay -- Space, P, `?` and Esc.
-// - modal: a text-entry modal (AppNamesModal) -- nothing.
-export type ShortcutScope = 'main' | 'sheet' | 'keypad' | 'help' | 'modal';
+export type ShortcutScope = 'main' | 'sheet' | 'keypad' | 'help';
 
 export interface Binding {
   // Omitted on display-only bindings (keys another component handles,

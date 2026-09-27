@@ -14,7 +14,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | `src/keyboard/ShortcutHelp.tsx` (+ `.css`) | The `?` overlay, rendered from the registry. |
 | `src/keyboard/useSettingsKeyboardNav.ts` | Settings' own navigation keys (arrows, vim h/j/k/l, Esc, Home/End). |
 | `src/keyboard/inputModality.ts` | `lastInputWasKeyboard()` (only move focus for keyboard users) and `tabbables()`. |
-| `src/keyboard/useRestoreFocus.ts` | Modals hand focus back on close (shortcut list, AppNamesModal). |
+| `src/keyboard/useRestoreFocus.ts` | Modals hand focus back on close (shortcut list). |
 | `src/keyboard/shortcutHints.ts` | `ShortcutHintsContext` (provided by `MainScreen`) and `useShortcutTitle(label, ...ids)` for tooltips; key names come from `keysFor()` in the registry. |
 | `src/sheet/Sheet.tsx` | Every sheet: `inert` while closed, Tab wraps while open, focus returned on close. |
 | `src/bpm/BPMKeypadSheet.tsx` | `initialDigits` (digit opens it pre-typed); ignores key events from before it opened. |
@@ -110,7 +110,6 @@ standard keyboard-navigable dialog instead (`useSettingsKeyboardNav.ts`):
 | `sheet` | Settings open | `Space`, `P`, `T`, `?`, `R` (Settings' own keys handle the rest, including `Esc`) |
 | `keypad` | BPM Keypad open | `Space`, `P`, `T` (the Keypad handles digits/Enter/Backspace/Delete/Esc) |
 | `help` | `?` list open | `Space`, `P`, `?`, `Esc` |
-| `modal` | AppNamesModal open | nothing |
 
 ### Ignore rules
 
@@ -161,7 +160,7 @@ shortcut, like Tap's `T`.
   could land on its hidden buttons, and a focused button inside it would keep focus after closing.
 - While open, Tab / Shift+Tab wrap inside the panel.
 - Closing hands focus back to where it was before opening (keyboard users) or drops it. The shortcut
-  list and AppNamesModal do the same (`useRestoreFocus`).
+  list does the same (`useRestoreFocus`).
 - Focus ring: a global `:focus-visible` outline in `--accent-text` (`index.css`; `--accent` is too faint
   as ink in Light). Settings rows draw it inset, since `.settings-list` clips its rows.
 
