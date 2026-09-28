@@ -897,7 +897,6 @@ export function MainScreen() {
               getScheduler={getScheduler}
               subdivision={gatedPattern.subdivision}
               swing={gatedPattern.swing}
-              bpm={bpm}
               look={spinnerLook}
             />
           ) : (

@@ -75,7 +75,7 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import { SPINNER_STYLE_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
+import type { SpinnerLook } from '../animation/spinnerLook';
 import './SettingsSheet.css';
 
 
@@ -1469,47 +1469,13 @@ export function SettingsSheet({
         </div>
 
         <h3 className="settings-section-title">Spinner</h3>
-        <ul className="settings-list">
-          {SPINNER_STYLE_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button
-                type="button"
-                className="settings-row"
-                onClick={() => onSpinnerLookChange({ ...spinnerLook, style: key })}
-              >
-                <span>{label}</span>
-                {spinnerLook.style === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="settings-hint">
-          {spinnerLook.style === 'pie'
-            ? 'Pie: a pie fills round on one beat and empties round on the next -- only its edge moves.'
-            : "Hand: a hand turns once per beat, like a clock's."}
-        </p>
         <LookToggle
-          label="Show Circle"
-          on={spinnerLook.circle}
-          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, circle: on })}
-        />
-        <p className="settings-hint">A pale circle through the dots, one for each spoke length.</p>
-        <LookToggle
-          label="Beat Hierarchy"
-          on={spinnerLook.hierarchy}
-          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, hierarchy: on })}
+          label="Shadow Dots"
+          on={spinnerLook.shadowDots}
+          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowDots: on })}
         />
         <p className="settings-hint">
-          Weaker clicks on shorter spokes: the beat farthest out, then &ldquo;&amp;&rdquo;, then &ldquo;e&rdquo; and
-          &ldquo;a&rdquo; (and triplets). Off: every dot at the same distance.
-        </p>
-        <LookToggle
-          label="Size by Tempo"
-          on={spinnerLook.sizeByTempo}
-          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, sizeByTempo: on })}
-        />
-        <p className="settings-hint">
-          Smaller at faster tempos, a notch per M.M. value: a slower beat is a longer trip round the circle.
+          Paler dots on the left half (and at 6 o&rsquo;clock), where the line&rsquo;s other end is on each click.
         </p>
 
         <h3 className="settings-section-title">Pendulum</h3>

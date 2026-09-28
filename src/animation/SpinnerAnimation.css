@@ -13,28 +13,21 @@
   height: 100%;
 }
 
-/* Colors follow the Pendulum (PendulumAnimation.css), so the two read as one
-   family: the spokes are its case outline, the hand and hub its arm and bob.
-   Strokes are non-scaling (set in SpinnerAnimation.tsx), so Size by Tempo
-   shrinks the drawing without thinning its lines. */
-
-/* Settings > Advanced > Animations > Spinner > Show Circle: pale, well under
-   the spokes. */
-.spinner__circle {
-  fill: none;
-  stroke: var(--anim-line-faint);
-  stroke-width: 1.5;
+/* The Pendulum's case (PendulumAnimation.css), so the two read as one
+   family: the tinted half is its face, the outline and diameter its outline. */
+.spinner__half {
+  fill: var(--anim-fill);
 }
 
-.spinner__spoke {
+.spinner__outline {
+  fill: none;
   stroke: var(--anim-mark);
   stroke-width: 5;
-  stroke-linecap: round;
 }
 
-.spinner__hand {
-  stroke: var(--anim-marker);
-  stroke-width: 9;
+.spinner__diameter {
+  stroke: var(--anim-mark);
+  stroke-width: 5;
   stroke-linecap: round;
 }
 
@@ -42,29 +35,9 @@
   fill: var(--anim-marker);
 }
 
-/* Pie style: the slice so far, translucent, under the spokes and dots -- the
-   lit-beat wash, or the downbeat's on count 1. */
-.spinner__pie {
-  fill: var(--anim-on-wash);
-}
-
-.spinner__pie--down {
-  fill: var(--anim-downbeat-wash);
-}
-
-/* The pie's moving edge, so it's easy to follow. */
-.spinner__pie-edge {
-  stroke: var(--anim-on);
-  stroke-width: 2.5;
-  stroke-linecap: round;
-}
-
-.spinner__pie-edge--down {
-  stroke: var(--anim-downbeat);
-}
-
-/* The beat, at 12 o'clock: count 1 in the downbeat hue, the other beats in
-   the marker ink. */
+/* The beat, at 12 o'clock (and 6 as a shadow): count 1 in the downbeat hue,
+   the other beats in the marker ink. Dots change color on their click, never
+   size -- toggled from the audio clock, so no transition. */
 .spinner__dot--beat {
   fill: var(--anim-marker);
 }
@@ -73,13 +46,16 @@
   fill: var(--anim-downbeat);
 }
 
-/* Subdivision clicks: a deeper accent than the spokes, lit to the glow color
-   for CLICK_FLASH_SEC after their click -- toggled from the audio clock, so
-   no transition. */
 .spinner__dot--sub {
   fill: var(--anim-count);
 }
 
 .spinner__dot--sub.spinner__dot--lit {
   fill: var(--anim-on);
+}
+
+/* Shadow Dots: where the diameter's other end is at the same moment -- a
+   paler partner that lights with it. */
+.spinner__dot--shadow {
+  opacity: 0.45;
 }

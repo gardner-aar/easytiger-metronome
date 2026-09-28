@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
-import { MM_TICKS, nearestMMIndex } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
 import { BeatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
@@ -14,108 +13,69 @@ import './SpinnerAnimation.css';
 const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
-// The Spinner (2026-09-27, replacing Shapes/Orbit): a hand turns once per beat
-// around a hub, clockwise from 12 o'clock. A spoke runs out to a dot for each
-// click of the beat -- the beat itself at 12, then one per subdivision click
-// at the angle where it sounds (subdivisionFractions, so Swing moves them) --
-// so the hand crosses each dot exactly on its click: the beat's straight-line
-// timing, wrapped around a circle. Lines and colors follow the Pendulum (the
-// hand is its arm's ink, the spokes its case outline).
+// The Spinner, half-circle version (2026-09-27, from a wireframe; it replaced
+// a one-turn-per-beat version with Pie/Hand styles, which looked frantic at
+// fast tempos). A circle is split by a diameter into a tinted half and an
+// empty half, and the pair turns clockwise HALF a turn per beat: the diameter
+// is vertical on every click, its two ends taking turns landing on the beat
+// dot at 12 o'clock. At 144 BPM that's 1.2 turns a second, not 2.4.
 //
-// Two styles (Settings > Advanced > Animations > Spinner > Style, on trial):
-// - Pie (default): no hand. A translucent pie fills clockwise from 12 on one
-//   beat and is erased clockwise from 12 on the next, alternating, so the only
-//   thing that moves is its edge -- calmer than a line whipping round at 2.4
-//   turns a second (144 BPM), and never a whole-circle blink on the click
-//   (which at 240 BPM would be 4 flashes a second, over the 3-a-second
-//   guideline for flashing content).
-// - Hand: a hand like a clock's.
+// Subdivision clicks get dots on the right half, at the angle the end passes
+// them on their click (subdivisionFractions x 180 degrees, so Swing moves
+// them). Shadow Dots (Settings > Advanced > Animations > Spinner) adds each
+// dot's partner 180 degrees round -- where the other end is at that moment,
+// so a point reflection, not a left/right mirror (they differ with Swing) --
+// including a 6 o'clock one for the beat.
 //
-// The top dot is the beat: the downbeat hue on count 1, the dark marker ink
-// on the other beats. Dots change color on their click, never size.
-//
-// Also in Settings (spinnerLook.ts): a pale circle through the dots; Size by
-// Tempo (the whole spinner smaller at faster tempos, snapped to the nearest
-// MM value like the Pendulum's bob); Beat Hierarchy (weaker clicks on shorter
-// spokes).
+// The beat dot is a little bigger than the rest: the downbeat hue on count 1,
+// the marker ink on other beats. Dots change color on their click, never
+// size (a grow-on-click flash was distracting at speed). Colors are the
+// Pendulum's case: outline and diameter in its outline color, the tinted half
+// its face.
 //
 // Everything is drawn around the hub at 0,0 inside a translated <g>; the
-// scale and rotation are SVG transform attributes (never CSS transform-box,
-// which iOS Safari gets wrong on SVG -- see BeatCounter.tsx).
+// rotation is an SVG transform attribute (never CSS transform-box, which iOS
+// Safari gets wrong on SVG -- see BeatCounter.tsx).
 // ---------------------------------------------------------------------------
 
 // viewBox units (the view is at least 240x220, animLayout.ts).
 const BEAT_DOT_R = 12;
-const SUB_DOT_R = 10;
-const HUB_R = 8;
-// Dots never change size while playing -- only color (the growing flash on
-// each click was distracting at fast tempos, 2026-09-27).
-const EDGE_MARGIN = 4;
-// The hand, as a fraction of the beat spoke: short enough to pass under the
-// beat dot rather than cover it.
-const HAND_FRACTION = 0.8;
+const SUB_DOT_R = 9;
+const HUB_R = 7;
+const EDGE_MARGIN = 6;
 
-// Beat Hierarchy: spoke length by how strong the click is.
-const MID_FRACTION = 0.8; // "&": Sub 2's second click, Sub 4's third
-const LOW_FRACTION = 0.65; // Sub 4's "e"/"a", Sub 3's triplet clicks
-
-// Size by Tempo: the spinner's scale at MAX_BPM (1 at MIN_BPM), linear in the
-// MM tick index in between -- compressed, since matching the hand tip's speed
-// exactly would need 6x between 40 and 240.
-const MIN_SIZE_SCALE = 0.55;
-// ...but never below this radius (viewBox units): the dots keep their size
-// while the spokes shrink, and on a short frame (the iPhone SE's is ~110px
-// tall) 55% put Sub 4's dots on top of the hub and each other. At 40 a
-// Beat Hierarchy "e" (65%) still clears the hub and its neighbors.
-const MIN_SCALED_RADIUS = 40;
-// The size glides to a new tempo's (a keypad entry can change it a lot at
-// once): an exponential approach with this time constant, ~95% there in
-// 0.25s -- like the Pendulum bob's CSS glide.
-const SIZE_GLIDE_TAU_SEC = 0.08;
-
-// Stop: the hand finishes its turn forward to 12 o'clock, in at most this long
+// Stop: the halves finish turning to the next vertical, in at most this long
 // (sooner if the beat would have ended sooner), easing out. Stopped within
-// the first STOP_BACK_FRACTION of a turn it eases back to 12 instead, so a
-// Stop right after a click doesn't whirl it all the way round.
+// the first STOP_BACK_FRACTION of a beat they ease back to the vertical they
+// just left instead.
 const STOP_FINISH_MAX_SEC = 0.4;
 const STOP_BACK_FRACTION = 0.1;
 const STOP_BACK_SEC = 0.25;
-// Pie style's Stop: the pie freezes and fades out over this long.
-const PIE_FADE_SEC = 0.3;
 
 interface Dot {
-  // Fraction of a turn (0 = 12 o'clock) and of the full radius.
+  // Fraction of a full turn clockwise from 12 o'clock.
   turn: number;
-  reach: number;
   kind: 'beat' | 'sub';
+  // The shadow of the dot at the same index in the main set.
+  shadow: boolean;
 }
 
-// The dots for one beat's pattern: the beat, then each subdivision click.
-function spinnerDots(subdivision: SubdivisionValue, swing: boolean, hierarchy: boolean): Dot[] {
-  const fractions = subdivisionFractions(subdivision, swing);
-  const n = fractions.length + 1;
-  return [
-    { turn: 0, reach: 1, kind: 'beat' },
-    ...fractions.map((turn, i): Dot => {
-      const k = i + 1; // the click's position in the beat, 1-based after the beat
-      const mid = (n === 2 && k === 1) || (n === 4 && k === 2);
-      return { turn, reach: !hierarchy ? 1 : mid ? MID_FRACTION : LOW_FRACTION, kind: 'sub' };
-    }),
+// The beat's dot at 12, then each subdivision click on the right half; with
+// Shadow Dots, the same again half a turn round.
+function spinnerDots(subdivision: SubdivisionValue, swing: boolean, shadowDots: boolean): Dot[] {
+  const main: Dot[] = [
+    { turn: 0, kind: 'beat', shadow: false },
+    ...subdivisionFractions(subdivision, swing).map((f): Dot => ({ turn: f / 2, kind: 'sub', shadow: false })),
   ];
+  return shadowDots ? [...main, ...main.map((d): Dot => ({ ...d, turn: d.turn + 0.5, shadow: true }))] : main;
 }
 
-// The hub and full radius for one view. Centered above the view's
-// bottomClearance (off the ⋯ button), with room for a lit beat dot.
+// The hub and radius for one view: fixed at every tempo, centered above the
+// view's bottomClearance (off the ⋯ button), with room for the beat dot.
 function spinnerGeom(view: AnimView): { cx: number; cy: number; radius: number } {
   const avail = view.h - view.bottomClearance;
   const radius = Math.min(avail, view.w) / 2 - BEAT_DOT_R - EDGE_MARGIN;
   return { cx: view.w / 2, cy: avail / 2, radius: Math.max(20, radius) };
-}
-
-function sizeScale(bpm: number, sizeByTempo: boolean, radius: number): number {
-  if (!sizeByTempo) return 1;
-  const scale = 1 - (1 - MIN_SIZE_SCALE) * (nearestMMIndex(bpm) / (MM_TICKS.length - 1));
-  return Math.max(scale, Math.min(1, MIN_SCALED_RADIUS / radius));
 }
 
 function turnXY(turn: number, radius: number): { x: number; y: number } {
@@ -123,24 +83,26 @@ function turnXY(turn: number, radius: number): { x: number; y: number } {
   return { x: Math.sin(a) * radius, y: -Math.cos(a) * radius };
 }
 
-function dotXY(dot: Dot, radius: number): { x: number; y: number } {
-  return turnXY(dot.turn, radius * dot.reach);
-}
-
 const f2 = (n: number) => n.toFixed(2);
 
-// The pie slice from turn `from` to turn `to` (0..1, clockwise from 12) as
-// an SVG path; empty or a full circle at the ends.
-function sectorPath(from: number, to: number, radius: number): string {
-  const span = to - from;
-  if (span <= 0.0005) return '';
-  if (span >= 0.9995) {
-    return `M 0 ${f2(-radius)} A ${f2(radius)} ${f2(radius)} 0 1 1 0 ${f2(radius)} A ${f2(radius)} ${f2(radius)} 0 1 1 0 ${f2(-radius)} Z`;
+// How many beats fired after `from` up to and including `to` (both beat
+// times). Counted from the scheduler's recent beats rather than by the frame
+// loop seeing each one: frames can skip a whole beat (a stall, a backgrounded
+// tab), and a missed beat would put the tinted half on the wrong side. If
+// `from` has already been pruned from that short history, estimate from the
+// elapsed time instead.
+function beatsBetween(getScheduler: () => MetronomeScheduler, from: number, to: number): number {
+  const recent = getScheduler().getRecentBeats();
+  if (recent.some((b) => b.time === from)) {
+    return recent.filter((b) => b.time > from && b.time <= to).length;
   }
-  const a = turnXY(from, radius);
-  const b = turnXY(to, radius);
-  const large = span > 0.5 ? 1 : 0;
-  return `M 0 0 L ${f2(a.x)} ${f2(a.y)} A ${f2(radius)} ${f2(radius)} 0 ${large} 1 ${f2(b.x)} ${f2(b.y)} Z`;
+  return Math.max(1, Math.round(((to - from) * getScheduler().getBpm()) / 60));
+}
+
+// A whole number of half turns, as the rest position it leaves: 0 (the
+// tinted half on the right) or 0.5 (on the left).
+function halfTurnMod(turn: number): number {
+  return (((Math.round(turn * 2) % 2) + 2) % 2) / 2;
 }
 
 interface SpinnerAnimationProps {
@@ -150,69 +112,50 @@ interface SpinnerAnimationProps {
   // when the audio does.
   subdivision: SubdivisionValue;
   swing: boolean;
-  // For Size by Tempo only. A prop, not read per frame: it only changes with
-  // the tempo.
-  bpm: number;
   look: SpinnerLook;
 }
 
 // Reads the audio clock directly every frame (CLAUDE.md's animation-sync
-// rule); React renders only the structure -- spokes, dots, circle -- and the
-// loop writes the hand's rotation or the pie, the size glide and the dots'
-// states straight to the DOM.
-export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, bpm, look }: SpinnerAnimationProps) {
+// rule); React renders only the structure -- circle, halves, dots -- and the
+// loop writes the rotation and the dots' states straight to the DOM.
+export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, look }: SpinnerAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const { cx, cy, radius } = spinnerGeom(view);
-  const dots = spinnerDots(subdivision, swing, look.hierarchy);
-  const reaches = look.hierarchy ? [...new Set(dots.map((d) => d.reach))] : [1];
+  const dots = spinnerDots(subdivision, swing, look.shadowDots);
+  // How many dots are "main" (the rest are their shadows, in the same order).
+  const mainCount = look.shadowDots ? dots.length / 2 : dots.length;
 
-  // What the frame loop (keyed only on getScheduler) needs, through a ref. A
-  // new `dots` array (every render) makes the loop re-place the dots at the
-  // current Size by Tempo scale.
-  const pie = look.style === 'pie';
-  const live = useRef({ isPlaying, radius, dots, pie, targetScale: sizeScale(bpm, look.sizeByTempo, radius) });
+  // What the frame loop (keyed only on getScheduler) needs, through a ref.
+  const live = useRef({ isPlaying, mainCount });
   useEffect(() => {
-    live.current = { isPlaying, radius, dots, pie, targetScale: sizeScale(bpm, look.sizeByTempo, radius) };
+    live.current = { isPlaying, mainCount };
   });
 
-  const scaledRef = useRef<SVGGElement | null>(null);
-  const handRef = useRef<SVGGElement | null>(null);
-  const pieGroupRef = useRef<SVGGElement | null>(null);
-  const pieRef = useRef<SVGPathElement | null>(null);
-  const pieEdgeRef = useRef<SVGLineElement | null>(null);
+  const rotorRef = useRef<SVGGElement | null>(null);
   const dotGroupRef = useRef<SVGGElement | null>(null);
 
   useEffect(() => {
     let rafId: number;
     let lastHeartbeatAt = 0;
     const progress = new BeatProgress();
-    let scale = live.current.targetScale;
-    let lastNow: number | null = null;
     let wasPlaying = false;
-    // How far through its turn the hand was last frame while playing.
-    let lastProgress = 0;
-    // A Stop still settling: the hand eases from `fromTurn` to `toTurn`.
-    let settle: { fromTurn: number; toTurn: number; start: number; dur: number } | null = null;
-    // Pie style: beats since Play (odd ones fill, even ones erase), whether
-    // the current beat and the one before it were count 1 (an erase keeps the
-    // filling beat's color), and a Stop's fade.
+    // The rotation, in full turns: where it rests (0 or 0.5 -- the tinted
+    // half on the right or the left), and while playing, how many beats have
+    // started since Play (each adds half a turn).
+    let restTurn = 0;
     let beatTime: number | null = null;
-    let beatIndex = 0;
+    let beatsSincePlay = 0;
     let isDown = false;
-    let prevDown = false;
-    let pieFadeStart: number | null = null;
+    let lastProgress = 0;
+    // A Stop still settling: the rotation eases from `from` to `to` (turns).
+    let settle: { from: number; to: number; start: number; dur: number } | null = null;
     // Last state written, so a frame only touches what changed.
-    let shownScale = -1;
-    let shownRadius = -1;
-    let shownDots: Dot[] | null = null;
-    let shownDeg = -1;
+    let shownTurn = -1;
     const shownDot = new WeakMap<Element, string>();
 
     function frame() {
       const now = getAudioContext().currentTime;
-      const dt = lastNow === null ? 0 : Math.max(0, now - lastNow);
-      lastNow = now;
-      const { isPlaying: playing, radius: r, dots: ds, targetScale } = live.current;
+      const { isPlaying: playing, mainCount: nMain } = live.current;
 
       const nowMs = performance.now();
       if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
@@ -220,149 +163,76 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
         debug('[spinner] frame loop alive, playing=', playing);
       }
 
-      // Size: glide toward the tempo's size.
-      scale += (targetScale - scale) * (1 - Math.exp(-dt / SIZE_GLIDE_TAU_SEC));
-      if (Math.abs(targetScale - scale) < 0.001) scale = targetScale;
-
-      // The turn so far (the hand's angle, or the pie's edge), and which dot
-      // (if any) just clicked.
-      const pieStyle = live.current.pie;
-      let turn = 0;
+      let turn = restTurn;
       let litIndex = -1;
       if (playing) {
-        settle = null; // Play again mid-settle: the new beat takes over
-        pieFadeStart = null;
+        if (settle) {
+          // Play again mid-settle: start from wherever it had got to.
+          restTurn = halfTurnMod(settle.to);
+          settle = null;
+        }
         const beat = mostRecentBeat(getScheduler, now);
         if (beat) {
           if (beat.time !== beatTime) {
+            beatsSincePlay += beatTime === null ? 1 : beatsBetween(getScheduler, beatTime, beat.time);
             beatTime = beat.time;
-            beatIndex++;
-            prevDown = isDown;
             isDown = beat.countPosition === 1;
           }
-          turn = progress.update(getScheduler, now, beat.time, true);
-          lastProgress = turn;
+          lastProgress = progress.update(getScheduler, now, beat.time, true);
+          turn = restTurn + (beatsSincePlay - 1 + lastProgress) / 2;
           const slice = mostRecentSlice(getScheduler, now);
           // subIndex guards a pattern change React hasn't rendered yet (a
           // frame at most).
-          if (slice && slice.time >= beat.time && now - slice.time < CLICK_FLASH_SEC && slice.subIndex < ds.length) {
+          if (slice && slice.time >= beat.time && now - slice.time < CLICK_FLASH_SEC && slice.subIndex < nMain) {
             litIndex = slice.subIndex;
           }
-        } else {
-          lastProgress = 0;
         }
       } else {
-        if (wasPlaying && lastProgress > 0) {
-          if (pieStyle) {
-            // Stop pressed: the pie stays where it is and fades out.
-            pieFadeStart = now;
-          } else {
-            // Stop pressed: finish the turn forward, or ease back if it had
-            // barely started.
-            const back = lastProgress < STOP_BACK_FRACTION;
-            const beatLeft = (1 - lastProgress) * (60 / getScheduler().getBpm());
-            settle = {
-              fromTurn: lastProgress,
-              toTurn: back ? 0 : 1,
-              start: now,
-              dur: back ? STOP_BACK_SEC : Math.min(STOP_FINISH_MAX_SEC, beatLeft),
-            };
-          }
+        if (wasPlaying && beatTime !== null) {
+          // Stop pressed: finish turning to the next vertical, or ease back
+          // if the beat had barely started.
+          const from = restTurn + (beatsSincePlay - 1 + lastProgress) / 2;
+          const back = lastProgress < STOP_BACK_FRACTION;
+          const beatLeft = (1 - lastProgress) * (60 / getScheduler().getBpm());
+          const to = restTurn + (beatsSincePlay - 1 + (back ? 0 : 1)) / 2;
+          settle = { from, to, start: now, dur: back ? STOP_BACK_SEC : Math.min(STOP_FINISH_MAX_SEC, beatLeft) };
+          restTurn = halfTurnMod(to);
           progress.reset();
+          beatTime = null;
+          beatsSincePlay = 0;
+          isDown = false;
+          lastProgress = 0;
         }
         if (settle) {
           const t = settle.dur <= 0 ? 1 : Math.min(1, (now - settle.start) / settle.dur);
           const eased = 1 - (1 - t) ** 3; // ease-out
-          turn = settle.fromTurn + (settle.toTurn - settle.fromTurn) * eased;
+          turn = settle.from + (settle.to - settle.from) * eased;
           if (t >= 1) settle = null;
         }
       }
-
-      if (!pieStyle && !playing) {
-        beatTime = null;
-        beatIndex = 0;
-        isDown = false;
-        prevDown = false;
-      }
-
-      // Pie style: the slice, its edge, and a Stop's fade.
-      if (pieStyle) {
-        let d = '';
-        let opacity = 1;
-        let fading = false;
-        if (playing && beatTime !== null) {
-          d = beatIndex % 2 === 1 ? sectorPath(0, turn, r) : sectorPath(turn, 1, r);
-        } else if (pieFadeStart !== null) {
-          const t = Math.min(1, (now - pieFadeStart) / PIE_FADE_SEC);
-          fading = true;
-          opacity = 1 - t;
-          if (t >= 1) {
-            pieFadeStart = null;
-            fading = false;
-          }
-        }
-        if (!playing && !fading) {
-          beatTime = null;
-          beatIndex = 0;
-          isDown = false;
-          prevDown = false;
-        }
-        const pieEl = pieRef.current;
-        // While fading, the frozen slice keeps its last path.
-        if (pieEl && !fading) {
-          if (pieEl.getAttribute('d') !== d) pieEl.setAttribute('d', d);
-          // Filling, the slice is this beat's; erasing, what's left is the
-          // previous (filling) beat's.
-          const down = beatIndex % 2 === 1 ? isDown : prevDown;
-          pieEl.classList.toggle('spinner__pie--down', down);
-        }
-        const edge = pieEdgeRef.current;
-        if (edge) {
-          const showEdge = playing && beatTime !== null;
-          const { x, y } = turnXY(turn, r);
-          edge.setAttribute('x2', f2(showEdge ? x : 0));
-          edge.setAttribute('y2', f2(showEdge ? y : 0));
-          edge.classList.toggle('spinner__pie-edge--down', isDown);
-        }
-        const group = pieGroupRef.current;
-        if (group) group.setAttribute('opacity', opacity.toFixed(3));
-      }
       wasPlaying = playing;
 
+      const deg = (((turn % 1) + 1) % 1) * 360;
+      if (deg !== shownTurn) {
+        shownTurn = deg;
+        rotorRef.current?.setAttribute('transform', `rotate(${f2(deg)})`);
+      }
+
       const dotEls = dotGroupRef.current?.children;
-      if (scale !== shownScale || r !== shownRadius || ds !== shownDots) {
-        shownScale = scale;
-        shownRadius = r;
-        shownDots = ds;
-        scaledRef.current?.setAttribute('transform', `scale(${scale})`);
-        // The dots aren't scaled themselves (their size stays put), only
-        // moved to where their spokes end.
-        if (dotEls) {
-          for (let i = 0; i < dotEls.length && i < ds.length; i++) {
-            const { x, y } = dotXY(ds[i], r * scale);
-            dotEls[i].setAttribute('transform', `translate(${x.toFixed(2)} ${y.toFixed(2)})`);
-          }
-        }
-      }
-      const deg = (turn % 1) * 360;
-      if (deg !== shownDeg) {
-        shownDeg = deg;
-        handRef.current?.setAttribute('transform', `rotate(${deg.toFixed(2)})`);
-      }
       if (dotEls) {
-        // The top dot is count 1's (downbeat hue) or another beat's (marker
-        // ink). Stopped, and just after Play until the first click, it shows
-        // count 1 -- what Play starts on.
-        const topIsDown = !playing || beatTime === null || isDown;
+        // Stopped, and just after Play until the first click, the beat dot
+        // shows count 1 -- what Play starts on.
+        const beatIsDown = !playing || beatTime === null || isDown;
         for (let i = 0; i < dotEls.length; i++) {
-          const lit = i === litIndex;
-          const down = i === 0 && topIsDown;
+          const main = i % nMain; // a shadow's partner
+          const lit = main === litIndex;
+          const down = main === 0 && beatIsDown;
           const state = `${lit}-${down}`;
-          const circle = dotEls[i].firstElementChild;
-          if (!circle || shownDot.get(circle) === state) continue;
-          shownDot.set(circle, state);
-          circle.classList.toggle('spinner__dot--lit', lit);
-          circle.classList.toggle('spinner__dot--down', down);
+          const el = dotEls[i];
+          if (shownDot.get(el) === state) continue;
+          shownDot.set(el, state);
+          el.classList.toggle('spinner__dot--lit', lit);
+          el.classList.toggle('spinner__dot--down', down);
         }
       }
       rafId = requestAnimationFrame(frame);
@@ -372,53 +242,28 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
     return () => cancelAnimationFrame(rafId);
   }, [getScheduler]);
 
-  const handLength = radius * HAND_FRACTION;
+  const r = radius;
   return (
     <div className="spinner" ref={wrapRef}>
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="spinner__svg" preserveAspectRatio="xMidYMid meet">
-        <g transform={`translate(${cx} ${cy})`}>
-          <g ref={scaledRef}>
-            {pie && (
-              <g ref={pieGroupRef}>
-                <path ref={pieRef} className="spinner__pie" />
-                <line
-                  ref={pieEdgeRef}
-                  x1={0}
-                  y1={0}
-                  x2={0}
-                  y2={0}
-                  className="spinner__pie-edge"
-                  vectorEffect="non-scaling-stroke"
-                />
-              </g>
-            )}
-            {look.circle &&
-              reaches.map((reach) => (
-                <circle key={reach} r={radius * reach} className="spinner__circle" vectorEffect="non-scaling-stroke" />
-              ))}
-            {dots.map((dot, i) => {
-              const { x, y } = dotXY(dot, radius);
-              return (
-                <line key={i} x1={0} y1={0} x2={x} y2={y} className="spinner__spoke" vectorEffect="non-scaling-stroke" />
-              );
-            })}
-            {!pie && (
-              <g ref={handRef}>
-                <line x1={0} y1={0} x2={0} y2={-handLength} className="spinner__hand" vectorEffect="non-scaling-stroke" />
-              </g>
-            )}
+        <g transform={`translate(${f2(cx)} ${f2(cy)})`}>
+          {/* Turns as one: the tinted half (at rest, the right half), the
+              outline (a circle, so turning it changes nothing -- it's in here
+              only to sit between the two) and the diameter. */}
+          <g ref={rotorRef}>
+            <path d={`M 0 ${f2(-r)} A ${f2(r)} ${f2(r)} 0 0 1 0 ${f2(r)} Z`} className="spinner__half" />
+            <circle r={r} className="spinner__outline" />
+            <line x1={0} y1={f2(-r)} x2={0} y2={f2(r)} className="spinner__diameter" />
           </g>
-          <g ref={dotGroupRef} key={`${subdivision}-${swing}-${look.hierarchy}-${radius}`}>
+          <g ref={dotGroupRef} key={`${subdivision}-${swing}-${look.shadowDots}`}>
             {dots.map((dot, i) => {
-              const { x, y } = dotXY(dot, radius);
-              return (
-                <g key={i} transform={`translate(${x.toFixed(2)} ${y.toFixed(2)})`}>
-                  <circle
-                    r={dot.kind === 'beat' ? BEAT_DOT_R : SUB_DOT_R}
-                    className={dot.kind === 'beat' ? 'spinner__dot spinner__dot--beat' : 'spinner__dot spinner__dot--sub'}
-                  />
-                </g>
-              );
+              const { x, y } = turnXY(dot.turn, r);
+              const cls = [
+                'spinner__dot',
+                dot.kind === 'beat' ? 'spinner__dot--beat' : 'spinner__dot--sub',
+                dot.shadow ? 'spinner__dot--shadow' : '',
+              ].join(' ');
+              return <circle key={i} cx={f2(x)} cy={f2(y)} r={dot.kind === 'beat' ? BEAT_DOT_R : SUB_DOT_R} className={cls} />;
             })}
           </g>
           <circle r={HUB_R} className="spinner__hub" />
