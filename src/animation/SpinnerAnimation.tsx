@@ -4,7 +4,7 @@ import type { MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
 import { BeatProgress, CLICK_FLASH_SEC, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
-import type { SpinnerLook } from './spinnerLook';
+import type { SpinnerLook, SpinnerPointer } from './spinnerLook';
 import './animCommon.css';
 import './SpinnerAnimation.css';
 
@@ -25,7 +25,15 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // them). Shadow Dots (Settings > Advanced > Animations > Spinner) adds each
 // dot's partner 180 degrees round -- where the other end is at that moment,
 // so a point reflection, not a left/right mirror (they differ with Swing) --
-// including a 6 o'clock one for the beat.
+// including a 6 o'clock one for the beat -- drawn like their partners, or
+// paler (Solid Shadow Dots off).
+//
+// A pointer (Settings > ... > Spinner > Pointer: Triangle by default, or an
+// open Arrow, a Needle, or None) marks the diameter's active end -- the one
+// at 12 when Play starts. With a pointer, a dot lights only when the
+// pointer's end passes it, never under the other end (so on alternate beats
+// only the Shadow Dots light, if they're on); with None, both ends light
+// their dots, as before. Subdivision lighting can be turned off.
 //
 // The beat dot is a little bigger than the rest: the downbeat hue on count 1,
 // the marker ink on other beats. Dots change color on their click, never
@@ -44,13 +52,25 @@ const SUB_DOT_R = 9;
 const HUB_R = 7;
 const EDGE_MARGIN = 6;
 
-// Stop: the halves finish turning to the next vertical, in at most this long
-// (sooner if the beat would have ended sooner), easing out. Stopped within
-// the first STOP_BACK_FRACTION of a beat they ease back to the vertical they
-// just left instead.
-const STOP_FINISH_MAX_SEC = 0.4;
+// Stop: the halves finish turning forward to where they rest -- the next
+// vertical, or with a pointer, the next time the pointer is at 12 (up to a
+// full turn), so Play always starts with it there -- easing out, in about a
+// second per turn but at least STOP_FINISH_MIN_SEC, at most
+// STOP_FINISH_MAX_SEC, and never slower than the normal motion. Stopped
+// within the first STOP_BACK_FRACTION of that stretch, they ease back instead.
+const STOP_FINISH_MIN_SEC = 0.15;
+const STOP_FINISH_MAX_SEC = 0.5;
 const STOP_BACK_FRACTION = 0.1;
 const STOP_BACK_SEC = 0.25;
+
+// The pointer at the diameter's active end, drawn pointing up (the rotor's
+// own 12 o'clock), its tip just short of the beat dot.
+const POINTER_GAP = 3;
+const TRIANGLE_LEN = 18;
+const TRIANGLE_HALF_W = 10;
+const CHEVRON_LEN = 13;
+const CHEVRON_HALF_W = 10;
+const NEEDLE_HALF_W = 5;
 
 interface Dot {
   // Fraction of a full turn clockwise from 12 o'clock.
@@ -84,6 +104,39 @@ function turnXY(turn: number, radius: number): { x: number; y: number } {
 }
 
 const f2 = (n: number) => n.toFixed(2);
+
+function Pointer({ kind, radius }: { kind: SpinnerPointer; radius: number }) {
+  const tip = -(radius - BEAT_DOT_R - POINTER_GAP);
+  if (kind === 'triangle') {
+    const base = tip + TRIANGLE_LEN;
+    return (
+      <polygon
+        points={`0,${f2(tip)} ${TRIANGLE_HALF_W},${f2(base)} ${-TRIANGLE_HALF_W},${f2(base)}`}
+        className="spinner__pointer spinner__pointer--fill"
+      />
+    );
+  }
+  if (kind === 'chevron') {
+    const back = tip + CHEVRON_LEN;
+    return (
+      <polyline
+        points={`${-CHEVRON_HALF_W},${f2(back)} 0,${f2(tip)} ${CHEVRON_HALF_W},${f2(back)}`}
+        className="spinner__pointer spinner__pointer--line"
+      />
+    );
+  }
+  if (kind === 'needle') {
+    // The active half of the diameter as a clock needle: wide at the hub,
+    // tapering to the tip.
+    return (
+      <polygon
+        points={`${-NEEDLE_HALF_W},0 0,${f2(tip)} ${NEEDLE_HALF_W},0`}
+        className="spinner__pointer spinner__pointer--fill"
+      />
+    );
+  }
+  return null;
+}
 
 // How many beats fired after `from` up to and including `to` (both beat
 // times). Counted from the scheduler's recent beats rather than by the frame
@@ -126,9 +179,10 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
   const mainCount = look.shadowDots ? dots.length / 2 : dots.length;
 
   // What the frame loop (keyed only on getScheduler) needs, through a ref.
-  const live = useRef({ isPlaying, mainCount });
+  const { pointer, subFlash } = look;
+  const live = useRef({ isPlaying, mainCount, pointer, subFlash });
   useEffect(() => {
-    live.current = { isPlaying, mainCount };
+    live.current = { isPlaying, mainCount, pointer, subFlash };
   });
 
   const rotorRef = useRef<SVGGElement | null>(null);
@@ -140,7 +194,8 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
     const progress = new BeatProgress();
     let wasPlaying = false;
     // The rotation, in full turns: where it rests (0 or 0.5 -- the tinted
-    // half on the right or the left), and while playing, how many beats have
+    // half, and the pointer's end, on the right/top or the left/bottom; with
+    // a pointer it always rests at 0), and while playing, how many beats have
     // started since Play (each adds half a turn).
     let restTurn = 0;
     let beatTime: number | null = null;
@@ -155,7 +210,7 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
 
     function frame() {
       const now = getAudioContext().currentTime;
-      const { isPlaying: playing, mainCount: nMain } = live.current;
+      const { isPlaying: playing, mainCount: nMain, pointer: ptr, subFlash: flash } = live.current;
 
       const nowMs = performance.now();
       if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
@@ -165,6 +220,9 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
 
       let turn = restTurn;
       let litIndex = -1;
+      // Whether the active (pointer) end is sweeping the right half -- where
+      // the dots are -- or the left, where their shadows are.
+      let activeOnRight = true;
       if (playing) {
         if (settle) {
           // Play again mid-settle: start from wherever it had got to.
@@ -183,19 +241,34 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
           const slice = mostRecentSlice(getScheduler, now);
           // subIndex guards a pattern change React hasn't rendered yet (a
           // frame at most).
-          if (slice && slice.time >= beat.time && now - slice.time < CLICK_FLASH_SEC && slice.subIndex < nMain) {
+          if (
+            flash &&
+            slice &&
+            slice.time >= beat.time &&
+            now - slice.time < CLICK_FLASH_SEC &&
+            slice.subIndex < nMain
+          ) {
             litIndex = slice.subIndex;
           }
+          activeOnRight = (Math.round(restTurn * 2) + beatsSincePlay - 1) % 2 === 0;
         }
       } else {
         if (wasPlaying && beatTime !== null) {
-          // Stop pressed: finish turning to the next vertical, or ease back
-          // if the beat had barely started.
+          // Stop pressed: finish turning to the next rest position (a
+          // vertical, or with a pointer, the pointer at 12), or ease back if
+          // it had barely left the last one.
           const from = restTurn + (beatsSincePlay - 1 + lastProgress) / 2;
-          const back = lastProgress < STOP_BACK_FRACTION;
-          const beatLeft = (1 - lastProgress) * (60 / getScheduler().getBpm());
-          const to = restTurn + (beatsSincePlay - 1 + (back ? 0 : 1)) / 2;
-          settle = { from, to, start: now, dur: back ? STOP_BACK_SEC : Math.min(STOP_FINISH_MAX_SEC, beatLeft) };
+          const unit = ptr === 'none' ? 0.5 : 1;
+          const into = from / unit - Math.floor(from / unit);
+          const back = into < STOP_BACK_FRACTION;
+          const to = (back ? Math.floor(from / unit) : Math.ceil(from / unit)) * unit;
+          // Turns left x 2 = beats left at the normal speed.
+          const normalLeft = (to - from) * 2 * (60 / getScheduler().getBpm());
+          const forwardSec = Math.min(
+            normalLeft,
+            Math.min(STOP_FINISH_MAX_SEC, Math.max(STOP_FINISH_MIN_SEC, to - from)),
+          );
+          settle = { from, to, start: now, dur: back ? STOP_BACK_SEC : forwardSec };
           restTurn = halfTurnMod(to);
           progress.reset();
           beatTime = null;
@@ -203,6 +276,9 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
           isDown = false;
           lastProgress = 0;
         }
+        // A pointer chosen (in Settings) while resting pointer-down: rest
+        // pointer-up, so Play starts with it at 12.
+        if (!settle && ptr !== 'none') restTurn = 0;
         if (settle) {
           const t = settle.dur <= 0 ? 1 : Math.min(1, (now - settle.start) / settle.dur);
           const eased = 1 - (1 - t) ** 3; // ease-out
@@ -225,7 +301,10 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
         const beatIsDown = !playing || beatTime === null || isDown;
         for (let i = 0; i < dotEls.length; i++) {
           const main = i % nMain; // a shadow's partner
-          const lit = main === litIndex;
+          const isShadow = i >= nMain;
+          // With a pointer, only the dot the pointer's end is passing lights
+          // -- not the one under the other end.
+          const lit = main === litIndex && (ptr === 'none' || isShadow !== activeOnRight);
           const down = main === 0 && beatIsDown;
           const state = `${lit}-${down}`;
           const el = dotEls[i];
@@ -254,6 +333,7 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
             <path d={`M 0 ${f2(-r)} A ${f2(r)} ${f2(r)} 0 0 1 0 ${f2(r)} Z`} className="spinner__half" />
             <circle r={r} className="spinner__outline" />
             <line x1={0} y1={f2(-r)} x2={0} y2={f2(r)} className="spinner__diameter" />
+            <Pointer kind={pointer} radius={r} />
           </g>
           <g ref={dotGroupRef} key={`${subdivision}-${swing}-${look.shadowDots}`}>
             {dots.map((dot, i) => {
@@ -261,7 +341,7 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
               const cls = [
                 'spinner__dot',
                 dot.kind === 'beat' ? 'spinner__dot--beat' : 'spinner__dot--sub',
-                dot.shadow ? 'spinner__dot--shadow' : '',
+                dot.shadow && !look.shadowSolid ? 'spinner__dot--shadow' : '',
               ].join(' ');
               return <circle key={i} cx={f2(x)} cy={f2(y)} r={dot.kind === 'beat' ? BEAT_DOT_R : SUB_DOT_R} className={cls} />;
             })}

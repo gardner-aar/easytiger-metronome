@@ -75,7 +75,7 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import type { SpinnerLook } from '../animation/spinnerLook';
+import { SPINNER_POINTER_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
 import './SettingsSheet.css';
 
 
@@ -1470,12 +1470,48 @@ export function SettingsSheet({
 
         <h3 className="settings-section-title">Spinner</h3>
         <LookToggle
+          label="Light Subdivision Dots"
+          on={spinnerLook.subFlash}
+          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, subFlash: on })}
+        />
+        <p className="settings-hint">A subdivision dot changes color as its click sounds.</p>
+        <LookToggle
           label="Shadow Dots"
           on={spinnerLook.shadowDots}
           onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowDots: on })}
         />
         <p className="settings-hint">
-          Paler dots on the left half (and at 6 o&rsquo;clock), where the line&rsquo;s other end is on each click.
+          Dots on the left half too (and at 6 o&rsquo;clock), where the line&rsquo;s other end is on each click.
+        </p>
+        {spinnerLook.shadowDots && (
+          <>
+            <LookToggle
+              label="Solid Shadow Dots"
+              on={spinnerLook.shadowSolid}
+              onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowSolid: on })}
+            />
+            <p className="settings-hint">On: the same as the right side&rsquo;s dots. Off: paler.</p>
+          </>
+        )}
+
+        <h3 className="settings-section-title">Spinner Pointer</h3>
+        <ul className="settings-list">
+          {SPINNER_POINTER_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className="settings-row"
+                onClick={() => onSpinnerLookChange({ ...spinnerLook, pointer: key })}
+              >
+                <span>{label}</span>
+                {spinnerLook.pointer === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">
+          Marks the line&rsquo;s active end, the one at the top when you press Play. With a pointer, only the dots it
+          passes light up; with None, both ends light theirs.
         </p>
 
         <h3 className="settings-section-title">Pendulum</h3>

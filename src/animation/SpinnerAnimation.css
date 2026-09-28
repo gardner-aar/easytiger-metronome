@@ -54,8 +54,20 @@
   fill: var(--anim-on);
 }
 
-/* Shadow Dots: where the diameter's other end is at the same moment -- a
-   paler partner that lights with it. */
+/* The pointer on the diameter's active end, in the hub's ink. */
+.spinner__pointer--fill {
+  fill: var(--anim-marker);
+}
+
+.spinner__pointer--line {
+  fill: none;
+  stroke: var(--anim-marker);
+  stroke-width: 5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Shadow Dots with Solid Shadow Dots off: a paler partner. */
 .spinner__dot--shadow {
   opacity: 0.45;
 }
