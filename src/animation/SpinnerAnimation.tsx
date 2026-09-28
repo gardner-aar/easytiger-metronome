@@ -35,9 +35,17 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // only the Shadow Dots light, if they're on); with None, both ends light
 // their dots, as before. Subdivision lighting can be turned off.
 //
-// The beat dot is a little bigger than the rest: the downbeat hue on count 1,
-// the marker ink on other beats. Dots change color on their click, never
-// size (a grow-on-click flash was distracting at speed). Colors are the
+// The click markers (Settings > ... > Spinner > Click Markers) are
+// triangles pointing in at the center by default -- their tips just inside
+// the circle, so the diameter looks like it flicks them as it passes -- or
+// dots. With Vibrate on, a flicked marker rings for a moment: a small
+// sideways wobble in the direction the line pushed it, dying away (a damped
+// oscillation on the audio clock). Only the markers that light (see the
+// pointer, above) are flicked.
+//
+// The beat marker is a little bigger than the rest: the downbeat hue on count
+// 1, the marker ink on other beats. Markers change color on their click but
+// never size (a grow-on-click flash was distracting at speed). Colors are the
 // Pendulum's case: outline and diameter in its outline color, the tinted half
 // its face.
 //
@@ -49,6 +57,23 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // viewBox units (the view is at least 240x220, animLayout.ts).
 const BEAT_DOT_R = 12;
 const SUB_DOT_R = 9;
+// Triangle markers, pointing in: the tip TRI_TIP_IN inside the circle, the
+// base outside it.
+const BEAT_TRI_LEN = 22;
+const BEAT_TRI_HALF_W = 11;
+const SUB_TRI_LEN = 16;
+const SUB_TRI_HALF_W = 8;
+const TRI_TIP_IN = 5;
+// How far any marker reaches outside the circle.
+const MARKER_OUTER = Math.max(BEAT_DOT_R, BEAT_TRI_LEN - TRI_TIP_IN);
+
+// Vibrate: a flicked marker's sideways offset (viewBox units) is
+// VIB_AMPLITUDE x e^(-t / VIB_DECAY_SEC) x sin(2 pi VIB_HZ t), for
+// VIB_SEC. Positive is clockwise -- the way the line pushed it.
+const VIB_AMPLITUDE = 3;
+const VIB_HZ = 16;
+const VIB_DECAY_SEC = 0.06;
+const VIB_SEC = 0.3;
 const HUB_R = 7;
 const EDGE_MARGIN = 6;
 
@@ -91,10 +116,10 @@ function spinnerDots(subdivision: SubdivisionValue, swing: boolean, shadowDots: 
 }
 
 // The hub and radius for one view: fixed at every tempo, centered above the
-// view's bottomClearance (off the ⋯ button), with room for the beat dot.
+// view's bottomClearance (off the ⋯ button), with room for the beat marker.
 function spinnerGeom(view: AnimView): { cx: number; cy: number; radius: number } {
   const avail = view.h - view.bottomClearance;
-  const radius = Math.min(avail, view.w) / 2 - BEAT_DOT_R - EDGE_MARGIN;
+  const radius = Math.min(avail, view.w) / 2 - MARKER_OUTER - EDGE_MARGIN;
   return { cx: view.w / 2, cy: avail / 2, radius: Math.max(20, radius) };
 }
 
@@ -104,6 +129,14 @@ function turnXY(turn: number, radius: number): { x: number; y: number } {
 }
 
 const f2 = (n: number) => n.toFixed(2);
+
+// A triangle marker pointing in (+y), its tip TRI_TIP_IN inside the circle.
+function trianglePoints(beat: boolean): string {
+  const len = beat ? BEAT_TRI_LEN : SUB_TRI_LEN;
+  const w = beat ? BEAT_TRI_HALF_W : SUB_TRI_HALF_W;
+  const back = TRI_TIP_IN - len;
+  return `0,${TRI_TIP_IN} ${w},${back} ${-w},${back}`;
+}
 
 function Pointer({ kind, radius }: { kind: SpinnerPointer; radius: number }) {
   const tip = -(radius - BEAT_DOT_R - POINTER_GAP);
@@ -179,10 +212,10 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
   const mainCount = look.shadowDots ? dots.length / 2 : dots.length;
 
   // What the frame loop (keyed only on getScheduler) needs, through a ref.
-  const { pointer, subFlash } = look;
-  const live = useRef({ isPlaying, mainCount, pointer, subFlash });
+  const { pointer, subFlash, vibrate } = look;
+  const live = useRef({ isPlaying, mainCount, pointer, subFlash, vibrate });
   useEffect(() => {
-    live.current = { isPlaying, mainCount, pointer, subFlash };
+    live.current = { isPlaying, mainCount, pointer, subFlash, vibrate };
   });
 
   const rotorRef = useRef<SVGGElement | null>(null);
@@ -207,10 +240,14 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
     // Last state written, so a frame only touches what changed.
     let shownTurn = -1;
     const shownDot = new WeakMap<Element, string>();
+    // Vibrate: when each marker was last flicked (a slice's time), and the
+    // offset last written to it.
+    const flickedAt = new WeakMap<Element, number>();
+    const shownOffset = new WeakMap<Element, number>();
 
     function frame() {
       const now = getAudioContext().currentTime;
-      const { isPlaying: playing, mainCount: nMain, pointer: ptr, subFlash: flash } = live.current;
+      const { isPlaying: playing, mainCount: nMain, pointer: ptr, subFlash: flash, vibrate: vib } = live.current;
 
       const nowMs = performance.now();
       if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
@@ -220,6 +257,9 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
 
       let turn = restTurn;
       let litIndex = -1;
+      // The click just flicked (its main index and time), lit or not.
+      let flickIndex = -1;
+      let flickTime = 0;
       // Whether the active (pointer) end is sweeping the right half -- where
       // the dots are -- or the left, where their shadows are.
       let activeOnRight = true;
@@ -241,14 +281,10 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
           const slice = mostRecentSlice(getScheduler, now);
           // subIndex guards a pattern change React hasn't rendered yet (a
           // frame at most).
-          if (
-            flash &&
-            slice &&
-            slice.time >= beat.time &&
-            now - slice.time < CLICK_FLASH_SEC &&
-            slice.subIndex < nMain
-          ) {
-            litIndex = slice.subIndex;
+          if (slice && slice.time >= beat.time && slice.subIndex < nMain) {
+            flickIndex = slice.subIndex;
+            flickTime = slice.time;
+            if (flash && now - slice.time < CLICK_FLASH_SEC) litIndex = slice.subIndex;
           }
           activeOnRight = (Math.round(restTurn * 2) + beatsSincePlay - 1) % 2 === 0;
         }
@@ -302,16 +338,34 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
         for (let i = 0; i < dotEls.length; i++) {
           const main = i % nMain; // a shadow's partner
           const isShadow = i >= nMain;
-          // With a pointer, only the dot the pointer's end is passing lights
-          // -- not the one under the other end.
-          const lit = main === litIndex && (ptr === 'none' || isShadow !== activeOnRight);
+          // With a pointer, only the marker the pointer's end is passing is
+          // flicked (lights, vibrates) -- not the one under the other end.
+          const active = ptr === 'none' || isShadow !== activeOnRight;
+          const lit = active && main === litIndex;
           const down = main === 0 && beatIsDown;
+          // Each marker is a <g> placed and turned to face the center; its
+          // shape is the child that's colored and shaken.
+          const shape = dotEls[i].firstElementChild;
+          if (!shape) continue;
           const state = `${lit}-${down}`;
-          const el = dotEls[i];
-          if (shownDot.get(el) === state) continue;
-          shownDot.set(el, state);
-          el.classList.toggle('spinner__dot--lit', lit);
-          el.classList.toggle('spinner__dot--down', down);
+          if (shownDot.get(shape) !== state) {
+            shownDot.set(shape, state);
+            shape.classList.toggle('spinner__dot--lit', lit);
+            shape.classList.toggle('spinner__dot--down', down);
+          }
+          if (active && main === flickIndex) flickedAt.set(shape, flickTime);
+          const since = now - (flickedAt.get(shape) ?? -Infinity);
+          const offset =
+            vib && playing && since >= 0 && since < VIB_SEC
+              ? Math.round(
+                  VIB_AMPLITUDE * Math.exp(-since / VIB_DECAY_SEC) * Math.sin(2 * Math.PI * VIB_HZ * since) * 100,
+                ) / 100
+              : 0;
+          if ((shownOffset.get(shape) ?? 0) !== offset) {
+            shownOffset.set(shape, offset);
+            if (offset === 0) shape.removeAttribute('transform');
+            else shape.setAttribute('transform', `translate(${offset} 0)`);
+          }
         }
       }
       rafId = requestAnimationFrame(frame);
@@ -335,7 +389,7 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
             <line x1={0} y1={f2(-r)} x2={0} y2={f2(r)} className="spinner__diameter" />
             <Pointer kind={pointer} radius={r} />
           </g>
-          <g ref={dotGroupRef} key={`${subdivision}-${swing}-${look.shadowDots}`}>
+          <g ref={dotGroupRef} key={`${subdivision}-${swing}-${look.shadowDots}-${look.marker}`}>
             {dots.map((dot, i) => {
               const { x, y } = turnXY(dot.turn, r);
               const cls = [
@@ -343,7 +397,18 @@ export function SpinnerAnimation({ isPlaying, getScheduler, subdivision, swing, 
                 dot.kind === 'beat' ? 'spinner__dot--beat' : 'spinner__dot--sub',
                 dot.shadow && !look.shadowSolid ? 'spinner__dot--shadow' : '',
               ].join(' ');
-              return <circle key={i} cx={f2(x)} cy={f2(y)} r={dot.kind === 'beat' ? BEAT_DOT_R : SUB_DOT_R} className={cls} />;
+              const beat = dot.kind === 'beat';
+              return (
+                // Placed on the circle and turned so its local +y points at
+                // the center (and +x is clockwise, the way the line moves).
+                <g key={i} transform={`translate(${f2(x)} ${f2(y)}) rotate(${f2(dot.turn * 360)})`}>
+                  {look.marker === 'triangle' ? (
+                    <polygon points={trianglePoints(beat)} className={cls} />
+                  ) : (
+                    <circle r={beat ? BEAT_DOT_R : SUB_DOT_R} className={cls} />
+                  )}
+                </g>
+              );
             })}
           </g>
           <circle r={HUB_R} className="spinner__hub" />

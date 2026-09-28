@@ -75,7 +75,7 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import { SPINNER_POINTER_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
+import { SPINNER_MARKER_OPTIONS, SPINNER_POINTER_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
 import './SettingsSheet.css';
 
 
@@ -1468,29 +1468,53 @@ export function SettingsSheet({
           </button>
         </div>
 
+        <h3 className="settings-section-title">Spinner Click Markers</h3>
+        <ul className="settings-list">
+          {SPINNER_MARKER_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button
+                type="button"
+                className="settings-row"
+                onClick={() => onSpinnerLookChange({ ...spinnerLook, marker: key })}
+              >
+                <span>{label}</span>
+                {spinnerLook.marker === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <LookToggle
+          label="Vibrate"
+          on={spinnerLook.vibrate}
+          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, vibrate: on })}
+        />
+        <p className="settings-hint">
+          A marker shivers for a moment when the line flicks it, as if it made the sound.
+        </p>
+
         <h3 className="settings-section-title">Spinner</h3>
         <LookToggle
-          label="Light Subdivision Dots"
+          label="Light Subdivision Markers"
           on={spinnerLook.subFlash}
           onChange={(on) => onSpinnerLookChange({ ...spinnerLook, subFlash: on })}
         />
-        <p className="settings-hint">A subdivision dot changes color as its click sounds.</p>
+        <p className="settings-hint">A subdivision marker changes color as its click sounds.</p>
         <LookToggle
-          label="Shadow Dots"
+          label="Shadow Markers"
           on={spinnerLook.shadowDots}
           onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowDots: on })}
         />
         <p className="settings-hint">
-          Dots on the left half too (and at 6 o&rsquo;clock), where the line&rsquo;s other end is on each click.
+          Markers on the left half too (and at 6 o&rsquo;clock), where the line&rsquo;s other end is on each click.
         </p>
         {spinnerLook.shadowDots && (
           <>
             <LookToggle
-              label="Solid Shadow Dots"
+              label="Solid Shadow Markers"
               on={spinnerLook.shadowSolid}
               onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowSolid: on })}
             />
-            <p className="settings-hint">On: the same as the right side&rsquo;s dots. Off: paler.</p>
+            <p className="settings-hint">On: the same as the right side&rsquo;s markers. Off: paler.</p>
           </>
         )}
 
@@ -1510,8 +1534,8 @@ export function SettingsSheet({
           ))}
         </ul>
         <p className="settings-hint">
-          Marks the line&rsquo;s active end, the one at the top when you press Play. With a pointer, only the dots it
-          passes light up; with None, both ends light theirs.
+          Marks the line&rsquo;s active end, the one at the top when you press Play. With a pointer, only the markers it
+          passes light up (and vibrate); with None, both ends do.
         </p>
 
         <h3 className="settings-section-title">Pendulum</h3>

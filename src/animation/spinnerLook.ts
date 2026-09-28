@@ -14,7 +14,20 @@ export const SPINNER_POINTER_OPTIONS: readonly { key: SpinnerPointer; label: str
   { key: 'needle', label: 'Needle' },
 ];
 
+// The click markers on the circle: dots, or triangles pointing in at the
+// center (2026-09-27, on trial) -- the diameter looks like it flicks them.
+export type SpinnerMarker = 'dot' | 'triangle';
+
+export const SPINNER_MARKER_OPTIONS: readonly { key: SpinnerMarker; label: string }[] = [
+  { key: 'triangle', label: 'Triangles (pointing in)' },
+  { key: 'dot', label: 'Dots' },
+];
+
 export interface SpinnerLook {
+  marker: SpinnerMarker;
+  // A marker rings briefly -- a small sideways wobble -- when the diameter
+  // flicks it.
+  vibrate: boolean;
   // Each dot's partner half a turn round, where the diameter's other end is
   // at that moment -- including a 6 o'clock dot for the beat.
   shadowDots: boolean;
@@ -26,6 +39,8 @@ export interface SpinnerLook {
 }
 
 export const DEFAULT_SPINNER_LOOK: SpinnerLook = {
+  marker: 'triangle',
+  vibrate: true,
   shadowDots: false,
   shadowSolid: true,
   pointer: 'triangle',
@@ -35,9 +50,10 @@ export const DEFAULT_SPINNER_LOOK: SpinnerLook = {
 export function normalizeSpinnerLook(v: unknown): SpinnerLook {
   const p = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
   const out = { ...DEFAULT_SPINNER_LOOK };
-  for (const key of ['shadowDots', 'shadowSolid', 'subFlash'] as const) {
+  for (const key of ['vibrate', 'shadowDots', 'shadowSolid', 'subFlash'] as const) {
     if (typeof p[key] === 'boolean') out[key] = p[key];
   }
+  if (SPINNER_MARKER_OPTIONS.some((o) => o.key === p.marker)) out.marker = p.marker as SpinnerMarker;
   if (SPINNER_POINTER_OPTIONS.some((o) => o.key === p.pointer)) out.pointer = p.pointer as SpinnerPointer;
   return out;
 }
