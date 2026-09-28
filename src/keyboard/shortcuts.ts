@@ -26,6 +26,7 @@ export type ShortcutId =
   | 'kitPrev'
   | 'animNext'
   | 'animPrev'
+  | 'beatCounter'
   | 'themeNext'
   | 'themePrev'
   | 'help'
@@ -234,6 +235,11 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
             { id: 'animNext', keys: ['L'], match: plainLetter('l') },
           ],
         ],
+      },
+      {
+        // V for View.
+        label: 'Beat Counter on / off',
+        keySets: [[{ id: 'beatCounter', keys: ['V'], match: plainLetter('v') }]],
       },
     ],
   },

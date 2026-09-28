@@ -756,6 +756,13 @@ export function MainScreen() {
       case 'animPrev':
         stepAnimation(-1);
         break;
+      case 'beatCounter': {
+        const next = !beatCounter;
+        setBeatCounter(next);
+        // Also hidden with Count and Sub both off, so say which it is.
+        showModeToast(`Beat Counter: ${next ? 'On' : 'Off'}`);
+        break;
+      }
       case 'themeNext':
       case 'themePrev': {
         const next = cycle(THEME_ORDER, theme, id === 'themeNext' ? 1 : -1);
