@@ -62,7 +62,9 @@ export const PAIRS: Pair[] = [
   { label: 'anim-marker on anim-bg (Pendulum rod + bob, Spinner hub + beat dot)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Pendulum arm over its case)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-count on anim-bg (Spinner subdivision dots)', fg: '--anim-count', bg: '--anim-bg', tier: 'graphic' },
-  { label: 'anim-count on anim-fill (Spinner subdivision dots over its tinted half)', fg: '--anim-count', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-count on anim-fill (Spinner subdivision dots over its tinted half, Karaoke heart digit)', fg: '--anim-count', bg: '--anim-fill', tier: 'graphic' },
+  // Large bold text (30px), so the 3:1 large-text bar.
+  { label: 'anim-count-downbeat on anim-fill (Karaoke heart "1")', fg: '--anim-count-downbeat', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-line on anim-bg (box, arc, end ticks)', fg: '--anim-line', bg: '--anim-bg', tier: 'graphic' },
   // --- Other graphics ---
   { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },

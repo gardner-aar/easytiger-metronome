@@ -22,6 +22,7 @@ import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { animFrameLookProps } from './animFrameLook';
+import { KaraokeAnimation } from '../animation/KaraokeAnimation';
 import { SpinnerAnimation } from '../animation/SpinnerAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
@@ -142,6 +143,7 @@ export function MainScreen() {
   );
   const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
   const [spinnerLook, setSpinnerLook] = useState(persisted.spinnerLook);
+  const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
   // Settings > Advanced > Animations > Light Background: the generated palette
   // reads it from :root (data-anim-bg-light), where the animation tokens are
   // declared.
@@ -342,6 +344,7 @@ export function MainScreen() {
       pendulumStopFallbackThreshold,
       animFrameLook,
       spinnerLook,
+      karaokeLook,
       clickRoleGainsDb,
       darken,
       bpmFontKey,
@@ -392,6 +395,7 @@ export function MainScreen() {
       pendulumStopFallbackThreshold,
       animFrameLook,
       spinnerLook,
+      karaokeLook,
       clickRoleGainsDb,
       darken,
       bpmFontKey,
@@ -463,6 +467,7 @@ export function MainScreen() {
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
     setSpinnerLook(ADVANCED_DEFAULTS.spinnerLook);
+    setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -906,6 +911,15 @@ export function MainScreen() {
               swing={gatedPattern.swing}
               look={spinnerLook}
             />
+          ) : animationKey === 'karaoke' ? (
+            <KaraokeAnimation
+              isPlaying={isPlaying}
+              getScheduler={getScheduler}
+              count={gatedPattern.count}
+              subdivision={gatedPattern.subdivision}
+              swing={gatedPattern.swing}
+              look={karaokeLook}
+            />
           ) : (
             <PendulumAnimation
               isPlaying={isPlaying}
@@ -1060,6 +1074,8 @@ export function MainScreen() {
             onAnimFrameLookChange={setAnimFrameLook}
             spinnerLook={spinnerLook}
             onSpinnerLookChange={setSpinnerLook}
+            karaokeLook={karaokeLook}
+            onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}

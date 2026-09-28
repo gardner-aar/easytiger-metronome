@@ -1,0 +1,61 @@
+.karaoke {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Fills the frame: the viewBox is shaped like it (animLayout.ts). */
+.karaoke__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* The heart: the Pendulum case's face and outline (PendulumAnimation.css),
+   so the animations read as one family. */
+.karaoke__heart {
+  fill: var(--anim-fill);
+  stroke: var(--anim-mark);
+  stroke-width: 4;
+  stroke-linejoin: round;
+}
+
+/* The count number inside the heart: the Beat Counter's face, 1 in the
+   downbeat ink. */
+.karaoke__digit {
+  font-size: 30px;
+  font-weight: 700;
+  font-family: 'Inter Count', system-ui, -apple-system, sans-serif; /* animCommon.css */
+  font-variant-numeric: tabular-nums;
+  fill: var(--anim-count);
+}
+
+.karaoke__digit--downbeat {
+  fill: var(--anim-count-downbeat);
+}
+
+.karaoke__syllable {
+  font-size: 26px;
+  font-weight: 700;
+  font-family: system-ui, -apple-system, sans-serif;
+  fill: var(--anim-count);
+}
+
+/* Still to come this beat (Light Syllables). Set from the audio clock every
+   frame, so no transition -- a syllable lights as its click sounds. */
+.karaoke__syllable--dim {
+  opacity: 0.4;
+}
+
+/* Swing's long mark under the heart, trailing right like a shadow. */
+.karaoke__shadow {
+  stroke: var(--anim-count);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.karaoke__ball {
+  fill: var(--anim-on);
+}

@@ -76,6 +76,12 @@ import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import { SPINNER_MARKER_OPTIONS, SPINNER_POINTER_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
+import {
+  KARAOKE_PUMP_OPTIONS,
+  KARAOKE_SWING_SPACING_OPTIONS,
+  KARAOKE_WRAP_OPTIONS,
+  type KaraokeLook,
+} from '../animation/karaokeLook';
 import './SettingsSheet.css';
 
 
@@ -265,6 +271,8 @@ interface SettingsSheetProps {
   animFrameLook: AnimFrameLook;
   spinnerLook: SpinnerLook;
   onSpinnerLookChange: (look: SpinnerLook) => void;
+  karaokeLook: KaraokeLook;
+  onKaraokeLookChange: (look: KaraokeLook) => void;
   onAnimFrameLookChange: (look: AnimFrameLook) => void;
   // Everything persisted, for Advanced > Backup & Restore's export.
   persistedState: PersistedAppState;
@@ -399,6 +407,30 @@ function LookSlider({ label, value, display, range, scale, disabled = false, onC
   );
 }
 
+// A Settings list of looks to pick one from (a check on the chosen one).
+function KaraokePicker<K extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: readonly { key: K; label: string }[];
+  value: K;
+  onChange: (key: K) => void;
+}) {
+  return (
+    <ul className="settings-list">
+      {options.map(({ key, label }) => (
+        <li key={key}>
+          <button type="button" className="settings-row" onClick={() => onChange(key)}>
+            <span>{label}</span>
+            {value === key && <CheckIcon className="settings-row__check" />}
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function LookToggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
   return (
     <div className="settings-toggle-row">
@@ -484,6 +516,8 @@ export function SettingsSheet({
   animFrameLook,
   spinnerLook,
   onSpinnerLookChange,
+  karaokeLook,
+  onKaraokeLookChange,
   onAnimFrameLookChange,
   persistedState,
   clickRoleGainsDb,
@@ -1537,6 +1571,48 @@ export function SettingsSheet({
           Marks the line&rsquo;s active end, the one at the top when you press Play. With a pointer, only the markers it
           passes light up (and vibrate); with None, both ends do.
         </p>
+
+        <h3 className="settings-section-title">Karaoke Beat Wrap</h3>
+        <KaraokePicker
+          options={KARAOKE_WRAP_OPTIONS}
+          value={karaokeLook.wrap}
+          onChange={(wrap) => onKaraokeLookChange({ ...karaokeLook, wrap })}
+        />
+        <p className="settings-hint">
+          After the last syllable: the ball hops back to the heart, or the line scrolls left under the ball and the next
+          beat slides in.
+        </p>
+
+        <h3 className="settings-section-title">Karaoke Swing Spacing</h3>
+        <KaraokePicker
+          options={KARAOKE_SWING_SPACING_OPTIONS}
+          value={karaokeLook.swingSpacing}
+          onChange={(swingSpacing) => onKaraokeLookChange({ ...karaokeLook, swingSpacing })}
+        />
+        <p className="settings-hint">
+          With Swing on: syllables evenly spaced, or a long one given twice a short one&rsquo;s room.
+        </p>
+
+        <h3 className="settings-section-title">Karaoke Heart Pump</h3>
+        <KaraokePicker
+          options={KARAOKE_PUMP_OPTIONS}
+          value={karaokeLook.pump}
+          onChange={(pump) => onKaraokeLookChange({ ...karaokeLook, pump })}
+        />
+
+        <h3 className="settings-section-title">Karaoke</h3>
+        <LookToggle
+          label="Ball with Sub Off"
+          on={karaokeLook.ballWithSubOff}
+          onChange={(on) => onKaraokeLookChange({ ...karaokeLook, ballWithSubOff: on })}
+        />
+        <p className="settings-hint">With Sub off, the ball bounces on the heart every beat. Off: just the heart.</p>
+        <LookToggle
+          label="Light Syllables"
+          on={karaokeLook.lightSyllables}
+          onChange={(on) => onKaraokeLookChange({ ...karaokeLook, lightSyllables: on })}
+        />
+        <p className="settings-hint">Syllables still to come are dimmed, lighting up as the ball lands on each.</p>
 
         <h3 className="settings-section-title">Pendulum</h3>
         <div className="settings-slider-row">
