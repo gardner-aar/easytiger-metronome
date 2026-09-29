@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { GearIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { VolumeSlider } from '../components/VolumeSlider';
@@ -119,6 +119,16 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
     setDebugStatus(ok ? `copied ${debugLogRef.current.length}` : 'copy failed');
     setTimeout(() => setDebugStatus(null), 2000);
   }, [step]);
+  // Debug: what the % label actually says after each volume change -- when
+  // React commits it, and on the next animation frame (painted by then) --
+  // to tell a value that didn't update from a label that didn't repaint.
+  const valueRef = useRef<HTMLSpanElement | null>(null);
+  useLayoutEffect(() => {
+    if (!volumeDebug || !open) return;
+    onDebug('render', `render ${Math.round(volume * 100)}% label "${valueRef.current?.textContent ?? '-'}"`);
+    const id = requestAnimationFrame(() => onDebug('frame', `frame label "${valueRef.current?.textContent ?? '-'}"`));
+    return () => cancelAnimationFrame(id);
+  }, [volume, volumeDebug, open, onDebug]);
   const onDebugReset = useCallback(() => {
     debugLogRef.current = [];
     setDebugLogCount(0);
@@ -193,7 +203,7 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
       )}
       {open && (
         <div className="volume-popup__panel" ref={panelRef}>
-          <span className="volume-popup__value" aria-hidden="true">
+          <span className="volume-popup__value" aria-hidden="true" ref={valueRef}>
             {Math.round(volume * 100)}%
           </span>
           <div className="volume-popup__slider">
