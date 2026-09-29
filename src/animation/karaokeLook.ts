@@ -26,12 +26,15 @@ export const KARAOKE_SWING_SPACING_OPTIONS: readonly { key: KaraokeSwingSpacing;
   { key: 'timed', label: 'By Timing' },
 ];
 
-// The box's pump on each beat: one soft pulse, or a heartbeat's lub-dub.
-export type KaraokePump = 'soft' | 'lubdub';
+// The box's pump on each beat: one soft pulse, a heartbeat's lub-dub, or a
+// squash -- the box flattens under the ball's landing and springs back, as if
+// the ball hit it (2026-09-28).
+export type KaraokePump = 'soft' | 'lubdub' | 'squash';
 
 export const KARAOKE_PUMP_OPTIONS: readonly { key: KaraokePump; label: string }[] = [
   { key: 'soft', label: 'Soft Pulse' },
   { key: 'lubdub', label: 'Lub-Dub' },
+  { key: 'squash', label: 'Squash' },
 ];
 
 export interface KaraokeLook {

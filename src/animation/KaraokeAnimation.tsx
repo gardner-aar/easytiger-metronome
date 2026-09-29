@@ -34,7 +34,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Hop Back (after the last syllable the ball hops back left to the box) or
 // Wrap Around (it keeps going right, off the edge, and comes back in from the
 // left edge onto the box, as if the screen wrapped); Even or By Timing
-// syllable spacing with Swing; Soft Pulse or Lub-Dub pump; the ball with Sub
+// syllable spacing with Swing; Soft Pulse, Lub-Dub or Squash pump (Squash:
+// the box flattens under the landing ball and springs back); the ball with Sub
 // off (bouncing on the box) or not; and syllable lighting. (A Scrolling Line
 // wrap, the line sliding left under the ball, was tried first and removed the
 // same day: too hard to follow while playing.)
@@ -87,6 +88,19 @@ const PUMP_ATTACK_SEC = 0.035;
 const PUMP_SOFT = 0.08;
 const PUMP_LUB = 0.09;
 const PUMP_DUB = 0.05;
+// Squash: the box's height drops by up to this share, standing on its bottom
+// edge, and widens by half as much; it springs back with a damped wobble of
+// SQUASH_CYCLES cycles (squashAmount).
+const SQUASH_DEPTH = 0.14;
+const SQUASH_WIDEN = 0.5;
+const SQUASH_ATTACK_SEC = 0.03;
+const SQUASH_CYCLES = 1.5;
+// The box's outer half-height: its bottom edge, and minus its flat top.
+const BOX_OUTER = BOX_HALF + BOX_STROKE / 2;
+// The ball rides the box's top for this share of its first hop after
+// landing, fading out, so it doesn't float above a squashed (or hover inside
+// a swelled) box as it takes off.
+const RIDE_SHARE = 0.25;
 
 // Stop: the ball hops home (to the box) in this long.
 const STOP_HOP_SEC = 0.35;
@@ -203,10 +217,27 @@ export function ballAt(layout: KaraokeLayout, progress: number): { x: number; y:
   };
 }
 
-// The box's scale bump `since` seconds after its click.
-function pumpScale(kind: KaraokePump, since: number, beatSec: number): number {
-  if (since < 0) return 1;
+// The box's shape `since` seconds after its click: its SVG transform, and
+// how far its flat top has moved (down positive), for the ball to ride.
+function pumpShape(kind: KaraokePump, since: number, beatSec: number): { transform: string; topShift: number } {
   const dur = Math.min(PUMP_MAX_SEC, PUMP_BEAT_SHARE * beatSec);
+  if (kind === 'squash') {
+    const q = squashAmount(since, dur);
+    const sy = 1 - SQUASH_DEPTH * q;
+    const sx = 1 + SQUASH_DEPTH * SQUASH_WIDEN * q;
+    // Scaled about its bottom edge, so it stays standing on the "floor".
+    return {
+      transform: `translate(0 ${BOX_OUTER}) scale(${sx.toFixed(3)} ${sy.toFixed(3)}) translate(0 ${-BOX_OUTER})`,
+      topShift: 2 * BOX_OUTER * (1 - sy),
+    };
+  }
+  const s = pumpScale(kind, since, dur);
+  return { transform: `scale(${s.toFixed(3)})`, topShift: -BOX_OUTER * (s - 1) };
+}
+
+// A scale bump (1 = none) for Soft Pulse and Lub-Dub, lasting `dur`.
+function pumpScale(kind: KaraokePump, since: number, dur: number): number {
+  if (since < 0) return 1;
   const bump = (t: number, amount: number, d: number) => {
     if (t < 0 || t >= d) return 0;
     const attack = Math.min(PUMP_ATTACK_SEC, d / 3);
@@ -218,6 +249,18 @@ function pumpScale(kind: KaraokePump, since: number, beatSec: number): number {
     return 1 + bump(since, PUMP_LUB, dur * 0.45) + bump(since - dur * 0.5, PUMP_DUB, dur * 0.45);
   }
   return 1 + bump(since, PUMP_SOFT, dur);
+}
+
+// Squash's amount (1 = fully squashed, negative = stretched past rest) over
+// `dur`: a quick press, then a damped spring back through SQUASH_CYCLES
+// wobbles. Decays to ~0 by the end (e^-5), so cutting it off there doesn't
+// show.
+export function squashAmount(since: number, dur: number): number {
+  if (since < 0 || since >= dur) return 0;
+  const attack = Math.min(SQUASH_ATTACK_SEC, dur / 4);
+  if (since < attack) return since / attack;
+  const u = (since - attack) / (dur - attack);
+  return Math.exp(-5 * u) * Math.cos(2 * Math.PI * SQUASH_CYCLES * u);
 }
 
 interface KaraokeAnimationProps {
@@ -295,7 +338,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       // Resting: the ball on the box, everything lit.
       let ballX = 0;
       let ballY = LAND_BOX;
-      let scale = 1;
+      let shape = { transform: 'scale(1.000)', topShift: 0 };
       // Syllables reached this beat (1-based slot index); Infinity = all lit.
       let reached = Infinity;
       let active = false;
@@ -309,11 +352,14 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           ballX = b.x;
           ballY = b.y;
           last = b;
+          const beatSec = Math.max(0.05, getScheduler().getNextBeatTime(now) - beat.time);
+          shape = pumpShape(pumpKind, now - beat.time, beatSec);
+          // Just after landing on the box, the ball rides its moving top.
+          const ride = Math.max(0, 1 - p / (lay.fr[1] * RIDE_SHARE));
+          ballY += shape.topShift * ride;
           countPos = beat.countPosition ?? 1;
           const slice = mostRecentSlice(getScheduler, now);
           reached = slice && slice.time >= beat.time ? slice.subIndex : 0;
-          const beatSec = Math.max(0.05, getScheduler().getNextBeatTime(now) - beat.time);
-          scale = pumpScale(pumpKind, now - beat.time, beatSec);
         }
       } else {
         if (wasPlaying && last) {
@@ -347,7 +393,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       const wrapping = lay.wrapWidth > 0 && ballX > lay.slots[lay.slots.length - 1].x;
       write(ghostRef.current, 'visibility', wrapping ? 'visible' : 'hidden');
       if (wrapping) write(ghostRef.current, 'transform', `translate(${f2(ballX - lay.wrapWidth)} ${f2(ballY)})`);
-      write(pumpRef.current, 'transform', `scale(${scale.toFixed(3)})`);
+      write(pumpRef.current, 'transform', shape.transform);
 
       const digit = digitRef.current;
       if (digit && cnt !== null) {
@@ -393,7 +439,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
                 className="karaoke__box"
               />
               {count !== null ? (
-                <text y={1} textAnchor="middle" dominantBaseline="central" className="karaoke__digit">
+                <text ref={digitRef} y={1} textAnchor="middle" dominantBaseline="central" className="karaoke__digit">
                   {/* Written by the frame loop. */}1
                 </text>
               ) : (
