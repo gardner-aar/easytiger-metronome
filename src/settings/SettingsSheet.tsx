@@ -726,8 +726,8 @@ export function SettingsSheet({
           ))}
         </ul>
         <p className="settings-hint">
-          A quick flash of the animation area on beat 1. Needs a Count. Inner Glow and Drawing suit the area best (it
-          has no box); Border, Invert and Glow Ring outline its edges.
+          A quick flash on beat 1. Needs a Count. Border and Background flash the animation area; Header Line
+          flashes the line under the app name.
         </p>
       </SettingsPageShell>
     );

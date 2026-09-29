@@ -802,14 +802,15 @@ export function MainScreen() {
 
   const pendingTransition = usePendingTransition(getScheduler, isPlaying);
 
-  // Settings > Animation > Flash Downbeat, written straight onto the frame.
-  const animFrameRef = useRef<HTMLDivElement | null>(null);
-  useDownbeatFlash(animFrameRef, getScheduler, isPlaying, downbeatFlash);
+  // Settings > Animation > Flash Downbeat, written straight onto the root, so
+  // the animation frame and the header line both see it.
+  const screenRef = useRef<HTMLDivElement | null>(null);
+  useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
   return (
     <ShortcutHintsContext value={hintsActive}>
-    <div className="main-screen" data-hand={startStopSide}>
+    <div ref={screenRef} className="main-screen" data-hand={startStopSide} data-flash-style={downbeatFlash}>
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
           number's font and the BPM display's own text color -- see
@@ -848,12 +849,7 @@ export function MainScreen() {
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
       >
-        <div
-          ref={animFrameRef}
-          className="main-screen__animation-frame"
-          data-anim-hue={shownAnimationHue}
-          data-flash-style={downbeatFlash}
-        >
+        <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
           {/* Not with Count and Sub both off: it would be a single dot. The
               gated pattern, so it goes and comes back when the audio does. */}
           {beatCounter &&

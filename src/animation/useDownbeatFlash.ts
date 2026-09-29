@@ -8,21 +8,19 @@ import type { DownbeatFlash } from './downbeatFlash';
 // fast tempo, whichever is shorter, so it's always over well before beat 2.
 const FLASH_SEC = 0.15;
 const FLASH_BEAT_FRACTION = 0.4;
-// Invert can't fade (a half-inverted panel is flat grey), so it's a hard
-// on/off for the first part of the fade.
-const PEAK_THRESHOLD = 0.3;
 
-// Writes `--flash` (1 at the downbeat's click, easing out to 0), the same as
-// a percentage in `--flash-pct` (for color-mix(), which then needs no calc()),
-// and a `data-flash-peak` attribute straight onto the frame element each animation
-// frame, from the audio clock (CLAUDE.md's animation-sync rule) -- no CSS
-// transition, no setTimeout, no React state. The style itself is the frame's
-// `data-flash-style` (MainScreen.css). Only beat 1 of a Count flashes: with
+// Writes `--flash` (1 at the downbeat's click, easing out to 0) and the same
+// as a percentage in `--flash-pct` (for color-mix(), which then needs no
+// calc()) straight onto `rootRef`'s element each animation frame, from the
+// audio clock (CLAUDE.md's animation-sync rule) -- no CSS transition, no
+// setTimeout, no React state. It's the main screen's root, so both the
+// animation frame and the header inherit them; the style itself is the
+// root's `data-flash-style` (MainScreen.css). Only beat 1 of a Count flashes: with
 // Count Off there's no downbeat. Beat 1 only also keeps it at 2 flashes a
 // second at most (Count 2 at 240 BPM), under the 3-a-second guideline for
 // flashing content.
 export function useDownbeatFlash(
-  frameRef: RefObject<HTMLElement | null>,
+  rootRef: RefObject<HTMLElement | null>,
   getScheduler: () => MetronomeScheduler,
   isPlaying: boolean,
   style: DownbeatFlash,
@@ -33,7 +31,7 @@ export function useDownbeatFlash(
   }, [isPlaying]);
 
   useEffect(() => {
-    const el = frameRef.current;
+    const el = rootRef.current;
     if (!el || style === 'off') return;
     let rafId: number;
     let shown = -1;
@@ -54,7 +52,6 @@ export function useDownbeatFlash(
         shown = rounded;
         el.style.setProperty('--flash', String(rounded));
         el.style.setProperty('--flash-pct', `${Math.round(rounded * 100)}%`);
-        el.toggleAttribute('data-flash-peak', rounded > PEAK_THRESHOLD);
       }
       rafId = requestAnimationFrame(frame);
     }
@@ -64,7 +61,6 @@ export function useDownbeatFlash(
       cancelAnimationFrame(rafId);
       el.style.removeProperty('--flash');
       el.style.removeProperty('--flash-pct');
-      el.removeAttribute('data-flash-peak');
     };
-  }, [frameRef, getScheduler, style]);
+  }, [rootRef, getScheduler, style]);
 }

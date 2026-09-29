@@ -61,6 +61,15 @@
   pointer-events: none;
 }
 
+/* Flash Downbeat > Header Line (useDownbeatFlash.ts, see the flash styles
+   below): on beat 1 the line turns the Main area's accent and thickens
+   upward to 3px, easing back with the fade. The Main area's accent, not the
+   animation's --anim-on: the header is part of the main screen. */
+.main-screen[data-flash-style='line'] .main-screen__header::after {
+  height: calc(1px + var(--flash, 0) * 2px);
+  background: color-mix(in srgb, var(--accent) var(--flash-pct, 0%), var(--text-secondary));
+}
+
 .main-screen__header-row {
   display: block;
   flex: 1;
@@ -140,13 +149,14 @@
 }
 
 /* ---- Settings > Animation > Flash Downbeat (useDownbeatFlash.ts) ----
-   --flash runs 1 -> 0 over each downbeat's fade, written every animation
-   frame from the audio clock; data-flash-peak marks its first part. Nothing
-   here transitions: the value itself is the animation. */
+   --flash runs 1 -> 0 over each downbeat's fade (--flash-pct is the same as
+   a percentage), written on .main-screen every animation frame from the
+   audio clock, along with the style in data-flash-style. Nothing here
+   transitions: the value itself is the animation. */
 
 /* Background: a wash of the lit-beat glow behind the drawing (the counter and
    the stage are positioned, so they paint over it). */
-.main-screen__animation-frame[data-flash-style='background']::before {
+.main-screen[data-flash-style='background'] .main-screen__animation-frame::before {
   content: '';
   position: absolute;
   inset: 0;
@@ -157,7 +167,7 @@
 
 /* Border: a thick ring of the glow just inside the frame's edge, over the
    drawing. */
-.main-screen__animation-frame[data-flash-style='border']::after {
+.main-screen[data-flash-style='border'] .main-screen__animation-frame::after {
   content: '';
   position: absolute;
   inset: 0;
@@ -166,52 +176,6 @@
   opacity: var(--flash, 0);
   pointer-events: none;
   z-index: 2;
-}
-
-/* Invert: the whole panel's colors flip for the first part of the fade (a
-   partial invert is flat grey, so it can't fade). hue-rotate brings the hues
-   back, so it reads as light/dark swapped rather than a different Color. */
-.main-screen__animation-frame[data-flash-style='invert'][data-flash-peak] {
-  filter: invert(1) hue-rotate(180deg);
-}
-
-/* Glow Ring: a soft halo spreading outside the area (into its padding). */
-.main-screen__animation-frame[data-flash-style='glow'] {
-  box-shadow: 0 0 calc(var(--flash, 0) * 16px) calc(var(--flash, 0) * 5px) var(--anim-on);
-}
-
-/* Inner Glow: a soft glow in from the area's edges, fading to nothing toward
-   the middle -- like Border, but with no hard edge, so it doesn't draw the
-   outline of a box that isn't there. */
-.main-screen__animation-frame[data-flash-style='inner']::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  box-shadow: inset 0 0 28px 4px var(--anim-on);
-  opacity: var(--flash, 0);
-  pointer-events: none;
-  z-index: 2;
-}
-
-/* Drawing: the animation's own lines and fills flash toward the lit-beat
-   color -- strokes and marker to --anim-on, fills to --anim-on-soft. Their
-   resting colors are captured on the frame (a custom property can't refer to
-   itself) and re-mixed on the stage, so the Beat Counter above isn't
-   affected. --flash-pct is --flash as a percentage (useDownbeatFlash.ts). */
-.main-screen__animation-frame[data-flash-style='drawing'] {
-  --drawing-line: var(--anim-line);
-  --drawing-line-faint: var(--anim-line-faint);
-  --drawing-mark: var(--anim-mark);
-  --drawing-marker: var(--anim-marker);
-  --drawing-fill: var(--anim-fill);
-}
-.main-screen__animation-frame[data-flash-style='drawing'] .main-screen__animation-stage {
-  --anim-line: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-line));
-  --anim-line-faint: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-line-faint));
-  --anim-mark: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-mark));
-  --anim-marker: color-mix(in srgb, var(--anim-on) var(--flash-pct, 0%), var(--drawing-marker));
-  --anim-fill: color-mix(in srgb, var(--anim-on-soft) var(--flash-pct, 0%), var(--drawing-fill));
 }
 
 /* The ⋯ button: opens Settings > Animation. Bottom-right; its own press never
