@@ -21,7 +21,6 @@ import { keysFor, type ShortcutId, type ShortcutScope } from '../keyboard/shortc
 import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
-import { animFrameLookProps } from './animFrameLook';
 import { KaraokeAnimation } from '../animation/KaraokeAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
@@ -138,14 +137,7 @@ export function MainScreen() {
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
   );
-  const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
-  // Settings > Advanced > Animations > Light Background: the generated palette
-  // reads it from :root (data-anim-bg-light), where the animation tokens are
-  // declared.
-  useEffect(() => {
-    document.documentElement.setAttribute('data-anim-bg-light', animFrameLook.lightBg);
-  }, [animFrameLook.lightBg]);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
@@ -322,7 +314,6 @@ export function MainScreen() {
       queueDebugOverlay,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
-      animFrameLook,
       karaokeLook,
       clickRoleGainsDb,
       darken,
@@ -370,7 +361,6 @@ export function MainScreen() {
       queueDebugOverlay,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
-      animFrameLook,
       karaokeLook,
       clickRoleGainsDb,
       darken,
@@ -439,7 +429,6 @@ export function MainScreen() {
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
-    setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -860,7 +849,6 @@ export function MainScreen() {
           className="main-screen__animation-frame"
           data-anim-hue={shownAnimationHue}
           data-flash-style={downbeatFlash}
-          {...animFrameLookProps(animFrameLook)}
         >
           {/* Not with Count and Sub both off: it would be a single dot. The
               gated pattern, so it goes and comes back when the audio does. */}
@@ -1034,8 +1022,6 @@ export function MainScreen() {
             onPendulumArcWidthChange={setPendulumArcWidth}
             pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
-            animFrameLook={animFrameLook}
-            onAnimFrameLookChange={setAnimFrameLook}
             karaokeLook={karaokeLook}
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}

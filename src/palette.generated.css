@@ -29,9 +29,8 @@
    --bg is the page background as it looks: in Light, the authored white with
    the accent mixed in (PAGE_TINT). --paper is the authored bg itself, which
    the animation area sits on; --anim-bg-tint / --anim-fill-tint are how much
-   animation accent index.css mixes into it for --anim-bg / --anim-fill: fixed
-   in Dark, and in Light the Settings > Advanced > Animations > Light
-   Background choice (data-anim-bg-light on :root).
+   animation accent index.css mixes into it for --anim-bg / --anim-fill (the
+   frame re-points --anim-bg to the page's --bg: the area has no box).
 
    --accent-text, --on-accent and --inverse-accent are DERIVED from the authored
    colors to meet a contrast bar (see the generator): the accent as text/icon
@@ -60,8 +59,8 @@
   --accent-muted: #fbe4cd;
   --border: #f6ddc4;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #9e5602;
   --on-accent: #2b2420;
   --inverse-accent: #f4a361;
@@ -102,8 +101,8 @@
   --accent-muted: #fbe4cd;
   --border: #f6ddc4;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #9e5602;
   --on-accent: #2b2420;
   --inverse-accent: #f4a361;
@@ -140,8 +139,8 @@
   --accent-muted: #d5f6e4;
   --border: #ccf0dd;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #047c4d;
   --on-accent: #1a2b22;
   --inverse-accent: #75e6aa;
@@ -182,8 +181,8 @@
   --accent-muted: #d5f6e4;
   --border: #ccf0dd;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #047c4d;
   --on-accent: #1a2b22;
   --inverse-accent: #75e6aa;
@@ -220,8 +219,8 @@
   --accent-muted: #dcd6f5;
   --border: #d4cdef;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #654db4;
   --on-accent: #1e1b2a;
   --inverse-accent: #8d78e3;
@@ -262,8 +261,8 @@
   --accent-muted: #dcd6f5;
   --border: #d4cdef;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #654db4;
   --on-accent: #1e1b2a;
   --inverse-accent: #8d78e3;
@@ -300,8 +299,8 @@
   --accent-muted: #f4edd7;
   --border: #ede6ce;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #7f691b;
   --on-accent: #29261b;
   --inverse-accent: #dec77d;
@@ -342,8 +341,8 @@
   --accent-muted: #f4edd7;
   --border: #ede6ce;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #7f691b;
   --on-accent: #29261b;
   --inverse-accent: #dec77d;
@@ -380,8 +379,8 @@
   --accent-muted: #f5d6de;
   --border: #efcdd5;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a33e5c;
   --on-accent: #2a1b1f;
   --inverse-accent: #e37893;
@@ -422,8 +421,8 @@
   --accent-muted: #f5d6de;
   --border: #efcdd5;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a33e5c;
   --on-accent: #2a1b1f;
   --inverse-accent: #e37893;
@@ -460,8 +459,8 @@
   --accent-muted: #d5f4f6;
   --border: #ccedf0;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #087880;
   --on-accent: #1a292b;
   --inverse-accent: #75dde6;
@@ -502,8 +501,8 @@
   --accent-muted: #d5f4f6;
   --border: #ccedf0;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #087880;
   --on-accent: #1a292b;
   --inverse-accent: #75dde6;
@@ -540,8 +539,8 @@
   --accent-muted: #fedfe0;
   --border: #fcd7d8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a14c55;
   --on-accent: #2e2021;
   --inverse-accent: #fe9fa6;
@@ -582,8 +581,8 @@
   --accent-muted: #fedfe0;
   --border: #fcd7d8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a14c55;
   --on-accent: #2e2021;
   --inverse-accent: #fe9fa6;
@@ -620,8 +619,8 @@
   --accent-muted: #ffe1d3;
   --border: #fad9cb;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a3512a;
   --on-accent: #2d211b;
   --inverse-accent: #fea47c;
@@ -662,8 +661,8 @@
   --accent-muted: #ffe1d3;
   --border: #fad9cb;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a3512a;
   --on-accent: #2d211b;
   --inverse-accent: #fea47c;
@@ -700,8 +699,8 @@
   --accent-muted: #f7e5cd;
   --border: #f2dec3;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #8d5e04;
   --on-accent: #2a2318;
   --inverse-accent: #ebb25f;
@@ -742,8 +741,8 @@
   --accent-muted: #f7e5cd;
   --border: #f2dec3;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #8d5e04;
   --on-accent: #2a2318;
   --inverse-accent: #ebb25f;
@@ -780,8 +779,8 @@
   --accent-muted: #ebeacd;
   --border: #e5e3c4;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #716a00;
   --on-accent: #252518;
   --inverse-accent: #c9c261;
@@ -822,8 +821,8 @@
   --accent-muted: #ebeacd;
   --border: #e5e3c4;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #716a00;
   --on-accent: #252518;
   --inverse-accent: #c9c261;
@@ -860,8 +859,8 @@
   --accent-muted: #ddeed5;
   --border: #d6e8cc;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #467426;
   --on-accent: #1f271c;
   --inverse-accent: #9ccf7f;
@@ -902,8 +901,8 @@
   --accent-muted: #ddeed5;
   --border: #d6e8cc;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #467426;
   --on-accent: #1f271c;
   --inverse-accent: #9ccf7f;
@@ -940,8 +939,8 @@
   --accent-muted: #d2f0e2;
   --border: #c9ebda;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #017755;
   --on-accent: #1a2721;
   --inverse-accent: #69d6aa;
@@ -982,8 +981,8 @@
   --accent-muted: #d2f0e2;
   --border: #c9ebda;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #017755;
   --on-accent: #1a2721;
   --inverse-accent: #69d6aa;
@@ -1020,8 +1019,8 @@
   --accent-muted: #ccf0f0;
   --border: #c2ebea;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #047576;
   --on-accent: #172727;
   --inverse-accent: #44d6d6;
@@ -1062,8 +1061,8 @@
   --accent-muted: #ccf0f0;
   --border: #c2ebea;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #047576;
   --on-accent: #172727;
   --inverse-accent: #44d6d6;
@@ -1100,8 +1099,8 @@
   --accent-muted: #ceeefb;
   --border: #c5e8f7;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #027190;
   --on-accent: #18262c;
   --inverse-accent: #58cef8;
@@ -1142,8 +1141,8 @@
   --accent-muted: #ceeefb;
   --border: #c5e8f7;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #027190;
   --on-accent: #18262c;
   --inverse-accent: #58cef8;
@@ -1180,8 +1179,8 @@
   --accent-muted: #d9eaff;
   --border: #cfe3fe;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #3e6aa3;
   --on-accent: #1d252f;
   --inverse-accent: #91c1ff;
@@ -1222,8 +1221,8 @@
   --accent-muted: #d9eaff;
   --border: #cfe3fe;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #3e6aa3;
   --on-accent: #1d252f;
   --inverse-accent: #91c1ff;
@@ -1260,8 +1259,8 @@
   --accent-muted: #e5e5fe;
   --border: #dedefd;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #6460a3;
   --on-accent: #23232e;
   --inverse-accent: #b6b4fe;
@@ -1302,8 +1301,8 @@
   --accent-muted: #e5e5fe;
   --border: #dedefd;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #6460a3;
   --on-accent: #23232e;
   --inverse-accent: #b6b4fe;
@@ -1340,8 +1339,8 @@
   --accent-muted: #f2e1fa;
   --border: #ecd9f5;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #86549b;
   --on-accent: #28212b;
   --inverse-accent: #dba6f3;
@@ -1382,8 +1381,8 @@
   --accent-muted: #f2e1fa;
   --border: #ecd9f5;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #86549b;
   --on-accent: #28212b;
   --inverse-accent: #dba6f3;
@@ -1420,8 +1419,8 @@
   --accent-muted: #fcdeee;
   --border: #f7d7e8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #9b4c7b;
   --on-accent: #2c2026;
   --inverse-accent: #f59ecf;
@@ -1462,8 +1461,8 @@
   --accent-muted: #fcdeee;
   --border: #f7d7e8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #9b4c7b;
   --on-accent: #2c2026;
   --inverse-accent: #f59ecf;
@@ -1500,8 +1499,8 @@
   --accent-muted: #ffd8d9;
   --border: #fecacc;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #b2364a;
   --on-accent: #2c191b;
   --inverse-accent: #ff7c8a;
@@ -1542,8 +1541,8 @@
   --accent-muted: #ffd8d9;
   --border: #fecacc;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #b2364a;
   --on-accent: #2c191b;
   --inverse-accent: #ff7c8a;
@@ -1580,8 +1579,8 @@
   --accent-muted: #fedaca;
   --border: #fdcdb8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a84402;
   --on-accent: #2b1b13;
   --inverse-accent: #ff8346;
@@ -1622,8 +1621,8 @@
   --accent-muted: #fedaca;
   --border: #fdcdb8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #a84402;
   --on-accent: #2b1b13;
   --inverse-accent: #ff8346;
@@ -1660,8 +1659,8 @@
   --accent-muted: #fbdeb7;
   --border: #f2d4ac;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #895b00;
   --on-accent: #281d0e;
   --inverse-accent: #e39a01;
@@ -1702,8 +1701,8 @@
   --accent-muted: #fbdeb7;
   --border: #f2d4ac;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #895b00;
   --on-accent: #281d0e;
   --inverse-accent: #e39a01;
@@ -1740,8 +1739,8 @@
   --accent-muted: #e8e6b8;
   --border: #dfdcad;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #6e6703;
   --on-accent: #21200f;
   --inverse-accent: #baaf06;
@@ -1782,8 +1781,8 @@
   --accent-muted: #e8e6b8;
   --border: #dfdcad;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #6e6703;
   --on-accent: #21200f;
   --inverse-accent: #baaf06;
@@ -1820,8 +1819,8 @@
   --accent-muted: #d2edc5;
   --border: #c8e3ba;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #3a7400;
   --on-accent: #192314;
   --inverse-accent: #79c24a;
@@ -1862,8 +1861,8 @@
   --accent-muted: #d2edc5;
   --border: #c8e3ba;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #3a7400;
   --on-accent: #192314;
   --inverse-accent: #79c24a;
@@ -1900,8 +1899,8 @@
   --accent-muted: #bff0d9;
   --border: #b4e7cf;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #007453;
   --on-accent: #11241c;
   --inverse-accent: #0dc992;
@@ -1942,8 +1941,8 @@
   --accent-muted: #bff0d9;
   --border: #b4e7cf;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #007453;
   --on-accent: #11241c;
   --inverse-accent: #0dc992;
@@ -1980,8 +1979,8 @@
   --accent-muted: #b5f0ef;
   --border: #a9e7e6;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #067272;
   --on-accent: #0c2424;
   --inverse-accent: #03c3c3;
@@ -2022,8 +2021,8 @@
   --accent-muted: #b5f0ef;
   --border: #a9e7e6;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #067272;
   --on-accent: #0c2424;
   --inverse-accent: #03c3c3;
@@ -2060,8 +2059,8 @@
   --accent-muted: #bdebfe;
   --border: #aee3f8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #036e8c;
   --on-accent: #0e222a;
   --inverse-accent: #02bced;
@@ -2102,8 +2101,8 @@
   --accent-muted: #bdebfe;
   --border: #aee3f8;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #036e8c;
   --on-accent: #0e222a;
   --inverse-accent: #02bced;
@@ -2140,8 +2139,8 @@
   --accent-muted: #d2e5fe;
   --border: #c1dcfe;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #2766b2;
   --on-accent: #15202d;
   --inverse-accent: #6dadff;
@@ -2182,8 +2181,8 @@
   --accent-muted: #d2e5fe;
   --border: #c1dcfe;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #2766b2;
   --on-accent: #15202d;
   --inverse-accent: #6dadff;
@@ -2220,8 +2219,8 @@
   --accent-muted: #dfe0ff;
   --border: #d4d5ff;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #6158b2;
   --on-accent: #1e1d2d;
   --inverse-accent: #a29dfe;
@@ -2262,8 +2261,8 @@
   --accent-muted: #dfe0ff;
   --border: #d4d5ff;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #6158b2;
   --on-accent: #1e1d2d;
   --inverse-accent: #a29dfe;
@@ -2300,8 +2299,8 @@
   --accent-muted: #f2d8ff;
   --border: #e9cdf6;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #8e43ac;
   --on-accent: #251b29;
   --inverse-accent: #d386f3;
@@ -2342,8 +2341,8 @@
   --accent-muted: #f2d8ff;
   --border: #e9cdf6;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #8e43ac;
   --on-accent: #251b29;
   --inverse-accent: #d386f3;
@@ -2380,8 +2379,8 @@
   --accent-muted: #ffd5eb;
   --border: #f8c9e3;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #aa3680;
   --on-accent: #2a1922;
   --inverse-accent: #f47ac3;
@@ -2422,8 +2421,8 @@
   --accent-muted: #ffd5eb;
   --border: #f8c9e3;
   --paper: #ffffff;
-  --anim-bg-tint: var(--anim-bg-light-tint, 4%);
-  --anim-fill-tint: var(--anim-fill-light-tint, 18%);
+  --anim-bg-tint: 4%;
+  --anim-fill-tint: 18%;
   --accent-text: #aa3680;
   --on-accent: #2a1922;
   --inverse-accent: #f47ac3;
@@ -2446,28 +2445,6 @@
   --on-accent: #2a1922;
   --inverse-accent: #ac3782;
   --downbeat-text: #b571f9;
-}
-
-/* ---- animation area: Light Background choice ---- */
-
-:root[data-anim-bg-light='white'] {
-  --anim-bg-light-tint: 0%;
-  --anim-fill-light-tint: 15%;
-}
-
-:root[data-anim-bg-light='soft'] {
-  --anim-bg-light-tint: 4%;
-  --anim-fill-light-tint: 18%;
-}
-
-:root[data-anim-bg-light='page'] {
-  --anim-bg-light-tint: 8%;
-  --anim-fill-light-tint: 22%;
-}
-
-:root[data-anim-bg-light='deep'] {
-  --anim-bg-light-tint: 14%;
-  --anim-fill-light-tint: 27%;
 }
 
 /* ---- animation area: [data-anim-hue] ---- */

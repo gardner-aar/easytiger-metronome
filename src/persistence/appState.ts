@@ -27,7 +27,6 @@ import { DEFAULT_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
-import { DEFAULT_FRAME_LOOK, normalizeFrameLook, type AnimFrameLook } from '../mainScreen/animFrameLook';
 import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -111,9 +110,9 @@ export interface PersistedAppState {
   // the pop-up slider, FooterRow.tsx. A saved value is ignored.)
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
-  // Settings > Advanced > Animations > Frame: the animation area's border
-  // color and inner shadow (animFrameLook.ts).
-  animFrameLook: AnimFrameLook;
+  // (animFrameLook -- the Animation Box, its border, Light Mode Background and
+  // inner shadow -- was removed 2026-09-28: the animation area never has a
+  // box. A saved value is ignored.)
   // Settings > Advanced > Animations > Karaoke (karaokeLook.ts).
   karaokeLook: KaraokeLook;
   // Settings > Click Sound > Filter (-3 darkest .. 0 off) -- see outputBus.ts.
@@ -225,7 +224,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // instead of continuing on to the far one (see PendulumAnimation.tsx) --
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
-  animFrameLook: DEFAULT_FRAME_LOOK,
   karaokeLook: DEFAULT_KARAOKE_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
@@ -305,7 +303,6 @@ export const ADVANCED_DEFAULTS = {
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-  animFrameLook: DEFAULT_APP_STATE.animFrameLook,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
@@ -531,7 +528,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
       ? p.pendulumStopFallbackThreshold
       : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
-    animFrameLook: normalizeFrameLook(p.animFrameLook),
     karaokeLook: normalizeKaraokeLook(p.karaokeLook),
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb

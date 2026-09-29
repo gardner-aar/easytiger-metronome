@@ -30,27 +30,24 @@ export const PAGE_TINT: Record<Mode, number> = { light: 0.08, dark: 0 };
 // than bg, so a face still stands out on it. index.css reads them as
 // --anim-bg-tint / --anim-fill-tint.
 //
-// Dark has one look: an 8% tint, a little lighter than the page. Light is a
-// choice (Settings > Advanced > Animations > Light Background, 2026-09-27):
-// plain white was the original, and felt stark.
+// Since 2026-09-28 the animation area has no box: the frame shows the page's
+// own --bg (MainScreen.css re-points --anim-bg to it), so only the fill tint
+// shows -- Light's is the old Soft Tint option's 18%. (Light Mode Background
+// offered White / Soft Tint / Match Page / Deep Tint for the box, 2026-09-27.)
 export interface AnimTint {
   bg: number;
   fill: number;
 }
-export type AnimBgLight = 'white' | 'soft' | 'page' | 'deep';
-export const ANIM_BG_LIGHT: Record<AnimBgLight, AnimTint> = {
-  white: { bg: 0, fill: 0.15 }, // the original: lighter than the page
-  soft: { bg: 0.04, fill: 0.18 }, // still lighter than the page, with some hue
-  page: { bg: 0.08, fill: 0.22 }, // the same tint as the page (PAGE_TINT)
-  deep: { bg: 0.14, fill: 0.27 }, // a step deeper than the page: a recessed panel
-};
-export const DEFAULT_ANIM_BG_LIGHT: AnimBgLight = 'soft';
+export const ANIM_TINT_LIGHT: AnimTint = { bg: 0.04, fill: 0.18 };
 export const ANIM_TINT_DARK: AnimTint = { bg: 0.08, fill: 0.15 };
 // What the contrast checks and the derived ink (--downbeat-text) solve against:
-// the deepest Light option, the worst case for dark ink and for the pale accent
-// marks, so every lighter option passes too.
+// in Light the old Deep Tint option, deeper than anything the area now shows
+// (the page is 8%, the fill 18%) -- kept as a conservative bar, so settling
+// the look didn't shift any generated color. Dark: its own tints, a touch
+// lighter than the page it now shows, so also the harder case for light ink.
+const CHECKED_TINT_LIGHT: AnimTint = { bg: 0.14, fill: 0.27 };
 function checkedTint(mode: Mode): AnimTint {
-  return mode === 'light' ? ANIM_BG_LIGHT.deep : ANIM_TINT_DARK;
+  return mode === 'light' ? CHECKED_TINT_LIGHT : ANIM_TINT_DARK;
 }
 
 // The page background as the CSS writes it (--bg).

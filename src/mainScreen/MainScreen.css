@@ -123,44 +123,27 @@
   position: relative;
 }
 
-/* Thin, subtle frame around the animation area itself (inset from the
-   swipe/padding region above), per docs/wireframe-mainscreen.png.
-   --neutral (index.css) rather than --border: a plain medium grey that
-   reads as neutral framing regardless of the picked Color theme, instead
-   of --border's own hue-tinted value. position:relative is the positioning
-   context for the ⋯ button and the flash overlays below. */
+/* The animation area: no box (settled 2026-09-28 from the no-box wireframe;
+   a bordered, tinted panel with a Frame Border / Light Mode Background /
+   inner shadow picker came before). The animation draws straight on the
+   page's background: --anim-bg is re-pointed to --bg here, so anything that
+   knocks out to it (the ⋯ button) matches the page. Beats [data-anim-hue]'s
+   own --anim-bg on specificity; the page --bg isn't re-declared by an
+   animation Color, so it's always the page's. The rounded corners only shape
+   the flash overlays below. position:relative is the positioning context for
+   the ⋯ button and those overlays. */
 .main-screen__animation-frame {
   width: 100%;
   height: 100%;
   min-height: 0;
-  /* Its own subtly tinted panel (index.css --anim-bg); declared on this
-     element, it follows a separate Animation Color via data-anim-hue. */
+  --anim-bg: var(--bg);
   background: var(--anim-bg);
-  /* Border color and inner shadow are Settings > Advanced > Animations >
-     Frame (animFrameLook.ts: data-frame-border and the --frame-shadow-*
-     variables, set inline). The shadow is painted under the animation's
-     SVG, over the background: the panel looks set a little below the
-     screen, lit from the Light From side. */
-  --frame-border: var(--frame-grey, var(--neutral));
-  border: 1px solid var(--frame-border);
-  box-shadow: inset var(--frame-shadow-x, 0) var(--frame-shadow-y, 0) var(--frame-shadow-blur, 0)
-    color-mix(in srgb, var(--anim-shade) var(--frame-shadow-alpha, 0%), transparent);
-  border-radius: var(--frame-radius, 12px);
+  border-radius: 12px;
   /* The Beat Counter strip (when on) on top, the animation stage under it. */
   display: flex;
   flex-direction: column;
   overflow: hidden;
   position: relative;
-}
-
-/* Animation Box off (animFrameLook.ts): no panel -- the animation draws on
-   the page's own background. Re-pointing --anim-bg (rather than just the
-   background) keeps anything that knocks out to it (the ⋯ button) matching
-   the page. animFrameLookProps() already turns the border and shadow off.
-   Beats [data-anim-hue]'s own --anim-bg on specificity; the page --bg isn't
-   re-declared by an animation Color, so it's always the page's. */
-.main-screen__animation-frame[data-box='off'] {
-  --anim-bg: var(--bg);
 }
 
 /* Takes the height the Beat Counter leaves. The animation inside fills it
@@ -215,18 +198,14 @@
   filter: invert(1) hue-rotate(180deg);
 }
 
-/* Glow Ring: a soft halo spreading outside the frame (into the area's
-   padding). Replaces the inset shadow for the moment it's lit. */
+/* Glow Ring: a soft halo spreading outside the area (into its padding). */
 .main-screen__animation-frame[data-flash-style='glow'] {
-  box-shadow:
-    inset var(--frame-shadow-x, 0) var(--frame-shadow-y, 0) var(--frame-shadow-blur, 0)
-      color-mix(in srgb, var(--anim-shade) var(--frame-shadow-alpha, 0%), transparent),
-    0 0 calc(var(--flash, 0) * 16px) calc(var(--flash, 0) * 5px) var(--anim-on);
+  box-shadow: 0 0 calc(var(--flash, 0) * 16px) calc(var(--flash, 0) * 5px) var(--anim-on);
 }
 
 /* Inner Glow: a soft glow in from the area's edges, fading to nothing toward
-   the middle -- like Border, but with no hard edge, so with the box off it
-   doesn't draw the outline of a box that isn't there. */
+   the middle -- like Border, but with no hard edge, so it doesn't draw the
+   outline of a box that isn't there. */
 .main-screen__animation-frame[data-flash-style='inner']::after {
   content: '';
   position: absolute;
@@ -290,26 +269,6 @@
 .main-screen__anim-more-icon {
   width: 18px;
   height: 18px;
-}
-
-/* Every choice but grey is the animation area's own Color (the --anim-*
-   tokens resolve on this element, which carries data-anim-hue). */
-.main-screen__animation-frame[data-frame-border='ink'] {
-  --frame-border: var(--anim-line);
-}
-.main-screen__animation-frame[data-frame-border='accent'] {
-  --frame-border: var(--anim-mark);
-}
-.main-screen__animation-frame[data-frame-border='accentSoft'] {
-  --frame-border: color-mix(in srgb, var(--anim-mark) 55%, var(--anim-bg));
-}
-.main-screen__animation-frame[data-frame-border='glow'] {
-  --frame-border: var(--anim-on);
-}
-/* Still a 1px border, just invisible, so choosing it doesn't shift the
-   layout. */
-.main-screen__animation-frame[data-frame-border='none'] {
-  --frame-border: transparent;
 }
 
 /* Space between the Click/Drum pattern buttons and the BPM display row,

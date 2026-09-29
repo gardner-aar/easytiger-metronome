@@ -80,7 +80,7 @@ The animations read only role tokens (`--anim-*`, defined in `index.css`); today
 
 | Role | Aliases | Used for |
 |---|---|---|
-| `--anim-bg` | `--accent` `--anim-bg-tint` into `--paper` (Dark 8%; Light per Settings > Advanced > Animations > Light Mode Background: 0 / 4 (default) / 8 / 14%, `ANIM_BG_LIGHT` in `paletteDerive.ts`, 2026-09-27) | the animation area's own background. The audit and `--downbeat-text` solve against the deepest Light option (14%), so every lighter one passes |
+| `--anim-bg` | `--accent` `--anim-bg-tint` into `--paper` (Dark 8%, Light 4%), but re-pointed to the page's `--bg` on the animation frame since the area has no box (2026-09-28) | the animation area's background. The audit and `--downbeat-text` solve against a deeper Light tint (14%, `CHECKED_TINT_LIGHT` in `paletteDerive.ts`), a conservative bar |
 | `--anim-line` | `--tick-major` | idle outlines: box, shape, arc, end ticks |
 | `--anim-line-faint` | `--tick-minor` | Pendulum sub-ticks |
 | `--anim-fill` | `--accent` `--anim-fill-tint` into `--paper` (Dark 15%; Light 15 / 18 / 22 / 27%, a step above that option's bg) | Orbit shape fill, the Pendulum's case (stronger than `--anim-bg`) |

@@ -41,10 +41,10 @@
      the animation stylesheets read. Today each simply aliases a UI
      token; a different animation palette means re-pointing these (or, as
      [data-anim-hue] does, re-declaring the tokens they alias).
-       bg          the animation area's own background (the frame in
-                   MainScreen.css): --paper tinted with the animation accent
-                   by --anim-bg-tint -- fixed in Dark, the Light Background
-                   choice in Light (settings/paletteDerive.ts ANIM_BG_LIGHT)
+       bg          the animation area's background: --paper tinted with the
+                   animation accent by --anim-bg-tint (paletteDerive.ts) --
+                   but the frame (MainScreen.css) re-points it to the page's
+                   --bg, since the area has no box
        line        idle outlines: box, shape, arc, end ticks
        line-faint  Pendulum sub-ticks
        fill        faces (the Pendulum's case): --paper tinted with
@@ -61,11 +61,7 @@
        downbeat-soft   the lit downbeat box's fill
        on-wash / downbeat-wash   those colors at 30%, a translucent wash:
                    the Pendulum's progress wedge over its face
-       count-downbeat  the "1" count number
-       shade       the frame's inner shadow (MainScreen.css, Settings >
-                   Advanced > Animations > Frame): near-black with some of
-                   the animation accent in it, so it reads as a shade of the
-                   panel's color rather than plain grey, in Light and Dark */
+       count-downbeat  the "1" count number */
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
   --anim-bg: color-mix(in srgb, var(--accent) var(--anim-bg-tint), var(--paper));
@@ -80,7 +76,6 @@
   --anim-on-wash: color-mix(in srgb, var(--anim-on) 30%, transparent);
   --anim-downbeat-wash: color-mix(in srgb, var(--anim-downbeat) 30%, transparent);
   --anim-count-downbeat: var(--downbeat-text);
-  --anim-shade: color-mix(in srgb, var(--accent) 30%, #000);
 }
 
 :root {

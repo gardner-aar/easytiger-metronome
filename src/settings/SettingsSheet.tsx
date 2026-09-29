@@ -50,14 +50,6 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
-import {
-  DEFAULT_FRAME_LOOK,
-  FRAME_BORDER_OPTIONS,
-  LIGHT_BG_OPTIONS,
-  FRAME_LOOK_RANGES,
-  lightAngleLabel,
-  type AnimFrameLook,
-} from '../mainScreen/animFrameLook';
 import type { PersistedAppState } from '../persistence/appState';
 import { BackupRestore } from './BackupRestore';
 import type { TapAlgorithm } from '../bpm/tapTempo';
@@ -257,10 +249,8 @@ interface SettingsSheetProps {
   onPendulumArcWidthChange: (width: number) => void;
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
-  animFrameLook: AnimFrameLook;
   karaokeLook: KaraokeLook;
   onKaraokeLookChange: (look: KaraokeLook) => void;
-  onAnimFrameLookChange: (look: AnimFrameLook) => void;
   // Everything persisted, for Advanced > Backup & Restore's export.
   persistedState: PersistedAppState;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
@@ -472,10 +462,8 @@ export function SettingsSheet({
   onPendulumArcWidthChange,
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
-  animFrameLook,
   karaokeLook,
   onKaraokeLookChange,
-  onAnimFrameLookChange,
   persistedState,
   clickRoleGainsDb,
   onClickRoleGainDbChange,
@@ -728,8 +716,8 @@ export function SettingsSheet({
           ))}
         </ul>
         <p className="settings-hint">
-          A quick flash of the animation area on beat 1. Needs a Count. Inner Glow and Drawing suit the look without a
-          box (Settings &gt; Advanced &gt; Animations); the others outline one.
+          A quick flash of the animation area on beat 1. Needs a Count. Inner Glow and Drawing suit the area best (it
+          has no box); Border, Invert and Glow Ring outline its edges.
         </p>
       </SettingsPageShell>
     );
@@ -1277,115 +1265,8 @@ export function SettingsSheet({
   }
 
   if (page === 'advAnimations') {
-    const setFrame = <K extends keyof AnimFrameLook>(key: K, value: AnimFrameLook[K]) =>
-      onAnimFrameLookChange({ ...animFrameLook, [key]: value });
-    const FR = FRAME_LOOK_RANGES;
-    const shadowOff = animFrameLook.shadowDepth === 0;
     return (
       <SettingsPageShell title="Animations" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <LookToggle label="Animation Box" on={animFrameLook.box} onChange={(on) => setFrame('box', on)} />
-        <p className="settings-hint">
-          {animFrameLook.box
-            ? 'On: the animation sits in its own bordered panel.'
-            : "Off: the animation draws straight on the page's background. Turn it on for the frame's look settings."}
-        </p>
-
-        {animFrameLook.box && (
-          <>
-          <h3 className="settings-section-title">Frame Border</h3>
-          <ul className="settings-list">
-            {FRAME_BORDER_OPTIONS.map(({ key, label }) => (
-              <li key={key}>
-                <button type="button" className="settings-row" onClick={() => setFrame('border', key)}>
-                  <span>{label}</span>
-                  {animFrameLook.border === key && <CheckIcon className="settings-row__check" />}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="settings-hint">Grey and None aside, these are shades of the animation area's own Color.</p>
-
-          <h3 className="settings-section-title">Light Mode Background</h3>
-          <ul className="settings-list">
-            {LIGHT_BG_OPTIONS.map(({ key, label }) => (
-              <li key={key}>
-                <button type="button" className="settings-row" onClick={() => setFrame('lightBg', key)}>
-                  <span>{label}</span>
-                  {animFrameLook.lightBg === key && <CheckIcon className="settings-row__check" />}
-                </button>
-              </li>
-            ))}
-          </ul>
-          <p className="settings-hint">
-            {LIGHT_BG_OPTIONS.find((o) => o.key === animFrameLook.lightBg)?.hint} The animation area in Light mode only; Dark
-            always has a slight tint of the Color.
-          </p>
-          <LookSlider
-            label="Grey Border Shade"
-            value={animFrameLook.greyLevel}
-            display={`${animFrameLook.greyLevel}%`}
-            range={FR.greyLevel}
-            scale={['Black', 'Very light grey']}
-            disabled={animFrameLook.border !== 'grey'}
-            onChange={(v) => setFrame('greyLevel', v)}
-          />
-          <LookSlider
-            label="Corner Radius"
-            value={animFrameLook.radius}
-            display={`${animFrameLook.radius}px`}
-            range={FR.radius}
-            scale={['Square', 'Rounder']}
-            onChange={(v) => setFrame('radius', v)}
-          />
-
-          <h3 className="settings-section-title">Frame Inner Shadow</h3>
-          <LookSlider
-            label="Shadow Depth"
-            value={animFrameLook.shadowDepth}
-            display={offOr(animFrameLook.shadowDepth, `${animFrameLook.shadowDepth}px`)}
-            range={FR.shadowDepth}
-            scale={['Off', 'Deeper']}
-            onChange={(v) => setFrame('shadowDepth', v)}
-          />
-          <LookSlider
-            label="Shadow Blur"
-            value={animFrameLook.shadowBlur}
-            display={`${animFrameLook.shadowBlur}px`}
-            range={FR.shadowBlur}
-            scale={['Sharp', 'Soft']}
-            disabled={shadowOff}
-            onChange={(v) => setFrame('shadowBlur', v)}
-          />
-          <LookSlider
-            label="Shadow Strength"
-            value={animFrameLook.shadowStrength}
-            display={`${animFrameLook.shadowStrength}%`}
-            range={FR.shadowStrength}
-            scale={['Faint', 'Dark']}
-            disabled={shadowOff}
-            onChange={(v) => setFrame('shadowStrength', v)}
-          />
-          <LookSlider
-            label="Light From"
-            value={animFrameLook.lightAngle}
-            display={lightAngleLabel(animFrameLook.lightAngle)}
-            range={FR.lightAngle}
-            scale={['Top', 'Clockwise']}
-            disabled={shadowOff}
-            onChange={(v) => setFrame('lightAngle', v)}
-          />
-          <p className="settings-hint">
-            The shadow lies along the rim on the side the light comes from, so the panel looks set a little below the
-            screen.
-          </p>
-          </>
-        )}
-        <div className="settings-restore">
-          <button type="button" className="settings-restore__btn" onClick={() => onAnimFrameLookChange(DEFAULT_FRAME_LOOK)}>
-            Reset Frame Look
-          </button>
-        </div>
-
         <h3 className="settings-section-title">Karaoke</h3>
         <LookSlider
           label="Wrap-Around Distance"
