@@ -1056,13 +1056,12 @@ export function SettingsSheet({
           />
         </div>
         <p className="settings-hint">
-          How long the second tap has to land within, after the first. Longer also keeps the ripple below visibly
-          open longer (it uses the same window), trading fast double-tap reflexes for a slower, more deliberate
-          "tap, wait, tap again" feel.
+          How long the second tap has to land within, after the first. Longer trades fast double-tap reflexes for a
+          slower, more deliberate &ldquo;tap, wait, tap again&rdquo; feel.
         </p>
 
         <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Double-Tap Toast & Ripple</span>
+          <span className="settings-toggle-row__label">Double-Tap Tip</span>
           <button
             type="button"
             className={
@@ -1070,16 +1069,15 @@ export function SettingsSheet({
             }
             onClick={() => onDialDoubleTapHintsChange(!dialDoubleTapHints)}
             aria-pressed={dialDoubleTapHints}
-            aria-label="Toggle the double-tap toast and ripple cue"
+            aria-label="Toggle the double-tap tip"
           >
             <span className="settings-toggle-knob" />
           </button>
         </div>
         <p className="settings-hint">
-          After a single tap, a hole opens where you touched while a double-tap is still
-          possible; if it closes with no second tap, the hole shrinks shut and fades out, and a "Double-tap sets
-          BPM" toast shows on the first few single taps (a successful double-tap ends them and cancels the ripple
-          instead -- so does any other tap or drag). Debug &gt; Restore Tip Counters brings the toast back.
+          A &ldquo;Double-tap sets BPM&rdquo; toast after a single tap on the dial, the first few times (once the
+          double-tap window has closed, so a real double-tap never shows it; one retires it). Debug &gt; Restore Tip
+          Counters brings it back.
         </p>
 
         <div className="settings-toggle-row">

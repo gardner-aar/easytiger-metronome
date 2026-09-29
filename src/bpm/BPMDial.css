@@ -119,58 +119,6 @@
   animation: bpm-dial-set-flash 420ms ease-out;
 }
 
-/* Double-tap ripple (Settings > Advanced > BPM Dial > "Double-Tap
-   Toast & Ripple", BPMDial.tsx): a translucent circle -- a "hole" -- opens at
-   the tap point and sits there, then shrinks shut and fades once the double-
-   tap window closes with no second tap, like the window itself closing --
-   in place of any ring-color or thumb-size change, which stay reserved for
-   real-time drag feedback (--active above still applies while dragging is
-   literally true; a qualifying tap no longer touches it). left/top are set
-   inline per instance from the tap's SVG-local x/y (see .bpm-dial__bpm-label
-   for the same % positioning technique); only size/color/phase live here.
-   background is --accent (a fill, not text/icon), same token as the thumb
-   stroke and progress arc, so it needs no new palette-audited color and no
-   per-hue alpha math -- translucency comes from the CSS opacity property
-   instead. */
-.bpm-dial__ripple {
-  position: absolute;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: var(--accent);
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(2.6);
-  pointer-events: none;
-}
-
-/* Phase 1: the double-tap window (Settings > Advanced > BPM Dial >
-   Double-Tap Window, doubleTapGapMs in BPMDial.tsx) is open -- the "hole" is
-   at its resting open size. No transition of its own: this is the class
-   present from the moment the element is created (see key={ripple.id} in
-   BPMDial.tsx), and a freshly mounted element has no prior style to animate
-   from, so it simply appears already open. */
-.bpm-dial__ripple--open {
-  opacity: 0.35;
-  transform: translate(-50%, -50%) scale(2.6);
-}
-
-/* Phase 2: the window closed with no second tap -- the hole shrinks shut and
-   fades out (RIPPLE_CLOSE_MS in relativeDrag.ts). ease-in so it starts slow
-   and snaps shut at the end, rather than decelerating into the close. */
-.bpm-dial__ripple--closing {
-  opacity: 0;
-  transform: translate(-50%, -50%) scale(0.1);
-  transition: transform 0.5s ease-in, opacity 0.5s ease-in;
-}
-
-/* Cancelled: another tap, double-tap or drag started anywhere on the dial
-   cluster before the ripple finished on its own. Cut to a fast fade from
-   wherever it currently is (RIPPLE_CANCEL_MS) rather than let it finish. */
-.bpm-dial__ripple--cancel {
-  opacity: 0;
-  transition: opacity 0.12s ease-out;
-}
-
 .bpm-dial__tick {
   stroke: var(--tick-minor);
   stroke-width: 1.2;

@@ -37,10 +37,9 @@ export const TAP_MAX_MS = 250;
 // How long the second tap of a double-tap has to land within, after the
 // first one's pointerup (Settings > Advanced > BPM Dial > Double-Tap
 // Window). Configurable (200-800ms, default 450) rather than a fixed
-// constant: a longer window gives the ripple -- which stays open for exactly
-// this long, see BPMDial.tsx's armTimerRef -- more time to visibly sit there
-// as "you can still tap again," trading double-tap reflexes for a slower,
-// more deliberate arm-then-confirm feel. Was a fixed 300ms.
+// constant: longer trades double-tap reflexes for a slower, more deliberate
+// "tap, wait, tap again" feel. The Double-Tap Tip's toast waits for it to
+// close (BPMDial.tsx's armTimerRef). Was a fixed 300ms.
 export const DOUBLE_TAP_GAP_MIN_MS = 200;
 export const DOUBLE_TAP_GAP_MAX_MS = 800;
 export const DOUBLE_TAP_MAX_DIST_PX = 30;
@@ -57,16 +56,6 @@ export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
 // right where the finger is working the dial.
 export const SNAP_TOAST_MAX = 5;
 
-// The double-tap ripple (BPMDial.tsx, "Double-Tap Toast & Ripple"): a hole-
-// like circle appears at a qualifying single tap's location and sits open
-// while the double-tap window (see DOUBLE_TAP_GAP_MIN_MS/MAX_MS above) is
-// open, then -- if it closes with no second tap -- shrinks to nothing and fades out over
-// RIPPLE_CLOSE_MS, like the window itself closing. Any other tap, double-tap
-// or drag starting anywhere on the dial cluster cuts it short instead: a fast
-// fade over RIPPLE_CANCEL_MS from wherever it currently is, rather than
-// finishing naturally.
-export const RIPPLE_CLOSE_MS = 500;
-export const RIPPLE_CANCEL_MS = 120;
 
 export interface RelativeDragState {
   // Where the finger was on the previous event (raw 0-360 pointer angle), or

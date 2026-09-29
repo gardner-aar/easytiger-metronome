@@ -42,10 +42,8 @@ export function useHoldToSkipMM(bpm: number, onChange: (bpm: number) => void) {
   // change just happened" onto "I'm in this mode"). A counter rather than a
   // boolean/timestamp so the dial can detect "a new skip happened" even if
   // two skips' values were somehow identical -- BPMDial.tsx watches this
-  // change to retrigger its flash animation each time, the same way
-  // BPMDial's own ripple uses an incrementing id to key a fresh one-shot
-  // effect instead of a boolean a second occurrence couldn't distinguish
-  // from the first still being in progress.
+  // change to retrigger its flash animation each time -- a boolean couldn't
+  // tell a second occurrence from the first still being in progress.
   const [skipPulseId, setSkipPulseId] = useState(0);
 
   function clearHold() {

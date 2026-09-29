@@ -82,16 +82,15 @@ export interface PersistedAppState {
   // in 2026-09-25: the old dialDragMode / dialDoubleTapSet toggles are gone;
   // a saved value for either is just ignored). See bpm/relativeDrag.ts.
   // How long the second tap has to land within, after the first one's
-  // pointerup -- see relativeDrag.ts's DOUBLE_TAP_GAP_MIN_MS/MAX_MS. Also how
-  // long the ripple ("hole") stays visibly open, since both are driven by the
-  // same timer (BPMDial.tsx's armTimerRef). Longer = more forgiving/
+  // pointerup -- see relativeDrag.ts's DOUBLE_TAP_GAP_MIN_MS/MAX_MS. Also when
+  // the Double-Tap Tip's toast shows (after it closes). Longer = more forgiving/
   // deliberate, at the cost of a leftover single tap being more likely to be
   // mistaken for the second half of an old double-tap.
   dialDoubleTapGapMs: number;
-  // The double-tap cues (a "Double-tap sets BPM" toast on the first few single
-  // taps, and the ring arc staying dark while the double-tap window is open).
-  // dialDoubleTapHintsShown
-  // counts the toasts shown so far (DOUBLE_TAP_HINT_MAX retires it).
+  // Settings > Advanced > BPM Dial > Double-Tap Tip: a "Double-tap sets BPM"
+  // toast after the first few single taps on the dial (it had a ripple where
+  // the finger tapped too, until 2026-09-28). dialDoubleTapHintsShown counts
+  // the toasts shown so far (DOUBLE_TAP_HINT_MAX retires it).
   dialDoubleTapHints: boolean;
   // Settings > Advanced > BPM Dial > Double-Tap Snaps to M.M.: a double-tap
   // lands on the nearest M.M. tick (by position on the ring), not the raw BPM.

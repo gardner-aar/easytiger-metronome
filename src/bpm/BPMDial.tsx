@@ -12,8 +12,6 @@ import {
   isSecondTap,
   qualifiesAsTap,
   RELATIVE_MIN_RADIUS,
-  RIPPLE_CANCEL_MS,
-  RIPPLE_CLOSE_MS,
   SNAP_TOAST_MAX,
   startRelativeDrag,
   type RelativeDragState,
@@ -113,14 +111,6 @@ interface PointerVector {
   y: number;
   radius: number;
   angleDeg: number;
-}
-
-// The double-tap ripple (see the ripple state comment in the component body).
-interface RippleState {
-  id: number;
-  x: number;
-  y: number;
-  phase: 'open' | 'closing' | 'cancel';
 }
 
 // Reported live (gated behind debugOverlay, see BPMDialProps) so
@@ -237,17 +227,16 @@ interface BPMDialProps {
   // and the thumb turns by the finger's movement x dragGain -- see
   // relativeDrag.ts. A double-tap jumps to the tapped angle.
   //
-  // The double-tap cues: after a single tap
-  // the ring arc stays in its touched (dark) color for as long as the
-  // double-tap window is open, and -- if fewer than DOUBLE_TAP_HINT_MAX have
-  // been shown -- a "Double-tap sets BPM" toast follows when the window closes
-  // with no second tap. A successful double-tap retires the toast for good.
+  // The double-tap tip (Settings > Advanced > BPM Dial > Double-Tap Tip): if
+  // fewer than DOUBLE_TAP_HINT_MAX have been shown, a "Double-tap sets BPM"
+  // toast shows when a single tap's double-tap window closes with no second
+  // tap. A successful double-tap retires it for good.
   doubleTapHints: boolean;
   doubleTapHintsShown: number;
   onDoubleTapHintsShownChange: (shown: number) => void;
   // How long the second tap has to land within (DOUBLE_TAP_GAP_MIN_MS..MAX_MS
-  // in relativeDrag.ts) -- also how long the ripple stays visibly open, since
-  // both come from the same timer below.
+  // in relativeDrag.ts) -- also when the tip's toast shows, since both come
+  // from the same timer below.
   doubleTapGapMs: number;
   // A double-tap lands on the M.M. tick nearest the touch (by angle) instead
   // of the raw BPM, with a "Double-tap MM snap On" toast above the touch.
@@ -311,8 +300,8 @@ export function BPMDial({
   const gestureRef = useRef<RelativeGesture | null>(null);
   const lastTapRef = useRef<TapRecord | null>(null);
 
-  // Double-tap cues (see the doubleTapHints prop): the ripple below, plus the
-  // "Double-tap sets BPM" toast.
+  // The double-tap tip (see the doubleTapHints prop): the "Double-tap sets
+  // BPM" toast.
   const [hintToast, setHintToast] = useState(false);
   const armTimerRef = useRef<number | undefined>(undefined);
   const toastTimerRef = useRef<number | undefined>(undefined);
@@ -325,34 +314,8 @@ export function BPMDial({
     onHintsShownChangeRef.current = onDoubleTapHintsShownChange;
   }, [doubleTapHintsShown, onDoubleTapHintsShownChange]);
 
-  // The ripple ("hole") that opens at a qualifying single tap (see
-  // RIPPLE_CLOSE_MS/RIPPLE_CANCEL_MS in relativeDrag.ts and
-  // .bpm-dial__ripple* in BPMDial.css). `id` lets a stale timer recognize
-  // it's no longer talking about the ripple it was scheduled for, after a
-  // newer one replaced it. rippleRef mirrors the state SYNCHRONOUSLY (written
-  // at the same call site as setRipple, not via a useEffect) so a same-tick
-  // read -- e.g. a real double-tap's second pointerdown cancelling the first
-  // tap's still-open ripple -- never sees a stale value while React's
-  // effects are still pending.
-  const [ripple, setRipple] = useState<RippleState | null>(null);
-  const rippleRef = useRef<RippleState | null>(null);
-  const applyRipple = useCallback((next: RippleState | null) => {
-    rippleRef.current = next;
-    setRipple(next);
-  }, []);
-  const rippleIdRef = useRef(0);
-  // Deliberately its own ref, cleared only by cancelRipple/the ripple's own
-  // phase timers (never by clearHintTimers) -- clearHintTimers runs on every
-  // new touch, including the very one whose onPointerDown just called
-  // cancelRipple() and scheduled this timer a moment earlier; if it swept
-  // this ref too, that fresh cancel-phase cleanup would be cancelled before
-  // it could ever fire, leaving the ripple stuck at --cancel forever. Only
-  // unmount needs to sweep it, via its own effect below.
-  const rippleClearTimerRef = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(rippleClearTimerRef.current), []);
-
   // The "Double-tap MM snap On" toast (doubleTapSnapMM): where to show it
-  // (SVG units, like the ripple) and the value it's for -- dragging on to a
+  // (SVG units, from the dial's center) and the value it's for -- dragging on to a
   // different BPM dismisses it, as does the next touch.
   const [snapToast, setSnapToast] = useState<{ id: number; x: number; y: number } | null>(null);
   const snapValueRef = useRef<number | null>(null);
@@ -377,21 +340,6 @@ export function BPMDial({
     window.clearTimeout(toastTimerRef.current);
   }, []);
   useEffect(() => clearHintTimers, [clearHintTimers]);
-
-  // Any other tap, double-tap or drag starting anywhere on the dial cluster
-  // (including a button press) cuts a live ripple to a fast fade instead of
-  // letting it finish naturally -- called unconditionally at the top of
-  // onPointerDown, before the interactive-target/drag-mode branching.
-  const cancelRipple = useCallback(() => {
-    const current = rippleRef.current;
-    if (!current || current.phase === 'cancel') return;
-    window.clearTimeout(rippleClearTimerRef.current);
-    const id = current.id;
-    applyRipple({ ...current, phase: 'cancel' });
-    rippleClearTimerRef.current = window.setTimeout(() => {
-      if (rippleRef.current && rippleRef.current.id === id) applyRipple(null);
-    }, RIPPLE_CANCEL_MS);
-  }, [applyRipple]);
 
   const cutoutDegrees = 360 * DIAL_CUTOUT_FRACTION;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -523,10 +471,8 @@ export function BPMDial({
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
-      // Any new touch on the cluster -- a control, a fresh tap, a double-tap
-      // or a drag -- cancels a live ripple, regardless of what it turns out
-      // to be. Checked before the interactive-target return below.
-      cancelRipple();
+      // Any new touch on the cluster, a control included, hides the snap
+      // toast. Checked before the interactive-target return below.
       hideSnapToast();
       // A control under the finger owns the touch (see INTERACTIVE_SELECTOR).
       if (isInteractiveTarget(e.target)) return;
@@ -613,7 +559,6 @@ export function BPMDial({
       doubleTapSnapMM,
       anchors,
       clearHintTimers,
-      cancelRipple,
       hideSnapToast,
     ],
   );
@@ -658,22 +603,11 @@ export function BPMDial({
       const isTap = !g.doubleTap && qualifiesAsTap(now - g.downT, g.rel.travel);
       lastTapRef.current = isTap ? { t: now, x: v.x, y: v.y } : null;
       if (doubleTapHints && isTap) {
-        // Phase 1: open at the tap point and sit there while the double-tap
-        // window is open (see .bpm-dial__ripple--open).
-        const id = ++rippleIdRef.current;
-        window.clearTimeout(rippleClearTimerRef.current);
-        applyRipple({ id, x: v.x, y: v.y, phase: 'open' });
+        // The double-tap window closed with no second tap: show the tip,
+        // the first few times. A new touch clears this timer
+        // (clearHintTimers), so a real double-tap never shows it.
         window.clearTimeout(armTimerRef.current);
         armTimerRef.current = window.setTimeout(() => {
-          // Phase 2: the window closed with no second tap -- shrink shut
-          // and fade out (--closing), then remove it once that finishes.
-          // Guarded by id in case a newer ripple already replaced this one.
-          if (rippleRef.current && rippleRef.current.id === id) {
-            applyRipple({ ...rippleRef.current, phase: 'closing' });
-          }
-          rippleClearTimerRef.current = window.setTimeout(() => {
-            if (rippleRef.current && rippleRef.current.id === id) applyRipple(null);
-          }, RIPPLE_CLOSE_MS);
           const shown = hintsShownRef.current;
           if (shown >= DOUBLE_TAP_HINT_MAX) return;
           onHintsShownChangeRef.current(shown + 1);
@@ -699,7 +633,6 @@ export function BPMDial({
       resolveRelease,
       onChange,
       reportDebug,
-      applyRipple,
     ],
   );
 
@@ -717,7 +650,7 @@ export function BPMDial({
   // The arc's touched (dark) color while a finger is actually down -- real-
   // time drag feedback -- or while the Minus/Plus hold-to-skip-MM is
   // repeating (stepperHoldActive, see its own prop comment). A released tap
-  // no longer touches it (see the ripple above/below instead).
+  // no longer touches it.
   const progressClassName = [
     'bpm-dial__progress',
     (dragging || stepperHoldActive) && 'bpm-dial__progress--active',
@@ -730,8 +663,8 @@ export function BPMDial({
   // stepperSkipPulseId's own prop comment. Re-applying the SAME class name
   // doesn't replay a CSS animation on its own, so this removes it, forces a
   // reflow, then re-adds it -- the standard vanilla technique for that,
-  // done imperatively here (rather than a key-based remount, the ripple's
-  // own approach below) since this needs to retrigger *in place* on a
+  // done imperatively here (rather than a key-based remount) since this
+  // needs to retrigger *in place* on a
   // persistent element without disturbing its other attributes. Guarded
   // against firing on mount: 0 is skipPulseId's own initial value, not a
   // real first skip.
@@ -898,21 +831,6 @@ export function BPMDial({
               <circle cx={CENTER} cy={CENTER} r={outerStartRadius} className="bpm-dial__debug-outer-bound" />
             )}
           </svg>
-
-          {/* Double-tap ripple (see .bpm-dial__ripple* in BPMDial.css and the
-              ripple state above): a real DOM element like .bpm-dial__bpm-
-              label below, positioned from the tap's SVG-local x/y (offset
-              from center, same units as pointerVector) as a % of this ring
-              box. key={ripple.id} forces a fresh element per ripple, so a
-              brand-new tap's open never inherits an old one's mid-
-              transition state. */}
-          {ripple && (
-            <div
-              key={ripple.id}
-              className={`bpm-dial__ripple bpm-dial__ripple--${ripple.phase}`}
-              style={{ left: `${50 + (ripple.x / SIZE) * 100}%`, top: `${50 + (ripple.y / SIZE) * 100}%` }}
-            />
-          )}
 
           {/* "Double-tap MM snap On" (doubleTapSnapMM), just above where the
               double-tap landed, clear of the finger. Pulled in from the sides
