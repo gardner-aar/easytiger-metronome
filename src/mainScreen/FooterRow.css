@@ -130,6 +130,13 @@
   }
 }
 
+/* The repaint nudge (FooterRow.tsx): alternating data-repaint makes WebKit
+   redraw the label and slider, catching up a change it skipped drawing. */
+.volume-popup__panel[data-repaint='1'] .volume-popup__value,
+.volume-popup__panel[data-repaint='1'] .volume-slider {
+  transform: translateZ(0);
+}
+
 .volume-popup__value {
   font-size: 11px;
   font-weight: 600;

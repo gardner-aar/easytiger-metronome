@@ -155,6 +155,24 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
   const panelRef = useRef<HTMLDivElement | null>(null);
   const muted = volume === 0;
 
+  // iOS Safari sometimes doesn't draw a change to the pop-up during a drag:
+  // an iPhone log (2026-09-28) had the label's text at "0%" from the frame
+  // it was set, while the screen kept showing "6%" until the finger lifted
+  // (the release changes the thumb, which finally repainted it). So one frame
+  // after each change, flip the panel's data-repaint, which moves the label
+  // and slider onto / off their own compositing layer -- a repaint that
+  // catches up whatever was skipped. Nothing about how they look changes.
+  useEffect(() => {
+    if (!open) return;
+    const id = requestAnimationFrame(() => {
+      const panel = panelRef.current;
+      if (!panel) return;
+      panel.dataset.repaint = panel.dataset.repaint === '1' ? '0' : '1';
+      if (volumeDebug) onDebug('repaint', `repaint nudge ${panel.dataset.repaint}`);
+    });
+    return () => cancelAnimationFrame(id);
+  }, [volume, open, volumeDebug, onDebug]);
+
   useEffect(() => {
     if (!open) return;
     // Keyboard users land on the slider; a touch moves no focus.
