@@ -114,14 +114,7 @@ export function MainScreen() {
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
-  const [downbeatFlash, setDownbeatFlashState] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [downbeatFlashOnStyle, setDownbeatFlashOnStyle] = useState<DownbeatFlash>(persisted.downbeatFlashOnStyle);
-  // Every change of style goes through here (Settings, F key, the quick
-  // toggle), so the toggle's "on" always means the last style picked.
-  function setDownbeatFlash(next: DownbeatFlash) {
-    setDownbeatFlashState(next);
-    if (next !== 'off') setDownbeatFlashOnStyle(next);
-  }
+  const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [downbeatFlashColor, setDownbeatFlashColor] = useState(persisted.downbeatFlashColor);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
@@ -148,6 +141,7 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
+  const [animSwitcher, setAnimSwitcher] = useState(persisted.animSwitcher);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [volumeStep, setVolumeStep] = useState(persisted.volumeStep);
@@ -306,7 +300,6 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
-      downbeatFlashOnStyle,
       downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
@@ -331,6 +324,7 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       karaokeLook,
+      animSwitcher,
       clickRoleGainsDb,
       darken,
       volumeStep,
@@ -358,7 +352,6 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
-      downbeatFlashOnStyle,
       downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
@@ -383,6 +376,7 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       karaokeLook,
+      animSwitcher,
       clickRoleGainsDb,
       darken,
       volumeStep,
@@ -454,6 +448,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
+    setAnimSwitcher(ADVANCED_DEFAULTS.animSwitcher);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -563,6 +558,14 @@ export function MainScreen() {
       const nextIndex = (currentIndex + direction + ANIMATION_ORDER.length) % ANIMATION_ORDER.length;
       return ANIMATION_ORDER[nextIndex];
     });
+  }
+
+  // Flash Downbeat's F/Shift+F keys and the animation area's ⚡ button.
+  // Nothing flashes while stopped (or with Count off), so say which.
+  function stepDownbeatFlash(direction: 1 | -1) {
+    const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, direction);
+    setDownbeatFlash(next);
+    showModeToast(`Flash Downbeat: ${DOWNBEAT_FLASH_OPTIONS.find((o) => o.key === next)!.label}`);
   }
 
   function onAnimationPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -755,13 +758,9 @@ export function MainScreen() {
         break;
       }
       case 'flashNext':
-      case 'flashPrev': {
-        const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, id === 'flashNext' ? 1 : -1);
-        setDownbeatFlash(next);
-        // Nothing flashes while stopped (or with Count off), so say which.
-        showModeToast(`Flash Downbeat: ${DOWNBEAT_FLASH_OPTIONS.find((o) => o.key === next)!.label}`);
+      case 'flashPrev':
+        stepDownbeatFlash(id === 'flashNext' ? 1 : -1);
         break;
-      }
       case 'themeNext':
       case 'themePrev': {
         const next = cycle(THEME_ORDER, theme, id === 'themeNext' ? 1 : -1);
@@ -926,8 +925,11 @@ export function MainScreen() {
             onBeatCounterToggle={() => setBeatCounter(!beatCounter)}
             onBeatCounterUnavailable={() => showModeToast('Karaoke already shows the count')}
             flashOn={downbeatFlash !== 'off'}
-            onFlashToggle={() => setDownbeatFlash(downbeatFlash === 'off' ? downbeatFlashOnStyle : 'off')}
+            onFlashNext={() => stepDownbeatFlash(1)}
+            switcher={animSwitcher}
+            animationKey={animationKey}
             onNextAnimation={() => stepAnimation(1)}
+            onSelectAnimation={setAnimationKey}
           />
         </div>
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
@@ -1069,6 +1071,8 @@ export function MainScreen() {
             pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             karaokeLook={karaokeLook}
+            animSwitcher={animSwitcher}
+            onAnimSwitcherChange={setAnimSwitcher}
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}

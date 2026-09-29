@@ -206,11 +206,13 @@
   z-index: 2;
 }
 
-/* The quick controls down the right side of the animation area
-   (AnimQuickControls.tsx): Beat Counter, Flash Downbeat, next animation.
-   Vertically centered, 32px circles on a 44px pitch so each 44px touch area
-   (::after) meets the next without overlapping. Only --anim-* tokens, so
-   they follow the animation area's Color like everything else in it.
+/* The quick controls on the animation area (AnimQuickControls.tsx): Beat
+   Counter and Flash Downbeat stacked in the top-right corner (the first level
+   with the Beat Counter strip, which keeps its sides clear for them --
+   BeatCounter.css), and the chevron alone at the right edge's middle. 32px
+   circles on a 44px pitch so each 44px touch area (::after) meets the next
+   without overlapping. Only --anim-* tokens, so they follow the animation
+   area's Color like everything else in it.
 
    The states, quiet to loud:
    - unavailable: dashed faint ring, the icon barely there (Beat Counter in
@@ -222,12 +224,67 @@
 .anim-quick {
   position: absolute;
   right: 8px;
-  top: 50%;
-  transform: translateY(-50%);
   z-index: 3;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.anim-quick--corner {
+  top: 6px;
+}
+
+.anim-quick--edge {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+/* Settings > Advanced > Animations > Animation Switcher: Page Dots. One per
+   animation along the bottom, in the strip the animations keep clear
+   (animLayout.ts BOTTOM_CLEARANCE_PX). Each dot is its own button, 28px wide
+   and touching its neighbors, with the touch area grown to 44px tall. */
+.anim-dots {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+}
+
+.anim-dots__btn {
+  position: relative;
+  width: 28px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  background: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.anim-dots__btn::after {
+  content: '';
+  position: absolute;
+  inset: -18px 0 0;
+}
+
+.anim-dots__dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--anim-line-faint);
+  transition:
+    background-color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.anim-dots__btn[data-active] .anim-dots__dot {
+  background: var(--anim-marker);
+  transform: scale(1.3);
 }
 
 .anim-quick__btn {

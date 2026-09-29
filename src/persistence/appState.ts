@@ -35,6 +35,7 @@ import {
   type DownbeatFlash,
   type DownbeatFlashColor,
 } from '../animation/downbeatFlash';
+import { DEFAULT_ANIM_SWITCHER, isAnimSwitcher, type AnimSwitcher } from '../animation/animationList';
 import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -68,9 +69,6 @@ export interface PersistedAppState {
   // leaves them.
   beatCounter: boolean;
   downbeatFlash: DownbeatFlash;
-  // The last style other than 'off', so the animation area's Flash toggle
-  // (AnimQuickControls.tsx) turns back on to whatever was picked in Settings.
-  downbeatFlashOnStyle: DownbeatFlash;
   downbeatFlashColor: DownbeatFlashColor;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
@@ -131,6 +129,8 @@ export interface PersistedAppState {
   // box. A saved value is ignored.)
   // Settings > Advanced > Animations > Karaoke (karaokeLook.ts).
   karaokeLook: KaraokeLook;
+  // Settings > Advanced > Animations > Animation Switcher (animationList.ts).
+  animSwitcher: AnimSwitcher;
   // Settings > Click Sound > Filter (-3 darkest .. 0 off) -- see outputBus.ts.
   // A listener setting, so not part of ADVANCED_DEFAULTS. (An earlier build
   // saved this as `tone`, -1..1; that key is simply ignored now.)
@@ -195,7 +195,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationHue: 'apricot',
   beatCounter: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
-  downbeatFlashOnStyle: 'line',
   downbeatFlashColor: DEFAULT_DOWNBEAT_FLASH_COLOR,
   tapAlgorithm: 'average',
   tapAverageGaps: 4,
@@ -248,6 +247,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
   karaokeLook: DEFAULT_KARAOKE_LOOK,
+  animSwitcher: DEFAULT_ANIM_SWITCHER,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   // 1% felt too fine for the slider's size and how it's used (2026-09-28).
   volumeStep: 2,
@@ -331,6 +331,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
+  animSwitcher: DEFAULT_APP_STATE.animSwitcher,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   volumeStep: DEFAULT_APP_STATE.volumeStep,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
@@ -561,6 +562,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.pendulumStopFallbackThreshold
       : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
     karaokeLook: normalizeKaraokeLook(p.karaokeLook),
+    animSwitcher: isAnimSwitcher(p.animSwitcher) ? p.animSwitcher : DEFAULT_APP_STATE.animSwitcher,
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
@@ -583,10 +585,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.startStopSide,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
-    downbeatFlashOnStyle:
-      isDownbeatFlash(p.downbeatFlashOnStyle) && p.downbeatFlashOnStyle !== 'off'
-        ? p.downbeatFlashOnStyle
-        : DEFAULT_APP_STATE.downbeatFlashOnStyle,
     downbeatFlashColor: isDownbeatFlashColor(p.downbeatFlashColor)
       ? p.downbeatFlashColor
       : DEFAULT_APP_STATE.downbeatFlashColor,

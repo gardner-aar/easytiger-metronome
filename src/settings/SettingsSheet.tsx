@@ -16,7 +16,7 @@ import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
 import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
-import { ANIMATION_OPTIONS, animationLabel } from '../animation/animationList';
+import { ANIMATION_OPTIONS, ANIM_SWITCHER_OPTIONS, animationLabel, type AnimSwitcher } from '../animation/animationList';
 import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash, type DownbeatFlashColor } from '../animation/downbeatFlash';
 import type { AnimationKey } from '../persistence/appState';
 import { checkForUpdate } from '../pwa/checkForUpdate';
@@ -267,6 +267,8 @@ interface SettingsSheetProps {
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   karaokeLook: KaraokeLook;
   onKaraokeLookChange: (look: KaraokeLook) => void;
+  animSwitcher: AnimSwitcher;
+  onAnimSwitcherChange: (switcher: AnimSwitcher) => void;
   // Everything persisted, for Advanced > Backup & Restore's export.
   persistedState: PersistedAppState;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
@@ -498,6 +500,8 @@ export function SettingsSheet({
   onPendulumStopFallbackThresholdChange,
   karaokeLook,
   onKaraokeLookChange,
+  animSwitcher,
+  onAnimSwitcherChange,
   persistedState,
   clickRoleGainsDb,
   onClickRoleGainDbChange,
@@ -1343,6 +1347,21 @@ export function SettingsSheet({
   if (page === 'advAnimations') {
     return (
       <SettingsPageShell title="Animations" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <h3 className="settings-section-title">Animation Switcher</h3>
+        <ul className="settings-list">
+          {ANIM_SWITCHER_OPTIONS.map(({ key, label }) => (
+            <li key={key}>
+              <button type="button" className="settings-row" onClick={() => onAnimSwitcherChange(key)}>
+                <span>{label}</span>
+                {animSwitcher === key && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+        <p className="settings-hint">
+          How the animation area offers the next animation, besides a swipe: a chevron at its right edge, or a dot per
+          animation along the bottom (tap one to pick it).
+        </p>
         <h3 className="settings-section-title">Karaoke</h3>
         <LookSlider
           label="Item Gap"
