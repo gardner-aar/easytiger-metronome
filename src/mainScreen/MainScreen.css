@@ -447,6 +447,28 @@
       'controls footer';
   }
 
+  /* The column divider: a full-height rule on the dial column's inner edge,
+     the same look as the Header Line, so the two sides don't blend together
+     now that the animation area has no box. Absolutely positioned inside
+     the controls area (.main-screen is the containing block), so it isn't
+     a grid item and takes no room. */
+  .main-screen::before {
+    content: '';
+    grid-area: controls;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 1px;
+    background: var(--text-secondary);
+    pointer-events: none;
+  }
+
+  .main-screen[data-hand='left']::before {
+    left: auto;
+    right: 0;
+  }
+
   .main-screen__header {
     grid-area: header;
   }
