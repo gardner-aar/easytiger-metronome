@@ -291,6 +291,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
 
   const pumpRef = useRef<SVGGElement | null>(null);
   const digitRef = useRef<SVGTextElement | null>(null);
+  const boxRef = useRef<SVGRectElement | null>(null);
   const ballRef = useRef<SVGCircleElement | null>(null);
   // Wrap Around's second ball, one view-width to the left: the one coming in
   // from the left edge while the first goes off the right.
@@ -403,6 +404,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           shownText.set(digit, text);
           digit.textContent = text;
           digit.classList.toggle('karaoke__digit--downbeat', pos === 1);
+          // The box's border in the "1"'s ink too (Count 2+ only: with Count
+          // off there's no digit, and the box remounts without the class).
+          boxRef.current?.classList.toggle('karaoke__box--downbeat', pos === 1);
         }
       }
       const syllables = syllableEls.current;
@@ -431,6 +435,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           <g ref={lineRef} key={structureKey}>
             <g ref={pumpRef}>
               <rect
+                ref={boxRef}
                 x={-BOX_HALF}
                 y={-BOX_HALF}
                 width={BOX}

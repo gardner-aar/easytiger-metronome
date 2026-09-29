@@ -24,6 +24,13 @@
   stroke-width: 4;
 }
 
+/* On the downbeat (Count 2+), the border takes the "1"'s ink, like the digit
+   (--anim-count-downbeat: checked as text on anim-bg, so it's plenty for a
+   4-unit stroke). */
+.karaoke__box--downbeat {
+  stroke: var(--anim-count-downbeat);
+}
+
 /* The heart in the box with Count off: an icon in the count numbers' ink. */
 .karaoke__heart {
   fill: var(--anim-count);
