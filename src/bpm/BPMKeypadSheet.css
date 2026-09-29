@@ -30,10 +30,9 @@
 }
 
 /* Fixed-width cells so nothing shifts as digits replace the blanks, each
-   exactly as wide as the selected BPM font's widest digit -- the same
-   --bpm-digit-min-width the main screen's number uses (set in
-   MainScreen.tsx from testFonts.ts's digitBoxEm), so the digits sit as
-   close together as they do there. */
+   exactly as wide as the BPM font's widest digit -- the same
+   --bpm-digit-min-width the main screen's number uses (index.css), so the
+   digits sit as close together as they do there. */
 .bpm-keypad__cell {
   position: relative;
   width: var(--bpm-digit-min-width, 0.62em);

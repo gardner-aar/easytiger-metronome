@@ -10,18 +10,14 @@ interface FooterRowProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
   onOpenSettings: () => void;
-  // Settings > Advanced > Audio > Volume Pop-Up: the speaker is a button
-  // that opens a vertical slider above it (true), or the original
-  // always-visible horizontal slider (false).
-  volumePopup: boolean;
   debugOverlay?: boolean;
 }
 
-// With the slider always visible: Volume and Gear grouped together and
-// centered as a unit (see FooterRow.css), Volume first then Gear. With the
-// pop-up: the same 3 columns as the Click/Count/Sub row above, the speaker
-// centered under the first and the Gear under the third.
-export function FooterRow({ volume, onVolumeChange, onOpenSettings, volumePopup, debugOverlay = false }: FooterRowProps) {
+// The same 3 columns as the Click/Count/Sub row above: the speaker (a button
+// opening a vertical volume slider) centered under the first and the Gear
+// under the third. (The original always-visible horizontal slider was an
+// option until 2026-09-28.)
+export function FooterRow({ volume, onVolumeChange, onOpenSettings, debugOverlay = false }: FooterRowProps) {
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   const volumeTitle = useShortcutTitle('Volume', 'volumeDown', 'volumeUp');
   const muted = volume === 0;
@@ -32,17 +28,10 @@ export function FooterRow({ volume, onVolumeChange, onOpenSettings, volumePopup,
   );
 
   return (
-    <div className={volumePopup ? 'footer-row footer-row--columns' : 'footer-row'}>
-      {volumePopup ? (
-        <VolumePopup volume={volume} onVolumeChange={onVolumeChange} title={volumeTitle} debugOverlay={debugOverlay}>
-          {speaker}
-        </VolumePopup>
-      ) : (
-        <div className="footer-row__volume">
-          {speaker}
-          <VolumeSlider volume={volume} onChange={onVolumeChange} debugOverlay={debugOverlay} title={volumeTitle} />
-        </div>
-      )}
+    <div className="footer-row">
+      <VolumePopup volume={volume} onVolumeChange={onVolumeChange} title={volumeTitle} debugOverlay={debugOverlay}>
+        {speaker}
+      </VolumePopup>
       <button
         type="button"
         className={debugOverlay ? 'footer-row__settings-btn debug-hit-target' : 'footer-row__settings-btn'}

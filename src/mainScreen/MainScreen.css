@@ -29,9 +29,8 @@
    .main-screen__animation's own 16px so this row's text lines up with the
    frame's left border directly below (see .main-screen__animation-frame).
    --bpm-font-family/color: var(--text-primary) intentionally mirror the
-   BPM display's own font/color (BpmStepperRow.css, Settings > Advanced >
-   BPM Font) rather than any fixed value, so the two stay in sync if that
-   picker's selection changes. */
+   BPM display's own font/color (BpmStepperRow.css; the font is set in
+   index.css), so the two stay in sync. */
 /* The header line: the app name, then on the right the "? Shortcuts" chip
    where a keyboard is likely (MainScreen.tsx, hintsActive) and the Tips
    button. The top padding lives here so the buttons line up with the name.
@@ -44,35 +43,20 @@
   position: relative;
 }
 
-/* Header Line (Settings > Advanced > Animations, animFrameLook.ts): a thin
-   rule under the header, inset to the same 16px as the name and the Tips
-   button, in a role color of the Main area's Color. A pseudo-element, not an
-   element of its own, so phone landscape's grid (one area per child of
-   .main-screen) is untouched. */
-.main-screen__header:not([data-line='off'])::after {
+/* The header line: a thin rule under the header, inset to the same 16px as
+   the name and the Tips button, in the Main area's soft ink (--text-secondary;
+   picked from Off/Ink/Soft Ink/Border/Accent/Highlight on-device,
+   2026-09-28). A pseudo-element, not an element of its own, so phone
+   landscape's grid (one area per child of .main-screen) is untouched. */
+.main-screen__header::after {
   content: '';
   position: absolute;
   left: 16px;
   right: 16px;
   bottom: 0;
   height: 1px;
-  background: var(--header-line);
+  background: var(--text-secondary);
   pointer-events: none;
-}
-.main-screen__header[data-line='ink'] {
-  --header-line: var(--text-primary);
-}
-.main-screen__header[data-line='soft'] {
-  --header-line: var(--text-secondary);
-}
-.main-screen__header[data-line='border'] {
-  --header-line: var(--border);
-}
-.main-screen__header[data-line='accent'] {
-  --header-line: var(--accent);
-}
-.main-screen__header[data-line='highlight'] {
-  --header-line: var(--highlight);
 }
 
 /* App Tips (guided tour): a placeholder for now -- MainScreen.tsx's handler

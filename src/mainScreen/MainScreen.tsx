@@ -38,7 +38,6 @@ import {
   type AnimationKey,
   type PersistedAppState,
 } from '../persistence/appState';
-import { bpmNumberFitCqw, digitBoxEm, ensureTestFontLoaded, testFontByKey } from '../settings/testFonts';
 import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
 import { BpmStepperRow } from './BpmStepperRow';
@@ -135,7 +134,6 @@ export function MainScreen() {
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
-  const [volumePopup, setVolumePopup] = useState(persisted.volumePopup);
   const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
   const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
     persisted.pendulumStopFallbackThreshold,
@@ -150,7 +148,6 @@ export function MainScreen() {
   }, [animFrameLook.lightBg]);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
-  const [bpmFontKey, setBpmFontKey] = useState(persisted.bpmFontKey);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
@@ -266,22 +263,9 @@ export function MainScreen() {
     applyHue(hueTheme);
   }, [hueTheme]);
 
-  // Font-testing tool (Settings > Advanced > BPM Font) -- see testFonts.ts.
-  // Sets CSS custom properties directly rather than threading props down
-  // into BpmStepperRow, since this is a temporary dev tool, not a permanent
-  // part of the component's own API. --bpm-digit-min-width fixes each
-  // digit's on-screen width regardless of the font's own (often
-  // proportional) numeral metrics -- see BpmStepperRow.css's own comment.
-  useEffect(() => {
-    const font = testFontByKey(bpmFontKey);
-    ensureTestFontLoaded(font);
-    document.documentElement.style.setProperty('--bpm-font-family', font.cssFamily);
-    document.documentElement.style.setProperty('--bpm-digit-min-width', `${digitBoxEm(font)}em`);
-    document.documentElement.style.setProperty('--bpm-number-fit', `${bpmNumberFitCqw(font).toFixed(1)}cqw`);
-  }, [bpmFontKey]);
-
-  // Settings > Advanced > Fonts & Header > BPM Number Weight/Size -- same
-  // direct-custom-property approach as the font above.
+  // Settings > Advanced > Fonts & Header > BPM Number Weight/Size. Custom
+  // properties on :root rather than props threaded down into BpmStepperRow
+  // (the font itself is in index.css).
   useEffect(() => {
     const root = document.documentElement;
     root.style.setProperty('--bpm-number-weight', String(bpmNumberWeight));
@@ -296,9 +280,8 @@ export function MainScreen() {
     document.documentElement.style.setProperty('--dial-bottom-space', `${dialBottomSpace}px`);
   }, [dialBottomSpace]);
 
-  // Settings > Advanced > BPM Dial Font Size -- the dial's own tick labels
-  // (BPMDial.css) pick up --bpm-font-family above too, so both settings
-  // together let the dial's numbers match the BPM display's font/size.
+  // Settings > Advanced > Fonts & Header > BPM Dial Font Size -- the dial's
+  // tick labels (BPMDial.css), in the BPM number's font.
   useEffect(() => {
     document.documentElement.style.setProperty('--bpm-dial-font-size', `${bpmDialFontSize}px`);
   }, [bpmDialFontSize]);
@@ -337,14 +320,12 @@ export function MainScreen() {
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
-      volumePopup,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       animFrameLook,
       karaokeLook,
       clickRoleGainsDb,
       darken,
-      bpmFontKey,
       bpmDialFontSize,
       bpmNumberWeight,
       bpmNumberSize,
@@ -387,14 +368,12 @@ export function MainScreen() {
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
-      volumePopup,
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       animFrameLook,
       karaokeLook,
       clickRoleGainsDb,
       darken,
-      bpmFontKey,
       bpmDialFontSize,
       bpmNumberWeight,
       bpmNumberSize,
@@ -458,13 +437,11 @@ export function MainScreen() {
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
-    setVolumePopup(ADVANCED_DEFAULTS.volumePopup);
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
-    setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
@@ -838,11 +815,11 @@ export function MainScreen() {
     <div className="main-screen" data-hand={startStopSide}>
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
-          picker's font and the BPM display's own text color -- see
+          number's font and the BPM display's own text color -- see
           MainScreen.css. A button, not static text: tapping it cycles
           through the names in docs/app-name-candidates.md -- see
           appHeaderNames.ts and onHeaderPointerUp above. */}
-      <div className="main-screen__header" data-line={animFrameLook.headerLine}>
+      <div className="main-screen__header">
       <button
         ref={headerRef}
         type="button"
@@ -988,7 +965,6 @@ export function MainScreen() {
         volume={volume}
         onVolumeChange={setVolume}
         onOpenSettings={() => openSettings()}
-        volumePopup={volumePopup}
         debugOverlay={dialDebugOverlay}
       />
 
@@ -1050,8 +1026,6 @@ export function MainScreen() {
             dialDebugOverlay={dialDebugOverlay}
             onDialDebugOverlayChange={setDialDebugOverlay}
             queueDebugOverlay={queueDebugOverlay}
-            volumePopup={volumePopup}
-            onVolumePopupChange={setVolumePopup}
             onQueueDebugOverlayChange={setQueueDebugOverlay}
             pendulumArcWidth={pendulumArcWidth}
             onPendulumArcWidthChange={setPendulumArcWidth}
@@ -1071,8 +1045,6 @@ export function MainScreen() {
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             keyboardHints={keyboardHints}
             onKeyboardHintsChange={setKeyboardHints}
-            bpmFontKey={bpmFontKey}
-            onBpmFontKeyChange={setBpmFontKey}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
             bpmNumberWeight={bpmNumberWeight}

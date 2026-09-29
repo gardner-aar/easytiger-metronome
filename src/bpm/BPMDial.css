@@ -190,11 +190,9 @@
   opacity: 0.6;
 }
 
-/* --bpm-font-family/--bpm-dial-font-size (MainScreen.tsx, Settings >
-   Advanced > BPM Font / BPM Dial Font Size) match these tick labels to
-   whatever's picked for the BPM display -- see testFonts.ts for why this
-   is a temporary testing tool, not a permanent feature. Fallbacks are this
-   rule's original hardcoded values. */
+/* The BPM number's font (--bpm-font-family, index.css) at Settings >
+   Advanced > Fonts & Header > BPM Dial Font Size (--bpm-dial-font-size, set
+   by MainScreen.tsx). Fallbacks are this rule's original hardcoded values. */
 .bpm-dial__tick-label {
   font-size: var(--bpm-dial-font-size, 13px);
   fill: var(--text-secondary);
@@ -256,7 +254,7 @@
    system stack (not --bpm-font-family, which only drives the BPM number/
    dial tick labels) and color matches the Play/Stop button's own accent
    color, per product direction -- both deliberately independent of the
-   BPM Font picker (Settings > Advanced > BPM Font, see testFonts.ts). */
+   BPM font. */
 .bpm-dial__bpm-label {
   position: absolute;
   top: 32%;

@@ -4,7 +4,9 @@ import { ANIM_BG_LIGHT, DEFAULT_ANIM_BG_LIGHT, type AnimBgLight } from '../setti
 // Settings > Advanced > Animations: live-tunable look tests for the
 // animation area's panel (.main-screen__animation-frame) -- whether there's a
 // box at all, its border color and an inner shadow that makes it look set a
-// little below the rest of the screen -- plus the line under the header.
+// little below the rest of the screen. (The line under the header was a
+// picker here too, until it settled on Soft Ink, 2026-09-28: MainScreen.css.
+// A saved headerLine is ignored.)
 // Same shape as playButtonLook.ts: one persisted object, read by
 // MainScreen.css through the data attributes and --frame-* variables
 // animFrameLookProps() sets.
@@ -22,19 +24,6 @@ export const FRAME_BORDER_OPTIONS: readonly { key: FrameBorder; label: string }[
   { key: 'none', label: 'None' },
 ];
 
-// The line between the header and the animation area (2026-09-27, the
-// no-box wireframe): a role color of the Main area's Color, or none.
-export type HeaderLine = 'off' | 'ink' | 'soft' | 'border' | 'accent' | 'highlight';
-
-export const HEADER_LINE_OPTIONS: readonly { key: HeaderLine; label: string }[] = [
-  { key: 'off', label: 'Off' },
-  { key: 'ink', label: 'Ink' },
-  { key: 'soft', label: 'Soft Ink' },
-  { key: 'border', label: 'Border' },
-  { key: 'accent', label: 'Accent' },
-  { key: 'highlight', label: 'Highlight' },
-];
-
 // The animation area's background in Light mode (Dark has one look): how much
 // of the animation Color's accent is mixed into white. The tints themselves
 // live in settings/paletteDerive.ts (ANIM_BG_LIGHT), where the palette audit
@@ -50,7 +39,6 @@ export interface AnimFrameLook {
   // false: no panel at all -- the animation draws straight on the page's
   // background, with no border, shadow or tint (the 2026-09-27 wireframe).
   box: boolean;
-  headerLine: HeaderLine;
   border: FrameBorder;
   lightBg: AnimBgLight;
   // Lightness (%) of the Grey border: 0 = black .. 92 = very light grey.
@@ -80,11 +68,10 @@ export const FRAME_LOOK_RANGES = {
   shadowBlur: { min: 0, max: 24, step: 1 },
   shadowStrength: { min: 5, max: 80, step: 5 },
   lightAngle: { min: 0, max: 345, step: 15 },
-} satisfies Record<Exclude<keyof AnimFrameLook, 'box' | 'headerLine' | 'border' | 'lightBg'>, Range>;
+} satisfies Record<Exclude<keyof AnimFrameLook, 'box' | 'border' | 'lightBg'>, Range>;
 
 export const DEFAULT_FRAME_LOOK: AnimFrameLook = {
   box: false,
-  headerLine: 'ink',
   border: 'glow',
   lightBg: DEFAULT_ANIM_BG_LIGHT,
   greyLevel: 56,
@@ -103,7 +90,6 @@ export function normalizeFrameLook(v: unknown): AnimFrameLook {
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max) out[key] = n;
   }
   if (typeof p.box === 'boolean') out.box = p.box;
-  if (HEADER_LINE_OPTIONS.some((o) => o.key === p.headerLine)) out.headerLine = p.headerLine as HeaderLine;
   if (FRAME_BORDER_OPTIONS.some((o) => o.key === p.border)) out.border = p.border as FrameBorder;
   if (typeof p.lightBg === 'string' && p.lightBg in ANIM_BG_LIGHT) out.lightBg = p.lightBg as AnimBgLight;
   return out;

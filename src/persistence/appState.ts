@@ -23,7 +23,6 @@ import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
-import { DEFAULT_TEST_FONT_KEY, TEST_FONT_KEYS } from '../settings/testFonts';
 import { DEFAULT_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
@@ -102,16 +101,14 @@ export interface PersistedAppState {
   dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
-  // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
+  // Settings > Advanced > Start/Stop Button: size and drop (playButtonLook.ts).
   startStopLook: PlayButtonLook;
   // (The thumb/arc look tests, dialLook, were settled 2026-09-25 -- see
   // bpm/dialLook.ts.)
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
-  // Settings > Advanced > Audio > Volume Pop-Up: the footer's speaker is a
-  // button opening a vertical slider (FooterRow.tsx), or the original
-  // always-visible horizontal slider.
-  volumePopup: boolean;
+  // (volumePopup was removed 2026-09-28: the footer's speaker always opens
+  // the pop-up slider, FooterRow.tsx. A saved value is ignored.)
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   // Settings > Advanced > Animations > Frame: the animation area's border
@@ -125,15 +122,13 @@ export interface PersistedAppState {
   darken: number;
   // Settings > Advanced > Click Sound Levels -- see clickKits.ts.
   clickRoleGainsDb: ClickRoleGainsDb;
-  // Settings > Advanced > BPM Font -- see testFonts.ts's own comment on why
-  // this is a temporary testing tool, not a permanent feature.
-  bpmFontKey: string;
-  // Settings > Advanced > BPM Dial Font Size -- px size of the dial's tick
-  // labels, same temporary-tool rationale as bpmFontKey above.
+  // (bpmFontKey was removed 2026-09-28: the BPM font is Open Sans, bundled --
+  // see index.css. A saved value is ignored.)
+  // Settings > Advanced > Fonts & Header > BPM Dial Font Size -- px size of
+  // the dial's tick labels.
   bpmDialFontSize: number;
   // Settings > Advanced > Fonts & Header -- the BPM number's weight and preferred size
-  // (px; still capped so 3 digits fit, see .bpm-row__value). Same
-  // temporary-tool rationale as bpmFontKey above.
+  // (px; still capped so 3 digits fit, see .bpm-row__value).
   bpmNumberWeight: number;
   bpmNumberSize: number;
   // Settings > Advanced > BPM Dial > Space Above Dial -- px added to
@@ -222,7 +217,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
   // dev-only aid, same rationale as dialDebugOverlay.
   queueDebugOverlay: false,
-  volumePopup: true,
   // Swing Width: 0..1, mapped to 10-60 degrees in PendulumAnimation.tsx.
   // 0.7 = 45 degrees, about a real mechanical metronome's swing.
   pendulumArcWidth: 0.7,
@@ -235,7 +229,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   karaokeLook: DEFAULT_KARAOKE_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
-  bpmFontKey: DEFAULT_TEST_FONT_KEY,
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
@@ -261,7 +254,7 @@ export const DIAL_OUTER_START_RADIUS_MAX = 220;
 export const BPM_DIAL_FONT_SIZE_MIN = 8;
 export const BPM_DIAL_FONT_SIZE_MAX = 24;
 
-// Every test font's Google Fonts request (testFonts.ts) loads this whole
+// The bundled Open Sans (index.css) is a variable font covering this whole
 // weight range.
 export const BPM_NUMBER_WEIGHT_MIN = 300;
 export const BPM_NUMBER_WEIGHT_MAX = 800;
@@ -310,13 +303,11 @@ export const ADVANCED_DEFAULTS = {
   startStopLook: DEFAULT_APP_STATE.startStopLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
-  volumePopup: DEFAULT_APP_STATE.volumePopup,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   animFrameLook: DEFAULT_APP_STATE.animFrameLook,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
-  bpmFontKey: DEFAULT_APP_STATE.bpmFontKey,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
@@ -536,7 +527,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     queueDebugOverlay:
       typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
-    volumePopup: typeof p.volumePopup === 'boolean' ? p.volumePopup : DEFAULT_APP_STATE.volumePopup,
     pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
     pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
       ? p.pendulumStopFallbackThreshold
@@ -547,7 +537,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
     darken: isValidDarken(p.darken) ? p.darken : DEFAULT_APP_STATE.darken,
-    bpmFontKey: TEST_FONT_KEYS.includes(p.bpmFontKey as string) ? (p.bpmFontKey as string) : DEFAULT_APP_STATE.bpmFontKey,
     bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
       ? p.bpmDialFontSize
       : DEFAULT_APP_STATE.bpmDialFontSize,

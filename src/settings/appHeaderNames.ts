@@ -1,7 +1,7 @@
 // App-name testing tool -- lets the app's own name/branding be tried out live
 // on-device before a final choice is made: tapping the header (MainScreen.tsx)
-// cycles through the candidates. TEMPORARY, same rationale as testFonts.ts's
-// BPM Font picker: once a final name is chosen, hardcode it directly into
+// cycles through the candidates. TEMPORARY, like the old BPM Font picker
+// (settled on Open Sans 2026-09-28): once a final name is chosen, hardcode it directly into
 // MainScreen.tsx's header row instead of leaving this dynamic cycler in place.
 //
 // The names come from docs/app-name-candidates.md, baked in at build time, so

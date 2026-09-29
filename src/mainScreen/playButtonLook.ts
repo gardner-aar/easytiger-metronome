@@ -6,16 +6,13 @@ import type { CSSProperties, PointerEvent as ReactPointerEvent } from 'react';
 // one custom property in BpmStepperRow.css. The CSS reads everything through
 // the --play-* variables that playButtonLookProps() sets inline.
 //
-// Settled after on-device testing (2026-09-23) and so no longer settings: no
-// drop shadow, inner dome shading or glow (a flat button), no play-icon nudge,
-// and the icon at half the diameter.
+// Settled after on-device testing and so no longer settings (their saved
+// values are ignored): no drop shadow, inner dome shading or glow (a flat
+// button), no play-icon nudge, the icon at half the diameter (2026-09-23);
+// the pale accent fill (no Strong Fill), a 3px ring with a 3px gap, and a 2%
+// press squish (2026-09-28) -- all in BpmStepperRow.css.
 export interface PlayButtonLook {
-  ring: boolean;
-  ringWidth: number; // px, the outline itself
-  ringGap: number; // px, page-colored gap between button and outline
-  strongFill: boolean;
   size: number; // px diameter
-  pressSquish: number; // % the button shrinks while pressed; 0 = off
   // px Start/Stop sits below the number and pill's shared center line; they
   // rise by half of it (capped) and the button drops the rest -- see
   // .bpm-row in BpmStepperRow.css. 0 = all three on one line.
@@ -29,21 +26,13 @@ interface Range {
 }
 
 export const PLAY_LOOK_RANGES = {
-  ringWidth: { min: 1, max: 8, step: 0.5 },
-  ringGap: { min: 0, max: 8, step: 0.5 },
   // Centered on the 66px default.
   size: { min: 46, max: 86, step: 2 },
-  pressSquish: { min: 0, max: 12, step: 1 },
   drop: { min: 0, max: 40, step: 1 },
-} satisfies Partial<Record<keyof PlayButtonLook, Range>>;
+} satisfies Record<keyof PlayButtonLook, Range>;
 
 export const DEFAULT_PLAY_LOOK: PlayButtonLook = {
-  ring: true,
-  ringWidth: 3,
-  ringGap: 3,
-  strongFill: false,
   size: 66,
-  pressSquish: 2,
   drop: 0,
 };
 
@@ -56,8 +45,6 @@ export function normalizePlayLook(v: unknown): PlayButtonLook {
     const n = p[key];
     if (typeof n === 'number' && Number.isFinite(n) && n >= min && n <= max) out[key] = n;
   }
-  if (typeof p.ring === 'boolean') out.ring = p.ring;
-  if (typeof p.strongFill === 'boolean') out.strongFill = p.strongFill;
   return out;
 }
 
@@ -70,20 +57,8 @@ export function playDropStyle(look: PlayButtonLook): CSSProperties {
 // className + inline custom properties for a .bpm-row__play-btn. Shared by
 // the real button and the Settings preview so they can't drift apart.
 export function playButtonLookProps(look: PlayButtonLook): { className: string; style: CSSProperties } {
-  const className = [
-    'bpm-row__play-btn',
-    look.ring && 'bpm-row__play-btn--ring',
-    look.strongFill && 'bpm-row__play-btn--strong-fill',
-  ]
-    .filter(Boolean)
-    .join(' ');
-  const style = {
-    '--play-size': `${look.size}px`,
-    '--play-ring-w': `${look.ringWidth}px`,
-    '--play-ring-gap': `${look.ringGap}px`,
-    '--play-squish': (1 - look.pressSquish / 100).toFixed(3),
-  } as CSSProperties;
-  return { className, style };
+  const style = { '--play-size': `${look.size}px` } as CSSProperties;
+  return { className: 'bpm-row__play-btn', style };
 }
 
 // The pressed look (sink + Press Squish, BpmStepperRow.css) keys off

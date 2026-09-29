@@ -73,6 +73,10 @@
         );
       })();
     </script>
+    <!-- The BPM font (index.css's @font-face): fetched with the CSS rather
+         than only once a BPM number needs it, so it's usually in before
+         first paint. Vite rewrites this to the same hashed file. -->
+    <link rel="preload" href="/src/fonts/open-sans-latin-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta

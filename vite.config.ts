@@ -22,7 +22,7 @@ export default defineConfig({
         // kind of failure that's hard to notice. Listing wav here keeps the
         // app fully offline-capable, and a re-exported sample ships through
         // the normal update prompt.
-        globPatterns: ['**/*.{js,css,html,wav}'],
+        globPatterns: ['**/*.{js,css,html,wav,woff2}'],
       },
       // Deliberately NOT setting workbox.clientsClaim here. It seemed like
       // the fix for getting the "controlling" handoff to fire (see

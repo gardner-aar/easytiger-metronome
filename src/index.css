@@ -5,6 +5,25 @@
    stay first: @import can't follow other rules. */
 @import './palette.generated.css';
 
+/* Open Sans, self-hosted: one variable woff2 covering every weight the BPM
+   Number Weight slider offers (300-800), Latin subset only, ~43KB. Bundled
+   (a hashed asset, precached by the service worker: vite.config.ts's
+   globPatterns) so it works offline and never waits on Google Fonts, and
+   preloaded from index.html so it's usually in before first paint. swap: on
+   a first visit over a slow network the BPM shows in the system font for a
+   moment rather than not at all. Regenerate with
+   `curl -A '<a Chrome UA>' 'https://fonts.googleapis.com/css2?family=Open+Sans:wght@300..800'`
+   and download the woff2 in its "latin" block. SIL Open Font License. */
+@font-face {
+  font-family: 'Open Sans';
+  font-style: normal;
+  font-weight: 300 800;
+  font-display: swap;
+  src: url('./fonts/open-sans-latin-var.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
 /* Tokens DERIVED from the generated palette (not authored per Color/theme).
    Declared on :root AND on [data-anim-hue] -- the animation area, when it runs
    a different Color than the page (Settings > Advanced > Animations). A
@@ -84,24 +103,19 @@
      clears 3:1 against every Color's page --bg (Light's is tinted, not pure
      white). */
   --neutral: #8e8e8e;
-  /* The BPM Dial's own OUTER (SVG viewBox) width (BPMDial.css). vw, not a
-     percentage of either one's own container: --dial-ring-width below is
-     shared with the Volume slider group (FooterRow.css), which lives in a
-     differently-padded container (.footer-row vs
-     .main-screen__dial-cluster) -- only a viewport-relative unit guarantees
-     the same computed px value in both regardless of that difference. */
+  /* The BPM Dial's own OUTER (SVG viewBox) width (BPMDial.css). */
   --dial-width: min(320px, 84vw);
-  /* The dial ring's own VISUAL width -- narrower than --dial-width above,
-     since the ring (and its tick marks) don't reach the SVG viewBox's own
-     square edges (see BPMDial.css's own negative-margin comment for the
-     vertical version of this same gap). Measured via getBBox() against the
-     live SVG: at BPMDial.tsx's SIZE=320 viewBox, the ring's outer edge
-     (TRACK_RADIUS=128 plus half its 10px stroke-width) sits at radius 133,
-     so its visual diameter is 266 of the viewBox's 320 units -- a fixed
-     266/320 ratio of --dial-width, independent of viewport size. Used by
-     the Volume slider group (FooterRow.css) so it reads as close to the
-     ring's own width rather than the wider, whitespace-padded SVG box. */
-  --dial-ring-width: calc(var(--dial-width) * 0.83125);
+  /* The BPM font: Open Sans (picked 2026-09-28 from the old BPM Font picker's
+     test fonts), for the BPM number, the dial's tick labels, the keypad and
+     the app name. See the @font-face below. Its digits are already tabular,
+     all 0.586em wide at weight 800, so each digit's box
+     (.bpm-row__digit) is 0.61em, and 3 digits fit on one line up to
+     100 / (3 * 0.61) * 0.96 = 52.5cqw of the number's column (the 0.96 is a
+     small margin; lighter weights have narrower digits, so every BPM Number
+     Weight fits). */
+  --bpm-font-family: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --bpm-digit-min-width: 0.61em;
+  --bpm-number-fit: 52.5cqw;
 }
 
 /* Phone landscape (MainScreen.css): the dial is sized by the screen's

@@ -53,7 +53,6 @@ import {
 import {
   DEFAULT_FRAME_LOOK,
   FRAME_BORDER_OPTIONS,
-  HEADER_LINE_OPTIONS,
   LIGHT_BG_OPTIONS,
   FRAME_LOOK_RANGES,
   lightAngleLabel,
@@ -71,7 +70,6 @@ import {
   DOUBLE_TAP_GAP_MAX_MS,
   DOUBLE_TAP_GAP_MIN_MS,
 } from '../bpm/relativeDrag';
-import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
@@ -164,7 +162,6 @@ type SettingsPage =
   | 'advFonts'
   | 'advDebug'
   | 'advBackup'
-  | 'bpmFont'
   | 'clickSound'
   | 'buttonLayout'
   | 'keyboard'
@@ -260,8 +257,6 @@ interface SettingsSheetProps {
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
-  volumePopup: boolean;
-  onVolumePopupChange: (on: boolean) => void;
   onQueueDebugOverlayChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
   onPendulumArcWidthChange: (width: number) => void;
@@ -285,8 +280,6 @@ interface SettingsSheetProps {
   onOpenShortcutHelp: () => void;
   keyboardHints: boolean;
   onKeyboardHintsChange: (on: boolean) => void;
-  bpmFontKey: string;
-  onBpmFontKeyChange: (key: string) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
   bpmNumberWeight: number;
@@ -503,8 +496,6 @@ export function SettingsSheet({
   dialDebugOverlay,
   onDialDebugOverlayChange,
   queueDebugOverlay,
-  volumePopup,
-  onVolumePopupChange,
   onQueueDebugOverlayChange,
   pendulumArcWidth,
   onPendulumArcWidthChange,
@@ -524,8 +515,6 @@ export function SettingsSheet({
   onOpenShortcutHelp,
   keyboardHints,
   onKeyboardHintsChange,
-  bpmFontKey,
-  onBpmFontKeyChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
   bpmNumberWeight,
@@ -716,7 +705,7 @@ export function SettingsSheet({
       setBpmNumberRenderedPx(el ? parseFloat(getComputedStyle(el).fontSize) : null);
     }, 0);
     return () => clearTimeout(timer);
-  }, [page, bpmNumberSize, bpmFontKey]);
+  }, [page, bpmNumberSize]);
   const [copyStatus, setCopyStatus] = useState<'idle' | 'copied' | 'error'>('idle');
 
   useEffect(() => {
@@ -857,28 +846,6 @@ export function SettingsSheet({
             </div>
           </div>
         ))}
-      </SettingsPageShell>
-    );
-  }
-
-  if (page === 'bpmFont') {
-    return (
-      <SettingsPageShell title="BPM Font" advanced onBack={() => setPage('advFonts')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          {TEST_FONT_OPTIONS.map(({ key, label, cssFamily }) => (
-            <li key={key}>
-              <button
-                type="button"
-                className="settings-row"
-                style={{ fontFamily: cssFamily }}
-                onClick={() => onBpmFontKeyChange(key)}
-              >
-                <span>{label}</span>
-                {bpmFontKey === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
       </SettingsPageShell>
     );
   }
@@ -1316,12 +1283,6 @@ export function SettingsSheet({
           onChange={(v) => set('size', v)}
         />
 
-        <LookToggle label="Strong Fill" on={startStopLook.strongFill} onChange={(v) => set('strongFill', v)} />
-        <p className="settings-hint">
-          Fills the button with the strong accent shade (darker in Light, brighter in Dark) so it clearly outranks
-          -/+ and Tap.
-        </p>
-
         <LookSlider
           label="Drop Below Row"
           value={startStopLook.drop}
@@ -1334,36 +1295,6 @@ export function SettingsSheet({
           Sets Start/Stop lower than the BPM number and -/+. They rise to meet it (up to 14px, which puts the -/+ the
           same distance below Click/Count/Sub as Start/Stop is now) and the button drops the rest. The dial stays put.
         </p>
-
-        <h3 className="settings-section-title">Ring</h3>
-        <LookToggle label="Ring" on={startStopLook.ring} onChange={(v) => set('ring', v)} />
-        <LookSlider
-          label="Ring Thickness"
-          value={startStopLook.ringWidth}
-          display={`${startStopLook.ringWidth}px`}
-          range={R.ringWidth}
-          disabled={!startStopLook.ring}
-          onChange={(v) => set('ringWidth', v)}
-        />
-        <LookSlider
-          label="Ring Gap"
-          value={startStopLook.ringGap}
-          display={`${startStopLook.ringGap}px`}
-          range={R.ringGap}
-          disabled={!startStopLook.ring}
-          onChange={(v) => set('ringGap', v)}
-        />
-
-        <h3 className="settings-section-title">Press</h3>
-        <LookSlider
-          label="Press Squish"
-          value={startStopLook.pressSquish}
-          display={offOr(startStopLook.pressSquish, `${startStopLook.pressSquish}%`)}
-          range={R.pressSquish}
-          scale={['Off', 'Squishier']}
-          onChange={(v) => set('pressSquish', v)}
-        />
-        <p className="settings-hint">How much the button shrinks under your finger, on top of its small sink. Try it on the preview.</p>
 
         <div className="settings-restore">
           <button type="button" className="settings-restore__btn" onClick={() => onStartStopLookChange(DEFAULT_PLAY_LOOK)}>
@@ -1387,19 +1318,6 @@ export function SettingsSheet({
             ? 'On: the animation sits in its own bordered panel.'
             : "Off: the animation draws straight on the page's background. Turn it on for the frame's look settings."}
         </p>
-
-        <h3 className="settings-section-title">Header Line</h3>
-        <ul className="settings-list">
-          {HEADER_LINE_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => setFrame('headerLine', key)}>
-                <span>{label}</span>
-                {animFrameLook.headerLine === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="settings-hint">A thin line under the app name, in a shade of the Main area's Color.</p>
 
         {animFrameLook.box && (
           <>
@@ -1597,11 +1515,6 @@ export function SettingsSheet({
   if (page === 'advAudio') {
     return (
       <SettingsPageShell title="Audio" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <LookToggle label="Volume Pop-Up" on={volumePopup} onChange={onVolumePopupChange} />
-        <p className="settings-hint">
-          On: the speaker is a button that opens a vertical volume slider above it; tap anywhere else to close it.
-          Off: the original always-visible slider.
-        </p>
         {/* Tuning tool for balancing the sample Click Sounds by ear (see
             clickKits.ts). Applies live while the metronome is playing, and to
             the Click Sound picker's preview. Synth sounds are unaffected. */}
@@ -1630,21 +1543,6 @@ export function SettingsSheet({
   if (page === 'advFonts') {
     return (
       <SettingsPageShell title="Fonts & Header" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        {/* Font-testing tool -- see testFonts.ts's own comment on why this
-            row (and the whole picker) is meant to go away once a final
-            font is chosen. */}
-        <ul className="settings-list">
-          <li>
-            <button type="button" className="settings-row" onClick={() => setPage('bpmFont')}>
-              <span>BPM Font</span>
-              <span className="settings-row__trailing">
-                <span className="settings-row__value">{testFontByKey(bpmFontKey).label}</span>
-                <ChevronRightIcon className="settings-row__chevron" />
-              </span>
-            </button>
-          </li>
-        </ul>
-
         <LookSlider
           label="BPM Number Weight"
           value={bpmNumberWeight}
@@ -1666,8 +1564,8 @@ export function SettingsSheet({
           onChange={onBpmNumberSizeChange}
         />
         <p className="settings-hint">
-          The size you'd like. It's still capped so 3 digits fit on one line in the selected font; when the cap is
-          holding it smaller, the size you actually get shows in brackets.
+          The size you'd like. It's still capped so 3 digits fit on one line; when the cap is holding it smaller, the
+          size you actually get shows in brackets.
         </p>
 
         <div className="settings-slider-row">

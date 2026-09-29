@@ -129,7 +129,7 @@ Bottom sheets use `Sheet.tsx`. The main screen behind an open sheet stays as it 
 
 ## PWA / offline
 
-Implemented: `vite-plugin-pwa` (`generateSW`, `registerType: 'prompt'`) precaches the built app -- JS, CSS, HTML and the sample Click-Kit WAVs (`workbox.globPatterns` in `vite.config.ts` includes `wav`; Workbox's default omits it) -- so it's designed to run with zero network connectivity after the first load. Updates are applied through the update-available banner (`src/pwa/PwaUpdatePrompt.tsx`), never silently; `clientsClaim` is deliberately off (see the comment in `vite.config.ts`). Real-device airplane-mode behavior has not been verified yet.
+Implemented: `vite-plugin-pwa` (`generateSW`, `registerType: 'prompt'`) precaches the built app -- JS, CSS, HTML, the sample Click-Kit WAVs and the Open Sans woff2 (`workbox.globPatterns` in `vite.config.ts` includes `wav` and `woff2`; Workbox's default omits them) -- so it's designed to run with zero network connectivity after the first load. Updates are applied through the update-available banner (`src/pwa/PwaUpdatePrompt.tsx`), never silently; `clientsClaim` is deliberately off (see the comment in `vite.config.ts`). Real-device airplane-mode behavior has not been verified yet.
 
 ## Settings backup (export/import)
 

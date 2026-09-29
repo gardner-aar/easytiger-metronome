@@ -116,28 +116,17 @@
      .bpm-row__number-col's own width -- see container-type there) grows
      the font up to the full 58px wherever there's room, and shrinks it
      just enough to keep 3 digits on one line wherever there isn't,
-     rather than wrapping. The 44cqw multiplier is a worst-case bound:
-     testFonts.ts's widest digitBoxEm among the current test fonts is
-     0.73em/digit, so 3 digits need up to ~2.19em of width -- solving
-     2.19 * fontSize <= containerWidth for fontSize gives a ~45.6cqw
-     ceiling; 44cqw leaves a small margin. A font with narrower digits
-     (e.g. Spectral, the default, at 0.63em) won't strictly need to
-     shrink this much, but staying on the safe side for every option in
-     the picker is simpler than re-deriving this per font. The plain
-     58px above it is a fallback for a browser without container query
-     unit support -- ignored (leaving the fixed size in the rule below)
-     wherever cqw isn't recognized, since an unsupported value invalidates
-     only its own declaration. --bpm-font-family (set from MainScreen.tsx,
-     Settings > Advanced > BPM Font) defaults to this same system stack --
-     see testFonts.ts for why this is a temporary testing tool, not a
-     permanent feature. */
+     rather than wrapping. --bpm-number-fit (index.css) is that bound,
+     worked out from the BPM font's digit width; 44cqw is a safe fallback
+     for any font up to 0.73em a digit. The plain size above it is a
+     fallback for a browser without container query unit support --
+     ignored (leaving the fixed size in the rule below) wherever cqw isn't
+     recognized, since an unsupported value invalidates only its own
+     declaration. --bpm-font-family is Open Sans (index.css). */
   /* Settings > Advanced > Fonts & Header (MainScreen.tsx sets these on
-     :root): --bpm-number-size is the preferred size (58px by default) and
-     --bpm-number-fit replaces the fixed 44cqw above with the same bound
-     worked out for the selected font's own digit width (testFonts.ts's
-     bpmNumberFitCqw -- 44cqw is still its value for the widest font). So the
-     size slider sets what you get wherever it fits, and the number still
-     shrinks rather than wraps on a narrow phone. */
+     :root): --bpm-number-size is the preferred size (58px by default). So
+     the size slider sets what you get wherever it fits, and the number
+     still shrinks rather than wraps on a narrow phone. */
   font-size: var(--bpm-number-size, 58px);
   font-size: clamp(32px, var(--bpm-number-fit, 44cqw), var(--bpm-number-size, 58px));
   font-weight: var(--bpm-number-weight, 800);
@@ -154,12 +143,9 @@
 
 /* Fixed-width box per digit -- see BpmStepperRow.tsx's own comment on why
    font-variant-numeric: tabular-nums above isn't enough by itself.
-   --bpm-digit-min-width (MainScreen.tsx, from testFonts.ts's per-font
-   digitBoxEm) is measured against the selected font's own widest digit, so
-   this stays correct across fonts with very different digit proportions
-   (Bebas Neue's condensed digits vs. Orbitron's wide ones) instead of one
-   guessed constant either clipping a wide font's digits or leaving visibly
-   loose spacing on a narrow one. min-width (not width): if some digit is
+   --bpm-digit-min-width (index.css) is measured against the BPM font's own
+   widest digit, so it neither clips the digits nor leaves visibly loose
+   spacing. min-width (not width): if some digit is
    ever wider than this anyway, its own box just grows to fit rather than
    clipping/overlapping its neighbors -- worst case is the same
    proportional-width shifting this is meant to fix, not visual breakage. */
@@ -281,47 +267,30 @@
   color: var(--on-accent);
   background: var(--accent);
   /* Flat: no drop shadow, dome shading or glow (settled on-device,
-     2026-09-23). --play-ring is the Ring (Settings > Advanced > Start/Stop
-     Button). */
-  --play-ring: 0 0 0 0 transparent;
-  box-shadow: var(--play-ring);
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+     2026-09-23). The ring: a crisp outline with a page-colored gap, like a
+     camera shutter button, so the button reads as a defined object rather
+     than a soft blob -- 3px wide with a 3px gap (settled 2026-09-28).
+     --accent-text, not --accent: it's a thin line and needs the stronger
+     contrast. It's a box-shadow, which layout ignores, so its width is
+     reserved as margin: the row's spacing (and its height) count the button
+     at the size it's actually drawn. */
+  margin: 6px;
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px var(--accent-text);
+  transition: transform 0.08s ease;
 }
 
-/* Press Squish (0 = the original press, a 2px sink only). data-pressed is
-   set from the pointer events (playButtonPressHandlers) -- :active alone
+/* The press: a 2px sink plus a 2% squish (settled 2026-09-28). data-pressed
+   is set from the pointer events (playButtonPressHandlers) -- :active alone
    lags or never applies to a touch on iOS. */
 .bpm-row__play-btn:active,
 .bpm-row__play-btn[data-pressed] {
-  transform: translateY(2px) scale(var(--play-squish, 1));
+  transform: translateY(2px) scale(0.98);
 }
 
 /* Half the diameter -- the old Bold Icon test, now always on. */
 .bpm-row__play-btn svg {
   width: calc(var(--play-size, 66px) / 2);
   height: calc(var(--play-size, 66px) / 2);
-}
-
-/* Ring: a crisp outline with a page-colored gap, like a camera shutter
-   button, so the button reads as a defined object rather than a soft blob.
-   --accent-text, not --accent: it's a thin line and needs the stronger
-   contrast. */
-.bpm-row__play-btn--ring {
-  /* The ring is a box-shadow, which layout ignores -- reserve its width as
-     margin so the row's spacing (and its height) count the button at the
-     size it's actually drawn. */
-  margin: calc(var(--play-ring-gap, 3px) + var(--play-ring-w, 3px));
-  --play-ring:
-    0 0 0 var(--play-ring-gap, 3px) var(--bg),
-    0 0 0 calc(var(--play-ring-gap, 3px) + var(--play-ring-w, 3px)) var(--accent-text);
-}
-
-/* Strong Fill. --accent-text fill with a --bg icon instead of the pale
-   --accent: the generator derives --accent-text to 4.5:1 against --bg, so
-   the icon is guaranteed readable in every Color and mode, and the button
-   clearly outranks the pale -/+ and Tap. (Deeper in Light, brighter in
-   Dark -- more contrast with the page either way.) */
-.bpm-row__play-btn--strong-fill {
-  background: var(--accent-text);
-  color: var(--bg);
 }

@@ -34,7 +34,7 @@ interface BpmStepperRowProps {
   // .bpm-row--start-left in BpmStepperRow.css) for easier one-handed use by
   // left-handed players. The Minus/Plus pair stays centered either way.
   startStopSide?: StartStopSide;
-  // Settings > Advanced > Start/Stop Button look tests (playButtonLook.ts).
+  // Settings > Advanced > Start/Stop Button: size and drop (playButtonLook.ts).
   startStopLook?: PlayButtonLook;
 }
 
@@ -141,11 +141,11 @@ export function BpmStepperRow({
             {/* Each digit gets its own fixed-width box (BpmStepperRow.css)
                 rather than relying on font-variant-numeric: tabular-nums
                 alone -- that CSS property only works if the font itself
-                ships a tabular-figures variant, which not every test font
-                in testFonts.ts does (Poppins, notably, doesn't), so a
-                proportional font's digits still visibly shift left/right as
-                the value changes even with tabular-nums set. Fixed-width
-                boxes work regardless of the font's own metrics. */}
+                ships a tabular-figures variant (Open Sans does, but the
+                system-font fallback may not), so a proportional font's
+                digits would visibly shift left/right as the value changes
+                even with tabular-nums set. Fixed-width boxes work
+                regardless of the font's own metrics. */}
             {String(bpm)
               .split('')
               .map((digit, i) => (

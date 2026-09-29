@@ -1,50 +1,22 @@
-/* Volume+Slider and Gear grouped together and centered as a unit, rather
-   than pinned to opposite corners -- per feedback. justify-content: center
-   (not space-between) means the row's own `gap` now actually applies
-   between them instead of being swallowed as leftover space; it's bumped
-   up from a plain row gap to a deliberate buffer, so a finger sliding to
-   the end of the Volume slider (or tapping near its right edge) doesn't
-   also land on the Gear button. */
+/* The same 3 columns, gap and side padding as the Click/Count/Sub row
+   (PatternControlsRow.css), so the volume speaker centers under Click and
+   the Gear under Sub. 2px top padding keeps the row as tall as it was with
+   40px buttons. */
 .footer-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
-  flex-shrink: 0;
-  padding: 8px 20px calc(14px + env(safe-area-inset-bottom));
-}
-
-/* Volume pop-up mode (FooterRow.tsx): the same 3 columns, gap and side
-   padding as the Click/Count/Sub row (PatternControlsRow.css), so the
-   speaker centers under Click and the Gear under Sub. 2px top padding keeps
-   the row as tall as it was with 40px buttons. */
-.footer-row--columns {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 10px;
   justify-items: center;
+  flex-shrink: 0;
   padding: 2px 16px calc(14px + env(safe-area-inset-bottom));
 }
 
-.footer-row--columns > .volume-popup {
+.footer-row > .volume-popup {
   grid-column: 1;
 }
 
-.footer-row--columns > .footer-row__settings-btn {
+.footer-row > .footer-row__settings-btn {
   grid-column: 3;
-}
-
-/* Capped to --dial-ring-width (index.css) -- close to the BPM Dial's own
-   visual ring width above, rather than its wider outer SVG box or the
-   row's full leftover space -- per user feedback that matching the dial's
-   whitespace-padded bounding box read as too wide. */
-.footer-row__volume {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: var(--dial-ring-width);
-  min-width: 0;
 }
 
 .footer-row__speaker-icon {
@@ -96,7 +68,7 @@
   height: 32px;
 }
 
-/* Settings > Advanced > Audio > Volume Pop-Up (FooterRow.tsx VolumePopup).
+/* The volume pop-up (FooterRow.tsx VolumePopup).
    The speaker button borrows the Gear's circle (.footer-row__settings-btn,
    including its stacking over the dial); the panel opens straight above it.
    position + z-index keep the panel over the dial cluster, which it
