@@ -131,6 +131,7 @@ export function MainScreen() {
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
+  const [stepperLook, setStepperLook] = useState(persisted.stepperLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
@@ -313,6 +314,7 @@ export function MainScreen() {
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
       startStopLook,
+      stepperLook,
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
@@ -363,6 +365,7 @@ export function MainScreen() {
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
       startStopLook,
+      stepperLook,
       dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
@@ -433,6 +436,7 @@ export function MainScreen() {
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
+    setStepperLook(ADVANCED_DEFAULTS.stepperLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
@@ -965,6 +969,7 @@ export function MainScreen() {
             debugOverlay={dialDebugOverlay}
             startStopSide={startStopSide}
             startStopLook={startStopLook}
+            stepperLook={stepperLook}
           />
         }
       />
@@ -1035,6 +1040,8 @@ export function MainScreen() {
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
             startStopLook={startStopLook}
             onStartStopLookChange={setStartStopLook}
+            stepperLook={stepperLook}
+            onStepperLookChange={setStepperLook}
             dialDragGain={dialDragGain}
             onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}

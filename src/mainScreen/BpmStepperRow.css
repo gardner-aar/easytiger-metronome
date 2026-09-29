@@ -233,6 +233,57 @@
   transform: scale(0.82);
 }
 
+/* Settings > Advanced > Start/Stop Button > -/+ Style: Plain (stepperLook.ts,
+   a look test, 2026-09-29). No pill: the glyphs themselves read as the
+   buttons -- bolder strokes in the BPM number's color (--accent-text) -- with
+   a thin divider between them for balance and to show they're two separate
+   targets. --step-size / --step-stroke are set inline (stepperLookProps).
+   The touch areas stay at least the pill's 56x44 and grow with the glyph,
+   so a bigger -/+ never gets a smaller target than its drawing. */
+.bpm-row__stepper--plain {
+  align-items: center;
+  border: none;
+  border-radius: 0;
+  background: none;
+  overflow: visible;
+}
+
+.bpm-row__stepper--plain .bpm-row__step-btn {
+  width: max(56px, calc(var(--step-size, 30px) + 26px));
+  height: max(44px, calc(var(--step-size, 30px) + 14px));
+  color: var(--accent-text);
+}
+
+.bpm-row__stepper--plain .bpm-row__step-btn:first-child {
+  border-right: none;
+}
+
+.bpm-row__stepper--plain .bpm-row__step-icon {
+  width: var(--step-size, 30px);
+  height: var(--step-size, 30px);
+}
+
+/* Beats the icons' own strokeWidth attribute (CSS wins over an SVG
+   presentation attribute). Unitless = viewBox units, see stepperLookProps. */
+.bpm-row__stepper--plain .bpm-row__step-icon path {
+  stroke-width: var(--step-stroke, 3.2);
+}
+
+/* The divider: a flex item between the buttons, so it takes no touch area
+   from either. The Fill shade at 1px: subtle, like the wireframe. Taller
+   than the glyphs so it reads as a separator rather than a third symbol. */
+.bpm-row__step-divider {
+  display: none;
+}
+
+.bpm-row__stepper--plain .bpm-row__step-divider {
+  display: block;
+  flex-shrink: 0;
+  width: 1px;
+  height: calc(var(--step-size, 30px) + 12px);
+  background: var(--accent);
+}
+
 /* Larger than the Minus/Plus buttons above, and the tallest element in the
    row (see .bpm-row's own comment on why) -- this is the primary
    transport control, moved up here from the dial's center (which now holds

@@ -51,6 +51,12 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from '../mainScreen/playButtonLook';
+import {
+  DEFAULT_STEPPER_LOOK,
+  STEPPER_LOOK_RANGES,
+  stepperLookProps,
+  type StepperLook,
+} from '../mainScreen/stepperLook';
 import type { PersistedAppState } from '../persistence/appState';
 import { BackupRestore } from './BackupRestore';
 import type { TapAlgorithm } from '../bpm/tapTempo';
@@ -160,7 +166,7 @@ type SettingsPage =
 const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
   { page: 'advDial', label: 'BPM Dial' },
   { page: 'advTap', label: 'Tap Tempo' },
-  { page: 'advStartStop', label: 'Start/Stop Button' },
+  { page: 'advStartStop', label: 'Start/Stop & -/+ Buttons' },
   { page: 'advAnimations', label: 'Animations' },
   { page: 'advAudio', label: 'Audio' },
   { page: 'advFonts', label: 'Fonts & Header' },
@@ -245,6 +251,8 @@ interface SettingsSheetProps {
   onDialDoubleTapSnapMMChange: (enabled: boolean) => void;
   startStopLook: PlayButtonLook;
   onStartStopLookChange: (look: PlayButtonLook) => void;
+  stepperLook: StepperLook;
+  onStepperLookChange: (look: StepperLook) => void;
   dialDragGain: number;
   onDialDragGainChange: (gain: number) => void;
   dialDebugOverlay: boolean;
@@ -322,18 +330,28 @@ function startStopSideLabel(side: StartStopSide): string {
 // the -/+ rocker beside it, for comparing weight) pinned at the top of the
 // page, since the real one is hidden while Settings is open. Tapping it only
 // flips its own icon -- it never starts the metronome.
-function StartStopPreview({ look, side }: { look: PlayButtonLook; side: StartStopSide }) {
+function StartStopPreview({
+  look,
+  stepperLook,
+  side,
+}: {
+  look: PlayButtonLook;
+  stepperLook: StepperLook;
+  side: StartStopSide;
+}) {
   const [showStop, setShowStop] = useState(false);
   const button = playButtonLookProps(look);
+  const stepper = stepperLookProps(stepperLook);
   return (
     <div
       className={side === 'left' ? 'settings-play-preview settings-play-preview--left' : 'settings-play-preview'}
       style={playDropStyle(look)}
     >
-      <div className="bpm-row__stepper" aria-hidden="true">
+      <div className={stepper.className} style={stepper.style} aria-hidden="true">
         <span className="bpm-row__step-btn">
           <MinusIcon className="bpm-row__step-icon" />
         </span>
+        <span className="bpm-row__step-divider" />
         <span className="bpm-row__step-btn">
           <PlusIcon className="bpm-row__step-icon" />
         </span>
@@ -464,6 +482,8 @@ export function SettingsSheet({
   onDialDoubleTapSnapMMChange,
   startStopLook,
   onStartStopLookChange,
+  stepperLook,
+  onStepperLookChange,
   dialDragGain,
   onDialDragGainChange,
   dialDebugOverlay,
@@ -1248,10 +1268,12 @@ export function SettingsSheet({
   if (page === 'advStartStop') {
     const set = <K extends keyof PlayButtonLook>(key: K, value: PlayButtonLook[K]) =>
       onStartStopLookChange({ ...startStopLook, [key]: value });
+    const setStepper = <K extends keyof StepperLook>(key: K, value: StepperLook[K]) =>
+      onStepperLookChange({ ...stepperLook, [key]: value });
     const R = PLAY_LOOK_RANGES;
     return (
-      <SettingsPageShell title="Start/Stop Button" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <StartStopPreview look={startStopLook} side={startStopSide} />
+      <SettingsPageShell title="Start/Stop & -/+" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <StartStopPreview look={startStopLook} stepperLook={stepperLook} side={startStopSide} />
 
         <LookSlider
           label="Button Size"
@@ -1278,6 +1300,40 @@ export function SettingsSheet({
         <div className="settings-restore">
           <button type="button" className="settings-restore__btn" onClick={() => onStartStopLookChange(DEFAULT_PLAY_LOOK)}>
             Reset Start/Stop Look
+          </button>
+        </div>
+
+        <h3 className="settings-section-title">-/+ Buttons</h3>
+        <LookToggle
+          label="Plain -/+ (no pill)"
+          on={stepperLook.style === 'plain'}
+          onChange={(on) => setStepper('style', on ? 'plain' : 'pill')}
+        />
+        <p className="settings-hint">
+          A look test: bare, bolder - and + in the BPM number's color with a thin line between them, instead of the
+          pill. Each still has at least the pill's touch area.
+        </p>
+        <LookSlider
+          label="-/+ Size"
+          value={stepperLook.size}
+          display={`${stepperLook.size}px`}
+          range={STEPPER_LOOK_RANGES.size}
+          scale={['Smaller', 'Larger']}
+          disabled={stepperLook.style !== 'plain'}
+          onChange={(v) => setStepper('size', v)}
+        />
+        <LookSlider
+          label="-/+ Line Thickness"
+          value={stepperLook.stroke}
+          display={`${stepperLook.stroke}px`}
+          range={STEPPER_LOOK_RANGES.stroke}
+          scale={['Thinner', 'Thicker']}
+          disabled={stepperLook.style !== 'plain'}
+          onChange={(v) => setStepper('stroke', v)}
+        />
+        <div className="settings-restore">
+          <button type="button" className="settings-restore__btn" onClick={() => onStepperLookChange(DEFAULT_STEPPER_LOOK)}>
+            Reset -/+ Look
           </button>
         </div>
       </SettingsPageShell>

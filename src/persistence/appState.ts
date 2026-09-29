@@ -26,6 +26,7 @@ import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/t
 import { DEFAULT_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
+import { DEFAULT_STEPPER_LOOK, normalizeStepperLook, type StepperLook } from '../mainScreen/stepperLook';
 import {
   DEFAULT_DOWNBEAT_FLASH,
   DEFAULT_DOWNBEAT_FLASH_COLOR,
@@ -110,6 +111,8 @@ export interface PersistedAppState {
   dialDragGain: number;
   // Settings > Advanced > Start/Stop Button: size and drop (playButtonLook.ts).
   startStopLook: PlayButtonLook;
+  // Settings > Advanced > Start/Stop Button > -/+ Buttons (stepperLook.ts).
+  stepperLook: StepperLook;
   // (The thumb/arc look tests, dialLook, were settled 2026-09-25 -- see
   // bpm/dialLook.ts.)
   dialDebugOverlay: boolean;
@@ -225,6 +228,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
   startStopLook: DEFAULT_PLAY_LOOK,
+  stepperLook: DEFAULT_STEPPER_LOOK,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -316,6 +320,7 @@ export const ADVANCED_DEFAULTS = {
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
   startStopLook: DEFAULT_APP_STATE.startStopLook,
+  stepperLook: DEFAULT_APP_STATE.stepperLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   volumeDebugOverlay: DEFAULT_APP_STATE.volumeDebugOverlay,
@@ -541,6 +546,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
     dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
     startStopLook: normalizePlayLook(p.startStopLook),
+    stepperLook: normalizeStepperLook(p.stepperLook),
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     queueDebugOverlay:
       typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,

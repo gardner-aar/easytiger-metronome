@@ -11,6 +11,7 @@ import {
   playDropStyle,
   type PlayButtonLook,
 } from './playButtonLook';
+import { DEFAULT_STEPPER_LOOK, stepperLookProps, type StepperLook } from './stepperLook';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import './BpmStepperRow.css';
 
@@ -36,6 +37,8 @@ interface BpmStepperRowProps {
   startStopSide?: StartStopSide;
   // Settings > Advanced > Start/Stop Button: size and drop (playButtonLook.ts).
   startStopLook?: PlayButtonLook;
+  // Settings > Advanced > Start/Stop Button > -/+ Buttons (stepperLook.ts).
+  stepperLook?: StepperLook;
 }
 
 // BPM number (left), Minus/Plus circles (centered), and the Play/Stop circle
@@ -58,6 +61,7 @@ export function BpmStepperRow({
   debugOverlay = false,
   startStopSide = 'right',
   startStopLook = DEFAULT_PLAY_LOOK,
+  stepperLook = DEFAULT_STEPPER_LOOK,
 }: BpmStepperRowProps) {
   const bpmTitle = useShortcutTitle('Type a BPM', 'keypadDigit', 'keypadOpen');
   const minusTitle = useShortcutTitle('BPM −1', 'bpmDown');
@@ -126,6 +130,7 @@ export function BpmStepperRow({
     .join(' ');
 
   const playButton = playButtonLookProps(startStopLook);
+  const stepper = stepperLookProps(stepperLook);
 
   return (
     <div className={rowClassName} style={playDropStyle(startStopLook)}>
@@ -157,7 +162,7 @@ export function BpmStepperRow({
         </button>
       </div>
 
-      <div className="bpm-row__stepper">
+      <div className={stepper.className} style={stepper.style}>
         <button
           type="button"
           className={debugOverlay ? 'bpm-row__step-btn debug-hit-target' : 'bpm-row__step-btn'}
@@ -170,6 +175,8 @@ export function BpmStepperRow({
         >
           <MinusIcon className="bpm-row__step-icon" />
         </button>
+
+        <span className="bpm-row__step-divider" aria-hidden="true" />
 
         <button
           type="button"
