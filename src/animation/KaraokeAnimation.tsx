@@ -59,6 +59,10 @@ const BOX_STROKE = 4; // KaraokeAnimation.css
 const BOX_OUTER = BOX_HALF + BOX_STROKE / 2;
 // The heart inside the box with Count off.
 const HEART_HALF = 16;
+// Its outline is centered on 0,0 (0.4 units high), but its weight is in the
+// lobes: the filled area's center is 2.7 units high, so it looked high in the
+// box. Moved down by about that, to center what the eye sees.
+const HEART_DROP = 2.5;
 const FONT = 26;
 // Rough widths (em) of the syllable glyphs in a bold system face -- only used
 // for spacing, so they needn't be exact.
@@ -500,7 +504,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
                         {item.beat + 1}
                       </text>
                     ) : (
-                      <path d={HEART_D} className="karaoke__heart" />
+                      <path d={HEART_D} transform={`translate(0 ${HEART_DROP})`} className="karaoke__heart" />
                     )}
                   </g>
                 </g>
