@@ -62,22 +62,24 @@
 }
 
 /* Flash Downbeat > Header Line (useDownbeatFlash.ts, see the flash styles
-   below): on beat 1 a 6px bar of the glow color lies over the line and
-   fades out -- the same thickness, color and fade as Border. The Main
+   below): on beat 1 a 12px bar of the glow color hangs just below the line
+   and fades out -- Border's color and fade at twice its thickness. The Main
    area's --highlight rather than the animation's --anim-on: the header is
-   part of the main screen. Grows up from the line, into the header's own
-   bottom padding, so it never covers the animation area. */
+   part of the main screen. It lies over the top edge of the animation area
+   (z-index puts it above the frame, which comes later in the DOM) only
+   while it's visible, and never takes a touch. */
 .main-screen[data-flash-style='line'] .main-screen__header::before {
   content: '';
   position: absolute;
   left: 16px;
   right: 16px;
-  bottom: 0;
-  height: 6px;
-  border-radius: 3px;
+  top: 100%;
+  height: 12px;
+  border-radius: 0 0 6px 6px;
   background: var(--highlight);
   opacity: var(--flash, 0);
   pointer-events: none;
+  z-index: 4;
 }
 
 .main-screen__header-row {
