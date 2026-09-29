@@ -52,7 +52,7 @@ export interface KaraokeLook {
 export const DEFAULT_KARAOKE_LOOK: KaraokeLook = {
   wrap: 'hop',
   swingSpacing: 'even',
-  pump: 'soft',
+  pump: 'squash',
   ballWithSubOff: true,
   lightSyllables: true,
 };
