@@ -503,3 +503,31 @@
     contain: layout paint;
   }
 }
+
+/* The animation area's own toast (MainScreen.tsx, animToast): centered in the
+   area's top third, where the Beat Counter and Flash buttons are. The same
+   look as the Click/Drums toast (PatternControlsRow.css). */
+.main-screen__anim-toast {
+  position: absolute;
+  top: calc(100% / 6);
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 4;
+  white-space: nowrap;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: main-screen-anim-toast-in 0.15s ease-out;
+}
+
+@keyframes main-screen-anim-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-50% + 4px));
+  }
+}

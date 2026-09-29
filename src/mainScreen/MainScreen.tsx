@@ -27,6 +27,7 @@ import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
 import { AnimQuickControls } from './AnimQuickControls';
+import { useTimedToast } from './useTimedToast';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
@@ -565,7 +566,7 @@ export function MainScreen() {
   function stepDownbeatFlash(direction: 1 | -1) {
     const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, direction);
     setDownbeatFlash(next);
-    showModeToast(`Flash Downbeat: ${DOWNBEAT_FLASH_OPTIONS.find((o) => o.key === next)!.label}`);
+    showAnimToast(`Flash Downbeat: ${DOWNBEAT_FLASH_OPTIONS.find((o) => o.key === next)!.label}`);
   }
 
   function onAnimationPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
@@ -630,19 +631,11 @@ export function MainScreen() {
 
   // Feedback above the Click/Drums button for shortcut changes with no other
   // clear trace on screen (Click Sound, Theme).
-  const [modeToast, setModeToast] = useState<{ id: number; text: string } | null>(null);
-  const modeToastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  function showModeToast(text: string) {
-    setModeToast((prev) => ({ id: (prev?.id ?? 0) + 1, text }));
-    if (modeToastTimerRef.current !== null) clearTimeout(modeToastTimerRef.current);
-    modeToastTimerRef.current = setTimeout(() => setModeToast(null), MODE_TOAST_MS);
-  }
-  useEffect(
-    () => () => {
-      if (modeToastTimerRef.current !== null) clearTimeout(modeToastTimerRef.current);
-    },
-    [],
-  );
+  const [modeToast, showModeToast] = useTimedToast(MODE_TOAST_MS);
+  // The same, for the animation area's own settings (Beat Counter, Flash
+  // Downbeat -- from its buttons or their keys): drawn in the area's top
+  // third, beside the buttons that change them.
+  const [animToast, showAnimToast] = useTimedToast(MODE_TOAST_MS);
 
   function openKeypad(anchor: HTMLElement | null, initialDigits: string) {
     keypadAnchorRef.current = anchor;
@@ -754,7 +747,7 @@ export function MainScreen() {
         const next = !beatCounter;
         setBeatCounter(next);
         // Also hidden with Count and Sub both off, so say which it is.
-        showModeToast(`Beat Counter: ${next ? 'On' : 'Off'}`);
+        showAnimToast(`Beat Counter: ${next ? 'On' : 'Off'}`);
         break;
       }
       case 'flashNext':
@@ -919,11 +912,16 @@ export function MainScreen() {
           )}
           </div>
 
+          {animToast && (
+            <div key={animToast.id} className="main-screen__anim-toast" role="status">
+              {animToast.text}
+            </div>
+          )}
           <AnimQuickControls
             beatCounter={beatCounter}
             beatCounterAvailable={!karaokeShowsCount}
             onBeatCounterToggle={() => setBeatCounter(!beatCounter)}
-            onBeatCounterUnavailable={() => showModeToast('Karaoke already shows the count')}
+            onBeatCounterUnavailable={() => showAnimToast('Karaoke already shows the count')}
             flashOn={downbeatFlash !== 'off'}
             onFlashNext={() => stepDownbeatFlash(1)}
             switcher={animSwitcher}

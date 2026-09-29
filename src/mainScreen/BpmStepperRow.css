@@ -238,10 +238,16 @@
    buttons -- bolder strokes in the BPM number's color (--accent-text) -- with
    a thin divider between them for balance and to show they're two separate
    targets. --step-size / --step-stroke are set inline (stepperLookProps).
-   The touch areas stay at least the pill's 56x44 and grow with the glyph,
-   so a bigger -/+ never gets a smaller target than its drawing. */
+   Touch areas: the whole height of the row (stretched -- at least the BPM
+   number's line box, ~68px), plus an ::after reaching down to 2px short of
+   the ring's top. A quick tap that lands a little low then still hits -/+
+   instead of the dial, where it could be the first half of a double-tap
+   that jumps the BPM (a touch on a button never starts a dial gesture,
+   BPMDial.tsx INTERACTIVE_SELECTOR, and ::after hits count as the button's).
+   Width at least the pill's 56px, growing with the glyph. */
 .bpm-row__stepper--plain {
-  align-items: center;
+  align-self: stretch;
+  align-items: stretch;
   border: none;
   border-radius: 0;
   background: none;
@@ -250,8 +256,41 @@
 
 .bpm-row__stepper--plain .bpm-row__step-btn {
   width: max(56px, calc(var(--step-size, 30px) + 26px));
-  height: max(44px, calc(var(--step-size, 30px) + 14px));
+  height: auto;
+  min-height: max(44px, calc(var(--step-size, 30px) + 14px));
   color: var(--accent-text);
+}
+
+/* Down to the ring. The row's bottom sits 3px above the ring's outer edge,
+   plus Space Above Dial (--bpm-row-dial-offset) and the Start/Stop Drop's
+   rise (--bpm-row-rise), which both widen that gap (see .bpm-row's margins),
+   so this reaches 1px + both, leaving 2px of ring-side clearance. The outer
+   sides also reach 4px into the column gaps. */
+.bpm-row__stepper--plain .bpm-row__step-btn::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * (1px + var(--bpm-row-dial-offset, 0px) + var(--bpm-row-rise, 0px)));
+}
+
+.bpm-row__stepper--plain .bpm-row__step-btn:first-child::after {
+  left: -4px;
+}
+
+.bpm-row__stepper--plain .bpm-row__step-btn:last-child::after {
+  right: -4px;
+}
+
+/* Debug Drag Overlay: outline the real touch area, extension included. */
+.bpm-row__stepper--plain .bpm-row__step-btn.debug-hit-target {
+  outline: none;
+}
+
+.bpm-row__stepper--plain .bpm-row__step-btn.debug-hit-target::after {
+  outline: 2px dashed #ff00aa;
+  outline-offset: -1px;
 }
 
 .bpm-row__stepper--plain .bpm-row__step-btn:first-child {
@@ -278,6 +317,7 @@
 
 .bpm-row__stepper--plain .bpm-row__step-divider {
   display: block;
+  align-self: center;
   flex-shrink: 0;
   width: 1px;
   height: calc(var(--step-size, 30px) + 12px);
