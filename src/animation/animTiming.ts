@@ -44,7 +44,7 @@ export function subdivisionFractions(n: SubdivisionValue, swingOn: boolean): num
 }
 
 // How far (0..1) through the current beat "now" is, for animations that sweep
-// across a beat (the Pendulum's swing, the Spinner's hand). One per animation,
+// across a beat (the Pendulum's swing, the Karaoke ball). One per animation,
 // held in a ref; call update() every frame.
 //
 // The beat's end comes from the scheduler (getNextBeatTime), not `60 / bpm`

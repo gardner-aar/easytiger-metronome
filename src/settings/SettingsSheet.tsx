@@ -75,7 +75,6 @@ import { TEST_FONT_OPTIONS, testFontByKey } from './testFonts';
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import { SPINNER_MARKER_OPTIONS, SPINNER_POINTER_OPTIONS, type SpinnerLook } from '../animation/spinnerLook';
 import {
   KARAOKE_PUMP_OPTIONS,
   KARAOKE_SWING_SPACING_OPTIONS,
@@ -269,8 +268,6 @@ interface SettingsSheetProps {
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   animFrameLook: AnimFrameLook;
-  spinnerLook: SpinnerLook;
-  onSpinnerLookChange: (look: SpinnerLook) => void;
   karaokeLook: KaraokeLook;
   onKaraokeLookChange: (look: KaraokeLook) => void;
   onAnimFrameLookChange: (look: AnimFrameLook) => void;
@@ -514,8 +511,6 @@ export function SettingsSheet({
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
   animFrameLook,
-  spinnerLook,
-  onSpinnerLookChange,
   karaokeLook,
   onKaraokeLookChange,
   onAnimFrameLookChange,
@@ -1501,76 +1496,6 @@ export function SettingsSheet({
             Reset Frame Look
           </button>
         </div>
-
-        <h3 className="settings-section-title">Spinner Click Markers</h3>
-        <ul className="settings-list">
-          {SPINNER_MARKER_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button
-                type="button"
-                className="settings-row"
-                onClick={() => onSpinnerLookChange({ ...spinnerLook, marker: key })}
-              >
-                <span>{label}</span>
-                {spinnerLook.marker === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <LookToggle
-          label="Vibrate"
-          on={spinnerLook.vibrate}
-          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, vibrate: on })}
-        />
-        <p className="settings-hint">
-          A marker shivers for a moment when the line flicks it, as if it made the sound.
-        </p>
-
-        <h3 className="settings-section-title">Spinner</h3>
-        <LookToggle
-          label="Light Subdivision Markers"
-          on={spinnerLook.subFlash}
-          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, subFlash: on })}
-        />
-        <p className="settings-hint">A subdivision marker changes color as its click sounds.</p>
-        <LookToggle
-          label="Shadow Markers"
-          on={spinnerLook.shadowDots}
-          onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowDots: on })}
-        />
-        <p className="settings-hint">
-          Markers on the left half too (and at 6 o&rsquo;clock), where the line&rsquo;s other end is on each click.
-        </p>
-        {spinnerLook.shadowDots && (
-          <>
-            <LookToggle
-              label="Solid Shadow Markers"
-              on={spinnerLook.shadowSolid}
-              onChange={(on) => onSpinnerLookChange({ ...spinnerLook, shadowSolid: on })}
-            />
-            <p className="settings-hint">On: the same as the right side&rsquo;s markers. Off: paler.</p>
-          </>
-        )}
-
-        <h3 className="settings-section-title">Spinner Pointer</h3>
-        <ul className="settings-list">
-          {SPINNER_POINTER_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button
-                type="button"
-                className="settings-row"
-                onClick={() => onSpinnerLookChange({ ...spinnerLook, pointer: key })}
-              >
-                <span>{label}</span>
-                {spinnerLook.pointer === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="settings-hint">
-          Marks the line&rsquo;s active end, the one at the top when you press Play. With a pointer, only the markers it
-          passes light up (and vibrate); with None, both ends do.
-        </p>
 
         <h3 className="settings-section-title">Karaoke Beat Wrap</h3>
         <KaraokePicker

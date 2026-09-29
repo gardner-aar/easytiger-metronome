@@ -59,10 +59,9 @@ export const PAIRS: Pair[] = [
   // --- Animation area (see index.css --anim-*) ---
   { label: 'anim-count on anim-bg (count numbers)', fg: '--anim-count', bg: '--anim-bg', tier: 'text' },
   { label: 'anim-count-downbeat on anim-bg (the "1" count number)', fg: '--anim-count-downbeat', bg: '--anim-bg', tier: 'text' },
-  { label: 'anim-marker on anim-bg (Pendulum rod + bob, Spinner hub + beat dot)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
+  { label: 'anim-marker on anim-bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Pendulum arm over its case)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
-  { label: 'anim-count on anim-bg (Spinner subdivision dots)', fg: '--anim-count', bg: '--anim-bg', tier: 'graphic' },
-  { label: 'anim-count on anim-fill (Spinner subdivision dots over its tinted half, Karaoke heart digit)', fg: '--anim-count', bg: '--anim-fill', tier: 'graphic' },
+  { label: 'anim-count on anim-fill (Karaoke heart digit)', fg: '--anim-count', bg: '--anim-fill', tier: 'graphic' },
   // Large bold text (30px), so the 3:1 large-text bar.
   { label: 'anim-count-downbeat on anim-fill (Karaoke heart "1")', fg: '--anim-count-downbeat', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-line on anim-bg (box, arc, end ticks)', fg: '--anim-line', bg: '--anim-bg', tier: 'graphic' },
@@ -73,8 +72,8 @@ export const PAIRS: Pair[] = [
   // Light accents these are 1.5-2.9:1 against white, but the value is ALSO carried by a number, a position or a
   // label, so the color is not the only cue. Deepening them would change the app's signature look.
   { label: 'accent (fill/stroke) on bg', fg: '--accent', bg: '--bg', tier: 'decor' },
-  // Fill-grade accent strokes: the Pendulum's case outline, the Spinner's circle and diameter. Also carried by shape/position.
-  { label: 'anim-mark (Pendulum case, Spinner circle + diameter) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
+  // Fill-grade accent strokes: the Pendulum's case outline, the Karaoke heart's. Also carried by shape/position.
+  { label: 'anim-mark (Pendulum case, Karaoke heart outline) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
   // The lit-beat highlight (a lit dot or stroke): also signalled by size and timing.
   { label: 'anim-on (lit stroke/dot) on anim-bg', fg: '--anim-on', bg: '--anim-bg', tier: 'decor' },
   // The downbeat (count 1): also signalled by position (box 1, the first vertex) and the "1" count number.
@@ -88,9 +87,6 @@ export const PAIRS: Pair[] = [
   // dots, the Pendulum's idle count pips. All also carried by position/motion.
   { label: 'anim-on-wash (Pendulum progress wedge) on anim-fill (meter face)', fg: '--anim-on-wash', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-downbeat-wash (Pendulum beat-1 wedge) on anim-fill (meter face)', fg: '--anim-downbeat-wash', bg: '--anim-fill', tier: 'decor' },
-  // The Spinner's lit dots over its tinted half (the Pendulum case's face). Also carried by position and timing.
-  { label: 'anim-on (Spinner lit sub dot) on anim-fill', fg: '--anim-on', bg: '--anim-fill', tier: 'decor' },
-  { label: 'anim-downbeat (Spinner beat-1 dot) on anim-fill', fg: '--anim-downbeat', bg: '--anim-fill', tier: 'decor' },
   { label: 'anim-on (progress bar, played dots) on anim-on-soft (lit box)', fg: '--anim-on', bg: '--anim-on-soft', tier: 'decor' },
   { label: 'anim-mark (Pendulum count pips) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
   { label: 'track (empty slider/dial track) on bg', fg: '--track', bg: '--bg', tier: 'decor' },

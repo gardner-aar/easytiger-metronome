@@ -3,10 +3,10 @@ import type { AnimationKey } from '../persistence/appState';
 // The animations in rotation, in swipe order (MainScreen's swipe and A/arrow
 // keys) and as listed in Settings > Animation. (Box-Dots was removed
 // 2026-09-26: the Beat Counter strip covers what it showed. Shapes/Orbit was
-// replaced by the Spinner 2026-09-27. Karaoke added 2026-09-28.)
+// replaced by the Spinner 2026-09-27. Karaoke added 2026-09-28 and the Spinner
+// removed the same day, Karaoke taking its place.)
 export const ANIMATION_OPTIONS: readonly { key: AnimationKey; label: string }[] = [
   { key: 'pendulum', label: 'Pendulum' },
-  { key: 'spinner', label: 'Spinner' },
   { key: 'karaoke', label: 'Karaoke' },
 ];
 

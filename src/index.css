@@ -31,7 +31,7 @@
        fill        faces (the Pendulum's case): --paper tinted with
                    the animation accent by --anim-fill-tint, a step stronger
                    than bg, so the shape still stands out on it
-       marker      Pendulum rod + bob, Spinner hand + hub -- the "quiet" dark
+       marker      Pendulum rod + bob -- the "quiet" dark
                    ink, never accent-colored (it isn't a control you drag)
        mark        idle beat dots and their halos
        on          the lit beat: stroke, dot, cursor

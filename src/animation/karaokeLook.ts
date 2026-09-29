@@ -1,7 +1,7 @@
 // Settings > Advanced > Animations > Karaoke: look options for the Karaoke
 // animation (KaraokeAnimation.tsx), on trial from the 2026-09-28 wireframe --
 // each pair is built so both can be tried on a device, then the loser removed.
-// One persisted object, like spinnerLook.ts.
+// One persisted object.
 
 // How the ball gets from the last syllable to the next beat's heart.
 // 'hop': the line stays put and the ball hops back to the heart, whose number

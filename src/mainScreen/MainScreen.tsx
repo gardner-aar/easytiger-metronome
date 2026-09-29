@@ -23,7 +23,6 @@ import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { animFrameLookProps } from './animFrameLook';
 import { KaraokeAnimation } from '../animation/KaraokeAnimation';
-import { SpinnerAnimation } from '../animation/SpinnerAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
@@ -142,7 +141,6 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [animFrameLook, setAnimFrameLook] = useState(persisted.animFrameLook);
-  const [spinnerLook, setSpinnerLook] = useState(persisted.spinnerLook);
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
   // Settings > Advanced > Animations > Light Background: the generated palette
   // reads it from :root (data-anim-bg-light), where the animation tokens are
@@ -343,7 +341,6 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       animFrameLook,
-      spinnerLook,
       karaokeLook,
       clickRoleGainsDb,
       darken,
@@ -394,7 +391,6 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       animFrameLook,
-      spinnerLook,
       karaokeLook,
       clickRoleGainsDb,
       darken,
@@ -466,7 +462,6 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setAnimFrameLook(ADVANCED_DEFAULTS.animFrameLook);
-    setSpinnerLook(ADVANCED_DEFAULTS.spinnerLook);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setBpmFontKey(ADVANCED_DEFAULTS.bpmFontKey);
@@ -903,15 +898,7 @@ export function MainScreen() {
           {/* The animation gets whatever the Beat Counter leaves; each one
               re-fits itself to it (useAnimView's ResizeObserver). */}
           <div className="main-screen__animation-stage">
-          {animationKey === 'spinner' ? (
-            <SpinnerAnimation
-              isPlaying={isPlaying}
-              getScheduler={getScheduler}
-              subdivision={gatedPattern.subdivision}
-              swing={gatedPattern.swing}
-              look={spinnerLook}
-            />
-          ) : animationKey === 'karaoke' ? (
+          {animationKey === 'karaoke' ? (
             <KaraokeAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
@@ -1072,8 +1059,6 @@ export function MainScreen() {
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             animFrameLook={animFrameLook}
             onAnimFrameLookChange={setAnimFrameLook}
-            spinnerLook={spinnerLook}
-            onSpinnerLookChange={setSpinnerLook}
             karaokeLook={karaokeLook}
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
