@@ -3,18 +3,21 @@
 // each pair is built so both can be tried on a device, then the loser removed.
 // One persisted object.
 
-// How the ball gets from the last syllable to the next beat's heart.
-// 'hop': the line stays put and the ball hops back to the heart, whose number
-// changes. 'scroll': the line scrolls left under the ball, teleprompter
-// style, the next beat sliding in from the right.
-export type KaraokeWrap = 'hop' | 'scroll';
+// How the ball gets from the last syllable back to the beat's box (whose
+// number then changes). 'hop': it hops back left. 'wrap': it keeps going
+// right, off the edge, and comes in from the left edge onto the box, as if
+// the screen wrapped round. (A 'scroll' option -- the line sliding left under
+// the ball -- was removed 2026-09-28 as too hard to follow while playing; a
+// saved 'scroll' loads as the default.)
+export type KaraokeWrap = 'hop' | 'wrap';
 
 export const KARAOKE_WRAP_OPTIONS: readonly { key: KaraokeWrap; label: string }[] = [
   { key: 'hop', label: 'Hop Back' },
-  { key: 'scroll', label: 'Scrolling Line' },
+  { key: 'wrap', label: 'Wrap Around' },
 ];
 
-// With Swing on: syllables evenly spaced (the _ and * marks show long/short),
+// With Swing on: syllables evenly spaced (the short ones are italic, in
+// parentheses),
 // or spaced by their timing (a long one gets twice a short one's room).
 export type KaraokeSwingSpacing = 'even' | 'timed';
 
@@ -23,7 +26,7 @@ export const KARAOKE_SWING_SPACING_OPTIONS: readonly { key: KaraokeSwingSpacing;
   { key: 'timed', label: 'By Timing' },
 ];
 
-// The heart's pump on each beat: one soft pulse, or a heartbeat's lub-dub.
+// The box's pump on each beat: one soft pulse, or a heartbeat's lub-dub.
 export type KaraokePump = 'soft' | 'lubdub';
 
 export const KARAOKE_PUMP_OPTIONS: readonly { key: KaraokePump; label: string }[] = [
@@ -35,8 +38,8 @@ export interface KaraokeLook {
   wrap: KaraokeWrap;
   swingSpacing: KaraokeSwingSpacing;
   pump: KaraokePump;
-  // With Sub off: the ball bounces on the heart every beat (true), or isn't
-  // shown (just the heart pumping).
+  // With Sub off: the ball bounces on the box every beat (true), or isn't
+  // shown (just the box pumping).
   ballWithSubOff: boolean;
   // Syllables still to come this beat are dimmed, lighting as the ball lands
   // on each. Off: all at full ink.

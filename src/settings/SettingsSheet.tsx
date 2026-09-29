@@ -1422,8 +1422,8 @@ export function SettingsSheet({
           onChange={(wrap) => onKaraokeLookChange({ ...karaokeLook, wrap })}
         />
         <p className="settings-hint">
-          After the last syllable: the ball hops back to the heart, or the line scrolls left under the ball and the next
-          beat slides in.
+          After the last syllable: the ball hops back to the box, or keeps going right and wraps round the screen to land
+          on it from the left.
         </p>
 
         <h3 className="settings-section-title">Karaoke Swing Spacing</h3>
@@ -1436,7 +1436,7 @@ export function SettingsSheet({
           With Swing on: syllables evenly spaced, or a long one given twice a short one&rsquo;s room.
         </p>
 
-        <h3 className="settings-section-title">Karaoke Heart Pump</h3>
+        <h3 className="settings-section-title">Karaoke Box Pump</h3>
         <KaraokePicker
           options={KARAOKE_PUMP_OPTIONS}
           value={karaokeLook.pump}
@@ -1449,7 +1449,7 @@ export function SettingsSheet({
           on={karaokeLook.ballWithSubOff}
           onChange={(on) => onKaraokeLookChange({ ...karaokeLook, ballWithSubOff: on })}
         />
-        <p className="settings-hint">With Sub off, the ball bounces on the heart every beat. Off: just the heart.</p>
+        <p className="settings-hint">With Sub off, the ball bounces on the box every beat. Off: just the box.</p>
         <LookToggle
           label="Light Syllables"
           on={karaokeLook.lightSyllables}

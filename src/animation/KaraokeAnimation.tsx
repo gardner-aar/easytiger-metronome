@@ -13,15 +13,15 @@ import './KaraokeAnimation.css';
 const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
-// Karaoke (2026-09-28, from a wireframe). One beat as a line of counting
-// syllables -- a heart for the beat, then "And" (Sub 2), "Le Li" (Sub 3) or
-// "E And Ah" (Sub 4) -- and a karaoke ball that bounces onto each one as its
-// click sounds. The heart holds the count number (Count 2+) or is empty
-// (Count off), and pumps gently on every beat click.
+// Karaoke (2026-09-28, from a wireframe; v2 the same day). One beat as a line
+// of counting syllables -- a rounded box for the beat, then "&" (Sub 2),
+// "le li" (Sub 3) or "e & ah" (Sub 4) -- and a karaoke ball that bounces onto
+// each one as its click sounds. The box holds the count number (Count 2+) or
+// a heart (Count off), and pumps gently on every beat click. The ball lands on
+// the box's flat top.
 //
-// With Swing (Sub 2 / 4 only, like the scheduler) the long syllables get an
-// underscore -- the heart a line under it, trailing right like a shadow --
-// and the short ones an asterisk: "1__ E* And_ Ah*".
+// With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
+// long-short pair is italic, in parentheses: "1 (&)", "1 (e) & (ah)".
 //
 // The ball lands exactly on each click: its path is split at the same
 // fractions of the beat the subdivision clicks fall on (subdivisionFractions),
@@ -31,54 +31,55 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // longer hop in time -- so with Swing the long-short feel is in the bounce.
 //
 // Trial options (Settings > Advanced > Animations > Karaoke, karaokeLook.ts):
-// Hop Back (the line stays; the ball hops back to the heart, whose number
-// changes) or Scrolling Line (the line slides left under the ball, the next
-// beat coming in from the right); Even or By Timing syllable spacing with
-// Swing; Soft Pulse or Lub-Dub pump; the ball with Sub off (bouncing on the
-// heart) or not; and syllable lighting.
+// Hop Back (after the last syllable the ball hops back left to the box) or
+// Wrap Around (it keeps going right, off the edge, and comes back in from the
+// left edge onto the box, as if the screen wrapped); Even or By Timing
+// syllable spacing with Swing; Soft Pulse or Lub-Dub pump; the ball with Sub
+// off (bouncing on the box) or not; and syllable lighting. (A Scrolling Line
+// wrap, the line sliding left under the ball, was tried first and removed the
+// same day: too hard to follow while playing.)
 //
-// The heart is drawn around its own 0,0 inside a translated <g> and pumped
-// with an SVG scale() attribute -- never CSS transform-origin, which iOS
-// Safari gets wrong on SVG (see BeatCounter.tsx).
+// The box is drawn around its own 0,0 inside a <g> and pumped with an SVG
+// scale() attribute -- never CSS transform-origin, which iOS Safari gets
+// wrong on SVG (see BeatCounter.tsx).
 // ---------------------------------------------------------------------------
 
 // Design units, before the line is scaled to fit the view (fitScale).
-const HEART_W = 56;
-const HEART_HALF = HEART_W / 2;
-// The heart path's extents (heartPath), as multiples of HEART_HALF.
-const HEART_TOP = -0.95 * HEART_HALF;
-const HEART_BOTTOM = 0.9 * HEART_HALF;
+const BOX = 52;
+const BOX_HALF = BOX / 2;
+const BOX_RADIUS = 10;
+const BOX_STROKE = 4; // KaraokeAnimation.css
+// The heart inside the box with Count off.
+const HEART_HALF = 16;
 const FONT = 26;
 // Rough widths (em) of the syllable glyphs in a bold system face -- only used
 // to space the line, so they needn't be exact.
 const GLYPH_EM: Record<string, number> = {
-  A: 0.72, E: 0.62, L: 0.58, n: 0.62, d: 0.62, h: 0.62, e: 0.58, i: 0.28, _: 0.55, '*': 0.45,
+  '&': 0.72, l: 0.28, e: 0.58, i: 0.28, a: 0.58, h: 0.62, '(': 0.33, ')': 0.33,
 };
 // Space between neighbouring items' estimated edges.
-const ITEM_GAP = 10;
-// A cap's top with dominant-baseline: central, as a fraction of the font size.
-const CAP_TOP = -0.37 * FONT;
+const ITEM_GAP = 12;
+// An x-height top with dominant-baseline: central, as a fraction of the font
+// size (the syllables are lowercase now; "&" and "l" are taller, so the ball
+// lands a little above those).
+const TEXT_TOP = -0.37 * FONT;
 const BALL_R = 8;
-// Where the ball's center sits when it's resting on the heart (just touching
-// its lobes) and on a syllable.
-const LAND_HEART = HEART_TOP - BALL_R + 1;
-const LAND_TEXT = CAP_TOP - 3 - BALL_R;
+// Where the ball's center sits when it's resting on the box's flat top and on
+// a syllable.
+const LAND_BOX = -BOX_HALF - BOX_STROKE / 2 - BALL_R;
+const LAND_TEXT = TEXT_TOP - 3 - BALL_R;
 // A hop taking a whole beat (Sub off) rises this far; shorter ones by the
 // square root of their share of the beat.
 const HOP_MAX = 60;
-// Swing's long mark under the heart.
-const SHADOW_Y = HEART_BOTTOM + 5;
-const SHADOW_X1 = -4;
-const SHADOW_X2 = HEART_HALF + 14;
-const BLOCK_TOP = LAND_HEART - HOP_MAX - BALL_R;
-const BLOCK_BOTTOM = SHADOW_Y + 4;
+const BLOCK_TOP = LAND_BOX - HOP_MAX - BALL_R;
+const BLOCK_BOTTOM = BOX_HALF + BOX_STROKE / 2;
 // Viewbox units kept clear at the view's edges.
 const EDGE_X = 10;
 const EDGE_Y = 6;
 const MIN_SCALE = 0.5;
 const MAX_SCALE = 1.8;
 
-// The heart's pump: a scale bump, fast in, easing out, never longer than
+// The box's pump: a scale bump, fast in, easing out, never longer than
 // PUMP_BEAT_SHARE of the beat so it settles before the next click.
 const PUMP_MAX_SEC = 0.35;
 const PUMP_BEAT_SHARE = 0.6;
@@ -87,14 +88,14 @@ const PUMP_SOFT = 0.08;
 const PUMP_LUB = 0.09;
 const PUMP_DUB = 0.05;
 
-// Stop: the ball hops home (to the heart) in this long.
+// Stop: the ball hops home (to the box) in this long.
 const STOP_HOP_SEC = 0.35;
 const STOP_HOP_H = 18;
 
 const SYLLABLES: Record<2 | 3 | 4, string[]> = {
-  2: ['And'],
-  3: ['Le', 'Li'],
-  4: ['E', 'And', 'Ah'],
+  2: ['&'],
+  3: ['le', 'li'],
+  4: ['e', '&', 'ah'],
 };
 
 const f2 = (n: number) => n.toFixed(2);
@@ -105,10 +106,9 @@ function textWidth(s: string): number {
   return em * FONT;
 }
 
-// A heart centered on 0,0, HEART_W wide.
-function heartPath(): string {
-  const s = HEART_HALF;
-  const p = (x: number, y: number) => `${f2(x * s)} ${f2(y * s)}`;
+// A heart centered on 0,0, 2 * half wide.
+function heartPath(half: number): string {
+  const p = (x: number, y: number) => `${f2(x * half)} ${f2(y * half)}`;
   return [
     `M ${p(0, 0.9)}`,
     `C ${p(-0.35, 0.6)}, ${p(-1, 0.2)}, ${p(-1, -0.35)}`,
@@ -119,13 +119,13 @@ function heartPath(): string {
     `C ${p(1, 0.2)}, ${p(0.35, 0.6)}, ${p(0, 0.9)} Z`,
   ].join(' ');
 }
-const HEART_D = heartPath();
+const HEART_D = heartPath(HEART_HALF);
 
 interface Slot {
-  // Syllable text, or null for the heart.
+  // Syllable text, or null for the box.
   text: string | null;
-  // Swing's mark: '_' long, '*' short, '' without Swing.
-  mark: string;
+  // Swing's short syllable (italic, in parentheses).
+  short: boolean;
   x: number;
   land: number;
 }
@@ -135,16 +135,14 @@ export interface KaraokeLayout {
   // The beat's timing: slot k's click is at fraction fr[k] of the beat;
   // fr[slots.length] = 1 (the next beat).
   fr: number[];
-  // One beat's width -- where the next beat's heart would be.
-  unit: number;
-  scroll: boolean;
+  // Wrap Around: the view's width in line units -- the ball's last hop goes
+  // this far past the box, drawn wrapped back by it. 0 for Hop Back.
+  wrapWidth: number;
+  // The view's right edge in line units.
+  viewRight: number;
   scale: number;
   originX: number;
   originY: number;
-  // Beat groups drawn, relative to the current one (Scrolling Line draws the
-  // neighbours too).
-  kMin: number;
-  kMax: number;
 }
 
 export function karaokeLayout(
@@ -157,9 +155,10 @@ export function karaokeLayout(
   const n = syl.length + 1;
   const fr = [0, ...subdivisionFractions(subdivision, swing), 1];
   const useSwing = swing && (subdivision === 2 || subdivision === 4);
-  const mark = (k: number) => (useSwing ? (k % 2 === 0 ? '_' : '*') : '');
-  const labels = syl.map((s, i) => s + mark(i + 1));
-  const widths = [HEART_W, ...labels.map(textWidth), HEART_W];
+  // Each long-short pair starts on an even slot, so the odd ones are short.
+  const isShort = (k: number) => useSwing && k % 2 === 1;
+  const label = (s: string, k: number) => (isShort(k) ? `(${s})` : s);
+  const widths = [BOX, ...syl.map((s, i) => textWidth(label(s, i + 1))), BOX];
   // Where each slot sits along the beat: by its timing, or evenly.
   const sp = useSwing && look.swingSpacing === 'even' ? [...Array(n + 1).keys()].map((k) => k / n) : fr;
   let unit = 0;
@@ -167,55 +166,44 @@ export function karaokeLayout(
     const need = (widths[k] + widths[k + 1]) / 2 + ITEM_GAP;
     unit = Math.max(unit, need / (sp[k + 1] - sp[k]));
   }
-  const slots: Slot[] = [{ text: null, mark: mark(0), x: 0, land: LAND_HEART }];
-  syl.forEach((s, i) => slots.push({ text: s, mark: mark(i + 1), x: unit * sp[i + 1], land: LAND_TEXT }));
+  const slots: Slot[] = [{ text: null, short: false, x: 0, land: LAND_BOX }];
+  syl.forEach((s, i) => slots.push({ text: label(s, i + 1), short: isShort(i + 1), x: unit * sp[i + 1], land: LAND_TEXT }));
 
-  const left = -HEART_HALF;
+  const left = -BOX_HALF - BOX_STROKE / 2;
   const right = slots[n - 1].x + widths[n - 1] / 2;
   const avail = view.h - view.bottomClearance;
   const fit = Math.min((view.w - 2 * EDGE_X) / (right - left), (avail - 2 * EDGE_Y) / (BLOCK_BOTTOM - BLOCK_TOP));
   const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, fit));
   const originX = view.w / 2 - (scale * (left + right)) / 2;
   const originY = EDGE_Y + (avail - 2 * EDGE_Y - scale * (BLOCK_BOTTOM - BLOCK_TOP)) / 2 - scale * BLOCK_TOP;
-
-  const scroll = look.wrap === 'scroll';
-  let kMin = 0;
-  let kMax = 0;
-  if (scroll) {
-    // Every beat that can be in view while the line moves one unit left.
-    const xMin = -originX / scale;
-    const xMax = (view.w - originX) / scale + unit;
-    kMin = Math.floor((xMin - right) / unit);
-    kMax = Math.ceil((xMax - left) / unit);
-  }
-  return { slots, fr, unit, scroll, scale, originX, originY, kMin, kMax };
+  const wrapWidth = look.wrap === 'wrap' ? view.w / scale : 0;
+  const viewRight = (view.w - originX) / scale;
+  return { slots, fr, wrapWidth, viewRight, scale, originX, originY };
 }
 
-// Where the ball is at `progress` (0..1) through the beat, in the current
-// beat's own coordinates, and how far the line has scrolled. Pure, so the
-// landings can be checked numerically: at progress fr[k] the ball is exactly
-// on slot k.
-export function ballAt(layout: KaraokeLayout, progress: number): { x: number; y: number; scrolled: number } {
-  const { slots, fr, unit, scroll } = layout;
+// Where the ball is at `progress` (0..1) through the beat, in line units. Pure,
+// so the landings can be checked numerically: at progress fr[k] the ball is
+// exactly on slot k. With Wrap Around the last hop runs to x = wrapWidth (the
+// box, one view-width on), so x can be past the view's right edge -- the
+// caller draws it wrapped (x - wrapWidth) too.
+export function ballAt(layout: KaraokeLayout, progress: number): { x: number; y: number } {
+  const { slots, fr, wrapWidth } = layout;
   const n = slots.length;
   let k = 0;
   while (k < n - 1 && progress >= fr[k + 1]) k++;
   const span = fr[k + 1] - fr[k];
   const t = span > 0 ? Math.min(1, Math.max(0, (progress - fr[k]) / span)) : 1;
   const from = slots[k];
-  // The last hop lands on the next beat's heart: one unit on (Scrolling
-  // Line), or back at this one (Hop Back).
-  const toX = k + 1 < n ? slots[k + 1].x : scroll ? unit : 0;
-  const toLand = k + 1 < n ? slots[k + 1].land : LAND_HEART;
+  const toX = k + 1 < n ? slots[k + 1].x : wrapWidth;
+  const toLand = k + 1 < n ? slots[k + 1].land : LAND_BOX;
   const h = HOP_MAX * Math.sqrt(span);
   return {
     x: from.x + (toX - from.x) * t,
     y: from.land + (toLand - from.land) * t - 4 * h * t * (1 - t),
-    scrolled: scroll ? unit * progress : 0,
   };
 }
 
-// The heart's scale bump `since` seconds after its click.
+// The box's scale bump `since` seconds after its click.
 function pumpScale(kind: KaraokePump, since: number, beatSec: number): number {
   if (since < 0) return 1;
   const dur = Math.min(PUMP_MAX_SEC, PUMP_BEAT_SHARE * beatSec);
@@ -232,13 +220,6 @@ function pumpScale(kind: KaraokePump, since: number, beatSec: number): number {
   return 1 + bump(since, PUMP_SOFT, dur);
 }
 
-interface BeatEls {
-  k: number;
-  pump: Element | null;
-  digit: Element | null;
-  syllables: Element[];
-}
-
 interface KaraokeAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
@@ -252,8 +233,7 @@ interface KaraokeAnimationProps {
 
 // Reads the audio clock directly every frame (CLAUDE.md's animation-sync
 // rule); React renders only the line's structure, and the loop writes the
-// ball, the scroll, the pump, the digits and the syllables' lighting straight
-// to the DOM.
+// ball, the pump, the digit and the syllables' lighting straight to the DOM.
 export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, swing, look }: KaraokeAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const layout = karaokeLayout(view, subdivision, swing, look);
@@ -266,20 +246,17 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     live.current = { isPlaying, layout, count, pump, lightSyllables };
   });
 
-  const lineRef = useRef<SVGGElement | null>(null);
+  const pumpRef = useRef<SVGGElement | null>(null);
+  const digitRef = useRef<SVGTextElement | null>(null);
   const ballRef = useRef<SVGCircleElement | null>(null);
-  const beatEls = useRef<BeatEls[]>([]);
-  const structureKey = `${count}-${subdivision}-${swing}-${look.wrap}-${layout.kMin}-${layout.kMax}`;
+  // Wrap Around's second ball, one view-width to the left: the one coming in
+  // from the left edge while the first goes off the right.
+  const ghostRef = useRef<SVGCircleElement | null>(null);
+  const lineRef = useRef<SVGGElement | null>(null);
+  const syllableEls = useRef<Element[]>([]);
+  const structureKey = `${count}-${subdivision}-${swing}`;
   useLayoutEffect(() => {
-    const line = lineRef.current;
-    beatEls.current = line
-      ? Array.from(line.querySelectorAll('.karaoke__beat')).map((g) => ({
-          k: Number(g.getAttribute('data-k')),
-          pump: g.querySelector('.karaoke__pump'),
-          digit: g.querySelector('.karaoke__digit'),
-          syllables: Array.from(g.querySelectorAll('.karaoke__syllable')),
-        }))
-      : [];
+    syllableEls.current = lineRef.current ? Array.from(lineRef.current.querySelectorAll('.karaoke__syllable')) : [];
   }, [structureKey]);
 
   useEffect(() => {
@@ -287,19 +264,19 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     let lastHeartbeatAt = 0;
     const progress = new BeatProgress();
     let wasPlaying = false;
-    // The last playing frame's ball and scroll, for Stop to hop home from.
-    let last: { x: number; y: number; scrolled: number } | null = null;
+    // The last playing frame's ball, for Stop to hop home from.
+    let last: { x: number; y: number } | null = null;
     let countPos = 1;
-    let stopHop: { fromX: number; fromY: number; toX: number; scrollFrom: number; scrollTo: number; start: number } | null =
-      null;
+    let stopHop: { fromX: number; fromY: number; start: number } | null = null;
     // Last value written per element/attribute, so a frame only touches what
     // changed.
-    const shown = new WeakMap<Element, string>();
+    const shown = new WeakMap<Element, Map<string, string>>();
     const write = (el: Element | null, attr: string, value: string) => {
       if (!el) return;
-      const key = `${attr}=${value}`;
-      if (shown.get(el) === key) return;
-      shown.set(el, key);
+      let attrs = shown.get(el);
+      if (!attrs) shown.set(el, (attrs = new Map()));
+      if (attrs.get(attr) === value) return;
+      attrs.set(attr, value);
       el.setAttribute(attr, value);
     };
     const shownText = new WeakMap<Element, string>();
@@ -315,10 +292,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         debug('[karaoke] frame loop alive, playing=', playing);
       }
 
-      // Resting: the ball on the heart, the line home, everything lit.
+      // Resting: the ball on the box, everything lit.
       let ballX = 0;
-      let ballY = LAND_HEART;
-      let scrolled = 0;
+      let ballY = LAND_BOX;
       let scale = 1;
       // Syllables reached this beat (1-based slot index); Infinity = all lit.
       let reached = Infinity;
@@ -332,7 +308,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           const b = ballAt(lay, p);
           ballX = b.x;
           ballY = b.y;
-          scrolled = b.scrolled;
           last = b;
           countPos = beat.countPosition ?? 1;
           const slice = mostRecentSlice(getScheduler, now);
@@ -342,17 +317,10 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         }
       } else {
         if (wasPlaying && last) {
-          // Stop: hop home -- back to this heart (Hop Back), or on to the
-          // next one, the line finishing its scroll (Scrolling Line).
-          const home = lay.scroll ? lay.unit : 0;
-          stopHop = {
-            fromX: last.x,
-            fromY: last.y,
-            toX: home,
-            scrollFrom: last.scrolled,
-            scrollTo: home,
-            start: now,
-          };
+          // Stop: hop home to the box. Mid-wrap, from whichever ball is on
+          // screen -- past the right edge that's the wrapped one.
+          const fromX = lay.wrapWidth > 0 && last.x > lay.viewRight ? last.x - lay.wrapWidth : last.x;
+          stopHop = { fromX, fromY: last.y, start: now };
           progress.reset();
           last = null;
         }
@@ -360,45 +328,46 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           const t = Math.min(1, (now - stopHop.start) / STOP_HOP_SEC);
           const e = t * t * (3 - 2 * t);
           active = true;
-          ballX = stopHop.fromX + (stopHop.toX - stopHop.fromX) * e;
-          ballY = stopHop.fromY + (LAND_HEART - stopHop.fromY) * e - 4 * STOP_HOP_H * t * (1 - t);
-          scrolled = stopHop.scrollFrom + (stopHop.scrollTo - stopHop.scrollFrom) * e;
+          ballX = stopHop.fromX * (1 - e);
+          ballY = stopHop.fromY + (LAND_BOX - stopHop.fromY) * e - 4 * STOP_HOP_H * t * (1 - t);
           if (t >= 1) {
             stopHop = null;
             active = false;
             ballX = 0;
-            ballY = LAND_HEART;
-            scrolled = 0;
+            ballY = LAND_BOX;
           }
         }
         if (!active) countPos = 1;
       }
       wasPlaying = playing;
 
-      write(lineRef.current, 'transform', `translate(${f2(-scrolled)} 0)`);
-      write(ballRef.current, 'transform', `translate(${f2(ballX - scrolled)} ${f2(ballY)})`);
+      write(ballRef.current, 'transform', `translate(${f2(ballX)} ${f2(ballY)})`);
+      // The wrapped copy only exists on the way off the right edge (it's out
+      // of view to the left otherwise, but hidden to be sure).
+      const wrapping = lay.wrapWidth > 0 && ballX > lay.slots[lay.slots.length - 1].x;
+      write(ghostRef.current, 'visibility', wrapping ? 'visible' : 'hidden');
+      if (wrapping) write(ghostRef.current, 'transform', `translate(${f2(ballX - lay.wrapWidth)} ${f2(ballY)})`);
+      write(pumpRef.current, 'transform', `scale(${scale.toFixed(3)})`);
 
-      for (const beat of beatEls.current) {
-        if (beat.k === 0) write(beat.pump, 'transform', `scale(${scale.toFixed(3)})`);
-        if (beat.digit && cnt !== null) {
-          const pos = (((countPos - 1 + beat.k) % cnt) + cnt) % cnt + 1;
-          const label = String(pos);
-          if (shownText.get(beat.digit) !== label) {
-            shownText.set(beat.digit, label);
-            beat.digit.textContent = label;
-            beat.digit.classList.toggle('karaoke__digit--downbeat', pos === 1);
-          }
+      const digit = digitRef.current;
+      if (digit && cnt !== null) {
+        const pos = (((countPos - 1) % cnt) + cnt) % cnt + 1;
+        const text = String(pos);
+        if (shownText.get(digit) !== text) {
+          shownText.set(digit, text);
+          digit.textContent = text;
+          digit.classList.toggle('karaoke__digit--downbeat', pos === 1);
         }
-        for (let j = 0; j < beat.syllables.length; j++) {
-          // Past beats are lit, later ones still to come; this beat's light as
-          // the ball lands on them.
-          const dim = light && active && (beat.k > 0 || (beat.k === 0 && j + 1 > reached));
-          const cls = dim ? 'dim' : 'lit';
-          const el = beat.syllables[j];
-          if (shownClass.get(el) !== cls) {
-            shownClass.set(el, cls);
-            el.classList.toggle('karaoke__syllable--dim', dim);
-          }
+      }
+      const syllables = syllableEls.current;
+      for (let j = 0; j < syllables.length; j++) {
+        // Lit as the ball lands on each.
+        const dim = light && active && j + 1 > reached;
+        const cls = dim ? 'dim' : 'lit';
+        const el = syllables[j];
+        if (shownClass.get(el) !== cls) {
+          shownClass.set(el, cls);
+          el.classList.toggle('karaoke__syllable--dim', dim);
         }
       }
       rafId = requestAnimationFrame(frame);
@@ -408,43 +377,45 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     return () => cancelAnimationFrame(rafId);
   }, [getScheduler]);
 
-  const { slots, unit, scale, originX, originY, kMin, kMax } = layout;
-  const beats: number[] = [];
-  for (let k = kMin; k <= kMax; k++) beats.push(k);
+  const { slots, scale, originX, originY } = layout;
   return (
     <div className="karaoke" ref={wrapRef}>
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="karaoke__svg" preserveAspectRatio="xMidYMid meet">
         <g transform={`translate(${f2(originX)} ${f2(originY)}) scale(${scale.toFixed(4)})`}>
           <g ref={lineRef} key={structureKey}>
-            {beats.map((k) => (
-              <g key={k} className="karaoke__beat" data-k={k} transform={`translate(${f2(k * unit)} 0)`}>
-                {slots[0].mark === '_' && (
-                  <line x1={SHADOW_X1} y1={SHADOW_Y} x2={SHADOW_X2} y2={SHADOW_Y} className="karaoke__shadow" />
-                )}
-                <g className="karaoke__pump">
-                  <path d={HEART_D} className="karaoke__heart" />
-                  {count !== null && (
-                    <text y={-3} textAnchor="middle" dominantBaseline="central" className="karaoke__digit">
-                      {/* Written by the frame loop. */}1
-                    </text>
-                  )}
-                </g>
-                {slots.slice(1).map((slot, i) => (
-                  <text
-                    key={i}
-                    x={f2(slot.x)}
-                    textAnchor="middle"
-                    dominantBaseline="central"
-                    className="karaoke__syllable"
-                  >
-                    {slot.text}
-                    {slot.mark && <tspan className="karaoke__mark">{slot.mark}</tspan>}
-                  </text>
-                ))}
-              </g>
+            <g ref={pumpRef}>
+              <rect
+                x={-BOX_HALF}
+                y={-BOX_HALF}
+                width={BOX}
+                height={BOX}
+                rx={BOX_RADIUS}
+                className="karaoke__box"
+              />
+              {count !== null ? (
+                <text y={1} textAnchor="middle" dominantBaseline="central" className="karaoke__digit">
+                  {/* Written by the frame loop. */}1
+                </text>
+              ) : (
+                <path d={HEART_D} className="karaoke__heart" />
+              )}
+            </g>
+            {slots.slice(1).map((slot, i) => (
+              <text
+                key={i}
+                x={f2(slot.x)}
+                textAnchor="middle"
+                dominantBaseline="central"
+                className={slot.short ? 'karaoke__syllable karaoke__syllable--short' : 'karaoke__syllable'}
+              >
+                {slot.text}
+              </text>
             ))}
           </g>
           {showBall && <circle ref={ballRef} r={BALL_R} className="karaoke__ball" />}
+          {showBall && layout.wrapWidth > 0 && (
+            <circle ref={ghostRef} r={BALL_R} className="karaoke__ball" visibility="hidden" />
+          )}
         </g>
       </svg>
     </div>

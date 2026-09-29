@@ -6,26 +6,33 @@
   justify-content: center;
 }
 
-/* Fills the frame: the viewBox is shaped like it (animLayout.ts). */
+/* Fills the frame: the viewBox is shaped like it (animLayout.ts). Clips at
+   the frame's edges, which is what makes Wrap Around's ball vanish off the
+   right and reappear on the left. */
 .karaoke__svg {
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* The heart: the Pendulum case's face and outline (PendulumAnimation.css),
-   so the animations read as one family. */
-.karaoke__heart {
+/* The beat's box: the Pendulum case's face and outline (PendulumAnimation.css),
+   so the animations read as one family. Stroke width = BOX_STROKE in
+   KaraokeAnimation.tsx (the ball lands on its outer edge). */
+.karaoke__box {
   fill: var(--anim-fill);
   stroke: var(--anim-mark);
   stroke-width: 4;
-  stroke-linejoin: round;
 }
 
-/* The count number inside the heart: the Beat Counter's face, 1 in the
+/* The heart in the box with Count off: an icon in the count numbers' ink. */
+.karaoke__heart {
+  fill: var(--anim-count);
+}
+
+/* The count number inside the box: the Beat Counter's face, 1 in the
    downbeat ink. */
 .karaoke__digit {
-  font-size: 30px;
+  font-size: 34px;
   font-weight: 700;
   font-family: 'Inter Count', system-ui, -apple-system, sans-serif; /* animCommon.css */
   font-variant-numeric: tabular-nums;
@@ -43,17 +50,15 @@
   fill: var(--anim-count);
 }
 
+/* Swing's short syllable, "(&)": italic, in parentheses (the text itself). */
+.karaoke__syllable--short {
+  font-style: italic;
+}
+
 /* Still to come this beat (Light Syllables). Set from the audio clock every
    frame, so no transition -- a syllable lights as its click sounds. */
 .karaoke__syllable--dim {
   opacity: 0.4;
-}
-
-/* Swing's long mark under the heart, trailing right like a shadow. */
-.karaoke__shadow {
-  stroke: var(--anim-count);
-  stroke-width: 3;
-  stroke-linecap: round;
 }
 
 .karaoke__ball {
