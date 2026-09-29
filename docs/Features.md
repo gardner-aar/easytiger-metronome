@@ -73,7 +73,12 @@ Settings and the BPM Keypad are bottom sheets (`Sheet.tsx`): they slide up from 
 While a sheet is open, the whole main screen -- including the BPM number, -/+ and Start/Stop row -- stays in place and visible, dimmed behind the sheet's backdrop; a tap there hits the backdrop (closing the sheet), never the control under it. Start/Stop stays reachable with Space on a keyboard. (Originally the plan was for Start/Stop and the BPM number to move up above an open sheet; a floating BPM/Play bar did that until 2026-09-15. Until 2026-09-24 the BPM row was still hidden while a sheet was open, which left an empty strip above short Settings pages like Button Layout.)
 
 ## Animation Area
-Two animations for beta: Pendulum and Karaoke. Swipe left/right (or A / the arrows / H-L) to switch, or pick one in Settings > Animation. The ⋯ button at the area's bottom right opens Settings > Animation. There are no page dots (removed 2026-09-27: they were confusing next to the Beat Counter's dots, and the ⋯ button is the easy way to pick).
+Two animations for beta: Pendulum and Karaoke. Swipe left/right (or A / the arrows / H-L) to switch, or pick one in Settings > Animation. (Page dots were removed 2026-09-27 as confusing next to the Beat Counter's dots, and are back 2026-09-29 as one of the Animation Switcher options below.)
+
+**Quick controls** (2026-09-29, on trial; `AnimQuickControls.tsx`; replaced the ⋯ button that opened Settings > Animation): small, quiet 32px circles (44px touch areas) for settings changed now and then. They and Settings > Animation change the same settings, so each always shows the other's changes.
+- **Top-right corner, stacked:** Beat Counter on/off (icon: "1" and a dot) and Flash Downbeat (a lightning bolt, slashed when Off). The Beat Counter button has three looks: on (strong ring and icon over a pale tint), off (faint ring, muted icon) and unavailable (dashed ring, very faint icon -- Karaoke with a Count, which shows the count itself; a tap explains that in a toast and doesn't change the setting). The Flash button steps Off -> Header Line -> Border -> Background, like `F`. The Beat Counter strip keeps 48px clear on both sides so a long bar can't run under the buttons.
+- **Animation Switcher** (Settings > Advanced > Animations): None (swipe only), Chevron (default: a > at the middle of the right edge, next animation) or Page Dots (one per animation along the bottom, in the strip the animations keep clear; tap one to pick it). The chevron is the only control that can overlap a drawing.
+- Their toasts (and the `V` / `F` keys') show centered in the animation area's top third, next to the buttons; other shortcut toasts stay above Click/Drums.
 
 **No box** (settled 2026-09-28, from the no-box wireframe): the animation draws straight on the page's background, with no border, tint or shadow. (Until then an Animation Box switch offered a bordered, tinted panel with its own look settings -- Frame Border, Light Mode Background, corner radius and an inner shadow.) The shapes' faces (the Karaoke boxes, the Pendulum case) keep a light tint of the animation Color: 18% in Light, 15% in Dark.
 
@@ -96,7 +101,9 @@ The whole bar shows: every box numbered, each followed by its syllables, in rows
 The Karaoke settings (Settings > Advanced > Animations, `karaokeLook`) are Item Gap and Wrap-Around Distance.
 
 ## Play Button 
-A flat circle in the pale accent fill with a crisp ring (3px, with a 3px page-colored gap, in the strong accent shade), so it's obviously the primary button; pressing it sinks it 2px and squishes it 2%. Settled on-device 2026-09-28 (the Strong Fill, Ring, Ring Thickness/Gap and Press Squish test settings are gone); Settings > Advanced > Start/Stop Button still has Button Size and Drop Below Row.
+A flat circle in the pale accent fill with a crisp ring (3px, with a 3px page-colored gap, in the strong accent shade), so it's obviously the primary button; pressing it sinks it 2px and squishes it 2%. Settled on-device 2026-09-28 (the Strong Fill, Ring, Ring Thickness/Gap and Press Squish test settings are gone); Settings > Advanced > Start/Stop & -/+ Buttons still has Button Size and Drop Below Row.
+
+**-/+ look test** (2026-09-29, same Settings page, `stepperLook.ts`): **Plain -/+ (no pill)** (default off) replaces the pill with bare, bolder - and + in the BPM number's color and a thin accent divider between them, with **-/+ Size** (18-44px, default 30) and **-/+ Line Thickness** (2-7px as drawn, default 4). Plain's touch areas fill the BPM row's full height (taller than the number) and reach down to 2px short of the dial ring's top (following Space Above Dial and Drop Below Row), so a slightly low tap on -/+ can't become the first tap of a dial double-tap, which would jump the BPM.
 Uses standard Play Triangle and Stop Square icon, not text labels.
 Stopping Metronome resets Count and Subvidision (if they are 2+) or Drum Groove, depending on Sound Mode.
 
@@ -203,13 +210,13 @@ Theme and Color are main settings: Advanced > Restore Defaults doesn't change th
 ## App Settings
 A bottom sheet opened by the gear button (or `,`). Every change applies and saves immediately; the header's ✓ just closes it. Top-level rows:
 - **Click Sound** -- see Click Sound above (includes the Filter slider).
-- **Animation** -- which animation shows (Pendulum / Karaoke), Beat Counter, Flash Downbeat; see Animation Area. Also opened by the ⋯ button in the animation area.
+- **Animation** -- which animation shows (Pendulum / Karaoke), Beat Counter, Flash Downbeat; see Animation Area. (The animation area's ⋯ button that opened this page was replaced 2026-09-29 by its quick controls.)
 - **Button Layout** -- Start/Stop on the right (default) or left of the BPM row, for left-handed one-handed use.
 - **Theme** -- Light, Dark or System.
 - **Color** -- see Themes.
 - **Keyboard Shortcuts** -- On/Off (default on), Show Hints (default on) and View Shortcuts; see Keyboard Shortcuts above.
 - **Advanced > Animations** has the Karaoke Wrap-Around Distance and the Pendulum's settings (see Animation Area).
-- **Advanced** -- tuning and test pages (their sheet headers are an accent-colored band with a small "ADVANCED" label over the title, so they're easy to tell from the regular pages): BPM Dial, Tap Tempo (Algorithm: Average with Average Of, or EMA with EMA Alpha; Minimum Taps, Timeout, Active Tap Size -- see Tap Tempo above), Start/Stop Button (Button Size, Drop Below Row), Animations, Audio (Click Level), Fonts & Header (BPM Number Weight and Size, BPM Dial Font Size; the font itself is Open Sans, bundled with the app so it works offline -- the BPM Font picker was removed 2026-09-28), Debug (overlays, Console Debug Logging, Info Logs, Restore Defaults). Restore Defaults resets only these Advanced settings.
+- **Advanced** -- tuning and test pages (their sheet headers are an accent-colored band with a small "ADVANCED" label over the title, so they're easy to tell from the regular pages): BPM Dial, Tap Tempo (Algorithm: Average with Average Of, or EMA with EMA Alpha; Minimum Taps, Timeout, Active Tap Size -- see Tap Tempo above), Start/Stop & -/+ Buttons (Button Size, Drop Below Row; the -/+ look test below), Animations (incl. Animation Switcher), Audio (Click Level), Fonts & Header (BPM Number Weight and Size, BPM Dial Font Size; the font itself is Open Sans, bundled with the app so it works offline -- the BPM Font picker was removed 2026-09-28), Debug (overlays, Console Debug Logging, Info Logs, Restore Defaults). Restore Defaults resets only these Advanced settings.
 - **Check for Updates** button and the build ID at the bottom.
 
 Volume isn't in Settings -- it's the footer's volume button. There is no Tap Click on/off toggle: Tap Tempo's ping always plays.
