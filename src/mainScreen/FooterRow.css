@@ -78,6 +78,12 @@
   z-index: 2;
 }
 
+/* A quick second tap is the mute double-tap (FooterRow.tsx), never a
+   double-tap zoom. */
+.volume-popup__btn {
+  touch-action: manipulation;
+}
+
 .volume-popup__btn .footer-row__speaker-icon {
   width: 26px;
   height: 26px;

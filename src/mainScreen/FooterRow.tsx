@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
 import { GearIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { lastInputWasKeyboard } from '../keyboard/inputModality';
@@ -27,6 +27,10 @@ interface FooterRowProps {
 // Un-muting by double-tap with nothing to go back to (muted when the app
 // opened): this volume.
 const UNMUTE_FALLBACK = 0.5;
+
+// A second press of the speaker within this long of the first is a
+// double-tap: mute / un-mute.
+const SPEAKER_DOUBLE_TAP_MS = 500;
 
 // The same 3 columns as the Click/Count/Sub row above: the speaker (a button
 // opening a vertical volume slider) centered under the first and the Gear
@@ -149,6 +153,35 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
     },
     [onVolumeChange, volumeDebug, onDebug],
   );
+  // The speaker button: one tap opens or closes the pop-up, at once; a
+  // double-tap mutes / un-mutes (same memory as the slider's double-tap) and
+  // puts the pop-up back as it was before the first tap -- from closed it
+  // flashes open for a moment, rather than making every single tap wait to
+  // see whether a second is coming.
+  const lastSpeakerTapRef = useRef<{ at: number; openBefore: boolean } | null>(null);
+  const onSpeakerClick = useCallback(
+    (e: ReactMouseEvent<HTMLButtonElement>) => {
+      const now = performance.now();
+      const last = lastSpeakerTapRef.current;
+      const gap = last ? now - last.at : null;
+      if (last && gap !== null && gap <= SPEAKER_DOUBLE_TAP_MS) {
+        lastSpeakerTapRef.current = null;
+        setOpen(last.openBefore);
+        if (volumeDebug) onDebug('speaker', `speaker click +${Math.round(gap)}ms: double-tap YES`);
+        onDoubleTap(volume);
+        return;
+      }
+      if (volumeDebug) {
+        onDebug(
+          'speaker',
+          `speaker click [${e.detail ? 'pointer' : 'key'}] ${gap === null ? 'first' : `+${Math.round(gap)}ms (>${SPEAKER_DOUBLE_TAP_MS})`}: toggle pop-up`,
+        );
+      }
+      lastSpeakerTapRef.current = { at: now, openBefore: open };
+      setOpen(!open);
+    },
+    [open, volume, volumeDebug, onDebug, onDoubleTap],
+  );
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const sliderRef = useRef<HTMLDivElement | null>(null);
@@ -250,7 +283,7 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
         ]
           .filter(Boolean)
           .join(' ')}
-        onClick={() => setOpen((o) => !o)}
+        onClick={onSpeakerClick}
         title={title}
         aria-label={muted ? 'Volume (muted)' : `Volume ${Math.round(volume * 100)}%`}
         aria-expanded={open}
