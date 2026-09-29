@@ -4,7 +4,13 @@ import { GearIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { lastInputWasKeyboard } from '../keyboard/inputModality';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import { addVolumeDebugLine, VolumeDebugPanel, type VolumeDebugLine } from './VolumeDebugPanel';
+import {
+  addVolumeDebugLine,
+  copyText,
+  VOLUME_DEBUG_MAX_LOG,
+  VolumeDebugPanel,
+  type VolumeDebugLine,
+} from './VolumeDebugPanel';
 import './FooterRow.css';
 
 interface FooterRowProps {
@@ -90,10 +96,35 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
   // open, though not across a reload.
   const volumeBeforeMuteRef = useRef<number | null>(null);
   const [debugLines, setDebugLines] = useState<VolumeDebugLine[]>([]);
-  const onDebug = useCallback(
-    (kind: string, text: string) => setDebugLines((lines) => addVolumeDebugLine(lines, kind, text)),
-    [],
-  );
+  // Every event, unfolded and oldest first, for the overlay's Copy.
+  const debugLogRef = useRef<string[]>([]);
+  const [debugLogCount, setDebugLogCount] = useState(0);
+  const [debugStatus, setDebugStatus] = useState<string | null>(null);
+  const onDebug = useCallback((kind: string, text: string) => {
+    setDebugLines((lines) => addVolumeDebugLine(lines, kind, text));
+    const log = debugLogRef.current;
+    log.push(`${performance.now().toFixed(0).padStart(8)} ${text}`);
+    if (log.length > VOLUME_DEBUG_MAX_LOG) log.splice(0, log.length - VOLUME_DEBUG_MAX_LOG);
+    setDebugLogCount(log.length);
+  }, []);
+  const onDebugCopy = useCallback(async () => {
+    const header = [
+      `m4teachers volume debug log -- build ${__BUILD_SHA__}, ${new Date().toISOString()}`,
+      navigator.userAgent,
+      `step ${Math.round(step * 100)}%, ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}x`,
+      'ms-since-load  +gap event y along(px from bottom)/length ...',
+      '',
+    ];
+    const ok = await copyText([...header, ...debugLogRef.current].join('\n'));
+    setDebugStatus(ok ? `copied ${debugLogRef.current.length}` : 'copy failed');
+    setTimeout(() => setDebugStatus(null), 2000);
+  }, [step]);
+  const onDebugReset = useCallback(() => {
+    debugLogRef.current = [];
+    setDebugLogCount(0);
+    setDebugLines([]);
+    setDebugStatus(null);
+  }, []);
   const onDoubleTap = useCallback(
     (volumeBefore: number) => {
       if (volumeBefore > 0) {
@@ -123,6 +154,8 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
     // could stop it.
     function onPointerDown(e: PointerEvent) {
       if (e.target instanceof Node && wrapRef.current?.contains(e.target)) return;
+      // The debug overlay's Copy / Reset (portaled outside) leave it open.
+      if (e.target instanceof Element && e.target.closest('.volume-debug-panel')) return;
       setOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
@@ -149,7 +182,15 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
 
   return (
     <div className="volume-popup" ref={wrapRef}>
-      {volumeDebug && <VolumeDebugPanel lines={debugLines} />}
+      {volumeDebug && (
+        <VolumeDebugPanel
+          lines={debugLines}
+          logCount={debugLogCount}
+          status={debugStatus}
+          onCopy={onDebugCopy}
+          onReset={onDebugReset}
+        />
+      )}
       {open && (
         <div className="volume-popup__panel" ref={panelRef}>
           <span className="volume-popup__value" aria-hidden="true">

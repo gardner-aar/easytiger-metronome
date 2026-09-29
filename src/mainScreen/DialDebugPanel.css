@@ -45,3 +45,28 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+
+.volume-debug-panel__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.volume-debug-panel__actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The panel ignores touches; its buttons don't. */
+.volume-debug-panel__btn {
+  pointer-events: auto;
+  font: inherit;
+  color: #000;
+  background: #4ade80;
+  border: none;
+  border-radius: 6px;
+  padding: 6px 12px;
+  cursor: pointer;
+}
