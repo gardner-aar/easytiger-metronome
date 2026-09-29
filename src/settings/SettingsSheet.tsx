@@ -730,8 +730,8 @@ export function SettingsSheet({
           ))}
         </ul>
         <p className="settings-hint">
-          A quick flash on beat 1. Needs a Count. Border and Background flash the animation area; Header Line
-          flashes the line under the app name. F cycles these on a keyboard.
+          A quick flash on beat 1. Needs a Count. Header Line flashes the line under the app name; Border and
+          Background flash the animation area. F cycles these on a keyboard.
         </p>
         <LookToggle
           label="Flash in Count 1 Color"

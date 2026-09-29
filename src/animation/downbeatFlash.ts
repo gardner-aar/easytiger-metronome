@@ -7,9 +7,9 @@ export type DownbeatFlash = 'off' | 'border' | 'background' | 'line';
 
 export const DOWNBEAT_FLASH_OPTIONS: readonly { key: DownbeatFlash; label: string }[] = [
   { key: 'off', label: 'Off' },
+  { key: 'line', label: 'Header Line' },
   { key: 'border', label: 'Border' },
   { key: 'background', label: 'Background' },
-  { key: 'line', label: 'Header Line' },
 ];
 
 export const DOWNBEAT_FLASH_ORDER: readonly DownbeatFlash[] = DOWNBEAT_FLASH_OPTIONS.map((o) => o.key);

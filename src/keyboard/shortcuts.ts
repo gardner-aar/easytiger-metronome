@@ -244,7 +244,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         keySets: [[{ id: 'beatCounter', keys: ['V'], match: plainLetter('v') }]],
       },
       {
-        label: 'Flash Downbeat: Off → Border → Background → Header Line',
+        label: 'Flash Downbeat: Off → Header Line → Border → Background',
         keySets: [
           [
             { id: 'flashNext', keys: ['F'], match: plainLetter('f') },
