@@ -4,6 +4,7 @@ import { GearIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { lastInputWasKeyboard } from '../keyboard/inputModality';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
+import { addVolumeDebugLine, VolumeDebugPanel, type VolumeDebugLine } from './VolumeDebugPanel';
 import './FooterRow.css';
 
 interface FooterRowProps {
@@ -13,6 +14,8 @@ interface FooterRowProps {
   // Settings > Advanced > Audio > Volume Step, 0..1.
   volumeStep: number;
   debugOverlay?: boolean;
+  // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
+  volumeDebug?: boolean;
 }
 
 // Un-muting by double-tap with nothing to go back to (muted when the app
@@ -23,7 +26,14 @@ const UNMUTE_FALLBACK = 0.5;
 // opening a vertical volume slider) centered under the first and the Gear
 // under the third. (The original always-visible horizontal slider was an
 // option until 2026-09-28.)
-export function FooterRow({ volume, onVolumeChange, onOpenSettings, volumeStep, debugOverlay = false }: FooterRowProps) {
+export function FooterRow({
+  volume,
+  onVolumeChange,
+  onOpenSettings,
+  volumeStep,
+  debugOverlay = false,
+  volumeDebug = false,
+}: FooterRowProps) {
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   const volumeTitle = useShortcutTitle('Volume', 'volumeDown', 'volumeUp');
   const muted = volume === 0;
@@ -41,6 +51,7 @@ export function FooterRow({ volume, onVolumeChange, onOpenSettings, volumeStep, 
         step={volumeStep}
         title={volumeTitle}
         debugOverlay={debugOverlay}
+        volumeDebug={volumeDebug}
       >
         {speaker}
       </VolumePopup>
@@ -63,6 +74,7 @@ interface VolumePopupProps {
   step: number;
   title: string | undefined;
   debugOverlay: boolean;
+  volumeDebug: boolean;
   children: ReactNode;
 }
 
@@ -70,23 +82,31 @@ interface VolumePopupProps {
 // it. It stays open until a tap lands anywhere outside the button and panel
 // (or the speaker is pressed again, or Esc). That tap isn't swallowed -- it
 // still does whatever it landed on, so e.g. Play works in one tap.
-function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, children }: VolumePopupProps) {
+function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volumeDebug, children }: VolumePopupProps) {
   const [open, setOpen] = useState(false);
   // Double-tapping the slider mutes, remembering the volume it had; another
   // double-tap (while at 0) goes back to it. Kept here, not in the slider,
   // which unmounts whenever the panel closes -- so it lasts while the app is
   // open, though not across a reload.
   const volumeBeforeMuteRef = useRef<number | null>(null);
+  const [debugLines, setDebugLines] = useState<VolumeDebugLine[]>([]);
+  const onDebug = useCallback(
+    (kind: string, text: string) => setDebugLines((lines) => addVolumeDebugLine(lines, kind, text)),
+    [],
+  );
   const onDoubleTap = useCallback(
     (volumeBefore: number) => {
       if (volumeBefore > 0) {
         volumeBeforeMuteRef.current = volumeBefore;
         onVolumeChange(0);
+        if (volumeDebug) onDebug('mute', `MUTE (was ${Math.round(volumeBefore * 100)}%)`);
       } else {
-        onVolumeChange(volumeBeforeMuteRef.current ?? UNMUTE_FALLBACK);
+        const back = volumeBeforeMuteRef.current ?? UNMUTE_FALLBACK;
+        onVolumeChange(back);
+        if (volumeDebug) onDebug('mute', `UN-MUTE -> ${Math.round(back * 100)}%`);
       }
     },
-    [onVolumeChange],
+    [onVolumeChange, volumeDebug, onDebug],
   );
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
@@ -129,6 +149,7 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, childr
 
   return (
     <div className="volume-popup" ref={wrapRef}>
+      {volumeDebug && <VolumeDebugPanel lines={debugLines} />}
       {open && (
         <div className="volume-popup__panel" ref={panelRef}>
           <span className="volume-popup__value" aria-hidden="true">
@@ -141,6 +162,7 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, childr
               orientation="vertical"
               step={step}
               onDoubleTap={onDoubleTap}
+              onDebug={volumeDebug ? onDebug : undefined}
               debugOverlay={debugOverlay}
               sliderRef={(el) => (sliderRef.current = el)}
             />

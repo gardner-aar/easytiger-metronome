@@ -106,6 +106,8 @@ export interface PersistedAppState {
   // bpm/dialLook.ts.)
   dialDebugOverlay: boolean;
   queueDebugOverlay: boolean;
+  // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
+  volumeDebugOverlay: boolean;
   // (volumePopup was removed 2026-09-28: the footer's speaker always opens
   // the pop-up slider, FooterRow.tsx. A saved value is ignored.)
   pendulumArcWidth: number;
@@ -219,6 +221,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
   // dev-only aid, same rationale as dialDebugOverlay.
   queueDebugOverlay: false,
+  volumeDebugOverlay: false,
   // Swing Width: 0..1, mapped to 10-60 degrees in PendulumAnimation.tsx.
   // 0.7 = 45 degrees, about a real mechanical metronome's swing.
   pendulumArcWidth: 0.7,
@@ -306,6 +309,7 @@ export const ADVANCED_DEFAULTS = {
   startStopLook: DEFAULT_APP_STATE.startStopLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
+  volumeDebugOverlay: DEFAULT_APP_STATE.volumeDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
@@ -531,6 +535,8 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     queueDebugOverlay:
       typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
+    volumeDebugOverlay:
+      typeof p.volumeDebugOverlay === 'boolean' ? p.volumeDebugOverlay : DEFAULT_APP_STATE.volumeDebugOverlay,
     pendulumArcWidth: isValidSpacing(p.pendulumArcWidth) ? p.pendulumArcWidth : DEFAULT_APP_STATE.pendulumArcWidth,
     pendulumStopFallbackThreshold: isValidSpacing(p.pendulumStopFallbackThreshold)
       ? p.pendulumStopFallbackThreshold

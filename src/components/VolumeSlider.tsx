@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import './VolumeSlider.css';
 
@@ -19,6 +19,10 @@ interface VolumeSliderProps {
   // A double-tap on the slider (FooterRow.tsx: mute / un-mute). Gets the
   // volume from before the first tap, since that tap already moved it.
   onDoubleTap?: (volumeBefore: number) => void;
+  // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx):
+  // every raw event and decision, as it happens. `kind` lets the panel fold a
+  // run of the same event into one line.
+  onDebug?: (kind: string, text: string) => void;
 }
 
 // Within this many px of either end of the line, a drag reads exactly 0 or
@@ -30,8 +34,9 @@ const END_SNAP_PX = 6;
 // A double-tap: the second press lands within DOUBLE_TAP_MS of the first
 // one's release and within DOUBLE_TAP_SLOP_PX of it, and the first was a tap
 // (released within TAP_MAX_MS, having moved no more than DOUBLE_TAP_SLOP_PX).
-const DOUBLE_TAP_MS = 400;
-const TAP_MAX_MS = 300;
+// (500 / 400 since 2026-09-28: 400 / 300 missed real double-taps.)
+const DOUBLE_TAP_MS = 500;
+const TAP_MAX_MS = 400;
 const DOUBLE_TAP_SLOP_PX = 24;
 
 function clamp01(v: number): number {
@@ -63,6 +68,7 @@ export function VolumeSlider({
   sliderRef,
   step = 0.01,
   onDoubleTap,
+  onDebug,
 }: VolumeSliderProps) {
   const vertical = orientation === 'vertical';
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -84,22 +90,63 @@ export function VolumeSlider({
   // drags nor sets the volume.
   const doubleTapPressRef = useRef(false);
 
+  // Where a point is along the line, in px from its start (the bottom when
+  // vertical), and the line's length.
+  const measure = useCallback(
+    (clientX: number, clientY: number): { along: number; length: number } | null => {
+      const el = lineRef.current ?? trackRef.current;
+      if (!el) return null;
+      const rect = el.getBoundingClientRect();
+      const length = vertical ? rect.height : rect.width;
+      if (length <= 0) return null;
+      return { along: vertical ? rect.bottom - clientY : clientX - rect.left, length };
+    },
+    [vertical],
+  );
+
   // The pointer's position along the track, 0..1 (bottom to top when
   // vertical).
   const valueFromPointer = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>): number => {
-      const el = lineRef.current ?? trackRef.current;
-      if (!el) return volume;
-      const rect = el.getBoundingClientRect();
-      const length = vertical ? rect.height : rect.width;
-      if (length <= 0) return volume;
-      const along = vertical ? rect.bottom - e.clientY : e.clientX - rect.left;
-      if (along <= END_SNAP_PX) return 0;
-      if (along >= length - END_SNAP_PX) return 1;
-      return snap(along / length, step);
+      const m = measure(e.clientX, e.clientY);
+      if (!m) return volume;
+      if (m.along <= END_SNAP_PX) return 0;
+      if (m.along >= m.length - END_SNAP_PX) return 1;
+      return snap(m.along / m.length, step);
     },
-    [volume, vertical, step],
+    [volume, measure, step],
   );
+
+  // Debug overlay: one line per event, with where it was and when.
+  const lastEventAtRef = useRef(0);
+  const debugLine = useCallback(
+    (kind: string, e: { clientX: number; clientY: number; timeStamp: number }, extra: string) => {
+      if (!onDebug) return;
+      const m = measure(e.clientX, e.clientY);
+      const dt = lastEventAtRef.current ? Math.round(e.timeStamp - lastEventAtRef.current) : 0;
+      lastEventAtRef.current = e.timeStamp;
+      const where = m ? `along ${m.along.toFixed(1)}/${m.length.toFixed(0)}` : 'no line';
+      onDebug(kind, `+${dt}ms ${kind} y${e.clientY.toFixed(0)} ${where} ${extra}`);
+    },
+    [onDebug, measure],
+  );
+
+  // The raw touch stream too (debug only), to compare with the pointer
+  // events it becomes: if pointer events stop while touches keep coming, the
+  // browser cancelled or re-targeted the pointer.
+  useEffect(() => {
+    const el = trackRef.current;
+    if (!el || !onDebug) return;
+    const onTouch = (e: TouchEvent) => {
+      const t = e.changedTouches[0];
+      if (t) debugLine(e.type, { clientX: t.clientX, clientY: t.clientY, timeStamp: e.timeStamp }, `touches ${e.touches.length}`);
+    };
+    const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+    for (const t of types) el.addEventListener(t, onTouch, { passive: true });
+    return () => {
+      for (const t of types) el.removeEventListener(t, onTouch);
+    };
+  }, [onDebug, debugLine]);
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
@@ -113,16 +160,22 @@ export function VolumeSlider({
       }
       const now = performance.now();
       const prev = tapRef.current;
-      if (
-        onDoubleTap &&
-        prev &&
-        prev.upAt > 0 &&
-        now - prev.upAt <= DOUBLE_TAP_MS &&
-        Math.hypot(e.clientX - prev.x, e.clientY - prev.y) <= DOUBLE_TAP_SLOP_PX
-      ) {
+      const gap = prev && prev.upAt > 0 ? now - prev.upAt : null;
+      const dist = prev ? Math.hypot(e.clientX - prev.x, e.clientY - prev.y) : null;
+      const isDouble =
+        !!onDoubleTap && gap !== null && gap <= DOUBLE_TAP_MS && dist !== null && dist <= DOUBLE_TAP_SLOP_PX;
+      if (onDebug) {
+        const why = !prev
+          ? 'no earlier press'
+          : prev.upAt === 0
+            ? 'earlier press was not a tap'
+            : `gap ${Math.round(gap!)}ms (<=${DOUBLE_TAP_MS}) dist ${Math.round(dist!)}px (<=${DOUBLE_TAP_SLOP_PX})`;
+        debugLine('pointerdown', e, `[${e.pointerType}] dbl ${isDouble ? 'YES' : 'no'}: ${why}`);
+      }
+      if (isDouble && prev) {
         tapRef.current = null;
         doubleTapPressRef.current = true;
-        onDoubleTap(prev.volumeBefore);
+        onDoubleTap!(prev.volumeBefore);
         return;
       }
       tapRef.current = { x: e.clientX, y: e.clientY, downAt: now, upAt: 0, volumeBefore: volume, moved: false };
@@ -130,7 +183,7 @@ export function VolumeSlider({
       setDragging(true);
       onChange(valueFromPointer(e));
     },
-    [onChange, valueFromPointer, onDoubleTap, volume],
+    [onChange, valueFromPointer, onDoubleTap, volume, onDebug, debugLine],
   );
 
   const onPointerMove = useCallback(
@@ -138,26 +191,40 @@ export function VolumeSlider({
       if (!draggingRef.current) return;
       const tap = tapRef.current;
       if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > DOUBLE_TAP_SLOP_PX) tap.moved = true;
-      onChange(valueFromPointer(e));
+      const v = valueFromPointer(e);
+      if (onDebug) debugLine('pointermove', e, `-> ${Math.round(v * 100)}%`);
+      onChange(v);
     },
-    [onChange, valueFromPointer],
+    [onChange, valueFromPointer, onDebug, debugLine],
   );
 
-  const endDrag = useCallback(() => {
-    if (doubleTapPressRef.current) {
-      doubleTapPressRef.current = false;
-      return;
-    }
-    const tap = tapRef.current;
-    if (tap) {
-      const now = performance.now();
-      // Only a quick, still press can be a double-tap's first half.
-      if (!tap.moved && now - tap.downAt <= TAP_MAX_MS) tap.upAt = now;
-      else tapRef.current = null;
-    }
-    draggingRef.current = false;
-    setDragging(false);
-  }, []);
+  const endDrag = useCallback(
+    (e: ReactPointerEvent<HTMLDivElement>) => {
+      if (doubleTapPressRef.current) {
+        doubleTapPressRef.current = false;
+        if (onDebug) debugLine(e.type, e, '(end of the double-tap)');
+        return;
+      }
+      const tap = tapRef.current;
+      let note = '';
+      if (tap) {
+        const now = performance.now();
+        const held = Math.round(now - tap.downAt);
+        // Only a quick, still press can be a double-tap's first half.
+        if (!tap.moved && now - tap.downAt <= TAP_MAX_MS) {
+          tap.upAt = now;
+          note = `tap (held ${held}ms)`;
+        } else {
+          tapRef.current = null;
+          note = tap.moved ? 'not a tap: moved' : `not a tap: held ${held}ms (>${TAP_MAX_MS})`;
+        }
+      }
+      if (onDebug) debugLine(e.type, e, note);
+      draggingRef.current = false;
+      setDragging(false);
+    },
+    [onDebug, debugLine],
+  );
 
   const onKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -197,6 +264,7 @@ export function VolumeSlider({
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
+      onLostPointerCapture={onDebug ? (e) => debugLine('lostpointercapture', e, '') : undefined}
       onKeyDown={onKeyDown}
       tabIndex={0}
       role="slider"

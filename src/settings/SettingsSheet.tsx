@@ -248,6 +248,8 @@ interface SettingsSheetProps {
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
+  volumeDebugOverlay: boolean;
+  onVolumeDebugOverlayChange: (enabled: boolean) => void;
   onQueueDebugOverlayChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
   onPendulumArcWidthChange: (width: number) => void;
@@ -463,6 +465,8 @@ export function SettingsSheet({
   dialDebugOverlay,
   onDialDebugOverlayChange,
   queueDebugOverlay,
+  volumeDebugOverlay,
+  onVolumeDebugOverlayChange,
   onQueueDebugOverlayChange,
   pendulumArcWidth,
   onPendulumArcWidthChange,
@@ -1486,6 +1490,12 @@ export function SettingsSheet({
             <span className="settings-toggle-knob" />
           </button>
         </div>
+
+        <LookToggle label="Volume Debug Overlay" on={volumeDebugOverlay} onChange={onVolumeDebugOverlayChange} />
+        <p className="settings-hint">
+          Lists the volume slider&rsquo;s touch and pointer events at the top of the screen as they happen: timing,
+          position along the slider, the value set, and why a double-tap did or didn&rsquo;t count.
+        </p>
 
         <div className="settings-toggle-row">
           <span className="settings-toggle-row__label">Console Debug Logging</span>
