@@ -62,12 +62,22 @@
 }
 
 /* Flash Downbeat > Header Line (useDownbeatFlash.ts, see the flash styles
-   below): on beat 1 the line turns the Main area's accent and thickens
-   upward to 3px, easing back with the fade. The Main area's accent, not the
-   animation's --anim-on: the header is part of the main screen. */
-.main-screen[data-flash-style='line'] .main-screen__header::after {
-  height: calc(1px + var(--flash, 0) * 2px);
-  background: color-mix(in srgb, var(--accent) var(--flash-pct, 0%), var(--text-secondary));
+   below): on beat 1 a 6px bar of the glow color lies over the line and
+   fades out -- the same thickness, color and fade as Border. The Main
+   area's --highlight rather than the animation's --anim-on: the header is
+   part of the main screen. Grows up from the line, into the header's own
+   bottom padding, so it never covers the animation area. */
+.main-screen[data-flash-style='line'] .main-screen__header::before {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 0;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--highlight);
+  opacity: var(--flash, 0);
+  pointer-events: none;
 }
 
 .main-screen__header-row {
@@ -149,9 +159,8 @@
 }
 
 /* ---- Settings > Animation > Flash Downbeat (useDownbeatFlash.ts) ----
-   --flash runs 1 -> 0 over each downbeat's fade (--flash-pct is the same as
-   a percentage), written on .main-screen every animation frame from the
-   audio clock, along with the style in data-flash-style. Nothing here
+   --flash runs 1 -> 0 over each downbeat's fade, written on .main-screen
+   every animation frame from the audio clock, along with the style in data-flash-style. Nothing here
    transitions: the value itself is the animation. */
 
 /* Background: a wash of the lit-beat glow behind the drawing (the counter and

@@ -9,10 +9,8 @@ import type { DownbeatFlash } from './downbeatFlash';
 const FLASH_SEC = 0.15;
 const FLASH_BEAT_FRACTION = 0.4;
 
-// Writes `--flash` (1 at the downbeat's click, easing out to 0) and the same
-// as a percentage in `--flash-pct` (for color-mix(), which then needs no
-// calc()) straight onto `rootRef`'s element each animation frame, from the
-// audio clock (CLAUDE.md's animation-sync rule) -- no CSS transition, no
+// Writes `--flash` (1 at the downbeat's click, easing out to 0) straight onto
+// `rootRef`'s element each animation frame, from the audio clock (CLAUDE.md's animation-sync rule) -- no CSS transition, no
 // setTimeout, no React state. It's the main screen's root, so both the
 // animation frame and the header inherit them; the style itself is the
 // root's `data-flash-style` (MainScreen.css). Only beat 1 of a Count flashes: with
@@ -51,7 +49,6 @@ export function useDownbeatFlash(
       if (rounded !== shown && el) {
         shown = rounded;
         el.style.setProperty('--flash', String(rounded));
-        el.style.setProperty('--flash-pct', `${Math.round(rounded * 100)}%`);
       }
       rafId = requestAnimationFrame(frame);
     }
@@ -60,7 +57,6 @@ export function useDownbeatFlash(
     return () => {
       cancelAnimationFrame(rafId);
       el.style.removeProperty('--flash');
-      el.style.removeProperty('--flash-pct');
     };
   }, [rootRef, getScheduler, style]);
 }
