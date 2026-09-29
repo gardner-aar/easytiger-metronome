@@ -27,6 +27,8 @@ export type ShortcutId =
   | 'animNext'
   | 'animPrev'
   | 'beatCounter'
+  | 'flashNext'
+  | 'flashPrev'
   | 'themeNext'
   | 'themePrev'
   | 'help'
@@ -240,6 +242,15 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         // V for View.
         label: 'Beat Counter on / off',
         keySets: [[{ id: 'beatCounter', keys: ['V'], match: plainLetter('v') }]],
+      },
+      {
+        label: 'Flash Downbeat: Off → Border → Background → Header Line',
+        keySets: [
+          [
+            { id: 'flashNext', keys: ['F'], match: plainLetter('f') },
+            { id: 'flashPrev', keys: ['Shift', 'F'], match: shiftLetter('f') },
+          ],
+        ],
       },
     ],
   },

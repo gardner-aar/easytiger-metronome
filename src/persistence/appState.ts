@@ -26,7 +26,14 @@ import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/t
 import { DEFAULT_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
-import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
+import {
+  DEFAULT_DOWNBEAT_FLASH,
+  DEFAULT_DOWNBEAT_FLASH_COLOR,
+  isDownbeatFlash,
+  isDownbeatFlashColor,
+  type DownbeatFlash,
+  type DownbeatFlashColor,
+} from '../animation/downbeatFlash';
 import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -56,9 +63,11 @@ export interface PersistedAppState {
   animationHue: HueTheme;
   // Settings > Animation: the Beat Counter strip across the top of the
   // animation area (BeatCounter.tsx), and the Flash Downbeat style
-  // (downbeatFlash.ts). Main settings, so Restore Defaults leaves them.
+  // (downbeatFlash.ts) and its color. Main settings, so Restore Defaults
+  // leaves them.
   beatCounter: boolean;
   downbeatFlash: DownbeatFlash;
+  downbeatFlashColor: DownbeatFlashColor;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
   // gaps, or an EMA with tapEmaAlpha -- both kept for beta testers to
@@ -180,6 +189,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationHue: 'apricot',
   beatCounter: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
+  downbeatFlashColor: DEFAULT_DOWNBEAT_FLASH_COLOR,
   tapAlgorithm: 'average',
   tapAverageGaps: 4,
   tapEmaAlpha: 0.2,
@@ -563,6 +573,9 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.startStopSide,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
+    downbeatFlashColor: isDownbeatFlashColor(p.downbeatFlashColor)
+      ? p.downbeatFlashColor
+      : DEFAULT_APP_STATE.downbeatFlashColor,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
     keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,

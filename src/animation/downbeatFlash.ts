@@ -12,8 +12,22 @@ export const DOWNBEAT_FLASH_OPTIONS: readonly { key: DownbeatFlash; label: strin
   { key: 'line', label: 'Header Line' },
 ];
 
+export const DOWNBEAT_FLASH_ORDER: readonly DownbeatFlash[] = DOWNBEAT_FLASH_OPTIONS.map((o) => o.key);
+
 export const DEFAULT_DOWNBEAT_FLASH: DownbeatFlash = 'off';
 
 export function isDownbeatFlash(v: unknown): v is DownbeatFlash {
   return DOWNBEAT_FLASH_OPTIONS.some((o) => o.key === v);
+}
+
+// The flash's color, the same for every style (2026-09-29, a toggle to try
+// both on a device): 'glow' is the drawing's lit-beat glow (--anim-on),
+// 'count' the Beat Counter's "1" (--anim-count-downbeat). Both from the
+// animation area's Color, including the Header Line's bar (MainScreen.css).
+export type DownbeatFlashColor = 'glow' | 'count';
+
+export const DEFAULT_DOWNBEAT_FLASH_COLOR: DownbeatFlashColor = 'glow';
+
+export function isDownbeatFlashColor(v: unknown): v is DownbeatFlashColor {
+  return v === 'glow' || v === 'count';
 }

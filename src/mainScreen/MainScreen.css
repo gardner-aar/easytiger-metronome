@@ -62,21 +62,22 @@
 }
 
 /* Flash Downbeat > Header Line (useDownbeatFlash.ts, see the flash styles
-   below): on beat 1 a 12px bar of the glow color hangs just below the line
-   and fades out -- Border's color and fade at twice its thickness. The Main
-   area's --highlight rather than the animation's --anim-on: the header is
-   part of the main screen. It lies over the top edge of the animation area
-   (z-index puts it above the frame, which comes later in the DOM) only
-   while it's visible, and never takes a touch. */
-.main-screen[data-flash-style='line'] .main-screen__header::before {
-  content: '';
+   below): on beat 1 a 12px bar hangs just below the line and fades out --
+   Border's color and fade at twice its thickness. Its own element
+   (MainScreen.tsx), carrying the frame's data-anim-hue, so --flash-color
+   resolves in the animation's Color like the frame's flashes do; only
+   rendered with this style on, and absolutely positioned, so the header's
+   flex row and phone landscape's grid are untouched. It lies over the top
+   edge of the animation area (z-index puts it above the frame, which comes
+   later in the DOM) and never takes a touch. */
+.main-screen__flash-line {
   position: absolute;
   left: 16px;
   right: 16px;
   top: 100%;
   height: 12px;
   border-radius: 0 0 6px 6px;
-  background: var(--highlight);
+  background: var(--flash-color);
   opacity: var(--flash, 0);
   pointer-events: none;
   z-index: 4;
@@ -165,13 +166,29 @@
    every animation frame from the audio clock, along with the style in data-flash-style. Nothing here
    transitions: the value itself is the animation. */
 
+/* The flash color, the same for every style (data-flash-color, Settings >
+   Animation > Flash in Count 1 Color): the drawing's lit-beat glow, or the
+   Beat Counter's "1". Declared on the elements that carry the animation's
+   Color (a var() in a custom property resolves where it's declared), so all
+   three styles flash the same color even when the animation area runs a
+   different Color than the page. */
+.main-screen__animation-frame,
+.main-screen__flash-line {
+  --flash-color: var(--anim-on);
+}
+
+.main-screen[data-flash-color='count'] .main-screen__animation-frame,
+.main-screen[data-flash-color='count'] .main-screen__flash-line {
+  --flash-color: var(--anim-count-downbeat);
+}
+
 /* Background: a wash of the lit-beat glow behind the drawing (the counter and
    the stage are positioned, so they paint over it). */
 .main-screen[data-flash-style='background'] .main-screen__animation-frame::before {
   content: '';
   position: absolute;
   inset: 0;
-  background: var(--anim-on);
+  background: var(--flash-color);
   opacity: calc(var(--flash, 0) * 0.45);
   pointer-events: none;
 }
@@ -183,7 +200,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 6px var(--anim-on);
+  box-shadow: inset 0 0 0 6px var(--flash-color);
   opacity: var(--flash, 0);
   pointer-events: none;
   z-index: 2;

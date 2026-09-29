@@ -58,6 +58,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `W` / `Shift+W` | Cycle Click Sound (W for Wood) -- Click mode only; shows "Click Sound: Wood" above the Click button for 1.5s | no |
 | View | `A` / `Shift+A`, `→` / `←`, `L` / `H` | Next / previous animation (same as a swipe) | no |
 | | `V` | Beat Counter on / off (V for View; same as Settings > Animation > Beat Counter), with a "Beat Counter: On" toast -- it's also hidden when Count and Sub are both off, so the toast says which it is | no |
+| | `F` / `Shift+F` | Cycle Flash Downbeat: Off -> Border -> Background -> Header Line (same as Settings > Animation > Flash Downbeat), with a "Flash Downbeat: Border" toast -- nothing flashes while stopped or with Count off, so the toast says which it is | no |
 | App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
 | | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |

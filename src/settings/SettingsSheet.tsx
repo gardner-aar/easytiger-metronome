@@ -17,7 +17,7 @@ import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { ANIMATION_OPTIONS, animationLabel } from '../animation/animationList';
-import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash } from '../animation/downbeatFlash';
+import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash, type DownbeatFlashColor } from '../animation/downbeatFlash';
 import type { AnimationKey } from '../persistence/appState';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
@@ -184,13 +184,15 @@ interface SettingsSheetProps {
   // Set when Settings was opened to a specific page (see SettingsEntryPage).
   initialPage?: SettingsEntryPage | null;
   // Settings > Animation: which animation shows, the Beat Counter strip, and
-  // the Flash Downbeat style (useDownbeatFlash.ts).
+  // the Flash Downbeat style (useDownbeatFlash.ts) and color.
   animationKey: AnimationKey;
   onAnimationKeyChange: (key: AnimationKey) => void;
   beatCounter: boolean;
   onBeatCounterChange: (on: boolean) => void;
   downbeatFlash: DownbeatFlash;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
+  downbeatFlashColor: DownbeatFlashColor;
+  onDownbeatFlashColorChange: (color: DownbeatFlashColor) => void;
   // Gates the Click Sound picker's audio preview -- per its own page's
   // comment, a preview only ever plays while the metronome itself is
   // stopped.
@@ -418,6 +420,8 @@ export function SettingsSheet({
   onBeatCounterChange,
   downbeatFlash,
   onDownbeatFlashChange,
+  downbeatFlashColor,
+  onDownbeatFlashColorChange,
   isPlaying,
   volume,
   clickKit,
@@ -727,7 +731,15 @@ export function SettingsSheet({
         </ul>
         <p className="settings-hint">
           A quick flash on beat 1. Needs a Count. Border and Background flash the animation area; Header Line
-          flashes the line under the app name.
+          flashes the line under the app name. F cycles these on a keyboard.
+        </p>
+        <LookToggle
+          label="Flash in Count 1 Color"
+          on={downbeatFlashColor === 'count'}
+          onChange={(on) => onDownbeatFlashColorChange(on ? 'count' : 'glow')}
+        />
+        <p className="settings-hint">
+          On: the flash matches the Beat Counter's 1. Off: it matches the animation's lit beat.
         </p>
       </SettingsPageShell>
     );

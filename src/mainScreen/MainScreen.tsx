@@ -24,7 +24,7 @@ import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { KaraokeAnimation } from '../animation/KaraokeAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
-import type { DownbeatFlash } from '../animation/downbeatFlash';
+import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
 import { MoreIcon } from '../components/icons';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
@@ -115,6 +115,7 @@ export function MainScreen() {
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
+  const [downbeatFlashColor, setDownbeatFlashColor] = useState(persisted.downbeatFlashColor);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
   const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
@@ -296,6 +297,7 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
+      downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -345,6 +347,7 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
+      downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -737,6 +740,14 @@ export function MainScreen() {
         showModeToast(`Beat Counter: ${next ? 'On' : 'Off'}`);
         break;
       }
+      case 'flashNext':
+      case 'flashPrev': {
+        const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, id === 'flashNext' ? 1 : -1);
+        setDownbeatFlash(next);
+        // Nothing flashes while stopped (or with Count off), so say which.
+        showModeToast(`Flash Downbeat: ${DOWNBEAT_FLASH_OPTIONS.find((o) => o.key === next)!.label}`);
+        break;
+      }
       case 'themeNext':
       case 'themePrev': {
         const next = cycle(THEME_ORDER, theme, id === 'themeNext' ? 1 : -1);
@@ -810,7 +821,9 @@ export function MainScreen() {
 
   return (
     <ShortcutHintsContext value={hintsActive}>
-    <div ref={screenRef} className="main-screen" data-hand={startStopSide} data-flash-style={downbeatFlash}>
+    <div ref={screenRef} className="main-screen" data-hand={startStopSide} data-flash-style={downbeatFlash}
+      data-flash-color={downbeatFlashColor}
+    >
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
           number's font and the BPM display's own text color -- see
@@ -829,6 +842,10 @@ export function MainScreen() {
       >
         {resolveAppHeaderName(appHeaderName)}
       </button>
+      {/* Flash Downbeat > Header Line's bar. An element rather than a
+          pseudo-element so it can carry the animation's Color, like the
+          frame's flashes (MainScreen.css). */}
+      {downbeatFlash === 'line' && <span className="main-screen__flash-line" data-anim-hue={shownAnimationHue} />}
       {/* Where a keyboard is likely (hintsActive): a way to find the
           shortcut list without knowing about `?`. */}
       {hintsActive && (
@@ -974,6 +991,8 @@ export function MainScreen() {
             onBeatCounterChange={setBeatCounter}
             downbeatFlash={downbeatFlash}
             onDownbeatFlashChange={setDownbeatFlash}
+            downbeatFlashColor={downbeatFlashColor}
+            onDownbeatFlashColorChange={setDownbeatFlashColor}
             isPlaying={isPlaying}
             volume={volume}
             clickKit={clickConfig.clickKit}
