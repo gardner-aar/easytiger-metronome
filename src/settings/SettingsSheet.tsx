@@ -40,6 +40,7 @@ import {
   TAP_EMA_ALPHA_RANGE,
   TAP_MIN_TAPS_RANGE,
   TAP_TIMEOUT_MS_RANGE,
+  VOLUME_STEP_RANGE,
   type StartStopSide,
 } from '../persistence/appState';
 import {
@@ -201,6 +202,9 @@ interface SettingsSheetProps {
   // the metronome plays -- see outputBus.ts.
   darken: number;
   onDarkenChange: (darken: number) => void;
+  // Settings > Advanced > Audio > Volume Step (whole percent).
+  volumeStep: number;
+  onVolumeStepChange: (step: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   hueTheme: HueTheme;
@@ -418,6 +422,8 @@ export function SettingsSheet({
   onClickKitChange,
   darken,
   onDarkenChange,
+  volumeStep,
+  onVolumeStepChange,
   theme,
   onThemeChange,
   hueTheme,
@@ -1358,6 +1364,18 @@ export function SettingsSheet({
   if (page === 'advAudio') {
     return (
       <SettingsPageShell title="Audio" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <LookSlider
+          label="Volume Step"
+          value={volumeStep}
+          display={`${volumeStep}%`}
+          range={VOLUME_STEP_RANGE}
+          scale={['Finer', 'Coarser']}
+          onChange={onVolumeStepChange}
+        />
+        <p className="settings-hint">
+          How far the volume slider moves at a time. Double-tap the slider to mute; double-tap again to go back to where
+          it was.
+        </p>
         {/* Tuning tool for balancing the sample Click Sounds by ear (see
             clickKits.ts). Applies live while the metronome is playing, and to
             the Click Sound picker's preview. Synth sounds are unaffected. */}

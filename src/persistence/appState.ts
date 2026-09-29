@@ -121,6 +121,9 @@ export interface PersistedAppState {
   darken: number;
   // Settings > Advanced > Click Sound Levels -- see clickKits.ts.
   clickRoleGainsDb: ClickRoleGainsDb;
+  // Settings > Advanced > Audio > Volume Step: the volume slider's step, in
+  // whole percent (drags land on it; each arrow key moves by it).
+  volumeStep: number;
   // (bpmFontKey was removed 2026-09-28: the BPM font is Open Sans, bundled --
   // see index.css. A saved value is ignored.)
   // Settings > Advanced > Fonts & Header > BPM Dial Font Size -- px size of
@@ -226,6 +229,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   pendulumStopFallbackThreshold: 0.25,
   karaokeLook: DEFAULT_KARAOKE_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
+  // 1% felt too fine for the slider's size and how it's used (2026-09-28).
+  volumeStep: 2,
   darken: DEFAULT_DARKEN,
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
@@ -305,6 +310,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
+  volumeStep: DEFAULT_APP_STATE.volumeStep,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
@@ -341,6 +347,7 @@ export const TAP_EMA_ALPHA_RANGE = { min: 0.05, max: 0.9, step: 0.05 };
 // Below 1500ms, tempos slower than 60000 / ms BPM can't be tapped.
 export const TAP_TIMEOUT_MS_RANGE = { min: 1000, max: 2000, step: 50 };
 export const TAP_ACTIVE_SIZE_RANGE = { min: 72, max: 160, step: 4 };
+export const VOLUME_STEP_RANGE = { min: 1, max: 25, step: 1 };
 
 function inRange(v: unknown, r: { min: number; max: number }): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max;
@@ -533,6 +540,10 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
     darken: isValidDarken(p.darken) ? p.darken : DEFAULT_APP_STATE.darken,
+    volumeStep:
+      inRange(p.volumeStep, VOLUME_STEP_RANGE) && Number.isInteger(p.volumeStep)
+        ? p.volumeStep
+        : DEFAULT_APP_STATE.volumeStep,
     bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
       ? p.bpmDialFontSize
       : DEFAULT_APP_STATE.bpmDialFontSize,

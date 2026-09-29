@@ -70,7 +70,7 @@ const HEADER_TAP_MAX_TRAVEL_PX = 10;
 // ANIMATION_ORDER (animationList.ts) -- swiping left advances, swiping right
 // goes back, wrapping at either end.
 
-// The volume keys' step -- coarser than VolumeSlider's own 1% arrow step,
+// The volume keys' step -- coarser than VolumeSlider's own arrow step (Volume Step, default 2%),
 // which is for fine positioning once the slider has focus.
 const VOLUME_KEY_STEP = 0.05;
 
@@ -140,6 +140,7 @@ export function MainScreen() {
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
+  const [volumeStep, setVolumeStep] = useState(persisted.volumeStep);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
@@ -317,6 +318,7 @@ export function MainScreen() {
       karaokeLook,
       clickRoleGainsDb,
       darken,
+      volumeStep,
       bpmDialFontSize,
       bpmNumberWeight,
       bpmNumberSize,
@@ -364,6 +366,7 @@ export function MainScreen() {
       karaokeLook,
       clickRoleGainsDb,
       darken,
+      volumeStep,
       bpmDialFontSize,
       bpmNumberWeight,
       bpmNumberSize,
@@ -431,6 +434,7 @@ export function MainScreen() {
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
+    setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
@@ -956,6 +960,7 @@ export function MainScreen() {
         volume={volume}
         onVolumeChange={setVolume}
         onOpenSettings={() => openSettings()}
+        volumeStep={volumeStep / 100}
         debugOverlay={dialDebugOverlay}
       />
 
@@ -978,6 +983,8 @@ export function MainScreen() {
             onClickKitChange={(clickKit) => setClickConfig({ ...clickConfig, clickKit })}
             darken={darken}
             onDarkenChange={setDarken}
+            volumeStep={volumeStep}
+            onVolumeStepChange={setVolumeStep}
             theme={theme}
             onThemeChange={setTheme}
             hueTheme={hueTheme}

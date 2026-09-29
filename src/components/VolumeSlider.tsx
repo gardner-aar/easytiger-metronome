@@ -13,12 +13,34 @@ interface VolumeSliderProps {
   orientation?: 'horizontal' | 'vertical';
   // A ref to the focusable slider element, so its owner can focus it.
   sliderRef?: (el: HTMLDivElement | null) => void;
+  // The value's step, 0..1 (Settings > Advanced > Audio > Volume Step):
+  // drags land on it, and each arrow key moves by it.
+  step?: number;
+  // A double-tap on the slider (FooterRow.tsx: mute / un-mute). Gets the
+  // volume from before the first tap, since that tap already moved it.
+  onDoubleTap?: (volumeBefore: number) => void;
 }
 
-const STEP = 0.01;
+// Within this many px of either end of the line, a drag reads exactly 0 or
+// 100%. On an iPhone the point reported for a finger stops a little short of
+// where the fingertip seems to be, so without this the bottom read 1-3% until
+// the finger rolled off the glass on release (2026-09-28).
+const END_SNAP_PX = 6;
+
+// A double-tap: the second press lands within DOUBLE_TAP_MS of the first
+// one's release and within DOUBLE_TAP_SLOP_PX of it, and the first was a tap
+// (released within TAP_MAX_MS, having moved no more than DOUBLE_TAP_SLOP_PX).
+const DOUBLE_TAP_MS = 400;
+const TAP_MAX_MS = 300;
+const DOUBLE_TAP_SLOP_PX = 24;
 
 function clamp01(v: number): number {
   return Math.min(1, Math.max(0, v));
+}
+
+// Rounds to the step, then to whole percent (so 0.1 + 0.2 lands on 0.3).
+function snap(v: number, step: number): number {
+  return Math.round(clamp01(Math.round(v / step) * step) * 100) / 100;
 }
 
 // Custom pointer-driven slider, not a native <input type=range> -- CSS
@@ -39,6 +61,8 @@ export function VolumeSlider({
   title,
   orientation = 'horizontal',
   sliderRef,
+  step = 0.01,
+  onDoubleTap,
 }: VolumeSliderProps) {
   const vertical = orientation === 'vertical';
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -50,6 +74,15 @@ export function VolumeSlider({
   const lineRef = useRef<HTMLDivElement | null>(null);
   const draggingRef = useRef(false);
   const [dragging, setDragging] = useState(false);
+  // The last press, for spotting a double-tap: where and when it went down,
+  // the volume before it, whether it moved, and when it was released (0 while
+  // still down, or if it wasn't a tap).
+  const tapRef = useRef<{ x: number; y: number; downAt: number; upAt: number; volumeBefore: number; moved: boolean } | null>(
+    null,
+  );
+  // True from a double-tap's second press until its release: it neither
+  // drags nor sets the volume.
+  const doubleTapPressRef = useRef(false);
 
   // The pointer's position along the track, 0..1 (bottom to top when
   // vertical).
@@ -60,10 +93,12 @@ export function VolumeSlider({
       const rect = el.getBoundingClientRect();
       const length = vertical ? rect.height : rect.width;
       if (length <= 0) return volume;
-      const fraction = vertical ? (rect.bottom - e.clientY) / length : (e.clientX - rect.left) / length;
-      return Math.round(clamp01(fraction) * 100) / 100;
+      const along = vertical ? rect.bottom - e.clientY : e.clientX - rect.left;
+      if (along <= END_SNAP_PX) return 0;
+      if (along >= length - END_SNAP_PX) return 1;
+      return snap(along / length, step);
     },
-    [volume, vertical],
+    [volume, vertical, step],
   );
 
   const onPointerDown = useCallback(
@@ -76,22 +111,50 @@ export function VolumeSlider({
       } catch {
         // Ignored -- the drag below still starts either way.
       }
+      const now = performance.now();
+      const prev = tapRef.current;
+      if (
+        onDoubleTap &&
+        prev &&
+        prev.upAt > 0 &&
+        now - prev.upAt <= DOUBLE_TAP_MS &&
+        Math.hypot(e.clientX - prev.x, e.clientY - prev.y) <= DOUBLE_TAP_SLOP_PX
+      ) {
+        tapRef.current = null;
+        doubleTapPressRef.current = true;
+        onDoubleTap(prev.volumeBefore);
+        return;
+      }
+      tapRef.current = { x: e.clientX, y: e.clientY, downAt: now, upAt: 0, volumeBefore: volume, moved: false };
       draggingRef.current = true;
       setDragging(true);
       onChange(valueFromPointer(e));
     },
-    [onChange, valueFromPointer],
+    [onChange, valueFromPointer, onDoubleTap, volume],
   );
 
   const onPointerMove = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       if (!draggingRef.current) return;
+      const tap = tapRef.current;
+      if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > DOUBLE_TAP_SLOP_PX) tap.moved = true;
       onChange(valueFromPointer(e));
     },
     [onChange, valueFromPointer],
   );
 
   const endDrag = useCallback(() => {
+    if (doubleTapPressRef.current) {
+      doubleTapPressRef.current = false;
+      return;
+    }
+    const tap = tapRef.current;
+    if (tap) {
+      const now = performance.now();
+      // Only a quick, still press can be a double-tap's first half.
+      if (!tap.moved && now - tap.downAt <= TAP_MAX_MS) tap.upAt = now;
+      else tapRef.current = null;
+    }
     draggingRef.current = false;
     setDragging(false);
   }, []);
@@ -99,10 +162,10 @@ export function VolumeSlider({
   const onKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLDivElement>) => {
       if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
-        onChange(Math.round(clamp01(volume - STEP) * 100) / 100);
+        onChange(snap(volume - step, step));
         e.preventDefault();
       } else if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
-        onChange(Math.round(clamp01(volume + STEP) * 100) / 100);
+        onChange(snap(volume + step, step));
         e.preventDefault();
       } else if (e.key === 'Home') {
         onChange(0);
@@ -112,7 +175,7 @@ export function VolumeSlider({
         e.preventDefault();
       }
     },
-    [volume, onChange],
+    [volume, onChange, step],
   );
 
   const percent = volume * 100;
