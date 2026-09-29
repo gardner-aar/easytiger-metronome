@@ -22,9 +22,9 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 //
 // The whole bar shows (2026-09-28; it began as the Show All Counts option
 // beside a one-beat-per-line layout, removed the same day): every box numbered
-// and each followed by its syllables, in centered rows. Every item is one step
-// apart whatever the Sub (so with Swing too), a beat's box + syllables never
-// split across rows, and the row count is whatever makes the bar biggest in
+// and each followed by its syllables, in centered rows. The syllables are
+// evenly spaced (by the widest one this Sub has, plus Item Gap), so with Swing
+// too; a beat's box + syllables never split across rows, and the row count is whatever makes the bar biggest in
 // the frame (balanced: 4 beats go 2 + 2, not 3 + 1). Only the first row has
 // room above it for the ball; on lower rows its hop may pass over the row
 // above. With Count off it's one beat: the heart box and its syllables. With a
@@ -60,11 +60,12 @@ const BOX_OUTER = BOX_HALF + BOX_STROKE / 2;
 // The heart inside the box with Count off.
 const HEART_HALF = 16;
 const FONT = 26;
-// Space between neighbouring items' edges.
-const ITEM_GAP = 12;
-// Every item is one pitch from the next (wide enough for the box, the widest
-// item -- "(ah)" is ~48 units at FONT), and rows are this far apart.
-const PITCH = 2 * BOX_OUTER + ITEM_GAP;
+// Rough widths (em) of the syllable glyphs in a bold system face -- only used
+// for spacing, so they needn't be exact.
+const GLYPH_EM: Record<string, number> = {
+  '&': 0.72, l: 0.28, e: 0.58, i: 0.28, a: 0.58, h: 0.62, '(': 0.33, ')': 0.33,
+};
+// Rows are this far apart.
 const ROW_PITCH = 2 * BOX_OUTER + 22;
 // An x-height top with dominant-baseline: central, as a fraction of the font
 // size (the syllables are lowercase; "&" and "l" are taller, so the ball
@@ -111,6 +112,12 @@ const SYLLABLES: Record<2 | 3 | 4, string[]> = {
 };
 
 const f2 = (n: number) => n.toFixed(2);
+
+function textWidth(s: string): number {
+  let em = 0;
+  for (const c of s) em += GLYPH_EM[c] ?? 0.6;
+  return em * FONT;
+}
 
 // A heart centered on 0,0, 2 * half wide.
 function heartPath(half: number): string {
@@ -186,14 +193,26 @@ export function karaokeLayout(
   const items: Item[] = [];
   const beatStart: number[] = [];
   const beats = count ?? 1;
+  // Spacing (Settings: Karaoke Item Gap = gap, the space between neighbouring
+  // items' edges). The syllables are evenly spaced, one step apart -- the
+  // widest syllable this Sub has, plus the gap -- so short ones ("le li")
+  // pack tighter than long ones ("(e) & (ah)"); the box sits one gap before
+  // its first syllable, and the next beat's box one gap after its last.
+  const gap = look.itemGap;
+  const sylW = Math.max(0, ...syl.map((s, i) => textWidth(label(s, i + 1))));
+  const step = sylW + gap;
+  const boxToSyl = BOX_OUTER + gap + sylW / 2;
+  // A beat's width, from its box's left edge to its last syllable's right
+  // edge; beats in a row are a gap apart.
+  const unitW = 2 * BOX_OUTER + (syl.length > 0 ? gap + syl.length * sylW + (syl.length - 1) * gap : 0);
+  const unitPitch = unitW + gap;
   // Rows: whichever count (with the beats spread evenly over them) makes the
   // bar biggest; on a tie, fewer rows.
-  const unitW = perBeat * PITCH;
   let best = { scale: -1, perRow: beats };
   for (let rows = 1; rows <= beats; rows++) {
     const perRow = Math.ceil(beats / rows);
     if (Math.ceil(beats / perRow) !== rows) continue;
-    const w = perRow * unitW - ITEM_GAP;
+    const w = perRow * unitPitch - gap;
     const h = (rows - 1) * ROW_PITCH + BOX_OUTER - top;
     const s = Math.min(availW / w, availH / h);
     if (s > best.scale + 1e-9) best = { scale: s, perRow };
@@ -203,23 +222,24 @@ export function karaokeLayout(
     const row = Math.floor(b / best.perRow);
     const inRow = Math.min(best.perRow, beats - row * best.perRow);
     // Each row centered on x = 0.
-    const rowLeft = -(inRow * unitW - ITEM_GAP) / 2 + BOX_OUTER;
+    const rowLeft = -(inRow * unitPitch - gap) / 2 + BOX_OUTER;
     const col = b - row * best.perRow;
     const rowY = row * ROW_PITCH;
     beatStart.push(items.length);
-    items.push({ text: null, short: false, beat: b, x: rowLeft + col * unitW, rowY, land: rowY + LAND_BOX });
+    const boxX = rowLeft + col * unitPitch;
+    items.push({ text: null, short: false, beat: b, x: boxX, rowY, land: rowY + LAND_BOX });
     syl.forEach((s, i) =>
       items.push({
         text: label(s, i + 1),
         short: isShort(i + 1),
         beat: b,
-        x: rowLeft + col * unitW + (i + 1) * PITCH,
+        x: boxX + boxToSyl + i * step,
         rowY,
         land: rowY + LAND_TEXT,
       }),
     );
   }
-  const widest = Math.min(best.perRow, beats) * unitW - ITEM_GAP;
+  const widest = Math.min(best.perRow, beats) * unitPitch - gap;
   const left = -widest / 2;
   const right = widest / 2;
   const bottom = (rows - 1) * ROW_PITCH + BOX_OUTER;

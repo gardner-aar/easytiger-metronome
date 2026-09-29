@@ -65,7 +65,7 @@ import {
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import { KARAOKE_WRAP_THRESHOLD_RANGE, type KaraokeLook } from '../animation/karaokeLook';
+import { KARAOKE_ITEM_GAP_RANGE, KARAOKE_WRAP_THRESHOLD_RANGE, type KaraokeLook } from '../animation/karaokeLook';
 import './SettingsSheet.css';
 
 
@@ -1268,6 +1268,19 @@ export function SettingsSheet({
     return (
       <SettingsPageShell title="Animations" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <h3 className="settings-section-title">Karaoke</h3>
+        <LookSlider
+          label="Item Gap"
+          value={karaokeLook.itemGap}
+          display={String(karaokeLook.itemGap)}
+          range={KARAOKE_ITEM_GAP_RANGE}
+          scale={['Tighter', 'Looser']}
+          onChange={(itemGap) => onKaraokeLookChange({ ...karaokeLook, itemGap })}
+        />
+        <p className="settings-hint">
+          The space between neighbouring boxes and syllables. Syllables are evenly spaced by the widest one the Sub
+          has, so &ldquo;le li&rdquo; packs tighter than &ldquo;e &amp; ah&rdquo;. Tighter can fit more beats on a row;
+          the rows are always whatever makes everything biggest.
+        </p>
         <LookSlider
           label="Wrap-Around Distance"
           value={karaokeLook.wrapThreshold}
