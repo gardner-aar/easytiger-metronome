@@ -61,8 +61,8 @@ const BOX_OUTER = BOX_HALF + BOX_STROKE / 2;
 const HEART_HALF = 16;
 // Its outline is centered on 0,0 (0.4 units high), but its weight is in the
 // lobes: the filled area's center is 2.7 units high, so it looked high in the
-// box. Moved down by about that, to center what the eye sees.
-const HEART_DROP = 2.5;
+// box. Moved down by a little less than that (2.5 looked a touch low).
+const HEART_DROP = 2.0;
 const FONT = 26;
 // Rough widths (em) of the syllable glyphs in a bold system face -- only used
 // for spacing, so they needn't be exact.
