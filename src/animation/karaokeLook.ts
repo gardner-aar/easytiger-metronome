@@ -1,24 +1,16 @@
 // Settings > Advanced > Animations > Karaoke: look options for the Karaoke
-// animation (KaraokeAnimation.tsx), on trial from the 2026-09-28 wireframe --
-// each pair is built so both can be tried on a device, then the loser removed.
+// animation (KaraokeAnimation.tsx), on trial from the 2026-09-28 wireframes --
+// built so the choices can be tried on a device, then the losers removed.
 // One persisted object.
-
-// How the ball gets from the last syllable back to the beat's box (whose
-// number then changes). 'hop': it hops back left. 'wrap': it keeps going
-// right, off the edge, and comes in from the left edge onto the box, as if
-// the screen wrapped round. (A 'scroll' option -- the line sliding left under
-// the ball -- was removed 2026-09-28 as too hard to follow while playing; a
-// saved 'scroll' loads as the default.)
-export type KaraokeWrap = 'hop' | 'wrap';
-
-export const KARAOKE_WRAP_OPTIONS: readonly { key: KaraokeWrap; label: string }[] = [
-  { key: 'hop', label: 'Hop Back' },
-  { key: 'wrap', label: 'Wrap Around' },
-];
+//
+// Settled, so no longer options (saved values ignored): the box's pump is
+// always Squash (Soft Pulse and Lub-Dub removed 2026-09-28), and the Beat Wrap
+// picker (Hop Back / Wrap Around; Scrolling Line before that) became
+// wrapThreshold below.
 
 // With Swing on: syllables evenly spaced (the short ones are italic, in
-// parentheses),
-// or spaced by their timing (a long one gets twice a short one's room).
+// parentheses), or spaced by their timing (a long one gets twice a short one's
+// room). Single-line layout only; Show All Counts is always even.
 export type KaraokeSwingSpacing = 'even' | 'timed';
 
 export const KARAOKE_SWING_SPACING_OPTIONS: readonly { key: KaraokeSwingSpacing; label: string }[] = [
@@ -26,33 +18,32 @@ export const KARAOKE_SWING_SPACING_OPTIONS: readonly { key: KaraokeSwingSpacing;
   { key: 'timed', label: 'By Timing' },
 ];
 
-// The box's pump on each beat: one soft pulse, a heartbeat's lub-dub, or a
-// squash -- the box flattens under the ball's landing and springs back, as if
-// the ball hit it (2026-09-28).
-export type KaraokePump = 'soft' | 'lubdub' | 'squash';
-
-export const KARAOKE_PUMP_OPTIONS: readonly { key: KaraokePump; label: string }[] = [
-  { key: 'soft', label: 'Soft Pulse' },
-  { key: 'lubdub', label: 'Lub-Dub' },
-  { key: 'squash', label: 'Squash' },
-];
+// Wrap-Around Distance (px on screen): a hop that would take the ball left by
+// more than this wraps around instead -- it carries on right, off the edge,
+// and comes in from the left edge onto its target, as if the screen wrapped
+// round. Shorter leftward hops just hop back. 0 = always wrap; the maximum =
+// never (always hop back).
+export const KARAOKE_WRAP_THRESHOLD_RANGE = { min: 0, max: 400, step: 10 };
 
 export interface KaraokeLook {
-  wrap: KaraokeWrap;
   swingSpacing: KaraokeSwingSpacing;
-  pump: KaraokePump;
+  wrapThreshold: number;
+  // With Count 2+: the whole bar -- every count box and its syllables --
+  // laid out in centered rows, the ball bouncing through it. The Beat Counter
+  // hides while it's showing (the same information).
+  showAllCounts: boolean;
   // With Sub off: the ball bounces on the box every beat (true), or isn't
-  // shown (just the box pumping).
+  // shown (just the box squashing).
   ballWithSubOff: boolean;
-  // Syllables still to come this beat are dimmed, lighting as the ball lands
-  // on each. Off: all at full ink.
+  // Items still to come are dimmed, lighting as the ball lands on each.
+  // Off: all at full ink.
   lightSyllables: boolean;
 }
 
 export const DEFAULT_KARAOKE_LOOK: KaraokeLook = {
-  wrap: 'hop',
   swingSpacing: 'even',
-  pump: 'squash',
+  wrapThreshold: 160,
+  showAllCounts: false,
   ballWithSubOff: true,
   lightSyllables: true,
 };
@@ -60,13 +51,14 @@ export const DEFAULT_KARAOKE_LOOK: KaraokeLook = {
 export function normalizeKaraokeLook(v: unknown): KaraokeLook {
   const p = typeof v === 'object' && v !== null ? (v as Record<string, unknown>) : {};
   const out = { ...DEFAULT_KARAOKE_LOOK };
-  for (const key of ['ballWithSubOff', 'lightSyllables'] as const) {
+  for (const key of ['showAllCounts', 'ballWithSubOff', 'lightSyllables'] as const) {
     if (typeof p[key] === 'boolean') out[key] = p[key];
   }
-  if (KARAOKE_WRAP_OPTIONS.some((o) => o.key === p.wrap)) out.wrap = p.wrap as KaraokeWrap;
   if (KARAOKE_SWING_SPACING_OPTIONS.some((o) => o.key === p.swingSpacing)) {
     out.swingSpacing = p.swingSpacing as KaraokeSwingSpacing;
   }
-  if (KARAOKE_PUMP_OPTIONS.some((o) => o.key === p.pump)) out.pump = p.pump as KaraokePump;
+  const r = KARAOKE_WRAP_THRESHOLD_RANGE;
+  const t = p.wrapThreshold;
+  if (typeof t === 'number' && Number.isFinite(t) && t >= r.min && t <= r.max) out.wrapThreshold = t;
   return out;
 }

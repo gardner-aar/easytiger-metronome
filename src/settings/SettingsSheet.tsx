@@ -74,9 +74,8 @@ import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import {
-  KARAOKE_PUMP_OPTIONS,
   KARAOKE_SWING_SPACING_OPTIONS,
-  KARAOKE_WRAP_OPTIONS,
+  KARAOKE_WRAP_THRESHOLD_RANGE,
   type KaraokeLook,
 } from '../animation/karaokeLook';
 import './SettingsSheet.css';
@@ -1415,35 +1414,34 @@ export function SettingsSheet({
           </button>
         </div>
 
-        <h3 className="settings-section-title">Karaoke Beat Wrap</h3>
-        <KaraokePicker
-          options={KARAOKE_WRAP_OPTIONS}
-          value={karaokeLook.wrap}
-          onChange={(wrap) => onKaraokeLookChange({ ...karaokeLook, wrap })}
-        />
-        <p className="settings-hint">
-          After the last syllable: the ball hops back to the box, or keeps going right and wraps round the screen to land
-          on it from the left.
-        </p>
-
-        <h3 className="settings-section-title">Karaoke Swing Spacing</h3>
-        <KaraokePicker
-          options={KARAOKE_SWING_SPACING_OPTIONS}
-          value={karaokeLook.swingSpacing}
-          onChange={(swingSpacing) => onKaraokeLookChange({ ...karaokeLook, swingSpacing })}
-        />
-        <p className="settings-hint">
-          With Swing on: syllables evenly spaced, or a long one given twice a short one&rsquo;s room.
-        </p>
-
-        <h3 className="settings-section-title">Karaoke Box Pump</h3>
-        <KaraokePicker
-          options={KARAOKE_PUMP_OPTIONS}
-          value={karaokeLook.pump}
-          onChange={(pump) => onKaraokeLookChange({ ...karaokeLook, pump })}
-        />
-
         <h3 className="settings-section-title">Karaoke</h3>
+        <LookToggle
+          label="Show All Counts"
+          on={karaokeLook.showAllCounts}
+          onChange={(on) => onKaraokeLookChange({ ...karaokeLook, showAllCounts: on })}
+        />
+        <p className="settings-hint">
+          With Count 2+: the whole bar -- every count box and its syllables -- in rows, and the ball bounces through it.
+          The Beat Counter hides meanwhile, since this shows the same thing.
+        </p>
+        <LookSlider
+          label="Wrap-Around Distance"
+          value={karaokeLook.wrapThreshold}
+          display={
+            karaokeLook.wrapThreshold === KARAOKE_WRAP_THRESHOLD_RANGE.max
+              ? 'Never'
+              : karaokeLook.wrapThreshold === KARAOKE_WRAP_THRESHOLD_RANGE.min
+                ? 'Always'
+                : `${karaokeLook.wrapThreshold}px`
+          }
+          range={KARAOKE_WRAP_THRESHOLD_RANGE}
+          scale={['Always wrap', 'Always hop back']}
+          onChange={(wrapThreshold) => onKaraokeLookChange({ ...karaokeLook, wrapThreshold })}
+        />
+        <p className="settings-hint">
+          When the ball would have to hop back left farther than this, it keeps going right instead, off the edge, and
+          comes in from the left onto its next spot, as if the screen wrapped round.
+        </p>
         <LookToggle
           label="Ball with Sub Off"
           on={karaokeLook.ballWithSubOff}
@@ -1455,7 +1453,17 @@ export function SettingsSheet({
           on={karaokeLook.lightSyllables}
           onChange={(on) => onKaraokeLookChange({ ...karaokeLook, lightSyllables: on })}
         />
-        <p className="settings-hint">Syllables still to come are dimmed, lighting up as the ball lands on each.</p>
+        <p className="settings-hint">Everything still to come is dimmed, lighting up as the ball lands on each.</p>
+
+        <h3 className="settings-section-title">Karaoke Swing Spacing</h3>
+        <KaraokePicker
+          options={KARAOKE_SWING_SPACING_OPTIONS}
+          value={karaokeLook.swingSpacing}
+          onChange={(swingSpacing) => onKaraokeLookChange({ ...karaokeLook, swingSpacing })}
+        />
+        <p className="settings-hint">
+          With Swing on, one beat per line: syllables evenly spaced, or a long one given twice a short one&rsquo;s room.
+        </p>
 
         <h3 className="settings-section-title">Pendulum</h3>
         <div className="settings-slider-row">
