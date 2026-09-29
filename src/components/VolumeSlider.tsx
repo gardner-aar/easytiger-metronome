@@ -25,12 +25,6 @@ interface VolumeSliderProps {
   onDebug?: (kind: string, text: string) => void;
 }
 
-// Within this many px of either end of the line, a drag reads exactly 0 or
-// 100%. On an iPhone the point reported for a finger stops a little short of
-// where the fingertip seems to be, so without this the bottom read 1-3% until
-// the finger rolled off the glass on release (2026-09-28).
-const END_SNAP_PX = 6;
-
 // A double-tap: the second press lands within DOUBLE_TAP_MS of the first
 // one's release and within DOUBLE_TAP_SLOP_PX of it, and the first was a tap
 // (released within TAP_MAX_MS, having moved no more than DOUBLE_TAP_SLOP_PX).
@@ -110,8 +104,6 @@ export function VolumeSlider({
     (e: ReactPointerEvent<HTMLDivElement>): number => {
       const m = measure(e.clientX, e.clientY);
       if (!m) return volume;
-      if (m.along <= END_SNAP_PX) return 0;
-      if (m.along >= m.length - END_SNAP_PX) return 1;
       return snap(m.along / m.length, step);
     },
     [volume, measure, step],
