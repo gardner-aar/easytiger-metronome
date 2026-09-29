@@ -866,8 +866,8 @@ export function MainScreen() {
               gated pattern, so it goes and comes back when the audio does. */}
           {beatCounter &&
             (gatedPattern.count !== null || gatedPattern.subdivision !== null) &&
-            // Karaoke's Show All Counts shows the whole bar itself.
-            !(animationKey === 'karaoke' && karaokeLook.showAllCounts && gatedPattern.count !== null) && (
+            // Karaoke shows the whole bar itself.
+            !(animationKey === 'karaoke' && gatedPattern.count !== null) && (
             <BeatCounter
               isPlaying={isPlaying}
               getScheduler={getScheduler}

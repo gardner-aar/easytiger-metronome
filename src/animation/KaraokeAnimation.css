@@ -24,7 +24,7 @@
   stroke-width: 4;
 }
 
-/* On the downbeat (Count 2+), the border takes the "1"'s ink, like the digit
+/* Box 1 (with a Count): the border takes the "1"'s ink, like the digit
    (--anim-count-downbeat: checked as text on anim-bg, so it's plenty for a
    4-unit stroke). */
 .karaoke__box--downbeat {
@@ -62,9 +62,8 @@
   font-style: italic;
 }
 
-/* Still to come (Light Syllables): this beat's syllables on one line, the
-   rest of the bar with Show All Counts. Set from the audio clock every frame,
-   so no transition -- an item lights as its click sounds. */
+/* Still to come: everything after the ball in the bar. Set from the audio
+   clock every frame, so no transition -- an item lights as its click sounds. */
 .karaoke__item--dim {
   opacity: 0.4;
 }

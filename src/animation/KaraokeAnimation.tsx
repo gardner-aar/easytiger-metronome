@@ -20,15 +20,16 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // heart (Count off), and squashes under the ball's landing on every beat
 // click.
 //
-// Two layouts:
-// - One beat on a line (the default): the box's number changes each beat.
-// - Show All Counts (Settings, with Count 2+): the whole bar, every box
-//   numbered and each followed by its syllables, in centered rows. Every item
-//   is one step apart whatever the Sub, a beat's box + syllables never split
-//   across rows, and the row count is whatever makes the bar biggest in the
-//   frame (balanced: 4 beats go 2 + 2, not 3 + 1). Only the first row has room
-//   above it for the ball; on lower rows its hop may pass over the row above.
-//   The Beat Counter hides meanwhile (MainScreen.tsx) -- same information.
+// The whole bar shows (2026-09-28; it began as the Show All Counts option
+// beside a one-beat-per-line layout, removed the same day): every box numbered
+// and each followed by its syllables, in centered rows. Every item is one step
+// apart whatever the Sub (so with Swing too), a beat's box + syllables never
+// split across rows, and the row count is whatever makes the bar biggest in
+// the frame (balanced: 4 beats go 2 + 2, not 3 + 1). Only the first row has
+// room above it for the ball; on lower rows its hop may pass over the row
+// above. With Count off it's one beat: the heart box and its syllables. With a
+// Count the Beat Counter hides (MainScreen.tsx) -- same information.
+// Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
 // long-short pair is italic, in parentheses: "1 (&)", "1 (e) & (ah)".
@@ -59,15 +60,10 @@ const BOX_OUTER = BOX_HALF + BOX_STROKE / 2;
 // The heart inside the box with Count off.
 const HEART_HALF = 16;
 const FONT = 26;
-// Rough widths (em) of the syllable glyphs in a bold system face -- only used
-// to space the line, so they needn't be exact.
-const GLYPH_EM: Record<string, number> = {
-  '&': 0.72, l: 0.28, e: 0.58, i: 0.28, a: 0.58, h: 0.62, '(': 0.33, ')': 0.33,
-};
-// Space between neighbouring items' estimated edges.
+// Space between neighbouring items' edges.
 const ITEM_GAP = 12;
-// Show All Counts: every item is one pitch from the next (wide enough for the
-// box, the widest item), and rows are this far apart.
+// Every item is one pitch from the next (wide enough for the box, the widest
+// item -- "(ah)" is ~48 units at FONT), and rows are this far apart.
 const PITCH = 2 * BOX_OUTER + ITEM_GAP;
 const ROW_PITCH = 2 * BOX_OUTER + 22;
 // An x-height top with dominant-baseline: central, as a fraction of the font
@@ -116,12 +112,6 @@ const SYLLABLES: Record<2 | 3 | 4, string[]> = {
 
 const f2 = (n: number) => n.toFixed(2);
 
-function textWidth(s: string): number {
-  let em = 0;
-  for (const c of s) em += GLYPH_EM[c] ?? 0.6;
-  return em * FONT;
-}
-
 // A heart centered on 0,0, 2 * half wide.
 function heartPath(half: number): string {
   const p = (x: number, y: number) => `${f2(x * half)} ${f2(y * half)}`;
@@ -142,7 +132,7 @@ interface Item {
   text: string | null;
   // Swing's short syllable (italic, in parentheses).
   short: boolean;
-  // Which beat of the bar it belongs to (0-based; always 0 on one line).
+  // Which beat of the bar it belongs to (0-based).
   beat: number;
   x: number;
   // Its row's center line.
@@ -154,14 +144,13 @@ interface Item {
 export interface KaraokeLayout {
   // Every item in playing order: each beat's box, then its syllables.
   items: Item[];
-  // Beats laid out (the Count with Show All Counts, else 1), and the index of
-  // each one's box in items.
+  // Beats laid out (the Count, or 1 with Count off), and the index of each
+  // one's box in items.
   beats: number;
   beatStart: number[];
   // The beat's timing: its item k's click is at fraction fr[k] of the beat;
   // fr[perBeat] = 1 (the next beat).
   fr: number[];
-  showAll: boolean;
   // A leftward hop longer than this (line units) wraps round instead.
   wrapBeyond: number;
   // The view's width and right edge, in line units.
@@ -186,7 +175,6 @@ export function karaokeLayout(
   // Each long-short pair starts on an even slot, so the odd ones are short.
   const isShort = (k: number) => useSwing && k % 2 === 1;
   const label = (s: string, k: number) => (isShort(k) ? `(${s})` : s);
-  const showAll = look.showAllCounts && count !== null;
   // The tallest a hop gets (the ball's top above its landing), for the room
   // above the first row.
   let maxSpan = 0;
@@ -197,70 +185,44 @@ export function karaokeLayout(
   const availH = avail - 2 * EDGE_Y;
   const items: Item[] = [];
   const beatStart: number[] = [];
-  let beats = 1;
-  let left: number;
-  let right: number;
-  let bottom: number;
-
-  if (showAll) {
-    beats = count;
-    // Rows: whichever count (with the beats spread evenly over them) makes
-    // the bar biggest; on a tie, fewer rows.
-    const unitW = perBeat * PITCH;
-    let best = { scale: -1, perRow: beats };
-    for (let rows = 1; rows <= beats; rows++) {
-      const perRow = Math.ceil(beats / rows);
-      if (Math.ceil(beats / perRow) !== rows) continue;
-      const w = perRow * unitW - ITEM_GAP;
-      const h = (rows - 1) * ROW_PITCH + BOX_OUTER - top;
-      const s = Math.min(availW / w, availH / h);
-      if (s > best.scale + 1e-9) best = { scale: s, perRow };
-    }
-    const rows = Math.ceil(beats / best.perRow);
-    for (let b = 0; b < beats; b++) {
-      const row = Math.floor(b / best.perRow);
-      const inRow = Math.min(best.perRow, beats - row * best.perRow);
-      // Each row centered on x = 0.
-      const rowLeft = -(inRow * unitW - ITEM_GAP) / 2 + BOX_OUTER;
-      const col = b - row * best.perRow;
-      const rowY = row * ROW_PITCH;
-      beatStart.push(items.length);
-      items.push({ text: null, short: false, beat: b, x: rowLeft + col * unitW, rowY, land: rowY + LAND_BOX });
-      syl.forEach((s, i) =>
-        items.push({
-          text: label(s, i + 1),
-          short: isShort(i + 1),
-          beat: b,
-          x: rowLeft + col * unitW + (i + 1) * PITCH,
-          rowY,
-          land: rowY + LAND_TEXT,
-        }),
-      );
-    }
-    const widest = Math.min(best.perRow, beats) * unitW - ITEM_GAP;
-    left = -widest / 2;
-    right = widest / 2;
-    bottom = (rows - 1) * ROW_PITCH + BOX_OUTER;
-  } else {
-    // One beat: spaced by the items' own widths, and with Swing by their
-    // timing or evenly.
-    const widths = [BOX, ...syl.map((s, i) => textWidth(label(s, i + 1))), BOX];
-    const sp =
-      useSwing && look.swingSpacing === 'even' ? [...Array(perBeat + 1).keys()].map((k) => k / perBeat) : fr;
-    let unit = 0;
-    for (let k = 0; k < perBeat; k++) {
-      const need = (widths[k] + widths[k + 1]) / 2 + ITEM_GAP;
-      unit = Math.max(unit, need / (sp[k + 1] - sp[k]));
-    }
-    beatStart.push(0);
-    items.push({ text: null, short: false, beat: 0, x: 0, rowY: 0, land: LAND_BOX });
-    syl.forEach((s, i) =>
-      items.push({ text: label(s, i + 1), short: isShort(i + 1), beat: 0, x: unit * sp[i + 1], rowY: 0, land: LAND_TEXT }),
-    );
-    left = -BOX_OUTER;
-    right = items[perBeat - 1].x + widths[perBeat - 1] / 2;
-    bottom = BOX_OUTER;
+  const beats = count ?? 1;
+  // Rows: whichever count (with the beats spread evenly over them) makes the
+  // bar biggest; on a tie, fewer rows.
+  const unitW = perBeat * PITCH;
+  let best = { scale: -1, perRow: beats };
+  for (let rows = 1; rows <= beats; rows++) {
+    const perRow = Math.ceil(beats / rows);
+    if (Math.ceil(beats / perRow) !== rows) continue;
+    const w = perRow * unitW - ITEM_GAP;
+    const h = (rows - 1) * ROW_PITCH + BOX_OUTER - top;
+    const s = Math.min(availW / w, availH / h);
+    if (s > best.scale + 1e-9) best = { scale: s, perRow };
   }
+  const rows = Math.ceil(beats / best.perRow);
+  for (let b = 0; b < beats; b++) {
+    const row = Math.floor(b / best.perRow);
+    const inRow = Math.min(best.perRow, beats - row * best.perRow);
+    // Each row centered on x = 0.
+    const rowLeft = -(inRow * unitW - ITEM_GAP) / 2 + BOX_OUTER;
+    const col = b - row * best.perRow;
+    const rowY = row * ROW_PITCH;
+    beatStart.push(items.length);
+    items.push({ text: null, short: false, beat: b, x: rowLeft + col * unitW, rowY, land: rowY + LAND_BOX });
+    syl.forEach((s, i) =>
+      items.push({
+        text: label(s, i + 1),
+        short: isShort(i + 1),
+        beat: b,
+        x: rowLeft + col * unitW + (i + 1) * PITCH,
+        rowY,
+        land: rowY + LAND_TEXT,
+      }),
+    );
+  }
+  const widest = Math.min(best.perRow, beats) * unitW - ITEM_GAP;
+  const left = -widest / 2;
+  const right = widest / 2;
+  const bottom = (rows - 1) * ROW_PITCH + BOX_OUTER;
 
   const fit = Math.min(availW / (right - left), availH / (bottom - top));
   const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, fit));
@@ -271,7 +233,6 @@ export function karaokeLayout(
     beats,
     beatStart,
     fr,
-    showAll,
     wrapBeyond: look.wrapThreshold / scale,
     viewWidth: view.w / scale,
     viewRight: (view.w - originX) / scale,
@@ -345,17 +306,15 @@ interface KaraokeAnimationProps {
 
 // Reads the audio clock directly every frame (CLAUDE.md's animation-sync
 // rule); React renders only the layout, and the loop writes the ball, the
-// squash, the one-line digit and the items' lighting straight to the DOM.
+// squash and the items' lighting straight to the DOM.
 export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, swing, look }: KaraokeAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const layout = karaokeLayout(view, count, subdivision, swing, look);
-  const showBall = subdivision !== null || look.ballWithSubOff;
 
   // What the frame loop (keyed only on getScheduler) needs, through a ref.
-  const { lightSyllables } = look;
-  const live = useRef({ isPlaying, layout, count, lightSyllables });
+  const live = useRef({ isPlaying, layout, count });
   useEffect(() => {
-    live.current = { isPlaying, layout, count, lightSyllables };
+    live.current = { isPlaying, layout, count };
   });
 
   const ballRef = useRef<SVGCircleElement | null>(null);
@@ -363,23 +322,16 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
   // coming in from the left edge while the first goes off the right.
   const ghostRef = useRef<SVGCircleElement | null>(null);
   const lineRef = useRef<SVGGElement | null>(null);
-  // Per structure: each beat's squashing <g>, box <rect> and digit, and every
-  // item's element in playing order (for the lighting).
-  const els = useRef<{ pumps: Element[]; boxes: Element[]; digits: Element[]; items: Element[] }>({
-    pumps: [],
-    boxes: [],
-    digits: [],
-    items: [],
-  });
-  const { items, showAll, scale, originX, originY } = layout;
+  // Per structure: each beat's squashing <g>, and every item's element in
+  // playing order (for the lighting).
+  const els = useRef<{ pumps: Element[]; items: Element[] }>({ pumps: [], items: [] });
+  const { items, scale, originX, originY } = layout;
   const structureKey = `${count}-${subdivision}-${swing}-${items.map((it) => `${f2(it.x)},${it.rowY}`).join(';')}`;
   useLayoutEffect(() => {
     const line = lineRef.current;
     const all = (sel: string) => (line ? Array.from(line.querySelectorAll(sel)) : []);
     els.current = {
       pumps: all('.karaoke__pump'),
-      boxes: all('.karaoke__box'),
-      digits: all('.karaoke__digit'),
       items: all('.karaoke__item'),
     };
   }, [structureKey]);
@@ -408,7 +360,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
 
     function frame() {
       const now = getAudioContext().currentTime;
-      const { isPlaying: playing, layout: lay, count: cnt, lightSyllables: light } = live.current;
+      const { isPlaying: playing, layout: lay, count: cnt } = live.current;
       const home = lay.items[0];
 
       const nowMs = performance.now();
@@ -432,7 +384,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         if (beat) {
           active = true;
           countPos = beat.countPosition ?? 1;
-          beatIdx = lay.showAll ? countPos - 1 : 0;
+          beatIdx = cnt !== null ? countPos - 1 : 0;
           const p = progress.update(getScheduler, now, beat.time, true);
           const b = ballAt(lay, beatIdx, p);
           ballX = b.x;
@@ -477,22 +429,13 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       write(ghostRef.current, 'visibility', wrapping ? 'visible' : 'hidden');
       if (wrapping) write(ghostRef.current, 'transform', `translate(${f2(ballX - lay.viewWidth)} ${f2(ballY)})`);
 
-      const { pumps, boxes, digits, items: itemEls } = els.current;
+      const { pumps, items: itemEls } = els.current;
       // Only the sounding beat's box squashes.
       pumps.forEach((el, i) => write(el, 'transform', i === beatIdx ? shape.transform : REST_SHAPE.transform));
 
-      // One line: the box's number follows the count (Show All Counts
-      // numbers its boxes in the markup).
-      if (!lay.showAll && cnt !== null && digits[0]) {
-        const pos = (((countPos - 1) % cnt) + cnt) % cnt + 1;
-        if (digits[0].textContent !== String(pos)) digits[0].textContent = String(pos);
-        const downbeat = pos === 1;
-        digits[0].classList.toggle('karaoke__digit--downbeat', downbeat);
-        boxes[0]?.classList.toggle('karaoke__box--downbeat', downbeat);
-      }
       for (let i = 0; i < itemEls.length; i++) {
         // Lit as the ball lands on each; everything after it still to come.
-        const dim = light && active && i > reachedItem;
+        const dim = active && i > reachedItem;
         const el = itemEls[i];
         if (shownDim.get(el) !== dim) {
           shownDim.set(el, dim);
@@ -522,7 +465,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
                       height={BOX}
                       rx={BOX_RADIUS}
                       className={
-                        showAll && item.beat === 0 ? 'karaoke__box karaoke__box--downbeat' : 'karaoke__box'
+                        count !== null && item.beat === 0 ? 'karaoke__box karaoke__box--downbeat' : 'karaoke__box'
                       }
                     />
                     {count !== null ? (
@@ -531,10 +474,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
                         textAnchor="middle"
                         dominantBaseline="central"
                         className={
-                          showAll && item.beat === 0 ? 'karaoke__digit karaoke__digit--downbeat' : 'karaoke__digit'
+                          item.beat === 0 ? 'karaoke__digit karaoke__digit--downbeat' : 'karaoke__digit'
                         }
                       >
-                        {/* One line: rewritten by the frame loop. */}
                         {item.beat + 1}
                       </text>
                     ) : (
@@ -560,8 +502,8 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
               ),
             )}
           </g>
-          {showBall && <circle ref={ballRef} r={BALL_R} className="karaoke__ball" />}
-          {showBall && <circle ref={ghostRef} r={BALL_R} className="karaoke__ball" visibility="hidden" />}
+          <circle ref={ballRef} r={BALL_R} className="karaoke__ball" />
+          <circle ref={ghostRef} r={BALL_R} className="karaoke__ball" visibility="hidden" />
         </g>
       </svg>
     </div>

@@ -73,11 +73,7 @@ import {
 import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import {
-  KARAOKE_SWING_SPACING_OPTIONS,
-  KARAOKE_WRAP_THRESHOLD_RANGE,
-  type KaraokeLook,
-} from '../animation/karaokeLook';
+import { KARAOKE_WRAP_THRESHOLD_RANGE, type KaraokeLook } from '../animation/karaokeLook';
 import './SettingsSheet.css';
 
 
@@ -393,30 +389,6 @@ function LookSlider({ label, value, display, range, scale, disabled = false, onC
         disabled={disabled}
       />
     </div>
-  );
-}
-
-// A Settings list of looks to pick one from (a check on the chosen one).
-function KaraokePicker<K extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: readonly { key: K; label: string }[];
-  value: K;
-  onChange: (key: K) => void;
-}) {
-  return (
-    <ul className="settings-list">
-      {options.map(({ key, label }) => (
-        <li key={key}>
-          <button type="button" className="settings-row" onClick={() => onChange(key)}>
-            <span>{label}</span>
-            {value === key && <CheckIcon className="settings-row__check" />}
-          </button>
-        </li>
-      ))}
-    </ul>
   );
 }
 
@@ -1415,15 +1387,6 @@ export function SettingsSheet({
         </div>
 
         <h3 className="settings-section-title">Karaoke</h3>
-        <LookToggle
-          label="Show All Counts"
-          on={karaokeLook.showAllCounts}
-          onChange={(on) => onKaraokeLookChange({ ...karaokeLook, showAllCounts: on })}
-        />
-        <p className="settings-hint">
-          With Count 2+: the whole bar -- every count box and its syllables -- in rows, and the ball bounces through it.
-          The Beat Counter hides meanwhile, since this shows the same thing.
-        </p>
         <LookSlider
           label="Wrap-Around Distance"
           value={karaokeLook.wrapThreshold}
@@ -1441,28 +1404,6 @@ export function SettingsSheet({
         <p className="settings-hint">
           When the ball would have to hop back left farther than this, it keeps going right instead, off the edge, and
           comes in from the left onto its next spot, as if the screen wrapped round.
-        </p>
-        <LookToggle
-          label="Ball with Sub Off"
-          on={karaokeLook.ballWithSubOff}
-          onChange={(on) => onKaraokeLookChange({ ...karaokeLook, ballWithSubOff: on })}
-        />
-        <p className="settings-hint">With Sub off, the ball bounces on the box every beat. Off: just the box.</p>
-        <LookToggle
-          label="Light Syllables"
-          on={karaokeLook.lightSyllables}
-          onChange={(on) => onKaraokeLookChange({ ...karaokeLook, lightSyllables: on })}
-        />
-        <p className="settings-hint">Everything still to come is dimmed, lighting up as the ball lands on each.</p>
-
-        <h3 className="settings-section-title">Karaoke Swing Spacing</h3>
-        <KaraokePicker
-          options={KARAOKE_SWING_SPACING_OPTIONS}
-          value={karaokeLook.swingSpacing}
-          onChange={(swingSpacing) => onKaraokeLookChange({ ...karaokeLook, swingSpacing })}
-        />
-        <p className="settings-hint">
-          With Swing on, one beat per line: syllables evenly spaced, or a long one given twice a short one&rsquo;s room.
         </p>
 
         <h3 className="settings-section-title">Pendulum</h3>
