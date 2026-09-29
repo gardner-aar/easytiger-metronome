@@ -18,9 +18,10 @@ const MIN_ASPECT = 0.6;
 const MAX_ASPECT = 2.6;
 
 // This many CSS px at the bottom of the view are kept clear of shapes and
-// boxes, so a wide shape's bottom corner stays off the ⋯ button in the
-// frame's bottom-right corner (MainScreen.css .main-screen__anim-more). It
-// was sized for the page dots, since removed (2026-09-27). Converted to
+// boxes. It kept a wide shape's bottom corner off the ⋯ button in the
+// frame's bottom-right corner, replaced 2026-09-29 by the quick controls down
+// the right side (MainScreen.css .anim-quick). It was sized for the page
+// dots, since removed (2026-09-27). Converted to
 // viewBox units per frame (bottomClearance): ~34 units on the SE, fewer on
 // taller frames, where the view scales up.
 const BOTTOM_CLEARANCE_PX = 26;

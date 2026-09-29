@@ -206,38 +206,82 @@
   z-index: 2;
 }
 
-/* The ⋯ button: opens Settings > Animation. Bottom-right; its own press never
-   starts a swipe (onAnimationPointerDown skips buttons). */
-.main-screen__anim-more {
+/* The quick controls down the right side of the animation area
+   (AnimQuickControls.tsx): Beat Counter, Flash Downbeat, next animation.
+   Vertically centered, 32px circles on a 44px pitch so each 44px touch area
+   (::after) meets the next without overlapping. Only --anim-* tokens, so
+   they follow the animation area's Color like everything else in it.
+
+   The states, quiet to loud:
+   - unavailable: dashed faint ring, the icon barely there (Beat Counter in
+     Karaoke). Still tappable -- it explains itself with a toast.
+   - off: faint ring, muted icon.
+   - on: the count's Strong shade for ring and icon, over the face tint.
+   - action (the chevron): faint ring like off, but a full-strength icon,
+     since it isn't a state at all. */
+.anim-quick {
   position: absolute;
   right: 8px;
-  bottom: 6px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.anim-quick__btn {
+  position: relative;
   width: 32px;
   height: 32px;
   padding: 0;
   border-radius: 50%;
   border: 1px solid var(--anim-line-faint);
   background: color-mix(in srgb, var(--anim-bg) 80%, transparent);
-  color: var(--anim-marker);
+  color: color-mix(in srgb, var(--anim-marker) 55%, var(--anim-bg));
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    color 0.15s ease,
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 }
 
 /* A 44px touch area around the 32px circle. */
-.main-screen__anim-more::after {
+.anim-quick__btn::after {
   content: '';
   position: absolute;
   inset: -6px;
   border-radius: 50%;
 }
 
-.main-screen__anim-more-icon {
+.anim-quick__btn[data-state='on'] {
+  border-color: var(--anim-count);
+  background: var(--anim-fill);
+  color: var(--anim-count);
+}
+
+.anim-quick__btn[data-state='action'] {
+  color: var(--anim-marker);
+}
+
+.anim-quick__btn[data-state='unavailable'] {
+  border-style: dashed;
+  color: color-mix(in srgb, var(--anim-marker) 25%, var(--anim-bg));
+  cursor: default;
+}
+
+.anim-quick__btn:active .anim-quick__icon {
+  transform: scale(0.85);
+}
+
+.anim-quick__icon {
   width: 18px;
   height: 18px;
+  transition: transform 0.08s ease;
 }
 
 /* Space between the Click/Drum pattern buttons and the BPM display row,

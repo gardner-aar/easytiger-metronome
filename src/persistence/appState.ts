@@ -68,6 +68,9 @@ export interface PersistedAppState {
   // leaves them.
   beatCounter: boolean;
   downbeatFlash: DownbeatFlash;
+  // The last style other than 'off', so the animation area's Flash toggle
+  // (AnimQuickControls.tsx) turns back on to whatever was picked in Settings.
+  downbeatFlashOnStyle: DownbeatFlash;
   downbeatFlashColor: DownbeatFlashColor;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
@@ -192,6 +195,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationHue: 'apricot',
   beatCounter: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
+  downbeatFlashOnStyle: 'line',
   downbeatFlashColor: DEFAULT_DOWNBEAT_FLASH_COLOR,
   tapAlgorithm: 'average',
   tapAverageGaps: 4,
@@ -579,6 +583,10 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.startStopSide,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
+    downbeatFlashOnStyle:
+      isDownbeatFlash(p.downbeatFlashOnStyle) && p.downbeatFlashOnStyle !== 'off'
+        ? p.downbeatFlashOnStyle
+        : DEFAULT_APP_STATE.downbeatFlashOnStyle,
     downbeatFlashColor: isDownbeatFlashColor(p.downbeatFlashColor)
       ? p.downbeatFlashColor
       : DEFAULT_APP_STATE.downbeatFlashColor,

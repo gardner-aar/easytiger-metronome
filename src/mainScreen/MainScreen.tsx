@@ -26,7 +26,7 @@ import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
-import { MoreIcon } from '../components/icons';
+import { AnimQuickControls } from './AnimQuickControls';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
@@ -114,7 +114,14 @@ export function MainScreen() {
   const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
-  const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
+  const [downbeatFlash, setDownbeatFlashState] = useState<DownbeatFlash>(persisted.downbeatFlash);
+  const [downbeatFlashOnStyle, setDownbeatFlashOnStyle] = useState<DownbeatFlash>(persisted.downbeatFlashOnStyle);
+  // Every change of style goes through here (Settings, F key, the quick
+  // toggle), so the toggle's "on" always means the last style picked.
+  function setDownbeatFlash(next: DownbeatFlash) {
+    setDownbeatFlashState(next);
+    if (next !== 'off') setDownbeatFlashOnStyle(next);
+  }
   const [downbeatFlashColor, setDownbeatFlashColor] = useState(persisted.downbeatFlashColor);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
@@ -170,8 +177,9 @@ export function MainScreen() {
   const [consoleLoggingEnabled, setConsoleLoggingEnabledState] = useState(isConsoleLoggingEnabled);
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
-  // The page the animation area's ⋯ button opens Settings to; null (every
-  // other way in) reopens on whichever page was last showing.
+  // The page to open Settings to; null reopens on whichever page was last
+  // showing. (Its only caller with a page, the animation area's ⋯ button, was
+  // replaced 2026-09-29 by the quick controls -- kept for the next one.)
   const [settingsInitialPage, setSettingsInitialPage] = useState<SettingsEntryPage | null>(null);
   function openSettings(page: SettingsEntryPage | null = null) {
     setSettingsInitialPage(page);
@@ -298,6 +306,7 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
+      downbeatFlashOnStyle,
       downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
@@ -349,6 +358,7 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
+      downbeatFlashOnStyle,
       downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
@@ -815,6 +825,10 @@ export function MainScreen() {
     swing: liveSwing,
   });
 
+  // Karaoke shows the whole bar itself, so the Beat Counter strip is hidden
+  // there (and its quick toggle shown as unavailable) whatever the setting.
+  const karaokeShowsCount = animationKey === 'karaoke' && gatedPattern.count !== null;
+
   const pendingTransition = usePendingTransition(getScheduler, isPlaying);
 
   // Settings > Animation > Flash Downbeat, written straight onto the root, so
@@ -875,8 +889,7 @@ export function MainScreen() {
               gated pattern, so it goes and comes back when the audio does. */}
           {beatCounter &&
             (gatedPattern.count !== null || gatedPattern.subdivision !== null) &&
-            // Karaoke shows the whole bar itself.
-            !(animationKey === 'karaoke' && gatedPattern.count !== null) && (
+            !karaokeShowsCount && (
             <BeatCounter
               isPlaying={isPlaying}
               getScheduler={getScheduler}
@@ -907,14 +920,15 @@ export function MainScreen() {
           )}
           </div>
 
-          <button
-            type="button"
-            className="main-screen__anim-more"
-            onClick={() => openSettings('animation')}
-            aria-label="Animation settings"
-          >
-            <MoreIcon className="main-screen__anim-more-icon" />
-          </button>
+          <AnimQuickControls
+            beatCounter={beatCounter}
+            beatCounterAvailable={!karaokeShowsCount}
+            onBeatCounterToggle={() => setBeatCounter(!beatCounter)}
+            onBeatCounterUnavailable={() => showModeToast('Karaoke already shows the count')}
+            flashOn={downbeatFlash !== 'off'}
+            onFlashToggle={() => setDownbeatFlash(downbeatFlash === 'off' ? downbeatFlashOnStyle : 'off')}
+            onNextAnimation={() => stepAnimation(1)}
+          />
         </div>
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}

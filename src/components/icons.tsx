@@ -176,13 +176,34 @@ export function GearIcon({ className }: IconProps) {
   );
 }
 
-// "More" (three dots) -- the animation area's button to its settings.
-export function MoreIcon({ className }: IconProps) {
+// The animation area's Beat Counter toggle: an excerpt of the strip, a "1"
+// and the dot after it. The "1" is a path, not text, so it can't change with
+// the font.
+export function BeatCounterIcon({ className }: IconProps) {
   return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true" fill="currentColor">
-      <circle cx="5.5" cy="12" r="2" />
-      <circle cx="12" cy="12" r="2" />
-      <circle cx="18.5" cy="12" r="2" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M6 8.5L9.5 6v13"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.4}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="17" cy="13.5" r="2.6" fill="currentColor" />
+    </svg>
+  );
+}
+
+// The animation area's Flash Downbeat toggle: a lightning bolt, slashed when
+// off (the camera-app convention).
+export function FlashIcon({ className, off = false }: IconProps & { off?: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d="M13.5 3L6 13.5h5L10 21l8-11h-5.2L13.5 3z" fill="currentColor" />
+      {off && (
+        <path d="M4.5 4.5l15 15" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" />
+      )}
     </svg>
   );
 }
