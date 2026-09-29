@@ -840,10 +840,6 @@ export function MainScreen() {
           <kbd className="main-screen__shortcuts-chip-key">?</kbd> Shortcuts
         </button>
       )}
-      {/* App Tips (a guided tour): a placeholder -- does nothing yet. */}
-      <button type="button" className="main-screen__tips" onClick={() => {}}>
-        Tips
-      </button>
       </div>
 
       <div

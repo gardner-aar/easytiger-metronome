@@ -32,19 +32,21 @@
    BPM display's own font/color (BpmStepperRow.css; the font is set in
    index.css), so the two stay in sync. */
 /* The header line: the app name, then on the right the "? Shortcuts" chip
-   where a keyboard is likely (MainScreen.tsx, hintsActive) and the Tips
-   button. The top padding lives here so the buttons line up with the name.
-   position: relative for the Header Line below. */
+   where a keyboard is likely (MainScreen.tsx, hintsActive). The top padding
+   lives here so the chip lines up with the name. min-height keeps the height
+   the removed 28px Tips button gave it, so the header line and the animation
+   area didn't move. position: relative for the Header Line below. */
 .main-screen__header {
   display: flex;
   align-items: center;
   flex-shrink: 0;
+  min-height: 38px;
   padding: 6px 0 4px;
   position: relative;
 }
 
 /* The header line: a thin rule under the header, inset to the same 16px as
-   the name and the Tips button, in the Main area's soft ink (--text-secondary;
+   the name and the chip, in the Main area's soft ink (--text-secondary;
    picked from Off/Ink/Soft Ink/Border/Accent/Highlight on-device,
    2026-09-28). A pseudo-element, not an element of its own, so phone
    landscape's grid (one area per child of .main-screen) is untouched. */
@@ -57,31 +59,6 @@
   height: 1px;
   background: var(--text-secondary);
   pointer-events: none;
-}
-
-/* App Tips (guided tour): a placeholder for now -- MainScreen.tsx's handler
-   does nothing yet. A pill in the pattern buttons' colors; the ::after
-   stretches its touch area to 44px tall. */
-.main-screen__tips {
-  flex-shrink: 0;
-  position: relative;
-  margin-right: 16px;
-  height: 28px;
-  padding: 0 14px;
-  border: none;
-  border-radius: 8px;
-  background: var(--accent-muted);
-  color: var(--text-primary);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.main-screen__tips::after {
-  content: '';
-  position: absolute;
-  inset: -8px -6px;
 }
 
 .main-screen__header-row {
@@ -314,8 +291,7 @@
    control competing with the metronome's own. */
 .main-screen__shortcuts-chip {
   flex-shrink: 0;
-  /* The Tips button follows it. */
-  margin-right: 10px;
+  margin-right: 16px;
   display: flex;
   align-items: center;
   gap: 4px;
