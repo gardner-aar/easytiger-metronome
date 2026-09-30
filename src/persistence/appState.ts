@@ -23,9 +23,8 @@ import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
-import { DEFAULT_APP_HEADER_NAME } from '../settings/appHeaderNames';
 import type { TapAlgorithm } from '../bpm/tapTempo';
-import { DEFAULT_PLAY_LOOK, normalizePlayLook, type PlayButtonLook } from '../mainScreen/playButtonLook';
+import { DEFAULT_MAIN_LAYOUT_LOOK, normalizeMainLayoutLook, type MainLayoutLook } from '../mainScreen/mainLayoutLook';
 import { DEFAULT_STEPPER_LOOK, normalizeStepperLook, type StepperLook } from '../mainScreen/stepperLook';
 import {
   DEFAULT_DOWNBEAT_FLASH,
@@ -35,19 +34,12 @@ import {
   type DownbeatFlash,
   type DownbeatFlashColor,
 } from '../animation/downbeatFlash';
-import { DEFAULT_ANIM_ROW_LOOK, normalizeAnimRowLook, type AnimRowLook } from '../mainScreen/animRowLook';
 import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
 // A saved 'boxDots' (removed 2026-09-26) loads as the default.
 export type AnimationKey = 'pendulum' | 'karaoke';
-
-// Settings > Start/Stop Location -- which side of the BPM row the Play/Stop
-// button sits on (the BPM number takes the other side). 'right' is the
-// original, already-shipped layout; 'left' is for left-handed one-handed
-// holding, per BACKLOG's FEAT-006.
-export type StartStopSide = 'left' | 'right';
 
 export interface PersistedAppState {
   bpm: number;
@@ -63,7 +55,7 @@ export interface PersistedAppState {
   // it's off so turning it back on restores the last pick.
   separateAnimationHue: boolean;
   animationHue: HueTheme;
-  // Settings > Animation: the Beat Counter strip across the top of the
+  // The Visual sheet: the Beat Counter strip across the top of the
   // animation area (BeatCounter.tsx), and the Flash Downbeat style
   // (downbeatFlash.ts) and its color. Main settings, so Restore Defaults
   // leaves them.
@@ -73,14 +65,14 @@ export interface PersistedAppState {
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
   // gaps, or an EMA with tapEmaAlpha -- both kept for beta testers to
-  // compare); taps before the BPM is set; the silence timeout (ms); and the
-  // Tap button's diameter (px) while a session is active.
+  // compare); taps before the BPM is set; and the silence timeout (ms).
+  // (tapActiveSize, the grown Tap circle's diameter, became mainLayoutLook's
+  // Active Tap Width/Height/Corner 2026-09-30; a saved value is ignored.)
   tapAlgorithm: TapAlgorithm;
   tapAverageGaps: number;
   tapEmaAlpha: number;
   tapMinTaps: number;
   tapTimeoutMs: number;
-  tapActiveSize: number;
   dialTickSpacing: number;
   // (dialCutoutPercent was removed 2026-09-25: the cutout is fixed at 9%,
   // DIAL_CUTOUT_FRACTION in bpm/BPMDial.tsx. A saved value is ignored.)
@@ -110,9 +102,13 @@ export interface PersistedAppState {
   dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
   dialDragGain: number;
-  // Settings > Advanced > Start/Stop Button: size and drop (playButtonLook.ts).
-  startStopLook: PlayButtonLook;
-  // Settings > Advanced > Start/Stop Button > -/+ Buttons (stepperLook.ts).
+  // Settings > Advanced > Main Layout (mainLayoutLook.ts, 2026-09-30): the
+  // pills' and the dial buttons' sizes and spacing, Play Size included.
+  // (startStopLook -- Start/Stop Button Size and Drop Below Row -- is
+  // ignored when loaded.)
+  mainLayoutLook: MainLayoutLook;
+  // Settings > Advanced > Start/Stop & -/+ Buttons: the -/+ glyphs
+  // (stepperLook.ts).
   stepperLook: StepperLook;
   // (The thumb/arc look tests, dialLook, were settled 2026-09-25 -- see
   // bpm/dialLook.ts.)
@@ -121,7 +117,7 @@ export interface PersistedAppState {
   // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
   volumeDebugOverlay: boolean;
   // (volumePopup was removed 2026-09-28: the footer's speaker always opens
-  // the pop-up slider, FooterRow.tsx. A saved value is ignored.)
+  // the pop-up slider, VolumeButton.tsx. A saved value is ignored.)
   pendulumArcWidth: number;
   pendulumStopFallbackThreshold: number;
   // (animFrameLook -- the Animation Box, its border, Light Mode Background and
@@ -129,11 +125,10 @@ export interface PersistedAppState {
   // box. A saved value is ignored.)
   // Settings > Advanced > Animations > Karaoke (karaokeLook.ts).
   karaokeLook: KaraokeLook;
-  // Settings > Advanced > Animations > Animation Row (animRowLook.ts). (The
-  // Animation Switcher before it, animSwitcher, was removed 2026-09-29; a saved
-  // value is ignored.)
-  animRowLook: AnimRowLook;
-  // Settings > Click Sound > Filter (-3 darkest .. 0 off) -- see outputBus.ts.
+  // (animRowLook, the Animation Row's look test, was removed 2026-09-30 with
+  // the row; the Animation Switcher before it, animSwitcher, 2026-09-29. Saved
+  // values are ignored.)
+  // The Sound sheet's Filter (-3 darkest .. 0 off) -- see outputBus.ts.
   // A listener setting, so not part of ADVANCED_DEFAULTS. (An earlier build
   // saved this as `tone`, -1..1; that key is simply ignored now.)
   darken: number;
@@ -147,21 +142,21 @@ export interface PersistedAppState {
   // Settings > Advanced > Fonts & Header > BPM Dial Font Size -- px size of
   // the dial's tick labels.
   bpmDialFontSize: number;
-  // Settings > Advanced > Fonts & Header > Header: the app name and the line
-  // under it. Off, the animation area starts at the top of the screen.
-  showHeader: boolean;
+  // (showHeader, the app name header's on/off, was removed 2026-09-30 with
+  // the header itself. A saved value is ignored.)
   // Settings > Advanced > Fonts & Header -- the BPM number's weight and preferred size
   // (px; still capped so 3 digits fit, see .bpm-row__value).
   bpmNumberWeight: number;
   bpmNumberSize: number;
   // Settings > Advanced > BPM Dial > Space Above Dial -- px added to
-  // the BPM row's bottom margin (BpmStepperRow.css, --bpm-row-dial-offset),
+  // the BPM row's bottom margin (BpmSoundRow.css, --bpm-row-dial-offset),
   // i.e. how far the dial sits below the -/+ pill. Tuning tool.
   bpmRowDialOffset: number;
   // Settings > Advanced > BPM Dial > Space Below Dial (px added below the
   // dial cluster; negative moves the dial down toward the footer).
   dialBottomSpace: number;
-  startStopSide: StartStopSide;
+  // (startStopSide, Settings > Button Layout's left/right-handed, was removed
+  // 2026-09-30: Play/Stop is in the dial's center. A saved value is ignored.)
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md). A main
   // setting, like Theme, so Restore Defaults leaves it alone.
   keyboardShortcuts: boolean;
@@ -170,14 +165,10 @@ export interface PersistedAppState {
   // keyboardSeen is set by the first real keypress outside a text field.
   keyboardHints: boolean;
   keyboardSeen: boolean;
-  // The app name currently showing in the header row above the Animation
-  // Area (see MainScreen.tsx/.css, in the BPM Font picker's font and the BPM
-  // display's own text color); tapping that row cycles through
-  // docs/app-name-candidates.md (appHeaderNames.ts). Dev/test-only, per that
-  // module's comment. (Earlier builds also saved `appHeaderNamesCsv`, names
-  // typed in Settings, and before that `appHeaderNameKey` and
-  // `enabledAppHeaderNames`; those keys are simply ignored now.)
-  appHeaderName: string;
+  // (appHeaderName, the app name the header showed -- tap cycled through
+  // docs/app-name-candidates.md -- was removed 2026-09-30 with the header. A
+  // saved value is ignored, as are the older appHeaderNamesCsv,
+  // appHeaderNameKey and enabledAppHeaderNames.)
 }
 
 const STORAGE_KEY = 'm4teachers.appState.v1';
@@ -208,18 +199,14 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // Just longer than a 40 BPM gap (1500ms), so every tempo in range can be
   // tapped.
   tapTimeoutMs: 1600,
-  tapActiveSize: 120,
   // 0.66 puts 112 at the top of the dial (2026-09-25).
   dialTickSpacing: 0.66,
-  // Neither a tap nor a drag can START within this radius of center (a
-  // likely near-miss on the Play/Stop button), but a drag already under
-  // way is free to move through it -- see BPMDial.tsx's onPointerDown vs.
-  // onPointerMove. Earlier iterations tried a dead zone that also froze an
-  // in-progress drag while crossing the center, and a separate zone that
-  // only rejected taps (letting drags start there freely); this replaces
-  // both; sized bigger than the Play/Stop button but well short of the MM
-  // tick labels. 70 from on-device testing (2026-09-21), up from 50.
-  noStartRadius: 70,
+  // A double-tap's second tap can't set the BPM within this radius of
+  // center (a likely near-miss on Play/Stop, in the center since 2026-09-30);
+  // a plain touch or drag starts anywhere -- see BPMDial.tsx's onPointerDown.
+  // Just past the default 92px Play button's ring (46 + 6) and well short of
+  // the MM tick labels (~90). Was 70 when Tap (48px) sat in the center.
+  noStartRadius: 58,
   // From on-device testing (2026-09-21): a touch anywhere near the dial can
   // steer it. The original, shipped size was 140 (just past the ring's edge,
   // TRACK_RADIUS 128 + 12), which is also the slider's minimum.
@@ -235,7 +222,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialSnapToastsShown: 0,
   dialDoubleTapHintsShown: 0,
   dialDragGain: 1,
-  startStopLook: DEFAULT_PLAY_LOOK,
+  mainLayoutLook: DEFAULT_MAIN_LAYOUT_LOOK,
   stepperLook: DEFAULT_STEPPER_LOOK,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
@@ -252,7 +239,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
   karaokeLook: DEFAULT_KARAOKE_LOOK,
-  animRowLook: DEFAULT_ANIM_ROW_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   // 1% felt too fine for the slider's size and how it's used (2026-09-28).
   volumeStep: 2,
@@ -260,18 +246,13 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
-  showHeader: true,
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
   bpmRowDialOffset: 0,
   dialBottomSpace: 0,
-  // Right -- the original, already-shipped layout (Play/Stop on the right,
-  // BPM number on the left).
-  startStopSide: 'right',
   keyboardShortcuts: true,
   keyboardHints: true,
   keyboardSeen: false,
-  appHeaderName: DEFAULT_APP_HEADER_NAME,
 };
 
 export const NO_START_RADIUS_MIN = 0;
@@ -319,7 +300,6 @@ export const ADVANCED_DEFAULTS = {
   tapEmaAlpha: DEFAULT_APP_STATE.tapEmaAlpha,
   tapMinTaps: DEFAULT_APP_STATE.tapMinTaps,
   tapTimeoutMs: DEFAULT_APP_STATE.tapTimeoutMs,
-  tapActiveSize: DEFAULT_APP_STATE.tapActiveSize,
   dialTickSpacing: DEFAULT_APP_STATE.dialTickSpacing,
   noStartRadius: DEFAULT_APP_STATE.noStartRadius,
   dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
@@ -329,7 +309,7 @@ export const ADVANCED_DEFAULTS = {
   dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDragGain: DEFAULT_APP_STATE.dialDragGain,
-  startStopLook: DEFAULT_APP_STATE.startStopLook,
+  mainLayoutLook: DEFAULT_APP_STATE.mainLayoutLook,
   stepperLook: DEFAULT_APP_STATE.stepperLook,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
@@ -337,16 +317,13 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
-  animRowLook: DEFAULT_APP_STATE.animRowLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   volumeStep: DEFAULT_APP_STATE.volumeStep,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
-  showHeader: DEFAULT_APP_STATE.showHeader,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
   bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
   dialBottomSpace: DEFAULT_APP_STATE.dialBottomSpace,
-  appHeaderName: DEFAULT_APP_STATE.appHeaderName,
 } as const;
 
 const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
@@ -360,7 +337,6 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
 const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'karaoke'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
-const VALID_START_STOP_SIDES: readonly StartStopSide[] = ['left', 'right'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
 
 function isValidBpm(v: unknown): v is number {
@@ -376,7 +352,6 @@ export const TAP_MIN_TAPS_RANGE = { min: 2, max: 8, step: 1 };
 export const TAP_EMA_ALPHA_RANGE = { min: 0.05, max: 0.9, step: 0.05 };
 // Below 1500ms, tempos slower than 60000 / ms BPM can't be tapped.
 export const TAP_TIMEOUT_MS_RANGE = { min: 1000, max: 2000, step: 50 };
-export const TAP_ACTIVE_SIZE_RANGE = { min: 72, max: 160, step: 4 };
 export const VOLUME_STEP_RANGE = { min: 1, max: 25, step: 1 };
 
 function inRange(v: unknown, r: { min: number; max: number }): v is number {
@@ -537,7 +512,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     tapEmaAlpha: inRange(p.tapEmaAlpha, TAP_EMA_ALPHA_RANGE) ? p.tapEmaAlpha : DEFAULT_APP_STATE.tapEmaAlpha,
     tapAlgorithm: p.tapAlgorithm === 'average' || p.tapAlgorithm === 'ema' ? p.tapAlgorithm : DEFAULT_APP_STATE.tapAlgorithm,
     tapTimeoutMs: inRange(p.tapTimeoutMs, TAP_TIMEOUT_MS_RANGE) ? p.tapTimeoutMs : DEFAULT_APP_STATE.tapTimeoutMs,
-    tapActiveSize: inRange(p.tapActiveSize, TAP_ACTIVE_SIZE_RANGE) ? p.tapActiveSize : DEFAULT_APP_STATE.tapActiveSize,
     dialTickSpacing: isValidSpacing(p.dialTickSpacing) ? p.dialTickSpacing : DEFAULT_APP_STATE.dialTickSpacing,
     noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
     dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
@@ -557,7 +531,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.dialDoubleTapHintsShown
       : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
     dialDragGain: isValidDialDragGain(p.dialDragGain) ? p.dialDragGain : DEFAULT_APP_STATE.dialDragGain,
-    startStopLook: normalizePlayLook(p.startStopLook),
+    mainLayoutLook: normalizeMainLayoutLook(p.mainLayoutLook),
     stepperLook: normalizeStepperLook(p.stepperLook),
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     queueDebugOverlay:
@@ -569,7 +543,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.pendulumStopFallbackThreshold
       : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
     karaokeLook: normalizeKaraokeLook(p.karaokeLook),
-    animRowLook: normalizeAnimRowLook(p.animRowLook),
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
@@ -581,16 +554,12 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
       ? p.bpmDialFontSize
       : DEFAULT_APP_STATE.bpmDialFontSize,
-    showHeader: typeof p.showHeader === 'boolean' ? p.showHeader : DEFAULT_APP_STATE.showHeader,
     bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
     bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
     bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)
       ? p.bpmRowDialOffset
       : DEFAULT_APP_STATE.bpmRowDialOffset,
     dialBottomSpace: isValidDialBottomSpace(p.dialBottomSpace) ? p.dialBottomSpace : DEFAULT_APP_STATE.dialBottomSpace,
-    startStopSide: VALID_START_STOP_SIDES.includes(p.startStopSide as StartStopSide)
-      ? (p.startStopSide as StartStopSide)
-      : DEFAULT_APP_STATE.startStopSide,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     downbeatFlashColor: isDownbeatFlashColor(p.downbeatFlashColor)
@@ -600,10 +569,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
     keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,
     keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
-    // Any string is valid here -- a name no longer in the candidates file
-    // falls back to its first name (resolveAppHeaderName, run on load by
-    // MainScreen).
-    appHeaderName: typeof p.appHeaderName === 'string' ? p.appHeaderName : DEFAULT_APP_STATE.appHeaderName,
   };
   return result;
 }

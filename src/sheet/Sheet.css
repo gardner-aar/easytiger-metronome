@@ -21,6 +21,14 @@
   opacity: 1;
 }
 
+/* The Visual/Sound sheets' lighter backdrop (Sheet.tsx backdrop="light"), so
+   the change being made stays easy to see behind the sheet. Settings >
+   Advanced > Main Layout > Picker Backdrop Dim (--ml-picker-backdrop, on
+   .main-screen). */
+.sheet-overlay__backdrop.sheet-overlay__backdrop--light {
+  background: rgba(20, 14, 8, var(--ml-picker-backdrop, 0.1));
+}
+
 .sheet-overlay__slider {
   position: absolute;
   left: 0;
@@ -61,9 +69,8 @@
    the bottom. Centered: Settings isn't used mid-performance, so it's fine to
    invite both hands (a panel off to one side felt odd). The BPM Keypad is
    the exception -- it's a real-time control, so it sits over the dial
-   column on the dominant-hand side (data-hand on .main-screen, the Start/
-   Stop side), inset by the safe area on that side so nothing sits under
-   the notch or the rounded corner. */
+   column on the right, inset by the safe area on that side so nothing sits
+   under the notch or the rounded corner. */
 @media (orientation: landscape) and (max-height: 500px) {
   .sheet-overlay__slider {
     width: min(440px, 62vw);
@@ -73,11 +80,6 @@
     left: auto;
     right: env(safe-area-inset-right);
     margin: 0;
-  }
-
-  .main-screen[data-hand='left'] .sheet-overlay__slider:has(.bpm-keypad-panel) {
-    left: env(safe-area-inset-left);
-    right: auto;
   }
 
   .sheet-overlay__panel,

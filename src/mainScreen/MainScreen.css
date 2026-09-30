@@ -25,56 +25,19 @@
   position: relative;
 }
 
-/* Short label above the Animation Area -- left padding matches
-   .main-screen__animation's own 16px so this row's text lines up with the
-   frame's left border directly below (see .main-screen__animation-frame).
-   --bpm-font-family/color: var(--text-primary) intentionally mirror the
-   BPM display's own font/color (BpmStepperRow.css; the font is set in
-   index.css), so the two stay in sync. */
-/* The header line: the app name, then on the right the "? Shortcuts" chip
-   where a keyboard is likely (MainScreen.tsx, hintsActive). The top padding
-   lives here so the chip lines up with the name. min-height keeps the height
-   the removed 28px Tips button gave it, so the header line and the animation
-   area didn't move. position: relative for the Header Line below. */
-.main-screen__header {
-  display: flex;
-  align-items: center;
-  flex-shrink: 0;
-  min-height: 38px;
-  padding: 6px 0 4px;
-  position: relative;
-}
-
-/* The header line: a thin rule under the header, inset to the same 16px as
-   the name and the chip, in the Main area's soft ink (--text-secondary;
-   picked from Off/Ink/Soft Ink/Border/Accent/Highlight on-device,
-   2026-09-28). A pseudo-element, not an element of its own, so phone
-   landscape's grid (one area per child of .main-screen) is untouched. */
-.main-screen__header::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 0;
-  height: 1px;
-  background: var(--text-secondary);
-  pointer-events: none;
-}
-
-/* Flash Downbeat > Header Line (useDownbeatFlash.ts, see the flash styles
-   below): on beat 1 a 12px bar hangs just below the line and fades out --
-   Border's color and fade at twice its thickness. Its own element
-   (MainScreen.tsx), carrying the frame's data-anim-hue, so --flash-color
-   resolves in the animation's Color like the frame's flashes do; only
-   rendered with this style on, and absolutely positioned, so the header's
-   flex row and phone landscape's grid are untouched. It lies over the top
-   edge of the animation area (z-index puts it above the frame, which comes
-   later in the DOM) and never takes a touch. */
+/* Flash Downbeat > Top (useDownbeatFlash.ts, see the flash styles below;
+   stored key 'line'): on beat 1 a 12px bar hangs from the animation area's
+   top edge and fades out -- Box's color and fade at twice its thickness. Its
+   own element (MainScreen.tsx), carrying the frame's data-anim-hue, so
+   --flash-color resolves in the animation's Color like the frame's flashes
+   do; only rendered with this style on, and absolutely positioned, so the
+   layout is untouched. It never takes a touch. (Until 2026-09-30 it hung
+   under the app name header's line.) */
 .main-screen__flash-line {
   position: absolute;
   left: 16px;
   right: 16px;
-  top: 100%;
+  top: 0;
   height: 12px;
   border-radius: 0 0 6px 6px;
   background: var(--flash-color);
@@ -83,47 +46,17 @@
   z-index: 4;
 }
 
-/* With the header off (Settings > Advanced > Fonts & Header > Header) the
-   bar is a child of .main-screen__animation and hangs from its top edge
-   instead, over the same 16px inset. */
-.main-screen__flash-line--top {
-  top: 0;
-}
-
-.main-screen__header-row {
-  display: block;
-  flex: 1;
-  min-width: 0;
-  padding: 0 16px;
-  border: none;
-  background: none;
-  font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
-  font-size: 15px;
-  font-weight: 600;
-  color: var(--text-primary);
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  /* A button now (tap cycles through docs/app-name-candidates.md -- see
-     MainScreen.tsx/appHeaderNames.ts) rather than static text -- no visible
-     "button" styling of its own, just the same look the old div had, with a
-     pointer cursor and no tap-flash to show it's interactive. */
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
 .main-screen__animation {
   /* Absorbs all the leftover vertical space, so it shrinks automatically
-     to whatever room the fixed-size rows below it don't need -- important
-     on short screens (iPhone SE etc.) where the dial cluster + footer
-     already take up most of the height. */
+     to whatever room the top row and the dial cluster don't need --
+     important on short screens (iPhone SE etc.) where the dial cluster
+     already takes up most of the height. */
   flex: 1;
   min-height: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 10px 16px;
+  padding: 4px 16px 10px;
   /* Positioning context for DialDebugPanel (Settings > Advanced > Debug
      Drag Overlay), which hovers centered over this area. */
   position: relative;
@@ -213,125 +146,9 @@
   z-index: 2;
 }
 
-/* The Keyboard Shortcuts "?" with the header off (MainScreen.tsx): a quiet
-   32px circle in the frame's top-left corner, with a 44px touch area. The
-   Beat Counter keeps its sides clear for it (data-help-corner, below). Only
-   --anim-* tokens, so it follows the animation area's Color. (It shared this
-   look with the Beat Counter/Flash/next-animation circles, replaced by the
-   Animation Row 2026-09-29.) */
-.anim-help {
-  position: absolute;
-  top: 6px;
-  left: 8px;
-  z-index: 3;
-}
-
-.anim-help__btn {
-  position: relative;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border-radius: 50%;
-  border: 1px solid var(--anim-line-faint);
-  background: color-mix(in srgb, var(--anim-bg) 80%, transparent);
-  color: var(--anim-marker);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-family: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.anim-help__btn::after {
-  content: '';
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-}
-
-.main-screen[data-help-corner] .beat-counter {
-  padding-left: 48px;
-  padding-right: 48px;
-}
-
-/* The Animation Row (AnimControlsRow.tsx): Animation / Flash / Beat Counter
-   pickers on the pattern row's own grid and button look
-   (PatternControlsRow.css), so the columns line up with Click/Count/Sub
-   below. The row carries data-anim-hue, so its buttons and lists take the
-   animation area's Color; the divider under it is the page's, the same 1px
-   soft ink inset 16px as the header line. The --anim-row-* sizes come from
-   Settings > Advanced > Animations > Animation Row (animRowLook.ts). The
-   spacing is the room above and below the line; the pattern row's own 6px
-   top padding is dropped so the two sides match. */
-.anim-controls {
-  flex-shrink: 0;
-  position: relative;
-  padding-bottom: var(--anim-row-divider-spacing);
-}
-
-.anim-controls[data-divider] {
-  padding-bottom: calc(2 * var(--anim-row-divider-spacing) + 1px);
-}
-
-.anim-controls[data-divider]::after {
-  content: '';
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: var(--anim-row-divider-spacing);
-  height: 1px;
-  background: var(--text-secondary);
-  pointer-events: none;
-}
-
-.anim-controls + .pattern-controls {
-  padding-top: 0;
-}
-
-.anim-controls .pattern-controls__btn {
-  min-height: var(--anim-row-height);
-  padding: 0 var(--anim-row-padding);
-}
-
-.anim-controls__flash-icon {
-  position: relative;
-  z-index: 1;
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-  color: var(--accent-text);
-}
-
-.anim-controls__counter-mark {
-  font-weight: 800;
-  color: var(--accent-text);
-}
-
-/* Beat Counter on Karaoke: shown, dimmed, and a tap explains why (a toast)
-   rather than opening the list. */
-.anim-controls__btn--unavailable {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.anim-controls__btn--unavailable:active {
-  transform: none;
-}
-
-/* Space between the Click/Drum pattern buttons and the BPM display row,
-   now that there's no divider line between them to supply it (removed per
-   product direction -- see the wireframe). 26px matches the old divider's
-   own 12px+2px+12px margin+height total, so the gap reads the same as
-   before, just without a visible rule. PatternControlsRow's own bottom
-   padding and BpmStepperRow's own top padding stay zeroed out (see their
-   own CSS) so this is still the only source of that spacing. */
 /* Debug Drag Overlay: a touch only counts inside the cluster's own box (it is
    the gesture surface), so clip the shading of the drag-start circle to it
-   instead of letting it spill over the Footer's controls, which it doesn't
+   instead of letting it spill over the animation area, which it doesn't
    affect. */
 .main-screen__dial-cluster--debug {
   overflow: hidden;
@@ -349,70 +166,34 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  /* 17px on top: the same gap as between the animation area and
-     PatternControlsRow above it, so the two gaps read as one rhythm (the
-     Play/Stop ring is counted in layout, see BpmStepperRow.css). */
-  padding: 17px 16px 4px;
+  /* The last thing on the screen (2026-09-30: the footer row's volume and
+     gear moved to the dial's corner and the top row), so it carries the
+     bottom safe area. */
+  padding: 4px 16px calc(6px + env(safe-area-inset-bottom));
   /* Settings > Advanced > BPM Dial > Space Below Dial (MainScreen.tsx sets
-     it): negative lowers the dial toward the bottom of the screen, over the
-     footer's empty middle (the footer's buttons stay on top, see
-     FooterRow.css); the animation area above takes up the difference.
-     Portrait only -- landscape centers the dial in its own column. */
+     it): negative lowers the dial toward the bottom of the screen; the
+     animation area above takes up the difference. Portrait only --
+     landscape centers the dial in its own column. */
   margin-bottom: var(--dial-bottom-space, 0px);
 }
 
-/* Quiet on purpose: a way in for someone who doesn't know about `?`, not a
-   control competing with the metronome's own. */
-.main-screen__shortcuts-chip {
-  flex-shrink: 0;
-  margin-right: 16px;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: none;
-  color: var(--text-secondary);
-  font-size: 11px;
-  font-weight: 600;
-  line-height: 16px;
-  padding: 0 8px 0 4px;
-  cursor: pointer;
-}
-
-.main-screen__shortcuts-chip:hover {
-  color: var(--text-primary);
-}
-
-.main-screen__shortcuts-chip-key {
-  font-family: inherit;
-  font-weight: 800;
-  color: var(--accent-text);
-  min-width: 12px;
-  text-align: center;
-}
-
 /* Phone landscape (docs/Features.md "Layout"). Two columns instead of one:
-   the dial cluster (BPM row + dial + Tap) gets its own column on the
-   dominant-hand side -- data-hand, from Settings > Button Layout (the
-   Start/Stop side) -- where the holding hand's thumb reaches it; the header,
-   animation, pattern row and footer stack on the other side. Only CSS moves
-   things (grid areas), never the DOM, so portrait is untouched and the Tab
-   order stays the same. max-height: 500px keeps iPads (744px+ tall in
-   landscape) on the portrait layout. The same query is in index.css,
-   BPMDial.css, Sheet.css, BPMKeypadSheet.css and PHONE_LANDSCAPE_QUERY
-   (mainScreen/layout.ts) -- keep them in sync. */
+   the dial cluster (BPM/Sound row + dial and its buttons) gets its own column
+   on the right, the top row and the animation stack on the left. (Until
+   2026-09-30 the dial went on the dominant-hand side from Settings > Button
+   Layout, since removed.) Only CSS moves things (grid areas), never the DOM,
+   so portrait is untouched and the Tab order stays the same. max-height:
+   500px keeps iPads (744px+ tall in landscape) on the portrait layout. The
+   same query is in index.css, BPMDial.css, Sheet.css, BPMKeypadSheet.css and
+   PHONE_LANDSCAPE_QUERY (mainScreen/layout.ts) -- keep them in sync. */
 @media (orientation: landscape) and (max-height: 500px) {
   .main-screen {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
-      'header controls'
-      'anim controls'
-      'animrow controls'
-      'pattern controls'
-      'footer controls';
+      'top controls'
+      'anim controls';
     max-width: 1000px;
     /* The notch/Dynamic Island sits on the left or the right depending on
        which way the phone is turned (iOS insets both sides). */
@@ -420,21 +201,10 @@
     padding-right: env(safe-area-inset-right);
   }
 
-  .main-screen[data-hand='left'] {
-    grid-template-columns: auto minmax(0, 1fr);
-    grid-template-areas:
-      'controls header'
-      'controls anim'
-      'controls animrow'
-      'controls pattern'
-      'controls footer';
-  }
-
   /* The column divider: a full-height rule on the dial column's inner edge,
-     the same look as the Header Line, so the two sides don't blend together
-     now that the animation area has no box. Absolutely positioned inside
-     the controls area (.main-screen is the containing block), so it isn't
-     a grid item and takes no room. */
+     so the two sides don't blend together now that the animation area has no
+     box. Absolutely positioned inside the controls area (.main-screen is the
+     containing block), so it isn't a grid item and takes no room. */
   .main-screen::before {
     content: '';
     grid-area: controls;
@@ -447,29 +217,13 @@
     pointer-events: none;
   }
 
-  .main-screen[data-hand='left']::before {
-    left: auto;
-    right: 0;
-  }
-
-  .main-screen__header {
-    grid-area: header;
+  .main-screen > .top-bar {
+    grid-area: top;
   }
 
   .main-screen__animation {
     grid-area: anim;
-  }
-
-  .main-screen > .anim-controls {
-    grid-area: animrow;
-  }
-
-  .main-screen > .pattern-controls {
-    grid-area: pattern;
-  }
-
-  .main-screen > .footer-row {
-    grid-area: footer;
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
   }
 
   /* An explicit width rather than the column sizing to its content: the
@@ -480,7 +234,7 @@
     grid-area: controls;
     align-self: center;
     width: calc(var(--dial-width) + 48px);
-    padding: 17px 24px calc(4px + env(safe-area-inset-bottom));
+    padding: 8px 24px calc(4px + env(safe-area-inset-bottom));
     margin-bottom: 0;
   }
 }
@@ -514,8 +268,8 @@
 }
 
 /* The animation area's own toast (MainScreen.tsx, animToast): centered in the
-   area's top third, where the Beat Counter and Flash buttons are. The same
-   look as the Click/Drums toast (PatternControlsRow.css). */
+   area's top third. The same look as the Sound pill's toast
+   (BpmSoundRow.css). */
 .main-screen__anim-toast {
   position: absolute;
   top: calc(100% / 6);

@@ -1,0 +1,115 @@
+/* A quiet round button in the page's colors: the volume speaker (in the dial's
+   bottom-right corner) and the Settings gear (the top row's right end). Sized
+   by --round-btn-size, set by each user. */
+.round-btn {
+  position: relative;
+  width: var(--round-btn-size, 46px);
+  height: var(--round-btn-size, 46px);
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A touch target at least 12px bigger than the circle (Apple's minimum is
+   44pt): a pseudo-element's area counts as the button's own for taps. */
+.round-btn::after {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+}
+
+/* The volume pop-up (VolumeButton.tsx). The panel opens straight above the
+   speaker; position + z-index keep it over the dial. */
+.volume-popup {
+  position: relative;
+  z-index: 2;
+}
+
+/* A quick second tap is the mute double-tap (VolumeButton.tsx), never a
+   double-tap zoom. */
+.volume-popup__btn {
+  touch-action: manipulation;
+}
+
+.volume-popup__icon {
+  width: 56%;
+  height: 56%;
+  color: currentColor;
+  flex-shrink: 0;
+}
+
+.volume-popup__btn--open {
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+/* Muted: filled, so a silent metronome is obvious at a glance even with the
+   slider hidden. */
+.volume-popup__btn--muted {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.volume-popup__panel {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 56px;
+  padding: 10px 0 2px;
+  /* No scrolling, zooming or double-tap handling anywhere on the panel:
+     grabbing the thumb right after tapping the speaker must never read as
+     the second half of a double-tap (VolumeButton.tsx also cancels the native
+     touchstart, like the dial cluster). */
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  background: var(--surface);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+  transform: translateX(-50%);
+  animation: volume-popup-in 0.12s ease-out;
+}
+
+@keyframes volume-popup-in {
+  from {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px) scale(0.96);
+  }
+}
+
+/* The repaint nudge (VolumeButton.tsx): alternating data-repaint makes WebKit
+   redraw the label and slider, catching up a change it skipped drawing. */
+.volume-popup__panel[data-repaint='1'] .volume-popup__value,
+.volume-popup__panel[data-repaint='1'] .volume-slider {
+  transform: translateZ(0);
+}
+
+.volume-popup__value {
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+/* 150px of travel (10% of volume = 15px of finger movement) plus the
+   slider's own 16px padding at each end, which is touchable too. */
+.volume-popup__slider {
+  width: 100%;
+  height: 182px;
+}

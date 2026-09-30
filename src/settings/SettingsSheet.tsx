@@ -1,30 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
-import { BackArrowIcon, ChevronRightIcon, CheckIcon, MinusIcon, PlayIcon, PlusIcon, StopIcon } from '../components/icons';
-import {
-  CLICK_ROLE_GAIN_MAX_DB,
-  CLICK_ROLE_GAIN_MIN_DB,
-  type ClickKitKey,
-  type ClickRole,
-  type ClickRoleGainsDb,
-} from '../audio/clickKits';
-import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
-import { playClickPreview } from '../audio/clickPreview';
-import { DARKEN_MAX, DARKEN_MIN } from '../audio/outputBus';
-import { whenKitReady } from '../audio/sampleBank';
-import { CLICK_KIT_OPTIONS } from '../clickConfig/options';
-import { SheetHeader } from '../sheet/SheetHeader';
-import { useTouchSliders } from './useTouchSliders';
+import { useEffect, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { ChevronRightIcon, CheckIcon } from '../components/icons';
+import { CLICK_ROLE_GAIN_MAX_DB, CLICK_ROLE_GAIN_MIN_DB, type ClickRole, type ClickRoleGainsDb } from '../audio/clickKits';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
-import { ANIMATION_OPTIONS, animationLabel } from '../animation/animationList';
-import {
-  ANIM_ROW_DIVIDER_SPACING_RANGE,
-  ANIM_ROW_HEIGHT_RANGE,
-  ANIM_ROW_PADDING_RANGE,
-  type AnimRowLook,
-} from '../mainScreen/animRowLook';
-import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash, type DownbeatFlashColor } from '../animation/downbeatFlash';
-import type { AnimationKey } from '../persistence/appState';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   BPM_DIAL_FONT_SIZE_MAX,
@@ -41,28 +19,19 @@ import {
   DIAL_OUTER_START_RADIUS_MIN,
   NO_START_RADIUS_MAX,
   NO_START_RADIUS_MIN,
-  TAP_ACTIVE_SIZE_RANGE,
   TAP_AVERAGE_GAPS_RANGE,
   TAP_EMA_ALPHA_RANGE,
   TAP_MIN_TAPS_RANGE,
   TAP_TIMEOUT_MS_RANGE,
   VOLUME_STEP_RANGE,
-  type StartStopSide,
 } from '../persistence/appState';
 import {
-  DEFAULT_PLAY_LOOK,
-  PLAY_LOOK_RANGES,
-  playButtonLookProps,
-  playButtonPressHandlers,
-  playDropStyle,
-  type PlayButtonLook,
-} from '../mainScreen/playButtonLook';
-import {
-  DEFAULT_STEPPER_LOOK,
-  STEPPER_LOOK_RANGES,
-  stepperLookProps,
-  type StepperLook,
-} from '../mainScreen/stepperLook';
+  DEFAULT_MAIN_LAYOUT_LOOK,
+  MAIN_LAYOUT_RANGES,
+  type MainLayoutLook,
+} from '../mainScreen/mainLayoutLook';
+import { DEFAULT_STEPPER_LOOK, STEPPER_LOOK_RANGES, type StepperLook } from '../mainScreen/stepperLook';
+import { LookSlider, LookToggle, SettingsPageShell } from './settingsParts';
 import type { PersistedAppState } from '../persistence/appState';
 import { BackupRestore } from './BackupRestore';
 import type { TapAlgorithm } from '../bpm/tapTempo';
@@ -75,7 +44,7 @@ import {
   DOUBLE_TAP_GAP_MAX_MS,
   DOUBLE_TAP_GAP_MIN_MS,
 } from '../bpm/relativeDrag';
-import { clearLogBuffer, error as logError, formatLogBufferForExport } from '../debug/log';
+import { clearLogBuffer, formatLogBufferForExport } from '../debug/log';
 import { useLogBuffer } from '../mainScreen/useLogBuffer';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import { KARAOKE_ITEM_GAP_RANGE, KARAOKE_WRAP_THRESHOLD_RANGE, type KaraokeLook } from '../animation/karaokeLook';
@@ -91,7 +60,6 @@ const NO_START_RADIUS_STEP = 1;
 const OUTER_START_RADIUS_STEP = 2;
 
 const CLICK_ROLE_GAIN_STEP_DB = 0.5;
-const DARKEN_STEP = 0.25;
 
 // Rows of Settings > Advanced > Audio, in playing order.
 const CLICK_ROLE_ROWS: readonly { role: ClickRole; label: string }[] = [
@@ -99,12 +67,6 @@ const CLICK_ROLE_ROWS: readonly { role: ClickRole; label: string }[] = [
   { role: 'beat', label: 'Beat' },
   { role: 'sub', label: 'Subdivision' },
 ];
-
-// 'Off' at exactly 0 so the neutral position is unmistakable; otherwise the
-// (negative) amount.
-function formatDarken(darken: number): string {
-  return darken === 0 ? 'Off' : darken.toFixed(2);
-}
 
 function formatGainDb(db: number): string {
   return `${db > 0 ? '+' : ''}${db.toFixed(1)} dB`;
@@ -132,50 +94,36 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
-// Left first, right second -- matches physical left-to-right reading order
-// (and the pills' own screen position), not the setting's default value.
-const START_STOP_SIDE_OPTIONS: readonly { key: StartStopSide; label: string }[] = [
-  { key: 'left', label: 'Left-handed' },
-  { key: 'right', label: 'Right-handed' },
-];
-
 // Which area Settings > Color's swatches set (the animation area's only with
 // Separate Animation Area Color on).
 type ColorArea = 'main' | 'anim';
 
-// The pages Settings can be opened straight to (the animation area's ⋯ button
-// opens 'animation'); otherwise it reopens on whichever page was last showing.
-export type SettingsEntryPage = 'animation';
-
 type SettingsPage =
   | 'root'
-  | 'animation'
   | 'theme'
   | 'color'
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
+  | 'advLayout'
   | 'advDial'
   | 'advTap'
-  | 'advStartStop'
   | 'advAnimations'
   | 'advAudio'
   | 'advFonts'
   | 'advDebug'
   | 'advBackup'
-  | 'clickSound'
-  | 'buttonLayout'
   | 'keyboard'
   | 'infoLogs'
   | 'restoreDefaults';
 
 // Settings > Advanced's drill-down groups, in display order.
 const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
+  { page: 'advLayout', label: 'Main Layout' },
   { page: 'advDial', label: 'BPM Dial' },
   { page: 'advTap', label: 'Tap Tempo' },
-  { page: 'advStartStop', label: 'Start/Stop & -/+ Buttons' },
   { page: 'advAnimations', label: 'Animations' },
   { page: 'advAudio', label: 'Audio' },
-  { page: 'advFonts', label: 'Fonts & Header' },
+  { page: 'advFonts', label: 'Fonts' },
   { page: 'advDebug', label: 'Debug' },
   { page: 'advBackup', label: 'Backup & Restore' },
 ];
@@ -187,35 +135,8 @@ interface SettingsSheetProps {
   // into. See Sheet.tsx's own comment for why the header can't just live
   // in-flow (or sticky) inside the scrollable area.
   headerSlot: HTMLDivElement | null;
-  // Whether the Sheet is actually open right now -- used only to cancel a
-  // running Click Sound preview (see clickPreview.ts) the instant the sheet
-  // is dismissed by any route that doesn't pass through this component's own
-  // Back/Done handlers, e.g. Sheet.tsx's swipe-down-to-dismiss or backdrop
-  // tap, both of which call onClose directly.
+  // Whether the Sheet is actually open (for its keyboard navigation).
   isOpen: boolean;
-  // Set when Settings was opened to a specific page (see SettingsEntryPage).
-  initialPage?: SettingsEntryPage | null;
-  // Settings > Animation: which animation shows, the Beat Counter strip, and
-  // the Flash Downbeat style (useDownbeatFlash.ts) and color.
-  animationKey: AnimationKey;
-  onAnimationKeyChange: (key: AnimationKey) => void;
-  beatCounter: boolean;
-  onBeatCounterChange: (on: boolean) => void;
-  downbeatFlash: DownbeatFlash;
-  onDownbeatFlashChange: (style: DownbeatFlash) => void;
-  downbeatFlashColor: DownbeatFlashColor;
-  onDownbeatFlashColorChange: (color: DownbeatFlashColor) => void;
-  // Gates the Click Sound picker's audio preview -- per its own page's
-  // comment, a preview only ever plays while the metronome itself is
-  // stopped.
-  isPlaying: boolean;
-  volume: number;
-  clickKit: ClickKitKey;
-  onClickKitChange: (clickKit: ClickKitKey) => void;
-  // Settings > Click Sound > Filter (-3 darkest .. 0 off): softens everything
-  // the metronome plays -- see outputBus.ts.
-  darken: number;
-  onDarkenChange: (darken: number) => void;
   // Settings > Advanced > Audio > Volume Step (whole percent).
   volumeStep: number;
   onVolumeStepChange: (step: number) => void;
@@ -240,8 +161,6 @@ interface SettingsSheetProps {
   onTapMinTapsChange: (n: number) => void;
   tapTimeoutMs: number;
   onTapTimeoutMsChange: (ms: number) => void;
-  tapActiveSize: number;
-  onTapActiveSizeChange: (size: number) => void;
   dialTickSpacing: number;
   onDialTickSpacingChange: (spacing: number) => void;
   noStartRadius: number;
@@ -255,8 +174,9 @@ interface SettingsSheetProps {
   onDialDoubleTapHintsChange: (enabled: boolean) => void;
   dialDoubleTapSnapMM: boolean;
   onDialDoubleTapSnapMMChange: (enabled: boolean) => void;
-  startStopLook: PlayButtonLook;
-  onStartStopLookChange: (look: PlayButtonLook) => void;
+  // Settings > Advanced > Main Layout (mainLayoutLook.ts).
+  mainLayoutLook: MainLayoutLook;
+  onMainLayoutLookChange: (look: MainLayoutLook) => void;
   stepperLook: StepperLook;
   onStepperLookChange: (look: StepperLook) => void;
   dialDragGain: number;
@@ -273,16 +193,12 @@ interface SettingsSheetProps {
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
   karaokeLook: KaraokeLook;
   onKaraokeLookChange: (look: KaraokeLook) => void;
-  animRowLook: AnimRowLook;
-  onAnimRowLookChange: (look: AnimRowLook) => void;
   // Everything persisted, for Advanced > Backup & Restore's export.
   persistedState: PersistedAppState;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
-  // also applied to the Click Sound picker's preview below.
+  // also applied to the Sound sheet's Click Sound preview.
   clickRoleGainsDb: ClickRoleGainsDb;
   onClickRoleGainDbChange: (role: ClickRole, db: number) => void;
-  startStopSide: StartStopSide;
-  onStartStopSideChange: (side: StartStopSide) => void;
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md).
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
@@ -291,8 +207,6 @@ interface SettingsSheetProps {
   onKeyboardHintsChange: (on: boolean) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
-  showHeader: boolean;
-  onShowHeaderChange: (on: boolean) => void;
   bpmNumberWeight: number;
   onBpmNumberWeightChange: (weight: number) => void;
   bpmNumberSize: number;
@@ -323,139 +237,15 @@ function colorLabel(hue: HueTheme, separateAnimationHue: boolean, animationHue: 
   return `${paletteLabel(animationHue)} · ${paletteLabel(hue)}`;
 }
 
-function clickKitLabel(clickKit: ClickKitKey): string {
-  return CLICK_KIT_OPTIONS.find((o) => o.key === clickKit)?.label ?? 'Synth 1';
-}
-
 const TAP_ALGORITHM_OPTIONS: { key: TapAlgorithm; label: string }[] = [
   { key: 'average', label: 'Average' },
   { key: 'ema', label: 'EMA (Exponential Moving Average)' },
 ];
 
-function startStopSideLabel(side: StartStopSide): string {
-  return START_STOP_SIDE_OPTIONS.find((o) => o.key === side)?.label ?? 'Right-handed';
-}
-
-// Settings > Advanced > Start/Stop Button: a live copy of the button (and
-// the -/+ rocker beside it, for comparing weight) pinned at the top of the
-// page, since the real one is hidden while Settings is open. Tapping it only
-// flips its own icon -- it never starts the metronome.
-function StartStopPreview({
-  look,
-  stepperLook,
-  side,
-}: {
-  look: PlayButtonLook;
-  stepperLook: StepperLook;
-  side: StartStopSide;
-}) {
-  const [showStop, setShowStop] = useState(false);
-  const button = playButtonLookProps(look);
-  const stepper = stepperLookProps(stepperLook);
-  return (
-    <div
-      className={side === 'left' ? 'settings-play-preview settings-play-preview--left' : 'settings-play-preview'}
-      style={playDropStyle(look)}
-    >
-      <div className={stepper.className} style={stepper.style} aria-hidden="true">
-        <span className="bpm-row__step-btn">
-          <MinusIcon className="bpm-row__step-icon" />
-        </span>
-        <span className="bpm-row__step-divider" />
-        <span className="bpm-row__step-btn">
-          <PlusIcon className="bpm-row__step-icon" />
-        </span>
-      </div>
-      <button
-        type="button"
-        className={button.className}
-        style={button.style}
-        {...playButtonPressHandlers}
-        onClick={() => setShowStop((v) => !v)}
-        aria-label="Preview: tap to switch between Play and Stop"
-      >
-        {showStop ? <StopIcon /> : <PlayIcon />}
-      </button>
-    </div>
-  );
-}
-
-interface LookSliderProps {
-  label: string;
-  value: number;
-  display: string;
-  range: { min: number; max: number; step: number };
-  scale?: [string, string];
-  disabled?: boolean;
-  onChange: (value: number) => void;
-}
-
-function LookSlider({ label, value, display, range, scale, disabled = false, onChange }: LookSliderProps) {
-  return (
-    <div className={disabled ? 'settings-slider-row settings-row--disabled' : 'settings-slider-row'}>
-      <div className="settings-slider-row__header">
-        <span>{label}</span>
-        <span className="settings-slider-row__value">{display}</span>
-      </div>
-      {scale && (
-        <div className="settings-slider-row__scale">
-          <span>{scale[0]}</span>
-          <span>{scale[1]}</span>
-        </div>
-      )}
-      <input
-        type="range"
-        min={range.min}
-        max={range.max}
-        step={range.step}
-        value={value}
-        onChange={(e) => onChange(Number(e.target.value))}
-        className="settings-slider"
-        aria-label={label}
-        disabled={disabled}
-      />
-    </div>
-  );
-}
-
-function LookToggle({ label, on, onChange }: { label: string; on: boolean; onChange: (on: boolean) => void }) {
-  return (
-    <div className="settings-toggle-row">
-      <span className="settings-toggle-row__label">{label}</span>
-      <button
-        type="button"
-        className={on ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
-        onClick={() => onChange(!on)}
-        aria-pressed={on}
-        aria-label={`Toggle ${label}`}
-      >
-        <span className="settings-toggle-knob" />
-      </button>
-    </div>
-  );
-}
-
-const offOr = (v: number, text: string) => (v === 0 ? 'Off' : text);
-
 export function SettingsSheet({
   onClose,
   headerSlot,
   isOpen,
-  initialPage,
-  animationKey,
-  onAnimationKeyChange,
-  beatCounter,
-  onBeatCounterChange,
-  downbeatFlash,
-  onDownbeatFlashChange,
-  downbeatFlashColor,
-  onDownbeatFlashColorChange,
-  isPlaying,
-  volume,
-  clickKit,
-  onClickKitChange,
-  darken,
-  onDarkenChange,
   volumeStep,
   onVolumeStepChange,
   theme,
@@ -476,8 +266,6 @@ export function SettingsSheet({
   onTapMinTapsChange,
   tapTimeoutMs,
   onTapTimeoutMsChange,
-  tapActiveSize,
-  onTapActiveSizeChange,
   dialTickSpacing,
   onDialTickSpacingChange,
   noStartRadius,
@@ -490,8 +278,8 @@ export function SettingsSheet({
   onDialDoubleTapHintsChange,
   dialDoubleTapSnapMM,
   onDialDoubleTapSnapMMChange,
-  startStopLook,
-  onStartStopLookChange,
+  mainLayoutLook,
+  onMainLayoutLookChange,
   stepperLook,
   onStepperLookChange,
   dialDragGain,
@@ -508,13 +296,9 @@ export function SettingsSheet({
   onPendulumStopFallbackThresholdChange,
   karaokeLook,
   onKaraokeLookChange,
-  animRowLook,
-  onAnimRowLookChange,
   persistedState,
   clickRoleGainsDb,
   onClickRoleGainDbChange,
-  startStopSide,
-  onStartStopSideChange,
   keyboardShortcuts,
   onKeyboardShortcutsChange,
   onOpenShortcutHelp,
@@ -522,8 +306,6 @@ export function SettingsSheet({
   onKeyboardHintsChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
-  showHeader,
-  onShowHeaderChange,
   bpmNumberWeight,
   onBpmNumberWeightChange,
   bpmNumberSize,
@@ -539,120 +321,11 @@ export function SettingsSheet({
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
-  useEffect(() => {
-    if (isOpen && initialPage) setPage(initialPage);
-  }, [isOpen, initialPage]);
   const [colorArea, setColorArea] = useState<ColorArea>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
   const [tipsRestoredJustNow, setTipsRestoredJustNow] = useState(false);
-
-  // The Click Sound picker's in-flight audio preview, if any -- see
-  // clickPreview.ts. Held as a ref, not state: starting/canceling it is a
-  // side effect triggered by a click handler, never something that should
-  // itself cause a re-render.
-  const previewCancelRef = useRef<(() => void) | null>(null);
-  function stopClickPreview() {
-    previewCancelRef.current?.();
-    previewCancelRef.current = null;
-  }
-
-  // Guards against a race unique to this preview (unlike Tap Tempo's single
-  // click, this schedules a whole 8-beat timeline up front -- see
-  // clickPreview.ts): if the AudioContext isn't running yet, this function
-  // has to await resumeAudioContext() before it's safe to compute that
-  // timeline (scheduling it against a still-frozen currentTime would leave
-  // several of the 8 beats already in the past by the time the context
-  // actually starts rendering, and Web Audio plays a past-scheduled node
-  // immediately rather than dropping it -- a garbled burst of overlapping
-  // clicks, not just a late one). That await creates a window where a
-  // second, newer sound selection can land before the first's resume()
-  // resolves; without this guard, whichever request's resume() happens to
-  // resolve LAST would win and audibly override the user's actual latest
-  // choice. Incrementing/checking this ref ensures only the most recently
-  // requested preview ever actually plays.
-  const previewRequestIdRef = useRef(0);
-
-  // Covers every way the Click Sound page can go away mid-preview: Back
-  // (page changes, this effect's cleanup fires before the next one runs),
-  // Done (isOpen flips false, see the effect below), and Sheet.tsx's own
-  // swipe-down/backdrop dismissal (also just isOpen flipping false, since
-  // that route calls onClose directly without this component ever knowing
-  // which page was showing).
-  useEffect(() => {
-    return () => stopClickPreview();
-  }, [page]);
-
-  useEffect(() => {
-    if (!isOpen) {
-      stopClickPreview();
-    }
-  }, [isOpen]);
-
-  // Selecting a sound always applies it immediately (already-live behavior:
-  // while the metronome is running in Click mode, MainScreen's own effect
-  // pushes clickKit straight to the scheduler with no queueing -- see
-  // scheduler.ts's setClickKit). The audio preview on top of that is
-  // deliberately gated to "stopped only": while playing in Click mode the
-  // real click already just changed sound, so a preview would be redundant;
-  // while playing in Drums mode, clickKit has no live effect at all, and
-  // previewing it under a still-sounding groove would be confusing rather
-  // than helpful.
-  async function handleClickKitSelect(kit: ClickKitKey) {
-    onClickKitChange(kit);
-    if (isPlaying) return;
-    await startClickPreview(kit);
-  }
-
-  // Plays the fixed preview pattern (see clickPreview.ts) in `kit`, replacing
-  // any preview already running. Shared by picking a sound and by releasing
-  // the Filter slider. Callers gate it on !isPlaying.
-  async function startClickPreview(kit: ClickKitKey) {
-    stopClickPreview();
-    const requestId = ++previewRequestIdRef.current;
-    try {
-      // This row is already a real onClick (not onPointerDown), so this is
-      // directly gesture-tied the same way the Play/Tap fixes needed to be
-      // -- no event-type issue here, just a missing attempt.
-      await resumeAudioContext();
-    } catch (err) {
-      logError('[SettingsSheet] click preview resume failed', err);
-      return;
-    }
-    if (previewRequestIdRef.current !== requestId) return; // superseded by a newer selection while awaiting
-    // A sample kit's buffers are normally long since decoded (MainScreen
-    // preloads them at startup), so this resolves immediately; it only ever
-    // waits if the user got here before that finished, or if a startup load
-    // failed and this is the retry. If it still can't load, the preview just
-    // plays the fallback synth (scheduleKitClick) rather than going silent.
-    // Its own staleness check, since this is a second await window.
-    await whenKitReady(getAudioContext(), kit);
-    if (previewRequestIdRef.current !== requestId) return;
-    previewCancelRef.current = playClickPreview(getAudioContext(), kit, volume, clickRoleGainsDb).cancel;
-  }
-
-  // Releasing the Filter slider re-plays the preview so the change can be
-  // judged by ear -- on the native `change` event (fires once on release, or
-  // per keyboard adjustment), not React's onChange, which fires continuously
-  // while dragging and would restart the preview dozens of times. While the
-  // metronome is playing there's no preview: the change is already audible in
-  // the real click, live. The listener reads the latest handler through a ref
-  // so it never closes over stale props.
-  const previewOnFilterReleaseRef = useRef<() => void>(() => {});
-  useEffect(() => {
-    previewOnFilterReleaseRef.current = () => {
-      if (!isPlaying) void startClickPreview(clickKit);
-    };
-  });
-  const filterSliderRef = useRef<HTMLInputElement | null>(null);
-  useEffect(() => {
-    const slider = filterSliderRef.current;
-    if (!slider) return;
-    const onRelease = () => previewOnFilterReleaseRef.current();
-    slider.addEventListener('change', onRelease);
-    return () => slider.removeEventListener('change', onRelease);
-  }, [page]);
 
   useEffect(() => {
     if (updateCheckStatus !== 'checked' && updateCheckStatus !== 'error') return;
@@ -731,53 +404,6 @@ export function SettingsSheet({
       // so this isn't a dead end, just a worse one.
       setCopyStatus('error');
     }
-  }
-
-  if (page === 'animation') {
-    return (
-      <SettingsPageShell title="Animation" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          {ANIMATION_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onAnimationKeyChange(key)}>
-                <span>{label}</span>
-                {animationKey === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="settings-hint">You can also swipe the animation area left or right.</p>
-        <LookToggle label="Beat Counter" on={beatCounter} onChange={onBeatCounterChange} />
-        <p className="settings-hint">
-          Beat numbers and subdivision dots across the top of the animation, lighting up as the bar plays. Hidden when
-          Count and Sub are both off.
-        </p>
-        <h3 className="settings-section-title">Flash Downbeat</h3>
-        <ul className="settings-list">
-          {DOWNBEAT_FLASH_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onDownbeatFlashChange(key)}>
-                <span>{label}</span>
-                {downbeatFlash === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-        <p className="settings-hint">
-          A quick flash on beat 1. Needs a Count. Top flashes a bar under the header line (or along the top of the
-          animation, with the header off); Box flashes the animation area's outline and Fill its background. F cycles
-          these on a keyboard.
-        </p>
-        <LookToggle
-          label="Flash in Count 1 Color"
-          on={downbeatFlashColor === 'count'}
-          onChange={(on) => onDownbeatFlashColorChange(on ? 'count' : 'glow')}
-        />
-        <p className="settings-hint">
-          On: the flash matches the Beat Counter's 1. Off: it matches the animation's lit beat.
-        </p>
-      </SettingsPageShell>
-    );
   }
 
   if (page === 'theme') {
@@ -866,70 +492,6 @@ export function SettingsSheet({
     );
   }
 
-  if (page === 'clickSound') {
-    return (
-      <SettingsPageShell title="Click Sound" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          {CLICK_KIT_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => handleClickKitSelect(key)}>
-                <span>{label}</span>
-                {clickKit === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        {/* Its own section: the Filter applies to everything the metronome
-            plays (clicks and drum grooves), not just the selected Click Sound.
-            Releasing the slider re-plays the preview so it can be judged by ear. */}
-        <h3 className="settings-section-title">Filter</h3>
-        <div className="settings-slider-row">
-          <div className="settings-slider-row__header">
-            <span>Darken</span>
-            <span className="settings-slider-row__value">{formatDarken(darken)}</span>
-          </div>
-          <div className="settings-slider-row__scale">
-            <span>Darker</span>
-            <span>Off</span>
-          </div>
-          <input
-            ref={filterSliderRef}
-            type="range"
-            min={DARKEN_MIN}
-            max={DARKEN_MAX}
-            step={DARKEN_STEP}
-            value={darken}
-            onChange={(e) => onDarkenChange(Number(e.target.value))}
-            className="settings-slider"
-            aria-label="Filter: darken the high end"
-          />
-        </div>
-        <p className="settings-hint">
-          The sounds are bright and clear by default. If that's a little harsh on your speaker, room or headphones,
-          this softens the high end of everything the metronome plays, clicks and drums.
-        </p>
-      </SettingsPageShell>
-    );
-  }
-
-  if (page === 'buttonLayout') {
-    return (
-      <SettingsPageShell title="Button Layout" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          {START_STOP_SIDE_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => onStartStopSideChange(key)}>
-                <span>{label}</span>
-                {startStopSide === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </SettingsPageShell>
-    );
-  }
-
   if (page === 'keyboard') {
     return (
       <SettingsPageShell title="Keyboard Shortcuts" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
@@ -940,7 +502,7 @@ export function SettingsSheet({
         <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
         <LookToggle label="Show Hints" on={keyboardHints} onChange={onKeyboardHintsChange} />
         <p className="settings-hint">
-          Hints are the &ldquo;? Shortcuts&rdquo; button at the top of the main screen and the key names shown when you
+          Hints are the &ldquo;?&rdquo; button in the main screen's top-left corner and the key names shown when you
           hover over a button. They only appear when a mouse, trackpad or keyboard has been used.
         </p>
         <ul className="settings-list">
@@ -1038,7 +600,7 @@ export function SettingsSheet({
           onChange={onBpmRowDialOffsetChange}
         />
         <p className="settings-hint">
-          Moves the dial up or down under the BPM row: the gap between the -/+ pill and the top of the ring.
+          Moves the dial up or down under the BPM and Sound row: the gap between the row and the top of the ring.
         </p>
 
         <LookSlider
@@ -1050,8 +612,8 @@ export function SettingsSheet({
           onChange={onDialBottomSpaceChange}
         />
         <p className="settings-hint">
-          Moves the whole dial and BPM row toward the bottom of the screen or away from it; the animation area grows or
-          shrinks to match. The volume and gear buttons stay in the corners on top of it. Portrait only.
+          Moves the whole dial and the BPM and Sound row toward the bottom of the screen or away from it; the animation
+          area grows or shrinks to match. Portrait only.
         </p>
 
         <h3 className="settings-section-title">Drag &amp; Double-Tap</h3>
@@ -1168,8 +730,8 @@ export function SettingsSheet({
           />
         </div>
         <p className="settings-hint">
-          A double-tap whose second tap lands inside this circle (around Tap) doesn't set the BPM, so a near-miss on
-          Tap can't change the tempo. A plain touch or drag starts anywhere.
+          A double-tap whose second tap lands inside this circle (around Start/Stop) doesn't set the BPM, so a
+          near-miss on Start/Stop can't change the tempo. A plain touch or drag starts anywhere.
         </p>
 
         <div className="settings-slider-row">
@@ -1194,7 +756,8 @@ export function SettingsSheet({
         </div>
         <p className="settings-hint">
           How far from the dial's center a touch can start steering it (the yellow dotted circle in Debug Drag Overlay).
-          Play/Stop, the -/+ rocker, the BPM number and Tap always win over a drag that starts under them.
+          Start/Stop, - and +, the BPM number, the Sound pill, Tap and volume always win over a drag that starts under
+          them.
         </p>
       </SettingsPageShell>
     );
@@ -1268,87 +831,105 @@ export function SettingsSheet({
             ? 'Every tempo down to 40 BPM can be tapped.'
             : `Tempos under ${Math.ceil(60000 / tapTimeoutMs)} BPM can't be tapped: the session ends between taps.`}
         </p>
-        <LookSlider
-          label="Active Tap Size"
-          value={tapActiveSize}
-          display={`${tapActiveSize}px`}
-          range={TAP_ACTIVE_SIZE_RANGE}
-          onChange={onTapActiveSizeChange}
-        />
-        <p className="settings-hint">The Tap button grows to this size while a session is active.</p>
       </SettingsPageShell>
     );
   }
 
-  if (page === 'advStartStop') {
-    const set = <K extends keyof PlayButtonLook>(key: K, value: PlayButtonLook[K]) =>
-      onStartStopLookChange({ ...startStopLook, [key]: value });
+  if (page === 'advLayout') {
+    const L = mainLayoutLook;
+    const R = MAIN_LAYOUT_RANGES;
+    const px = (v: number) => `${v}px`;
+    const slider = (key: keyof MainLayoutLook, label: string, scale: [string, string], display = px) => (
+      <LookSlider
+        label={label}
+        value={L[key]}
+        display={display(L[key])}
+        range={R[key]}
+        scale={scale}
+        onChange={(v) => onMainLayoutLookChange({ ...L, [key]: v })}
+      />
+    );
     const setStepper = <K extends keyof StepperLook>(key: K, value: StepperLook[K]) =>
       onStepperLookChange({ ...stepperLook, [key]: value });
-    const R = PLAY_LOOK_RANGES;
     return (
-      <SettingsPageShell title="Start/Stop & -/+" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <StartStopPreview look={startStopLook} stepperLook={stepperLook} side={startStopSide} />
-
-        <LookSlider
-          label="Button Size"
-          value={startStopLook.size}
-          display={`${startStopLook.size}px`}
-          range={R.size}
-          scale={['Smaller', 'Larger']}
-          onChange={(v) => set('size', v)}
-        />
-
-        <LookSlider
-          label="Drop Below Row"
-          value={startStopLook.drop}
-          display={offOr(startStopLook.drop, `${startStopLook.drop}px`)}
-          range={R.drop}
-          scale={['In line', 'Lower']}
-          onChange={(v) => set('drop', v)}
-        />
+      <SettingsPageShell
+        title="Main Layout"
+        advanced
+        peekOnSlide
+        onBack={() => setPage('advanced')}
+        onDone={onClose}
+        headerSlot={headerSlot}
+      >
         <p className="settings-hint">
-          Sets Start/Stop lower than the BPM number and -/+. They rise to meet it (up to 14px, which puts the -/+ the
-          same distance below Click/Count/Sub as Start/Stop is now) and the button drops the rest. The dial stays put.
+          While you drag a slider the sheet fades away so you can see the main screen change. The corner distances are
+          from the corners of the dial's square.
         </p>
 
-        <div className="settings-restore">
-          <button type="button" className="settings-restore__btn" onClick={() => onStartStopLookChange(DEFAULT_PLAY_LOOK)}>
-            Reset Start/Stop Look
-          </button>
-        </div>
+        <h3 className="settings-section-title">Top Row (Visual)</h3>
+        {slider('visualPillHeight', 'Visual Pill Height', ['Shorter', 'Taller'])}
+        {slider('visualPillWidth', 'Visual Pill Width', ['Narrower', 'Wider'], (v) => `${v}%`)}
+        {slider('visualPillTextSize', 'Visual Pill Text Size', ['Smaller', 'Larger'])}
+        {slider('topRowSpace', 'Space Above & Below', ['Tighter', 'Looser'])}
 
-        <h3 className="settings-section-title">-/+ Buttons</h3>
-        <LookToggle
-          label="Plain -/+ (no pill)"
-          on={stepperLook.style === 'plain'}
-          onChange={(on) => setStepper('style', on ? 'plain' : 'pill')}
-        />
+        <h3 className="settings-section-title">BPM &amp; Sound Row</h3>
+        {slider('soundPillHeightAdjust', 'Sound Pill Height', ['Shorter', 'Taller'], (v) =>
+          v === 0 ? 'Same as BPM' : `${v > 0 ? '+' : ''}${v}px`,
+        )}
+        {slider('soundPillTextSize', 'Sound Pill Text Size', ['Smaller', 'Larger'])}
+        {slider('captionGap', 'Caption Gap', ['Tighter', 'Looser'])}
         <p className="settings-hint">
-          A look test: bare, bolder - and + in the BPM number's color with a thin line between them, instead of the
-          pill. Each still has at least the pill's touch area.
+          The space under the small BPM, Sound and Visual captions. Space Above Dial is in BPM Dial.
         </p>
+
+        <h3 className="settings-section-title">Start/Stop</h3>
+        {slider('playSize', 'Play Size', ['Smaller', 'Larger'])}
+
+        <h3 className="settings-section-title">- and +</h3>
         <LookSlider
           label="-/+ Size"
           value={stepperLook.size}
-          display={`${stepperLook.size}px`}
+          display={px(stepperLook.size)}
           range={STEPPER_LOOK_RANGES.size}
           scale={['Smaller', 'Larger']}
-          disabled={stepperLook.style !== 'plain'}
           onChange={(v) => setStepper('size', v)}
         />
         <LookSlider
           label="-/+ Line Thickness"
           value={stepperLook.stroke}
-          display={`${stepperLook.stroke}px`}
+          display={px(stepperLook.stroke)}
           range={STEPPER_LOOK_RANGES.stroke}
           scale={['Thinner', 'Thicker']}
-          disabled={stepperLook.style !== 'plain'}
           onChange={(v) => setStepper('stroke', v)}
         />
+        {slider('stepInsetX', '-/+ Distance From Sides', ['Outward', 'Inward'])}
+        {slider('stepInsetY', '-/+ Distance From Top', ['Higher', 'Lower'])}
+
+        <h3 className="settings-section-title">Tap &amp; Volume</h3>
+        {slider('tapSize', 'Tap Size', ['Smaller', 'Larger'])}
+        {slider('volumeSize', 'Volume Button Size', ['Smaller', 'Larger'])}
+        {slider('cornerInsetX', 'Distance From Sides', ['Outward', 'Inward'])}
+        {slider('cornerInsetY', 'Distance From Bottom', ['Lower', 'Higher'])}
+        {slider('tapActiveWidth', 'Active Tap Width', ['Narrower', 'Wider'])}
+        {slider('tapActiveHeight', 'Active Tap Height', ['Shorter', 'Taller'])}
+        {slider('tapActiveRadius', 'Active Tap Corner', ['Squarer', 'Rounder'])}
+        <p className="settings-hint">
+          While tapping a tempo, Tap grows from its corner into a rectangle this size.
+        </p>
+
+        <h3 className="settings-section-title">Visual &amp; Sound Sheets</h3>
+        {slider('pickerBackdrop', 'Backdrop Dim', ['None', 'Darker'], (v) => (v === 0 ? 'None' : `${v}%`))}
+        <p className="settings-hint">How much the screen behind the Visual and Sound sheets is dimmed.</p>
+
         <div className="settings-restore">
-          <button type="button" className="settings-restore__btn" onClick={() => onStepperLookChange(DEFAULT_STEPPER_LOOK)}>
-            Reset -/+ Look
+          <button
+            type="button"
+            className="settings-restore__btn"
+            onClick={() => {
+              onMainLayoutLookChange(DEFAULT_MAIN_LAYOUT_LOOK);
+              onStepperLookChange(DEFAULT_STEPPER_LOOK);
+            }}
+          >
+            Reset Main Layout
           </button>
         </div>
       </SettingsPageShell>
@@ -1358,42 +939,7 @@ export function SettingsSheet({
   if (page === 'advAnimations') {
     return (
       <SettingsPageShell title="Animations" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <h3 className="settings-section-title">Animation Row</h3>
-        <LookSlider
-          label="Button Height"
-          value={animRowLook.height}
-          display={`${animRowLook.height}px`}
-          range={ANIM_ROW_HEIGHT_RANGE}
-          scale={['Compact', 'Like the row below']}
-          onChange={(height) => onAnimRowLookChange({ ...animRowLook, height })}
-        />
-        <LookSlider
-          label="Button Side Padding"
-          value={animRowLook.padding}
-          display={`${animRowLook.padding}px`}
-          range={ANIM_ROW_PADDING_RANGE}
-          scale={['More label', 'More space']}
-          onChange={(padding) => onAnimRowLookChange({ ...animRowLook, padding })}
-        />
-        <LookToggle
-          label="Row Divider"
-          on={animRowLook.divider}
-          onChange={(divider) => onAnimRowLookChange({ ...animRowLook, divider })}
-        />
-        <LookSlider
-          label="Divider Spacing"
-          value={animRowLook.dividerSpacing}
-          display={`${animRowLook.dividerSpacing}px`}
-          range={ANIM_ROW_DIVIDER_SPACING_RANGE}
-          scale={['Tighter', 'Looser']}
-          onChange={(dividerSpacing) => onAnimRowLookChange({ ...animRowLook, dividerSpacing })}
-        />
-        <p className="settings-hint">
-          The Animation, Flash and Beat Counter buttons above Click/Count/Sub. A lower row gives the animation more room;
-          less side padding shows more of a long name. Divider Spacing is the room above and below the line (or between
-          the rows, with the line off).
-        </p>
-        <h3 className="settings-section-title">Karaoke</h3>
+        <h3 className="settings-section-title">Bounce</h3>
         <LookSlider
           label="Item Gap"
           value={karaokeLook.itemGap}
@@ -1523,7 +1069,7 @@ export function SettingsSheet({
 
   if (page === 'advFonts') {
     return (
-      <SettingsPageShell title="Fonts & Header" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+      <SettingsPageShell title="Fonts" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
         <LookSlider
           label="BPM Number Weight"
           value={bpmNumberWeight}
@@ -1566,22 +1112,6 @@ export function SettingsSheet({
           />
         </div>
 
-        <div className="settings-toggle-row">
-          <span className="settings-toggle-row__label">Header</span>
-          <button
-            type="button"
-            className={showHeader ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
-            onClick={() => onShowHeaderChange(!showHeader)}
-            aria-pressed={showHeader}
-            aria-label="Toggle the header"
-          >
-            <span className="settings-toggle-knob" />
-          </button>
-        </div>
-        <p className="settings-hint">
-          The app name and the line under it. Off, the animation area starts at the top of the screen. Tapping the
-          app name cycles through the app name candidates; the list comes with each update.
-        </p>
       </SettingsPageShell>
     );
   }
@@ -1675,8 +1205,8 @@ export function SettingsSheet({
     return (
       <SettingsPageShell title="Restore Defaults" advanced onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
-          Resets every Advanced setting to its default: dial and tap tuning, animations, click levels, fonts, app
-          name candidates and the debug switches. Your BPM, volume, Click Sound, Button Layout, Keyboard Shortcuts, Theme and Color
+          Resets every Advanced setting to its default: the main layout, dial and tap tuning, animations, click levels,
+          fonts and the debug switches. Your BPM, volume, Sound and Visual choices, Keyboard Shortcuts, Theme and Color
           aren't changed.
         </p>
         <div className="settings-restore">
@@ -1692,33 +1222,6 @@ export function SettingsSheet({
   return (
     <SettingsPageShell title="Settings" onDone={onClose} headerSlot={headerSlot}>
       <ul className="settings-list">
-        <li>
-          <button type="button" className="settings-row" onClick={() => setPage('clickSound')}>
-            <span>Click Sound</span>
-            <span className="settings-row__trailing">
-              <span className="settings-row__value">{clickKitLabel(clickKit)}</span>
-              <ChevronRightIcon className="settings-row__chevron" />
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="settings-row" onClick={() => setPage('buttonLayout')}>
-            <span>Button Layout</span>
-            <span className="settings-row__trailing">
-              <span className="settings-row__value">{startStopSideLabel(startStopSide)}</span>
-              <ChevronRightIcon className="settings-row__chevron" />
-            </span>
-          </button>
-        </li>
-        <li>
-          <button type="button" className="settings-row" onClick={() => setPage('animation')}>
-            <span>Animation</span>
-            <span className="settings-row__trailing">
-              <span className="settings-row__value">{animationLabel(animationKey)}</span>
-              <ChevronRightIcon className="settings-row__chevron" />
-            </span>
-          </button>
-        </li>
         <li>
           <button type="button" className="settings-row" onClick={() => setPage('theme')}>
             <span>Theme</span>
@@ -1772,55 +1275,5 @@ export function SettingsSheet({
 
       <p className="settings-version">Build {__BUILD_SHA__}</p>
     </SettingsPageShell>
-  );
-}
-
-interface SettingsPageShellProps {
-  title: string;
-  // Settings > Advanced and the pages under it (SheetHeader's advanced look).
-  advanced?: boolean;
-  // Omitted on the root page -- nothing to go back to there, so the header
-  // just leaves that grid cell empty (see .sheet-header's own
-  // fixed-width columns in Sheet.css) rather than rendering a
-  // disabled/dead button.
-  onBack?: () => void;
-  // Always present -- "Done" (a checkmark, not a Save button: every
-  // setting here already applies and persists in real time, see
-  // MainScreen.tsx's own debounced-save effect) closes the whole sheet
-  // from any page, not just back to the previous one.
-  onDone: () => void;
-  // Sheet.tsx's header slot DOM node -- see SettingsSheetProps' own comment.
-  // Portaled into rather than rendered in-flow here so the header sits
-  // outside the sheet's scrollable area entirely, immune to both normal
-  // scroll and iOS Safari's rubber-band overscroll bounce.
-  headerSlot: HTMLDivElement | null;
-  children: ReactNode;
-}
-
-function SettingsPageShell({ title, advanced, onBack, onDone, headerSlot, children }: SettingsPageShellProps) {
-  const pageRef = useRef<HTMLDivElement | null>(null);
-  useTouchSliders(pageRef);
-  return (
-    <div className="settings-page" ref={pageRef}>
-      <SheetHeader
-        headerSlot={headerSlot}
-        title={title}
-        advanced={advanced}
-        eyebrow={advanced && title !== 'Advanced' ? 'Advanced' : undefined}
-        left={
-          onBack && (
-            <button type="button" className="sheet-header__btn" onClick={onBack} aria-label="Back">
-              <BackArrowIcon className="sheet-header__icon" />
-            </button>
-          )
-        }
-        right={
-          <button type="button" className="sheet-header__btn" onClick={onDone} aria-label="Done">
-            <CheckIcon className="sheet-header__icon" />
-          </button>
-        }
-      />
-      {children}
-    </div>
   );
 }

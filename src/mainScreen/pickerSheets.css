@@ -1,0 +1,46 @@
+/* The Visual and Sound sheets (VisualSheet.tsx, SoundSheet.tsx): Settings'
+   page look (settingsParts.tsx) plus the segmented chip rows below. */
+
+.chip-row {
+  display: flex;
+  gap: 6px;
+}
+
+.chip {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+/* The same selected look as the Click/Drums pills used to have: the pale
+   fill (text-primary on accent-muted is a checked 4.5:1 pair). */
+.chip--selected {
+  background: var(--accent-muted);
+  border-color: var(--accent);
+  font-weight: 800;
+}
+
+/* A short line under a chip row or a list, e.g. why the Beat Counter is
+   dimmed on Bounce. */
+.picker-note {
+  margin: -4px 0 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}

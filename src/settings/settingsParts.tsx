@@ -1,0 +1,158 @@
+import { useRef } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { BackArrowIcon, CheckIcon } from '../components/icons';
+import { SheetHeader } from '../sheet/SheetHeader';
+import { useTouchSliders } from './useTouchSliders';
+import './SettingsSheet.css';
+
+// The building blocks every settings-style page shares -- Settings itself and
+// the main screen's Visual and Sound sheets -- so they look and behave alike.
+
+interface LookSliderProps {
+  label: string;
+  value: number;
+  display: string;
+  range: { min: number; max: number; step: number };
+  scale?: [string, string];
+  disabled?: boolean;
+  onChange: (value: number) => void;
+}
+
+export function LookSlider({ label, value, display, range, scale, disabled = false, onChange }: LookSliderProps) {
+  return (
+    <div className={disabled ? 'settings-slider-row settings-row--disabled' : 'settings-slider-row'}>
+      <div className="settings-slider-row__header">
+        <span>{label}</span>
+        <span className="settings-slider-row__value">{display}</span>
+      </div>
+      {scale && (
+        <div className="settings-slider-row__scale">
+          <span>{scale[0]}</span>
+          <span>{scale[1]}</span>
+        </div>
+      )}
+      <input
+        type="range"
+        min={range.min}
+        max={range.max}
+        step={range.step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="settings-slider"
+        aria-label={label}
+        disabled={disabled}
+      />
+    </div>
+  );
+}
+
+export function LookToggle({
+  label,
+  on,
+  onChange,
+  disabled = false,
+}: {
+  label: string;
+  on: boolean;
+  onChange: (on: boolean) => void;
+  disabled?: boolean;
+}) {
+  return (
+    <div className={disabled ? 'settings-toggle-row settings-row--disabled' : 'settings-toggle-row'}>
+      <span className="settings-toggle-row__label">{label}</span>
+      <button
+        type="button"
+        className={on ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+        onClick={() => onChange(!on)}
+        aria-pressed={on}
+        aria-label={`Toggle ${label}`}
+      >
+        <span className="settings-toggle-knob" />
+      </button>
+    </div>
+  );
+}
+
+interface SettingsPageShellProps {
+  title: string;
+  // Settings > Advanced and the pages under it (SheetHeader's advanced look).
+  advanced?: boolean;
+  // Omitted on a top page -- nothing to go back to there, so the header
+  // just leaves that grid cell empty (see .sheet-header's own
+  // fixed-width columns in Sheet.css) rather than rendering a
+  // disabled/dead button.
+  onBack?: () => void;
+  // Always present -- "Done" (a checkmark, not a Save button: every
+  // setting already applies and persists in real time, see MainScreen.tsx's
+  // own debounced-save effect) closes the whole sheet from any page.
+  onDone: () => void;
+  // Sheet.tsx's header slot DOM node. Portaled into rather than rendered
+  // in-flow here so the header sits outside the sheet's scrollable area
+  // entirely, immune to both normal scroll and iOS Safari's rubber-band
+  // overscroll bounce.
+  headerSlot: HTMLDivElement | null;
+  // While a slider on this page is held, fade the whole sheet away except that
+  // slider (SettingsSheet.css, data-peek), so a layout setting can be judged
+  // against the main screen it changes. Settings > Advanced > Main Layout.
+  peekOnSlide?: boolean;
+  children: ReactNode;
+}
+
+export function SettingsPageShell({
+  title,
+  advanced,
+  onBack,
+  onDone,
+  headerSlot,
+  peekOnSlide = false,
+  children,
+}: SettingsPageShellProps) {
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  useTouchSliders(pageRef);
+
+  function onPointerDownCapture(e: ReactPointerEvent<HTMLDivElement>) {
+    const page = pageRef.current;
+    const row = e.target instanceof Element ? e.target.closest<HTMLElement>('.settings-slider-row') : null;
+    if (!page || !row) return;
+    page.dataset.peek = '';
+    row.dataset.peekActive = '';
+    // Ends with the touch, wherever it lifts; a touch that turns into a
+    // scroll ends in pointercancel.
+    const end = () => {
+      delete page.dataset.peek;
+      delete row.dataset.peekActive;
+      window.removeEventListener('pointerup', end, true);
+      window.removeEventListener('pointercancel', end, true);
+    };
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+  }
+
+  return (
+    <div
+      className="settings-page"
+      ref={pageRef}
+      onPointerDownCapture={peekOnSlide ? onPointerDownCapture : undefined}
+    >
+      <SheetHeader
+        headerSlot={headerSlot}
+        title={title}
+        advanced={advanced}
+        eyebrow={advanced && title !== 'Advanced' ? 'Advanced' : undefined}
+        left={
+          onBack && (
+            <button type="button" className="sheet-header__btn" onClick={onBack} aria-label="Back">
+              <BackArrowIcon className="sheet-header__icon" />
+            </button>
+          )
+        }
+        right={
+          <button type="button" className="sheet-header__btn" onClick={onDone} aria-label="Done">
+            <CheckIcon className="sheet-header__icon" />
+          </button>
+        }
+      />
+      {children}
+    </div>
+  );
+}

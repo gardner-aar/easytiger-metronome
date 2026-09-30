@@ -1,0 +1,103 @@
+/* The top row (TopBar.tsx): a 52px corner each side, the Visual pill centered
+   between them. Its spacing and the pill's size are Settings > Advanced >
+   Main Layout (--ml-*, mainLayoutLook.ts). */
+.top-bar {
+  flex-shrink: 0;
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr) 52px;
+  align-items: end;
+  column-gap: 4px;
+  padding: var(--ml-top-row-space, 6px) 12px var(--ml-top-row-space, 6px);
+  /* The Visual pill's width is a share of this row (cqw). */
+  container-type: inline-size;
+}
+
+.top-bar__corner {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  /* Lines the buttons up with the pill below the caption. */
+  min-height: var(--ml-visual-pill-height, 40px);
+}
+
+.top-bar__corner--right {
+  justify-content: flex-end;
+}
+
+.top-bar__gear,
+.top-bar__help {
+  --round-btn-size: 42px;
+}
+
+.top-bar__gear-icon {
+  width: 30px;
+  height: 30px;
+}
+
+.top-bar__help {
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--accent-text);
+}
+
+.top-bar__center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--ml-caption-gap, 2px);
+  min-width: 0;
+}
+
+/* data-anim-hue on .top-bar__center scopes the animation area's Color here,
+   so the caption and the pill take it. */
+.top-bar__caption {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--accent-text);
+  pointer-events: none;
+}
+
+/* The Visual pill: the same look as the Sound pill (BpmSoundRow.css), in the
+   animation area's Color. Width is a share of the whole row, so it stays
+   centered on the screen whatever the corners hold. */
+.visual-pill {
+  position: relative;
+  width: var(--ml-visual-pill-width, 62cqw);
+  max-width: 100%;
+  height: var(--ml-visual-pill-height, 40px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px 0 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-muted);
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: var(--ml-visual-pill-text, 15px);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.visual-pill:active {
+  transform: scale(0.98);
+}
+
+.visual-pill__text {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.visual-pill__chevron {
+  flex-shrink: 0;
+  width: 0.95em;
+  height: 0.95em;
+}

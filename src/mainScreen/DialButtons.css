@@ -1,0 +1,80 @@
+/* Play/Stop in the dial's center (DialButtons.tsx). --play-size comes from
+   Settings > Advanced > Main Layout > Play Size (mainLayoutLook.ts, set on
+   .main-screen). The look carried over from the BPM row: the accent fill with
+   a crisp ring (3px, with a 3px page-colored gap, in the strong accent shade)
+   so it reads as the primary button, like a camera shutter. --accent-text for
+   the ring: it's a thin line and needs the stronger contrast. */
+.dial-play-btn {
+  position: relative;
+  width: var(--play-size, 92px);
+  height: var(--play-size, 92px);
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  /* iOS's default grey tap highlight showed during a press-and-hold. */
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  color: var(--on-accent);
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px var(--bg),
+    0 0 0 6px var(--accent-text);
+  transition: transform 0.08s ease;
+}
+
+/* The press: a 2px sink plus a 2% squish. data-pressed is set from the
+   pointer events (playButtonPressHandlers) -- :active alone lags or never
+   applies to a touch on iOS. */
+.dial-play-btn:active,
+.dial-play-btn[data-pressed] {
+  transform: translateY(2px) scale(0.98);
+}
+
+/* Half the diameter. */
+.dial-play-btn svg {
+  width: calc(var(--play-size, 92px) / 2);
+  height: calc(var(--play-size, 92px) / 2);
+}
+
+/* - and + in the dial's top corners: bare, bold glyphs in the BPM number's
+   color (--accent-text). --step-size / --step-stroke are set inline
+   (stepperLookStyle). The button is the glyph plus a generous margin, so a
+   slightly-off tap still lands on it rather than on the dial, where it could
+   be the first half of a double-tap that jumps the BPM (a touch on a button
+   never starts a dial gesture, BPMDial.tsx INTERACTIVE_SELECTOR). */
+.dial-step-btn {
+  position: relative;
+  width: max(52px, calc(var(--step-size, 30px) + 22px));
+  height: max(52px, calc(var(--step-size, 30px) + 22px));
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+
+.dial-step-btn__icon {
+  width: var(--step-size, 30px);
+  height: var(--step-size, 30px);
+  transition: transform 0.08s ease;
+}
+
+/* Beats the icons' own strokeWidth attribute (CSS wins over an SVG
+   presentation attribute). Unitless = viewBox units, see stepperLookStyle. */
+.dial-step-btn__icon path {
+  stroke-width: var(--step-stroke, 3.2);
+}
+
+.dial-step-btn:active .dial-step-btn__icon {
+  transform: scale(0.82);
+}

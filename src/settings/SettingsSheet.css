@@ -411,3 +411,36 @@
   outline-offset: -3px;
   border-radius: 12px;
 }
+
+/* Settings > Advanced > Main Layout's peek (settingsParts.tsx peekOnSlide):
+   while one of its sliders is held, everything but that slider fades out --
+   the panel, its header, the backdrop -- so the main screen it changes shows
+   through. The short delay keeps a quick touch (or the start of a scroll)
+   from flashing the sheet. */
+.sheet-overlay__header-slot,
+.settings-page > * {
+  transition: opacity 0.15s ease;
+}
+
+.sheet-overlay:has(.settings-page[data-peek]) .sheet-overlay__backdrop {
+  opacity: 0;
+}
+
+.sheet-overlay__panel:has(.settings-page[data-peek]) {
+  background: transparent;
+  box-shadow: none;
+}
+
+.sheet-overlay__panel:has(.settings-page[data-peek]) .sheet-overlay__header-slot,
+.sheet-overlay__panel:has(.settings-page[data-peek]) .sheet-overlay__handle,
+.settings-page[data-peek] > :not([data-peek-active]) {
+  opacity: 0;
+  transition-delay: 0.08s;
+}
+
+/* The held slider stays readable over whatever is behind it. */
+.settings-page[data-peek] > [data-peek-active] {
+  background: var(--bg);
+  border-radius: 14px;
+  box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2);
+}

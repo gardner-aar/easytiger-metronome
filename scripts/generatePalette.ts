@@ -153,8 +153,8 @@ function paletteBlocks(hue: string | undefined, p: Palette): string[] {
 // The subset of a Color the animation area reads, scoped to an element with
 // data-anim-hue instead of :root. Deliberately leaves out --bg, --paper and
 // --border (the frame and page chrome around the animation stay the page's
-// Color). --accent-muted is for the Animation Row's buttons (AnimControlsRow.tsx),
-// which carry data-anim-hue outside the frame.
+// Color). --accent-muted is for the Visual pill (TopBar.tsx), which carries
+// data-anim-hue outside the frame.
 const SCOPED_TOKENS = new Set([
   '--surface',
   '--text-primary',

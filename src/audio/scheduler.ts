@@ -310,8 +310,8 @@ export class MetronomeScheduler {
   // audible (e.g. partway through a subdivided beat, before its remaining
   // old-pattern slices finish playing) -- see pendingAudible's own comment.
   // Reported as a synthetic PendingTransition so callers (e.g.
-  // PatternControlsRow's pendingCount/pendingSubdivisionLabel diffing) don't
-  // need their own separate "is it audible yet" case.
+  // soundPending.ts's diffing) don't need their own separate "is it audible
+  // yet" case.
   getPending(): PendingTransition | null {
     if (this.pending) return this.pending;
     if (this.pendingAudible && this.pendingAudible.audibleAt > this.audioContext.currentTime) {
@@ -328,7 +328,7 @@ export class MetronomeScheduler {
 
   // Best-effort estimate of the audio-clock time `pending` will actually
   // apply -- for the Click/Drums row's queued-fill animation
-  // (PatternControlsRow.tsx/QueuedFill.tsx), not depended on for anything
+  // (soundPending.ts/QueuedFill.tsx), not depended on for anything
   // audio-critical. Prefers `lastTransitionContext.decidedForTime` when
   // it's still ahead of now: that's the already-decided upcoming beat
   // tryApplyEarly is about to (or just did) redo in place against, so it's

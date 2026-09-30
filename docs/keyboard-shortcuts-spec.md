@@ -18,7 +18,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | `src/keyboard/shortcutHints.ts` | `ShortcutHintsContext` (provided by `MainScreen`) and `useShortcutTitle(label, ...ids)` for tooltips; key names come from `keysFor()` in the registry. |
 | `src/sheet/Sheet.tsx` | Every sheet: `inert` while closed, Tab wraps while open, focus returned on close. |
 | `src/bpm/BPMKeypadSheet.tsx` | `initialDigits` (digit opens it pre-typed); ignores key events from before it opened. |
-| `src/patternControls/PatternControlsRow.tsx` | `modeToast`: the Click Sound toast above the Click/Drums button. |
+| `src/mainScreen/BpmSoundRow.tsx` | `modeToast`: the Click Sound / Theme toast above the Sound pill. |
 | `src/persistence/appState.ts` | `keyboardShortcuts` (default `true`), `keyboardHints` (default `true`), `keyboardSeen` (default `false`). |
 | `src/index.css` | Global `:focus-visible` ring. |
 
@@ -57,8 +57,8 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | Sound | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
 | | `W` / `Shift+W` | Cycle Click Sound (W for Wood) -- Click mode only; shows "Click Sound: Wood" above the Click button for 1.5s | no |
 | View | `A` / `Shift+A`, `→` / `←`, `L` / `H` | Next / previous animation (same as a swipe) | no |
-| | `V` | Beat Counter on / off (V for View; same as Settings > Animation > Beat Counter), with a "Beat Counter: On" toast -- it's also hidden when Count and Sub are both off, so the toast says which it is | no |
-| | `F` / `Shift+F` | Cycle Flash Downbeat: Off -> Header Line -> Border -> Background (same as Settings > Animation > Flash Downbeat), with a "Flash Downbeat: Border" toast -- nothing flashes while stopped or with Count off, so the toast says which it is | no |
+| | `V` | Beat Counter on / off (V for View; same as the Visual sheet's Beat Counter), with a "Beat Counter: On" toast -- it's also hidden when Count and Sub are both off, so the toast says which it is | no |
+| | `F` / `Shift+F` | Cycle Flash Downbeat: Off -> Top -> Box -> Fill (same as the Visual sheet's Flash Downbeat), with a "Flash Downbeat: Box" toast -- nothing flashes while stopped or with Count off, so the toast says which it is | no |
 | App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
 | | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |
@@ -68,8 +68,8 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
   `useActivePattern`); Stop's reset of Count/Subdivision or Groove comes from the same Play/Stop handler.
 - Any shortcut other than `T` ends a tap session, like any other control (`useTapSession`'s
   `endSession`).
-- Only the Click Sound and Theme get a toast (above the Click button, 1.5s): everything else a
-  shortcut changes is already visible (BPM, pattern row, animation, the footer volume slider).
+- Only the Click Sound and Theme get a toast (above the Sound pill, 1.5s): everything else a
+  shortcut changes is already visible (BPM, the Sound and Visual pills, the animation).
 
 **While the BPM Keypad is open** (its own keys, `BPMKeypadSheet.tsx`): digits type, `Enter` sets,
 `Backspace` deletes the last digit, `Delete` clears, `Esc` cancels.
@@ -177,9 +177,9 @@ reproduce this.
 
 ## Hints
 
-- **"? Shortcuts" chip** at the right of the header line (app name row); opens the `?` list. Quiet
-  styling (border, secondary text) so it doesn't compete with the controls, and shorter than the name's
-  line, so the header's height is the same with or without it (25px).
+- **"?" button** in the top row's left corner (2026-09-30; a "? Shortcuts" chip at the right of the
+  app name header until the header was removed); opens the `?` list. The same quiet round look as the
+  gear opposite it; the corner is empty otherwise (kept for a future logo).
 - **Tooltips:** a `title` naming the keys on each main-screen control -- "Play / Stop (Space)", "BPM −1
   (J, -, ↓)", "Tap tempo (T)", "Count (C, Shift+C)", "Settings (,)", "Volume ([, ])", the animation
   arrows... Built with `useShortcutTitle(label, ...ids)`, whose key names come from the registry
@@ -192,7 +192,7 @@ reproduce this.
 ## Setting and keyboard detection
 
 Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On), a **Show Hints** toggle
-(default On; the chip and tooltips), and a "View Shortcuts" row that opens the `?` list -- the only way
+(default On; the "?" button and tooltips), and a "View Shortcuts" row that opens the `?` list -- the only way
 to see it on a touch device. A main setting like Theme, so
 Advanced > Restore Defaults leaves it alone. The switch satisfies WCAG 2.1.4 (single-character
 shortcuts must be switchable off). With it off, the Keypad's and Settings' own keys still work.
@@ -230,7 +230,7 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
 - A digit opens the Keypad showing that digit once; `1 2 0 Enter` sets 120; `3 5 Enter` shakes it.
 - `W` cycles the Click Sound with the toast (Click mode only); `A` / `→` switch animations; `Z` cycles
   Theme with its toast.
-- On a Mac the "? Shortcuts" chip shows and hovering a control names its keys; Show Hints off removes
+- On a Mac the "?" button shows and hovering a control names its keys; Show Hints off removes
   both; on a phone neither ever appears.
 - Cmd+R / Ctrl+R still reload; typing in the App Names textarea never triggers shortcuts.
 - `,` then `j j l` opens the third Settings row's page; `Esc` returns to that row; `Esc` again closes.
@@ -249,4 +249,4 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
    `→` / `←`; `N`/`P` removed.
 4. vim `h/j/k/l` in Settings; Click Sound moved to `W`.
 5. MM-mark skipping switched from a 600ms throttle to the OS key-repeat rate.
-6. After real-keyboard testing: `Z` / `Shift+Z` Theme cycle; hints (chip, tooltips, Show Hints).
+6. After real-keyboard testing: `Z` / `Shift+Z` Theme cycle; hints ("?" button, tooltips, Show Hints).

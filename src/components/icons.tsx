@@ -140,9 +140,9 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
-// "Tap to see option list" affordance on PatternControlsRow's select-box
-// buttons (Mode/Count/Sub/Groove) -- ChevronRightIcon is Settings' own
-// navigate-into-subpage affordance, a different one.
+// "Tap to see option list" affordance (the select-box buttons of the pattern
+// row, removed 2026-09-30) -- ChevronRightIcon is the navigate-into
+// affordance (Settings rows, the Visual/Sound pills), a different one.
 export function ChevronDownIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">

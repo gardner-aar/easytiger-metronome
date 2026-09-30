@@ -19,6 +19,10 @@ interface SheetProps {
   // Extra class on the panel, e.g. to override its max-height
   // (BPMKeypadSheet grows taller than Settings to line up with the BPM row).
   panelClassName?: string;
+  // 'light': a much lighter backdrop (the Visual and Sound sheets), so the
+  // change being made stays easy to see behind the sheet. It still catches
+  // taps outside to close.
+  backdrop?: 'light';
 }
 
 // Generic bottom sheet per docs/Features.md: slides up from the bottom,
@@ -27,7 +31,7 @@ interface SheetProps {
 // main screen and Settings grew its own header/Done button instead -- see
 // SettingsSheet.tsx's SettingsPageShell) -- if a future sheet needs that
 // back, it's in git history at the commit removing it.
-export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps) {
+export function Sheet({ isOpen, onClose, children, panelClassName, backdrop }: SheetProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dragStartY = useRef<number | null>(null);
   // Exposed to children-as-a-function so a caller (SettingsPageShell) can
@@ -139,7 +143,10 @@ export function Sheet({ isOpen, onClose, children, panelClassName }: SheetProps)
           instantly" after its double-tap shortcut -- its own backdrop had the
           identical bug for the same reason. onPointerDown sidesteps
           it entirely: it's the real event, not a synthesized one. */}
-      <div className="sheet-overlay__backdrop" onPointerDown={onClose} />
+      <div
+        className={backdrop === 'light' ? 'sheet-overlay__backdrop sheet-overlay__backdrop--light' : 'sheet-overlay__backdrop'}
+        onPointerDown={onClose}
+      />
 
       <div className="sheet-overlay__slider">
         <div ref={panelRef} className={panelClassName ? `sheet-overlay__panel ${panelClassName}` : 'sheet-overlay__panel'}>

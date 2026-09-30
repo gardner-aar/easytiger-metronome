@@ -92,7 +92,7 @@
   --track: var(--border);
   /* True neutral grey, deliberately independent of hue AND light/dark theme
      (declared only here, on the bare :root, so no palette block needs to
-     repeat it) -- used for the Volume slider (FooterRow.css) so it reads as
+     repeat it) -- used for the Volume slider (VolumeSlider.css) so it reads as
      visually distinct from whichever accent/hue the user has picked, per
      docs/wireframe - main screen.png. #8e8e8e is the lightest grey that still
      clears 3:1 against every Color's page --bg (Light's is tinted, not pure
@@ -115,13 +115,14 @@
 
 /* Phone landscape (MainScreen.css): the dial is sized by the screen's
    height, not its width -- 84vw is far wider than a 375-390px-tall screen
-   can hold. 99px is the dial cluster's own padding (21px) plus the BPM row
-   (78px); 0.8 is the dial's visible height per unit of width (BPMDial.css's
-   -26px/-38px margins at 320px). On today's phones this still comes out at
-   the full 320px; the height term only matters on shorter screens. */
+   can hold. 96px is the dial cluster's own padding (12px) plus the BPM/Sound
+   row (captions and number, ~84px); 0.92 is the dial's visible height per
+   unit of width (BPMDial.css's -26px top margin at 320px; the bottom corners,
+   Tap and volume, keep the square's full height). The height term matters on
+   shorter phones. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
-    --dial-width: min(320px, calc((100lvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 99px) / 0.8));
+    --dial-width: min(320px, calc((100lvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px) / 0.92));
   }
 }
 
@@ -221,8 +222,8 @@ button {
 }
 
 /* Settings > Advanced > Debug Drag Overlay: toggled onto the DOM buttons
-   whose real tap target isn't otherwise visible (BPM keypad display,
-   Minus/Plus steppers, Play/Stop -- see BpmStepperRow.tsx), alongside
+   whose real tap target isn't otherwise visible (the BPM number, the Sound
+   pill, - and +, Play/Stop, Tap, volume -- see DialButtons.tsx), alongside
    BPMDial's own SVG-based ring overlay (.bpm-dial__debug-*). Outlines the REAL
    element being tapped (not a separately-drawn approximation of it), so
    this can never drift out of sync with the geometry it's showing. A

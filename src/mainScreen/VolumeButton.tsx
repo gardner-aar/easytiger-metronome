@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
-import { GearIcon, SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
+import { SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { lastInputWasKeyboard } from '../keyboard/inputModality';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
@@ -11,12 +11,11 @@ import {
   VolumeDebugPanel,
   type VolumeDebugLine,
 } from './VolumeDebugPanel';
-import './FooterRow.css';
+import './VolumeButton.css';
 
-interface FooterRowProps {
+interface VolumeButtonProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
-  onOpenSettings: () => void;
   // Settings > Advanced > Audio > Volume Step, 0..1.
   volumeStep: number;
   debugOverlay?: boolean;
@@ -32,49 +31,33 @@ const UNMUTE_FALLBACK = 0.5;
 // double-tap: mute / un-mute.
 const SPEAKER_DOUBLE_TAP_MS = 500;
 
-// The same 3 columns as the Click/Count/Sub row above: the speaker (a button
-// opening a vertical volume slider) centered under the first and the Gear
-// under the third. (The original always-visible horizontal slider was an
-// option until 2026-09-28.)
-export function FooterRow({
+// The speaker in the dial's bottom-right corner (2026-09-30; it was in the
+// footer row under Click until then): a button opening a vertical volume
+// slider above it.
+export function VolumeButton({
   volume,
   onVolumeChange,
-  onOpenSettings,
   volumeStep,
   debugOverlay = false,
   volumeDebug = false,
-}: FooterRowProps) {
-  const settingsTitle = useShortcutTitle('Settings', 'settings');
+}: VolumeButtonProps) {
   const volumeTitle = useShortcutTitle('Volume', 'volumeDown', 'volumeUp');
   const muted = volume === 0;
-  const speaker = muted ? (
-    <SpeakerMutedIcon className="footer-row__speaker-icon" />
-  ) : (
-    <SpeakerIcon className="footer-row__speaker-icon" />
-  );
-
   return (
-    <div className="footer-row">
-      <VolumePopup
-        volume={volume}
-        onVolumeChange={onVolumeChange}
-        step={volumeStep}
-        title={volumeTitle}
-        debugOverlay={debugOverlay}
-        volumeDebug={volumeDebug}
-      >
-        {speaker}
-      </VolumePopup>
-      <button
-        type="button"
-        className={debugOverlay ? 'footer-row__settings-btn debug-hit-target' : 'footer-row__settings-btn'}
-        onClick={onOpenSettings}
-        title={settingsTitle}
-        aria-label="App settings"
-      >
-        <GearIcon className="footer-row__icon" />
-      </button>
-    </div>
+    <VolumePopup
+      volume={volume}
+      onVolumeChange={onVolumeChange}
+      step={volumeStep}
+      title={volumeTitle}
+      debugOverlay={debugOverlay}
+      volumeDebug={volumeDebug}
+    >
+      {muted ? (
+        <SpeakerMutedIcon className="volume-popup__icon" />
+      ) : (
+        <SpeakerIcon className="volume-popup__icon" />
+      )}
+    </VolumePopup>
   );
 }
 
@@ -275,7 +258,7 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
         ref={buttonRef}
         type="button"
         className={[
-          'footer-row__settings-btn',
+          'round-btn',
           'volume-popup__btn',
           muted && 'volume-popup__btn--muted',
           open && 'volume-popup__btn--open',

@@ -8,7 +8,7 @@ interface VolumeSliderProps {
   debugOverlay?: boolean;
   // Tooltip (shortcut hints).
   title?: string;
-  // 'vertical' (the footer's pop-up volume, FooterRow.tsx): up is louder,
+  // 'vertical' (the pop-up volume, VolumeButton.tsx): up is louder,
   // the bottom is mute.
   orientation?: 'horizontal' | 'vertical';
   // A ref to the focusable slider element, so its owner can focus it.
@@ -16,7 +16,7 @@ interface VolumeSliderProps {
   // The value's step, 0..1 (Settings > Advanced > Audio > Volume Step):
   // drags land on it, and each arrow key moves by it.
   step?: number;
-  // A double-tap on the slider (FooterRow.tsx: mute / un-mute). Gets the
+  // A double-tap on the slider (VolumeButton.tsx: mute / un-mute). Gets the
   // volume from before the first tap, since that tap already moved it.
   onDoubleTap?: (volumeBefore: number) => void;
   // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx):

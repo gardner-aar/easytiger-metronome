@@ -26,10 +26,8 @@ import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
-import { AnimControlsRow } from './AnimControlsRow';
 import { useTimedToast } from './useTimedToast';
-import { PatternControlsRow } from '../patternControls/PatternControlsRow';
-import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
+import { SettingsSheet } from '../settings/SettingsSheet';
 import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
 import {
   ADVANCED_DEFAULTS,
@@ -38,10 +36,16 @@ import {
   type AnimationKey,
   type PersistedAppState,
 } from '../persistence/appState';
-import { nextAppHeaderName, resolveAppHeaderName } from '../settings/appHeaderNames';
 import { Sheet } from '../sheet/Sheet';
-import { BpmStepperRow } from './BpmStepperRow';
-import { FooterRow } from './FooterRow';
+import { TopBar } from './TopBar';
+import { BpmSoundRow } from './BpmSoundRow';
+import { PlayButton, StepButton } from './DialButtons';
+import { VolumeButton } from './VolumeButton';
+import { VisualSheet } from './VisualSheet';
+import { SoundSheet } from './SoundSheet';
+import { soundPillParts, visualPillParts } from './pillLabels';
+import { hasSoundPending, soundPending } from './soundPending';
+import { mainLayoutStyle } from './mainLayoutLook';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
@@ -54,18 +58,6 @@ const SAVE_DEBOUNCE_MS = 400;
 // Area doesn't count as a swipe -- lets a stray tap/wobble pass through
 // without switching animations.
 const SWIPE_THRESHOLD_PX = 60;
-
-// The header row's own tap-vs-swipe gestures (see onHeaderPointerUp): a
-// plain tap cycles the app name, a rightward swipe (past SWIPE_THRESHOLD_PX,
-// reused from the Animation Area's swipe below) is a shortcut straight to
-// the App Name Candidates editor. Tried double-tap-for-the-shortcut first
-// (2026-09-21) -- dropped because it forced every single tap to wait out a
-// timeout to see whether a second tap was coming, before it could cycle;
-// swipe doesn't share a prefix with a tap the way a first tap does with a
-// double-tap, so there's nothing to disambiguate and a tap can cycle the
-// instant it qualifies. How far a touch may drift and still count as "a
-// tap" (rather than a swipe, or neither) is still needed either way.
-const HEADER_TAP_MAX_TRAVEL_PX = 10;
 
 // Swipe order for the Animation Area (see onAnimationPointerUp) is
 // ANIMATION_ORDER (animationList.ts) -- swiping left advances, swiping right
@@ -122,7 +114,6 @@ export function MainScreen() {
   const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
   const [tapEmaAlpha, setTapEmaAlpha] = useState(persisted.tapEmaAlpha);
   const [tapTimeoutMs, setTapTimeoutMs] = useState(persisted.tapTimeoutMs);
-  const [tapActiveSize, setTapActiveSize] = useState(persisted.tapActiveSize);
   const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
@@ -131,7 +122,7 @@ export function MainScreen() {
   const [dialDoubleTapSnapMM, setDialDoubleTapSnapMM] = useState(persisted.dialDoubleTapSnapMM);
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
-  const [startStopLook, setStartStopLook] = useState(persisted.startStopLook);
+  const [mainLayoutLook, setMainLayoutLook] = useState(persisted.mainLayoutLook);
   const [stepperLook, setStepperLook] = useState(persisted.stepperLook);
   const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
@@ -142,20 +133,14 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
-  const [animRowLook, setAnimRowLook] = useState(persisted.animRowLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [volumeStep, setVolumeStep] = useState(persisted.volumeStep);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
-  const [showHeader, setShowHeader] = useState(persisted.showHeader);
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
   const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
   const [dialBottomSpace, setDialBottomSpace] = useState(persisted.dialBottomSpace);
-  const [startStopSide, setStartStopSide] = useState(persisted.startStopSide);
-  // Resolved once on load so a name dropped from the deployed candidates
-  // list is replaced (and re-saved) with the list's first name.
-  const [appHeaderName, setAppHeaderName] = useState(() => resolveAppHeaderName(persisted.appHeaderName));
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
   const [keyboardHints, setKeyboardHints] = useState(persisted.keyboardHints);
   const [keyboardSeen, setKeyboardSeen] = useState(persisted.keyboardSeen);
@@ -173,15 +158,12 @@ export function MainScreen() {
   const [consoleLoggingEnabled, setConsoleLoggingEnabledState] = useState(isConsoleLoggingEnabled);
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
-  // The page to open Settings to; null reopens on whichever page was last
-  // showing. (Its only caller with a page, the animation area's ⋯ button, was
-  // replaced 2026-09-29 by the quick controls, since replaced by the Animation
-  // Row -- kept for the next one.)
-  const [settingsInitialPage, setSettingsInitialPage] = useState<SettingsEntryPage | null>(null);
-  function openSettings(page: SettingsEntryPage | null = null) {
-    setSettingsInitialPage(page);
+  function openSettings() {
     setSettingsSheetOpen(true);
   }
+  // The Visual and Sound pills' sheets.
+  const [isVisualSheetOpen, setVisualSheetOpen] = useState(false);
+  const [isSoundSheetOpen, setSoundSheetOpen] = useState(false);
   const [isKeypadOpen, setKeypadOpen] = useState(false);
   const keypadAnchorRef = useRef<HTMLElement | null>(null);
   // A digit key opens the keypad with that digit already typed.
@@ -265,7 +247,7 @@ export function MainScreen() {
   }, [hueTheme]);
 
   // Settings > Advanced > Fonts & Header > BPM Number Weight/Size. Custom
-  // properties on :root rather than props threaded down into BpmStepperRow
+  // properties on :root rather than props threaded down into BpmSoundRow
   // (the font itself is in index.css).
   useEffect(() => {
     const root = document.documentElement;
@@ -309,7 +291,6 @@ export function MainScreen() {
       tapAlgorithm,
       tapEmaAlpha,
       tapTimeoutMs,
-      tapActiveSize,
       dialTickSpacing,
       noStartRadius,
       dialOuterStartRadius,
@@ -318,7 +299,7 @@ export function MainScreen() {
       dialDoubleTapSnapMM,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
-      startStopLook,
+      mainLayoutLook,
       stepperLook,
       dialDragGain,
       dialDebugOverlay,
@@ -327,18 +308,14 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       karaokeLook,
-      animRowLook,
       clickRoleGainsDb,
       darken,
       volumeStep,
       bpmDialFontSize,
-      showHeader,
       bpmNumberWeight,
       bpmNumberSize,
       bpmRowDialOffset,
       dialBottomSpace,
-      startStopSide,
-      appHeaderName,
       keyboardShortcuts,
       keyboardHints,
       keyboardSeen,
@@ -362,7 +339,6 @@ export function MainScreen() {
       tapAlgorithm,
       tapEmaAlpha,
       tapTimeoutMs,
-      tapActiveSize,
       dialTickSpacing,
       noStartRadius,
       dialOuterStartRadius,
@@ -371,7 +347,7 @@ export function MainScreen() {
       dialDoubleTapSnapMM,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
-      startStopLook,
+      mainLayoutLook,
       stepperLook,
       dialDragGain,
       dialDebugOverlay,
@@ -380,18 +356,14 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       karaokeLook,
-      animRowLook,
       clickRoleGainsDb,
       darken,
       volumeStep,
       bpmDialFontSize,
-      showHeader,
       bpmNumberWeight,
       bpmNumberSize,
       bpmRowDialOffset,
       dialBottomSpace,
-      startStopSide,
-      appHeaderName,
       keyboardShortcuts,
       keyboardHints,
       keyboardSeen,
@@ -435,7 +407,6 @@ export function MainScreen() {
     setTapAlgorithm(ADVANCED_DEFAULTS.tapAlgorithm);
     setTapEmaAlpha(ADVANCED_DEFAULTS.tapEmaAlpha);
     setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
-    setTapActiveSize(ADVANCED_DEFAULTS.tapActiveSize);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
@@ -444,7 +415,7 @@ export function MainScreen() {
     setDialDoubleTapSnapMM(ADVANCED_DEFAULTS.dialDoubleTapSnapMM);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-    setStartStopLook(ADVANCED_DEFAULTS.startStopLook);
+    setMainLayoutLook(ADVANCED_DEFAULTS.mainLayoutLook);
     setStepperLook(ADVANCED_DEFAULTS.stepperLook);
     setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
@@ -453,16 +424,13 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
-    setAnimRowLook(ADVANCED_DEFAULTS.animRowLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
-    setShowHeader(ADVANCED_DEFAULTS.showHeader);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
     setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
     setDialBottomSpace(ADVANCED_DEFAULTS.dialBottomSpace);
-    setAppHeaderName(ADVANCED_DEFAULTS.appHeaderName);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
     // declaration above) -- reset directly for consistency with every other
     // Advanced toggle this button resets.
@@ -472,82 +440,6 @@ export function MainScreen() {
   function handleConsoleLoggingEnabledChange(next: boolean) {
     setConsoleLoggingEnabled(next);
     setConsoleLoggingEnabledState(next);
-  }
-
-  // The header row's own gesture handling: a single tap steps to the next
-  // name in the cycle (docs/app-name-candidates.md -- see appHeaderNames.ts),
-  // firing the instant it qualifies -- there's no double-tap here to
-  // disambiguate against, so this never has to wait out a timeout first. A
-  // leftward swipe checks for updates; a rightward one does nothing.
-  // Deliberately not the BPM dial's gesture machinery
-  // (relativeDrag.ts), which also has to handle a hold-and-drag continuation
-  // that doesn't apply here.
-  const headerRef = useRef<HTMLButtonElement | null>(null);
-  const headerTapStartRef = useRef<{ x: number; y: number } | null>(null);
-
-  // A double-tap isn't a gesture here anymore, but iOS Safari's own native
-  // double-tap-to-zoom detection operates on raw touches regardless of what
-  // our own JS does with them -- two quick taps to cycle twice could still
-  // trigger it without this guard. Same fix as the BPM dial cluster's
-  // identical guard (BPMDial.tsx) for the same problem there ("iOS Safari
-  // zoom on double-tap-and-hold kept appearing despite touch-action: none"):
-  // a non-passive native touchstart listener that preventDefault()s (React's
-  // own touchstart is passive, so this can't be done as a normal prop), plus
-  // cancelling gesturestart/gesturechange. No interactive-target exemption
-  // needed here, unlike the dial cluster -- the whole button is the gesture
-  // surface.
-  useEffect(() => {
-    const el = headerRef.current;
-    if (!el) return;
-    const preventDefault = (e: Event) => e.preventDefault();
-    el.addEventListener('touchstart', preventDefault, { passive: false });
-    el.addEventListener('gesturestart', preventDefault);
-    el.addEventListener('gesturechange', preventDefault);
-    return () => {
-      el.removeEventListener('touchstart', preventDefault);
-      el.removeEventListener('gesturestart', preventDefault);
-      el.removeEventListener('gesturechange', preventDefault);
-    };
-    // showHeader: the button is unmounted while the header is off.
-  }, [showHeader]);
-
-  function onHeaderPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
-    headerTapStartRef.current = { x: e.clientX, y: e.clientY };
-    try {
-      e.currentTarget.setPointerCapture(e.pointerId);
-    } catch {
-      // Some pointer types (e.g. synthetic events in tests) can't be
-      // captured -- the gesture still works from plain down/up coordinates.
-    }
-  }
-
-  function onHeaderPointerUp(e: ReactPointerEvent<HTMLButtonElement>) {
-    const start = headerTapStartRef.current;
-    headerTapStartRef.current = null;
-    if (!start) return;
-    const dx = e.clientX - start.x;
-    const dy = e.clientY - start.y;
-
-    if (Math.abs(dx) >= SWIPE_THRESHOLD_PX && Math.abs(dx) > Math.abs(dy)) {
-      // A leftward swipe: check for updates -- exactly the R key (with its
-      // toast), so it also reloads when the new-version banner is showing.
-      // A rightward swipe is ignored (it used to open the name editor).
-      if (dx < 0) requestUpdateKey();
-      return;
-    }
-
-    if (Math.hypot(dx, dy) > HEADER_TAP_MAX_TRAVEL_PX) {
-      // Drifted too far to be a clean tap, but never cleared the swipe
-      // threshold either (a stray wobble) -- ignore it.
-      return;
-    }
-
-    // A clean tap: cycle immediately.
-    setAppHeaderName(nextAppHeaderName);
-  }
-
-  function onHeaderPointerCancel() {
-    headerTapStartRef.current = null;
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -567,7 +459,7 @@ export function MainScreen() {
     });
   }
 
-  // Flash Downbeat's F/Shift+F keys (the Animation Row's picker sets it directly).
+  // Flash Downbeat's F/Shift+F keys (the Visual sheet sets it directly).
   // Nothing flashes while stopped (or with Count off), so say which.
   function stepDownbeatFlash(direction: 1 | -1) {
     const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, direction);
@@ -604,7 +496,7 @@ export function MainScreen() {
     swipeStartRef.current = null;
   }
 
-  // Owned here, not inside BpmStepperRow, because BPMDial also needs
+  // Owned here, not inside the -/+ buttons, because BPMDial also needs
   // isHolding/skipPulseId (to color the ring while a hold is repeating, and
   // flash it on each individual skip -- see BPMDial's own stepperHoldActive/
   // stepperSkipPulseId prop comments) and the two are siblings under this
@@ -635,12 +527,11 @@ export function MainScreen() {
     setBpm,
   });
 
-  // Feedback above the Click/Drums button for shortcut changes with no other
-  // clear trace on screen (Click Sound, Theme).
+  // Feedback above the Sound pill for shortcut changes with no other clear
+  // trace on screen (Click Sound, Theme).
   const [modeToast, showModeToast] = useTimedToast(MODE_TOAST_MS);
   // The same, for the animation area's own settings (Beat Counter, Flash
-  // Downbeat -- from its buttons or their keys): drawn in the area's top
-  // third, beside the buttons that change them.
+  // Downbeat, from their keys): drawn in the area's top third.
   const [animToast, showAnimToast] = useTimedToast(MODE_TOAST_MS);
 
   function openKeypad(anchor: HTMLElement | null, initialDigits: string) {
@@ -657,7 +548,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen
         ? 'sheet'
         : 'main';
 
@@ -823,76 +714,41 @@ export function MainScreen() {
     swing: liveSwing,
   });
 
-  // Karaoke shows the whole bar itself (Count off: the heart and the Sub's
-  // syllables), so the Beat Counter strip is hidden there and the Animation
-  // Row's Beat Counter button is unavailable, whatever the setting.
+  // Bounce (key 'karaoke') shows the whole bar itself (Count off: the heart and
+  // the Sub's syllables), so the Beat Counter strip is hidden there and the
+  // Visual sheet's Beat Counter switch is unavailable, whatever the setting.
   const karaokeShowsCount = animationKey === 'karaoke';
 
   const pendingTransition = usePendingTransition(getScheduler, isPlaying);
 
-  // Settings > Animation > Flash Downbeat, written straight onto the root, so
-  // the animation frame and the header line both see it.
+  // Flash Downbeat (the Visual sheet), written straight onto the root, so the
+  // animation frame and the Top bar both see it.
   const screenRef = useRef<HTMLDivElement | null>(null);
   useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
-  // Flash Downbeat > Header Line's bar. An element rather than a
-  // pseudo-element so it can carry the animation's Color, like the frame's
-  // flashes (MainScreen.css). Hangs under the header line, or from the top of
-  // the animation area when the header is off.
-  const flashLine = downbeatFlash === 'line' && (
-    <span
-      className={showHeader ? 'main-screen__flash-line' : 'main-screen__flash-line main-screen__flash-line--top'}
-      data-anim-hue={shownAnimationHue}
-    />
-  );
-  // Where a keyboard is likely (hintsActive): a way to find the shortcut list
-  // without knowing about `?`. A chip at the header's right end, or with the
-  // header off, a round "?" in the animation frame's top-left corner, styled
-  // like the Count/Flash buttons opposite (it fits the 48px the Beat Counter
-  // keeps clear on each side; a chip beside Count/Flash covered a long bar).
-  const openShortcutHelp = () => setShortcutHelpOpen(true);
-  const shortcutsChip = hintsActive && (
-    <button
-      type="button"
-      className="main-screen__shortcuts-chip"
-      onClick={openShortcutHelp}
-      title={hintTitle('Keyboard shortcuts', 'help')}
-    >
-      <kbd className="main-screen__shortcuts-chip-key">?</kbd> Shortcuts
-    </button>
-  );
+  const beatCounterAvailable = !karaokeShowsCount;
+  const pendingSound = soundPending(pendingTransition);
+  const visualParts = visualPillParts(animationKey, beatCounter, beatCounterAvailable, downbeatFlash);
+  const soundParts = soundPillParts(soundMode, clickConfig, clickConfig.clickKit, drumGrooveKey);
 
   return (
     <ShortcutHintsContext value={hintsActive}>
-    <div ref={screenRef} className="main-screen" data-hand={startStopSide} data-flash-style={downbeatFlash}
-      data-flash-color={downbeatFlashColor} data-help-corner={(hintsActive && !showHeader) || undefined}
+    <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}
+      data-flash-color={downbeatFlashColor} style={mainLayoutStyle(mainLayoutLook)}
     >
-      {/* Left-aligned so its own left edge lines up with the frame's left
-          border below (both come from this same 16px), in the BPM Font
-          number's font and the BPM display's own text color -- see
-          MainScreen.css. A button, not static text: tapping it cycles
-          through the names in docs/app-name-candidates.md -- see
-          appHeaderNames.ts and onHeaderPointerUp above. Settings > Advanced >
-          Fonts & Header > Header turns the whole row off; the flash line and
-          the chip then move into the animation area. */}
-      {showHeader && (
-      <div className="main-screen__header">
-      <button
-        ref={headerRef}
-        type="button"
-        className="main-screen__header-row"
-        onPointerDown={onHeaderPointerDown}
-        onPointerUp={onHeaderPointerUp}
-        onPointerCancel={onHeaderPointerCancel}
-        aria-label="App name -- tap to cycle, swipe left to check for updates"
-      >
-        {resolveAppHeaderName(appHeaderName)}
-      </button>
-      {flashLine}
-      {shortcutsChip}
-      </div>
-      )}
+      {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
+          pill, the gear, and a corner kept for a future logo -- a "?" there
+          where a keyboard is likely. */}
+      <TopBar
+        visualParts={visualParts}
+        onOpenVisual={() => setVisualSheetOpen(true)}
+        animHue={shownAnimationHue}
+        onOpenSettings={() => openSettings()}
+        showHelp={hintsActive}
+        onOpenHelp={() => setShortcutHelpOpen(true)}
+        helpTitle={hintTitle('Keyboard shortcuts', 'help')}
+      />
 
       <div
         className="main-screen__animation"
@@ -941,58 +797,25 @@ export function MainScreen() {
               {animToast.text}
             </div>
           )}
-          {hintsActive && !showHeader && (
-            <div className="anim-help">
-              <button
-                type="button"
-                className="anim-help__btn"
-                onClick={openShortcutHelp}
-                title={hintTitle('Keyboard shortcuts', 'help')}
-                aria-label="Keyboard shortcuts"
-              >
-                ?
-              </button>
-            </div>
-          )}
         </div>
-        {!showHeader && flashLine}
+        {/* Flash Downbeat > Top: a bar that hangs from the animation area's
+            top edge. An element rather than a pseudo-element so it can carry
+            the animation's Color, like the frame's flashes (MainScreen.css). */}
+        {downbeatFlash === 'line' && (
+          <span className="main-screen__flash-line" data-anim-hue={shownAnimationHue} />
+        )}
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
 
-      <AnimControlsRow
-        animHue={shownAnimationHue}
-        look={animRowLook}
-        animationKey={animationKey}
-        onAnimationChange={setAnimationKey}
-        downbeatFlash={downbeatFlash}
-        onDownbeatFlashChange={setDownbeatFlash}
-        beatCounter={beatCounter}
-        onBeatCounterChange={setBeatCounter}
-        beatCounterAvailable={!karaokeShowsCount}
-        onBeatCounterUnavailable={() => showAnimToast('Karaoke already shows the count')}
-      />
-
-      <PatternControlsRow
-        soundMode={soundMode}
-        onSoundModeChange={setSoundMode}
-        clickConfig={clickConfig}
-        onClickConfigChange={setClickConfig}
-        drumGrooveKey={drumGrooveKey}
-        onDrumGrooveChange={setDrumGrooveKey}
-        pending={pendingTransition}
-        getScheduler={getScheduler}
-        modeToast={modeToast}
-      />
-
       {/* BPMDial renders the .main-screen__dial-cluster surface itself (it owns
-          the gesture handlers), with the BPM row above the ring inside it so
-          a drag can start anywhere in the cluster but never over these controls. */}
+          the gesture handlers), with the BPM/Sound row above the ring and the
+          buttons in its center and corners inside it, so a drag can start
+          anywhere in the cluster but never on one of those controls. */}
       <BPMDial
         bpm={bpm}
         onChange={setBpm}
         tapSession={tapSession}
-        tapActiveSize={tapActiveSize}
         onTap={tap}
         tapButtonRef={tapButtonRef}
         dialTickSpacing={dialTickSpacing}
@@ -1011,30 +834,91 @@ export function MainScreen() {
         debugOverlay={dialDebugOverlay}
         onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         topRow={
-          <BpmStepperRow
+          <BpmSoundRow
+            bpm={bpm}
+            onOpenKeypad={(anchor) => openKeypad(anchor, '')}
+            soundParts={soundParts}
+            onOpenSound={() => setSoundSheetOpen(true)}
+            soundPending={hasSoundPending(pendingSound)}
+            getScheduler={getScheduler}
+            toast={modeToast}
+            debugOverlay={dialDebugOverlay}
+          />
+        }
+        center={<PlayButton isPlaying={isPlaying} onPlayStop={handlePlayStop} debugOverlay={dialDebugOverlay} />}
+        cornerTopLeft={
+          <StepButton
+            direction={-1}
             bpm={bpm}
             onChange={setBpm}
-            onOpenKeypad={(anchor) => openKeypad(anchor, '')}
             startHold={startHold}
             clearHold={clearHold}
-            isPlaying={isPlaying}
-            onPlayStop={handlePlayStop}
+            look={stepperLook}
             debugOverlay={dialDebugOverlay}
-            startStopSide={startStopSide}
-            startStopLook={startStopLook}
-            stepperLook={stepperLook}
+          />
+        }
+        cornerTopRight={
+          <StepButton
+            direction={1}
+            bpm={bpm}
+            onChange={setBpm}
+            startHold={startHold}
+            clearHold={clearHold}
+            look={stepperLook}
+            debugOverlay={dialDebugOverlay}
+          />
+        }
+        cornerBottomRight={
+          <VolumeButton
+            volume={volume}
+            onVolumeChange={setVolume}
+            volumeStep={volumeStep / 100}
+            debugOverlay={dialDebugOverlay}
+            volumeDebug={volumeDebugOverlay}
           />
         }
       />
 
-      <FooterRow
-        volume={volume}
-        onVolumeChange={setVolume}
-        onOpenSettings={() => openSettings()}
-        volumeStep={volumeStep / 100}
-        debugOverlay={dialDebugOverlay}
-        volumeDebug={volumeDebugOverlay}
-      />
+      <Sheet isOpen={isVisualSheetOpen} onClose={() => setVisualSheetOpen(false)} backdrop="light">
+        {(headerSlot) => (
+          <VisualSheet
+            isOpen={isVisualSheetOpen}
+            onClose={() => setVisualSheetOpen(false)}
+            headerSlot={headerSlot}
+            animationKey={animationKey}
+            onAnimationKeyChange={setAnimationKey}
+            beatCounter={beatCounter}
+            onBeatCounterChange={setBeatCounter}
+            beatCounterAvailable={beatCounterAvailable}
+            downbeatFlash={downbeatFlash}
+            onDownbeatFlashChange={setDownbeatFlash}
+            downbeatFlashColor={downbeatFlashColor}
+            onDownbeatFlashColorChange={setDownbeatFlashColor}
+          />
+        )}
+      </Sheet>
+
+      <Sheet isOpen={isSoundSheetOpen} onClose={() => setSoundSheetOpen(false)} backdrop="light">
+        {(headerSlot) => (
+          <SoundSheet
+            isOpen={isSoundSheetOpen}
+            onClose={() => setSoundSheetOpen(false)}
+            headerSlot={headerSlot}
+            isPlaying={isPlaying}
+            volume={volume}
+            clickRoleGainsDb={clickRoleGainsDb}
+            soundMode={soundMode}
+            onSoundModeChange={setSoundMode}
+            clickConfig={clickConfig}
+            onClickConfigChange={setClickConfig}
+            drumGrooveKey={drumGrooveKey}
+            onDrumGrooveChange={setDrumGrooveKey}
+            pending={pendingSound}
+            darken={darken}
+            onDarkenChange={setDarken}
+          />
+        )}
+      </Sheet>
 
       <Sheet isOpen={isSettingsSheetOpen} onClose={() => setSettingsSheetOpen(false)}>
         {(headerSlot) => (
@@ -1042,21 +926,6 @@ export function MainScreen() {
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
-            initialPage={settingsInitialPage}
-            animationKey={animationKey}
-            onAnimationKeyChange={setAnimationKey}
-            beatCounter={beatCounter}
-            onBeatCounterChange={setBeatCounter}
-            downbeatFlash={downbeatFlash}
-            onDownbeatFlashChange={setDownbeatFlash}
-            downbeatFlashColor={downbeatFlashColor}
-            onDownbeatFlashColorChange={setDownbeatFlashColor}
-            isPlaying={isPlaying}
-            volume={volume}
-            clickKit={clickConfig.clickKit}
-            onClickKitChange={(clickKit) => setClickConfig({ ...clickConfig, clickKit })}
-            darken={darken}
-            onDarkenChange={setDarken}
             volumeStep={volumeStep}
             onVolumeStepChange={setVolumeStep}
             theme={theme}
@@ -1077,8 +946,6 @@ export function MainScreen() {
             onTapEmaAlphaChange={setTapEmaAlpha}
             tapTimeoutMs={tapTimeoutMs}
             onTapTimeoutMsChange={setTapTimeoutMs}
-            tapActiveSize={tapActiveSize}
-            onTapActiveSizeChange={setTapActiveSize}
             dialTickSpacing={dialTickSpacing}
             onDialTickSpacingChange={setDialTickSpacing}
             noStartRadius={noStartRadius}
@@ -1091,8 +958,8 @@ export function MainScreen() {
             dialDoubleTapSnapMM={dialDoubleTapSnapMM}
             onDialDoubleTapSnapMMChange={setDialDoubleTapSnapMM}
             onDialDoubleTapHintsChange={setDialDoubleTapHints}
-            startStopLook={startStopLook}
-            onStartStopLookChange={setStartStopLook}
+            mainLayoutLook={mainLayoutLook}
+            onMainLayoutLookChange={setMainLayoutLook}
             stepperLook={stepperLook}
             onStepperLookChange={setStepperLook}
             dialDragGain={dialDragGain}
@@ -1108,14 +975,10 @@ export function MainScreen() {
             pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             karaokeLook={karaokeLook}
-            animRowLook={animRowLook}
-            onAnimRowLookChange={setAnimRowLook}
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
-            startStopSide={startStopSide}
-            onStartStopSideChange={setStartStopSide}
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
@@ -1123,8 +986,6 @@ export function MainScreen() {
             onKeyboardHintsChange={setKeyboardHints}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
-            showHeader={showHeader}
-            onShowHeaderChange={setShowHeader}
             bpmNumberWeight={bpmNumberWeight}
             onBpmNumberWeightChange={setBpmNumberWeight}
             bpmNumberSize={bpmNumberSize}

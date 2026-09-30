@@ -1,22 +1,11 @@
 /* The ring is drawn inside a square SVG viewBox, but the near-full-circle
-   track (see BPMDial.tsx's own "Dial geometry" comment) doesn't reach that
-   square's actual edges: at a cutout of 0.13 (it's fixed at 0.09 now,
-   DIAL_CUTOUT_FRACTION in BPMDial.tsx), the
-   track's own rendered bounding box (confirmed via getBBox() against the
-   live SVG, scaled to its rendered 320px size) leaves ~32px of blank space
-   above the ring and ~42px below it (the bottom cutout's two open ends sit
-   well short of the square's bottom edge) -- structural whitespace baked
-   into the circle's own geometry, not CSS padding, so it can't be trimmed
-   by removing padding/margin elsewhere. These negative margins pull that
-   blank space out of the flow: margin-top all but zeroes the top gap, since
-   BpmStepperRow's own "BPM" label and the bottom of its Play/Stop circle
-   are deliberately built to reach all the way down to the dial (see
-   BpmStepperRow.css) -- no visible seam between that row and the ring.
-   margin-bottom instead keeps the ring at the same ~16px distance from
-   FooterRow below as any other pair of rows on this screen -- e.g. the
-   animation area's own 10px bottom padding plus PatternControlsRow's 6px
-   top padding. That bottom blank shrinks as the cutout grows, so re-tune
-   these if DIAL_CUTOUT_FRACTION ever changes. */
+   track doesn't reach the square's top: at the fixed 9% cutout
+   (DIAL_CUTOUT_FRACTION in BPMDial.tsx) there's ~27px of blank space above
+   the ring at 320px. margin-top pulls it up under the BPM/Sound row
+   (BpmSoundRow.css), so the row sits just above the ring. The bottom is kept
+   (margin-bottom 0, since 2026-09-30): the square's bottom corners hold Tap
+   and the volume button, level with the ring's two open ends. Re-tune if
+   DIAL_CUTOUT_FRACTION ever changes. */
 .bpm-dial {
   position: relative;
   display: flex;
@@ -25,7 +14,7 @@
   width: 100%;
   max-width: var(--dial-width);
   margin-top: -26px;
-  margin-bottom: -38px;
+  margin-bottom: 0;
 }
 
 .bpm-dial__ring {
@@ -187,83 +176,65 @@
   pointer-events: none;
 }
 
-/* Radius 57 (of the SVG's 320-unit viewBox, center at 160,160) straight up
-   from center -- the Tap button's own radius is 24 (48px/2) and the ring's
-   labeled tick numbers sit at radius 90 (TICK_OUTER_RADIUS - 32, see
-   BPMDial.tsx), so 57 is the midpoint between them: 160 - 57 = 103,
-   103 / 320 = ~32%. Positioned as a % of .bpm-dial__ring's own box (not a
-   fixed px value) so it scales together with the dial's own responsive
-   width. The translate()'s extra +16px (roughly this label's own 13px
-   font-size/line-height) nudges it down from that 32% point by about one
-   text-height, re-centering it between the bottom of the ring's MM labels
-   and the Tap button below -- a fixed px shift rather than another % value,
-   since the text's own height doesn't scale with the dial's responsive
-   width the way the % position does. font-family is hardcoded to the
-   system stack (not --bpm-font-family, which only drives the BPM number/
-   dial tick labels) and color matches the Play/Stop button's own accent
-   color, per product direction -- both deliberately independent of the
-   BPM font. */
-.bpm-dial__bpm-label {
-  position: absolute;
-  top: 32%;
-  left: 50%;
-  transform: translate(-50%, calc(-50% + 16px));
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: var(--accent-text);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  pointer-events: none;
-}
-
-/* Covered by the grown Tap button during a tap session. */
-.bpm-dial__bpm-label--hidden {
-  visibility: hidden;
-}
-
-/* Centered over the dial's svg (which sits above this in the DOM), in the
-   same spot the Play/Stop button used to occupy -- Play/Stop moved up into
-   BpmStepperRow (see its own comment), leaving this center spot for Tap. */
-.bpm-dial__tap-wrap {
+/* Play/Stop (DialButtons.tsx), centered in the ring. */
+.bpm-dial__center {
   position: absolute;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);
+  z-index: 2;
 }
 
-/* Same height as BpmStepperRow's Minus/Plus buttons (.bpm-row__step-btn)
-   -- a deliberate size match between the dial's own circular control and
-   the row's, even though the two live in different components and the
-   row's own buttons are rounded rectangles rather than full circles.
-   color/font-weight deliberately match .bpm-row__step-btn's own black,
-   non-bold Minus/Plus glyphs (BpmStepperRow.css) per product direction --
-   the pale/accent fill stays for the pill shape itself, just not the
-   label text sitting on it. */
+/* The ring box's four corners (BPMDial.tsx's corner slots and Tap): - and +
+   at the top, Tap and the volume button at the bottom, level with the ring's
+   open ends. Insets from Settings > Advanced > Main Layout (--ml-*, on
+   .main-screen). z-index: above the BPM/Sound row (BpmSoundRow.css), which
+   overlaps the square's top. */
+.bpm-dial__corner {
+  position: absolute;
+  z-index: 2;
+}
+
+.bpm-dial__corner--top-left {
+  top: var(--ml-step-inset-y, 26px);
+  left: var(--ml-step-inset-x, -4px);
+}
+
+.bpm-dial__corner--top-right {
+  top: var(--ml-step-inset-y, 26px);
+  right: var(--ml-step-inset-x, -4px);
+}
+
+.bpm-dial__corner--bottom-left {
+  bottom: var(--ml-corner-inset-y, 6px);
+  left: var(--ml-corner-inset-x, 0px);
+}
+
+.bpm-dial__corner--bottom-right {
+  bottom: var(--ml-corner-inset-y, 6px);
+  right: var(--ml-corner-inset-x, 0px);
+  --round-btn-size: var(--ml-volume-size, 46px);
+}
+
+/* Tap: a pale circle in its corner. color/weight match the old -/+ rocker
+   (--text-primary, which is readable on --accent-muted in every Color). */
 .bpm-dial__tap-btn {
-  width: 48px;
-  height: 48px;
+  display: flex;
+  width: var(--ml-tap-size, 52px);
+  height: var(--ml-tap-size, 52px);
   flex-shrink: 0;
-  border-radius: 50%;
-  /* Same outline color as the Minus/Plus rocker pill (.bpm-row__stepper in
-     BpmStepperRow.css), per product direction -- ties the two BPM-control
-     circles/pills together visually even though they live in different
-     components. */
+  border-radius: calc(var(--ml-tap-size, 52px) / 2);
   border: 1px solid var(--accent);
   background: var(--accent-muted);
-  /* Not a hardcoded black: --accent-muted is dark in Dark mode, where black
-     text on it was ~1.4-2:1. --text-primary is near-black in Light. */
   color: var(--text-primary);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 400;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   position: relative;
   overflow: hidden;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   padding: 0;
   touch-action: manipulation;
   user-select: none;
@@ -272,7 +243,15 @@
   transition:
     width 0.15s ease-out,
     height 0.15s ease-out,
+    border-radius 0.15s ease-out,
     border-color 0.15s ease-out;
+}
+
+/* A 12px-bigger touch target around the idle circle. */
+.bpm-dial__tap-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
 }
 
 .bpm-dial__tap-btn:active {
@@ -280,29 +259,29 @@
 }
 
 /* A tap session is on (useTapSession.ts): the button grows into a bigger
-   target (Settings > Advanced > Tap Tempo > Active Tap Size), which is also
-   how the session shows it's active. The wrapper is centered with
-   translate(-50%, -50%), so it grows about its own center. */
+   rounded rectangle (Settings > Advanced > Main Layout > Active Tap
+   Width/Height/Corner), which is also how the session shows it's active. Its
+   wrapper is anchored at the corner's left and bottom, so it grows up and to
+   the right from there. */
 .bpm-dial__tap-btn--active {
-  width: var(--tap-active-size, 120px);
-  height: var(--tap-active-size, 120px);
+  width: var(--tap-active-width, 140px);
+  height: var(--tap-active-height, 96px);
+  border-radius: var(--tap-active-radius, 20px);
   border-width: 2px;
-  font-size: 15px;
+  font-size: 16px;
 }
 
 /* Phone landscape (MainScreen.css), where the dial can be smaller than
-   320px on a short screen: the margins scale with it (they're -26px/-38px
-   at 320px, see .bpm-dial above), and an active Tap can't outgrow the ring's
-   center. */
+   320px on a short screen: the top margin scales with it, and an active Tap
+   can't outgrow half the ring. */
 @media (orientation: landscape) and (max-height: 500px) {
   .bpm-dial {
     margin-top: calc(var(--dial-width) * -0.08125);
-    margin-bottom: calc(var(--dial-width) * -0.11875);
   }
 
   .bpm-dial__tap-btn--active {
-    width: min(var(--tap-active-size, 120px), calc(var(--dial-width) * 0.45));
-    height: min(var(--tap-active-size, 120px), calc(var(--dial-width) * 0.45));
+    width: min(var(--tap-active-width, 140px), calc(var(--dial-width) * 0.5));
+    height: min(var(--tap-active-height, 96px), calc(var(--dial-width) * 0.4));
   }
 }
 
@@ -328,7 +307,7 @@
 .bpm-dial__tap-flash {
   position: absolute;
   inset: 0;
-  border-radius: 50%;
+  border-radius: inherit;
   background: var(--accent);
   opacity: 0;
   pointer-events: none;
@@ -377,12 +356,19 @@
   }
 }
 
-/* "Double-tap sets BPM" / "3 more to set BPM": on two short lines so it sits
-   between the dial's 76 and 144 tick labels instead of covering their ends. */
+/* "Double-tap sets BPM" / "3 more to set BPM": on two short lines, so it
+   covers as little of the ring as it can. */
 .bpm-dial__hint-toast {
   white-space: normal;
   width: max-content;
   max-width: 108px;
   text-align: center;
   justify-content: center;
+}
+
+/* The tap countdown over the Tap button in its corner: left-aligned with the
+   button rather than centered on it, which would push it off the screen. */
+.bpm-dial__tap-count-toast {
+  left: 0;
+  transform: none;
 }

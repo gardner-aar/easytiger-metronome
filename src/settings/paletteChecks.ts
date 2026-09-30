@@ -59,7 +59,7 @@ export const PAIRS: Pair[] = [
   // --- Animation area (see index.css --anim-*) ---
   { label: 'anim-count on anim-bg (count numbers)', fg: '--anim-count', bg: '--anim-bg', tier: 'text' },
   { label: 'anim-count-downbeat on anim-bg (the "1" count number)', fg: '--anim-count-downbeat', bg: '--anim-bg', tier: 'text' },
-  // The Animation Row's lists (AnimControlsRow.tsx) run the animation's Color on the page's --bg:
+  // Animation-Color text on the page's --bg (the Animation Row's lists until 2026-09-30):
   // --anim-marker/--anim-count are the animation palette's --text-primary/--accent-text.
   { label: 'anim-marker on bg (Animation Row list labels)', fg: '--anim-marker', bg: '--bg', tier: 'text' },
   { label: 'anim-count on bg (Animation Row list checkmark)', fg: '--anim-count', bg: '--bg', tier: 'text' },

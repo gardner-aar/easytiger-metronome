@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { thumbGeometry } from './dialLook';
-import type { CSSProperties, PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
+import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import type { TapSessionState } from './useTapSession';
 import { clampBpm, MM_TICKS } from './constants';
@@ -198,30 +198,36 @@ function retriggerClass(el: Element | null, className: string) {
 interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
-  // The center Tap button (useTapSession.ts, owned by MainScreen): onTap
-  // on every pointerdown. While a session is active the button grows to
-  // tapActiveSize (px) -- a bigger target, and the sign a session is on --
-  // with a toast above it counting down the taps before the BPM is set.
-  // tapButtonRef lets the session tell Tap from other controls.
+  // The Tap button in the bottom-left corner (useTapSession.ts, owned by
+  // MainScreen): onTap on every pointerdown. While a session is active the
+  // button grows from its corner into a bigger rounded rectangle (Settings >
+  // Advanced > Main Layout > Active Tap Width/Height/Corner) -- a bigger
+  // target, and the sign a session is on -- with a toast above it counting
+  // down the taps before the BPM is set. tapButtonRef lets the session tell
+  // Tap from other controls.
   tapSession: TapSessionState;
-  tapActiveSize: number;
   // `at`: the press's own event timestamp (performance.now()'s clock).
   onTap: (at: number) => void;
   tapButtonRef?: RefObject<HTMLButtonElement | null>;
   dialTickSpacing: number;
-  // Neither a tap nor a drag can start within this radius of center (a
-  // likely near-miss on the Tap button) -- see onPointerDown. A drag
-  // already under way is free to move through it regardless -- see
-  // onPointerMove.
+  // A double-tap's second tap can't set the BPM within this radius of center
+  // (a likely near-miss on Play/Stop) -- see onPointerDown. A plain touch or
+  // drag starts anywhere.
   noStartRadius: number;
   // A touch can only START a drag (or tap) within this radius of center, in
   // the dial's 320-unit viewBox. Can exceed the SVG's own 160-unit half-width;
   // see INTERACTIVE_SELECTOR above for why that's safe.
   outerStartRadius: number;
-  // Rendered above the ring inside the same gesture surface -- the
-  // BPM/Play/-/+ row (BpmStepperRow), whose controls take priority over a
-  // drag that starts under them.
+  // Rendered inside the same gesture surface, whose controls take priority
+  // over a drag that starts under them (INTERACTIVE_SELECTOR): the BPM/Sound
+  // row above the ring (BpmSoundRow), Play/Stop in the ring's center, - and +
+  // in the top corners and the volume button in the bottom-right corner (the
+  // bottom-left is Tap's, drawn here). Placed over the ring's square box.
   topRow?: ReactNode;
+  center?: ReactNode;
+  cornerTopLeft?: ReactNode;
+  cornerTopRight?: ReactNode;
+  cornerBottomRight?: ReactNode;
   // Dragging is relative (locked in 2026-09-25; the old 'direct' mode, where
   // a touch set the BPM to that angle, is gone): a touchdown changes nothing
   // and the thumb turns by the finger's movement x dragGain -- see
@@ -248,7 +254,7 @@ interface BPMDialProps {
   dragGain: number;
   // True while the BPM row's Minus/Plus hold-to-skip-MM is actively
   // repeating (useHoldToSkipMM.ts's isHolding, owned by MainScreen.tsx --
-  // the dial and BpmStepperRow are siblings under it, not parent/child, so
+  // the dial and the -/+ buttons' owner is MainScreen, not this component, so
   // it has to come in as a prop rather than being read directly). Colors
   // the ring the same as a real-time drag (see progressClassName below) --
   // product direction (2026-09-22): the two are similar BPM-adjustment
@@ -271,13 +277,16 @@ export function BPMDial({
   bpm,
   onChange,
   tapSession,
-  tapActiveSize,
   onTap,
   tapButtonRef,
   dialTickSpacing,
   noStartRadius,
   outerStartRadius,
   topRow,
+  center,
+  cornerTopLeft,
+  cornerTopRight,
+  cornerBottomRight,
   doubleTapHints,
   doubleTapHintsShown,
   onDoubleTapHintsShownChange,
@@ -482,8 +491,8 @@ export function BPMDial({
       // Only the first finger steers; a second finger or a palm can't take
       // the gesture over. A touchdown changes NOTHING (relative drag, see
       // relativeDrag.ts), so there's no no-start zone for a plain touch: a
-      // near-miss on the Tap button is harmless. Only a double-tap's second
-      // tap is kept out of it.
+      // near-miss on Play/Stop is harmless. Only a double-tap's second tap is
+      // kept out of it.
       if (!e.isPrimary) return;
       if (beyondRing) {
         reportDebug('down', v, bpm, true);
@@ -494,7 +503,7 @@ export function BPMDial({
       } catch {
         // Ignored: setPointerCapture can throw NotFoundError when there's no
         // active pointer session at this exact instant (seen on real
-        // touches, like BpmStepperRow's stepper buttons); the gesture below
+        // touches, like the -/+ buttons, DialButtons.tsx); the gesture below
         // still starts either way.
       }
       const now = performance.now();
@@ -503,7 +512,7 @@ export function BPMDial({
       // (on pointerdown, so it feels instant), then carries on as an
       // ordinary drag from there -- with the thumb under the finger, like the
       // old direct-drag mode's feel. Kept out of the center's no-start zone
-      // so a near-miss on Tap can't set the tempo.
+      // so a near-miss on Play/Stop can't set the tempo.
       const doubleTap =
         v.radius >= noStartRadius && isSecondTap(lastTapRef.current, now, v.x, v.y, doubleTapGapMs);
       // A new touch closes the cue window and dismisses the toast.
@@ -851,36 +860,32 @@ export function BPMDial({
             </div>
           )}
 
-          {/* Centered above the Tap button, roughly midway between it and the
-              ring's labeled tick numbers (which all sit at a fixed radius --
-              see the "- 32" in the labeled-tick <text> block above -- so this
-              fixed position stays clear of them regardless of dialTickSpacing,
-              even when a label lands right at the top). Moved here from
-              BpmStepperRow, which used to carry it next to the BPM number
-              itself. */}
-          <div
-            className={tapSession.active ? 'bpm-dial__bpm-label bpm-dial__bpm-label--hidden' : 'bpm-dial__bpm-label'}
-            aria-hidden="true"
-          >
-            BPM
+          {/* The center: Play/Stop, with the "Double-tap sets BPM" tip above it
+              (the tip's toast used to sit on Tap, which was in the center). */}
+          <div className="bpm-dial__center">
+            {!tapSession.active && hintToast && (
+              <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
+                Double-tap sets BPM
+              </div>
+            )}
+            {center}
           </div>
 
-          {/* Sits on top of the ring's own drag/tap handling as a real DOM
-              element layered above the svg, so it never triggers the ring's
-              own pointer handlers the way the old in-svg hit-circle needed
-              stopPropagation to avoid. Play/Stop used to live here; it moved
-              up into BpmStepperRow, leaving this center spot for Tap. */}
-          <div className="bpm-dial__tap-wrap">
-            {tapSession.active ? (
-              <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
+          {cornerTopLeft && <div className="bpm-dial__corner bpm-dial__corner--top-left">{cornerTopLeft}</div>}
+          {cornerTopRight && <div className="bpm-dial__corner bpm-dial__corner--top-right">{cornerTopRight}</div>}
+          {cornerBottomRight && (
+            <div className="bpm-dial__corner bpm-dial__corner--bottom-right">{cornerBottomRight}</div>
+          )}
+
+          {/* Tap, anchored in the bottom-left corner: during a session it
+              grows up and to the right from there (BPMDial.css), with the
+              countdown toast above it. A real DOM element over the SVG, so it
+              owns its touches (INTERACTIVE_SELECTOR). */}
+          <div className="bpm-dial__corner bpm-dial__corner--bottom-left bpm-dial__tap-wrap">
+            {tapSession.active && (
+              <div className="bpm-dial__tap-toast bpm-dial__hint-toast bpm-dial__tap-count-toast" role="status">
                 {tapSession.tapsToGo > 0 ? `${tapSession.tapsToGo} more to set BPM` : 'Taps now updating BPM'}
               </div>
-            ) : (
-              hintToast && (
-                <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
-                  Double-tap sets BPM
-                </div>
-              )
             )}
             <button
               ref={tapButtonRef}
@@ -891,10 +896,10 @@ export function BPMDial({
                 'bpm-dial__tap-btn',
                 tapSession.active && 'bpm-dial__tap-btn--active',
                 tapSession.live && 'bpm-dial__tap-btn--live',
+                debugOverlay && 'debug-hit-target',
               ]
                 .filter(Boolean)
                 .join(' ')}
-              style={{ '--tap-active-size': `${tapActiveSize}px` } as CSSProperties}
               // Taps on pointerdown, for the smallest touch-to-click gap; the
               // click only gives iOS Safari the completed-gesture resume() it
               // needs (CLAUDE.md "AudioContext autoplay unlock").

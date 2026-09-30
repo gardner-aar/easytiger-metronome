@@ -1,0 +1,183 @@
+/* The BPM number and the Sound pill (BpmSoundRow.tsx), above the dial: three
+   equal columns, the number in the first and the pill across the other two.
+   Captions on the first grid row, controls on the second, so the two
+   controls share one row height and the pill can match the number's (it
+   stretches to the row, adjusted by Settings > Advanced > Main Layout > Sound
+   Pill Height). minmax(0, 1fr) so a long pill label can't widen its tracks.
+   No side padding: the edges come from the dial cluster's 16px. */
+.bpm-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  row-gap: var(--ml-caption-gap, 2px);
+  align-items: center;
+  width: 100%;
+  /* Settings > Advanced > BPM Dial > Space Above Dial. The dial's own
+     negative top margin (BPMDial.css) pulls the ring's blank top up under
+     this row. */
+  margin-bottom: var(--bpm-row-dial-offset, 0px);
+  /* Above the dial's square, which overlaps this row's bottom (a positioned
+     box would otherwise win the overlap). */
+  position: relative;
+  z-index: 1;
+}
+
+.bpm-row__caption {
+  grid-row: 1;
+  grid-column: 1;
+  justify-self: center;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  color: var(--accent-text);
+  pointer-events: none;
+}
+
+.bpm-row__caption--sound {
+  grid-column: 2 / span 2;
+}
+
+.bpm-row__number-col {
+  grid-row: 2;
+  grid-column: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* Query container for .bpm-row__value's fluid font-size: the column is the
+     space the number has to fit in, which on a narrow phone is less than a
+     58px 3-digit number needs; without this it would wrap. */
+  container-type: inline-size;
+}
+
+.bpm-row__value-btn {
+  position: relative;
+  border: none;
+  background: none;
+  padding: 0;
+  /* The Strong shade, like the dial thumb's outline: they're the same value. */
+  color: var(--accent-text);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.bpm-row__value-btn:active {
+  transform: scale(0.98);
+}
+
+.bpm-row__value {
+  /* Settings > Advanced > Fonts & Header (MainScreen.tsx sets these on
+     :root): --bpm-number-size is the preferred size (58px by default), capped
+     by --bpm-number-fit (index.css, from the font's digit width) so 3 digits
+     always fit the column on one line. The plain size first is a fallback for
+     a browser without container query units. */
+  font-size: var(--bpm-number-size, 58px);
+  font-size: clamp(32px, var(--bpm-number-fit, 44cqw), var(--bpm-number-size, 58px));
+  font-weight: var(--bpm-number-weight, 800);
+  font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
+  line-height: 1.17;
+  font-variant-numeric: tabular-nums;
+  display: block;
+}
+
+/* Fixed-width box per digit (see BpmSoundRow.tsx). min-width, not width: a
+   wider digit grows its box rather than clipping. */
+.bpm-row__digit {
+  display: inline-block;
+  min-width: var(--bpm-digit-min-width, 0.62em);
+  text-align: center;
+}
+
+.bpm-row__sound-col {
+  grid-row: 2;
+  grid-column: 2 / span 2;
+  align-self: stretch;
+  display: flex;
+  min-width: 0;
+  position: relative;
+  /* Sound Pill Height: 0 = the BPM number's line height; negative is
+     shorter, positive taller (it then reaches past the row a little). */
+  margin-block: calc(var(--ml-sound-pill-adjust, 0px) / -2);
+}
+
+/* The Sound pill: the main area's pale fill, outline and strong text, fully
+   round, with a chevron saying it opens something. overflow: hidden clips
+   QueuedFill's sweep to the pill's shape. */
+.sound-pill {
+  position: relative;
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px 0 16px;
+  border: 1.5px solid var(--accent);
+  border-radius: 999px;
+  background: var(--accent-muted);
+  color: var(--accent-text);
+  font-family: inherit;
+  font-size: var(--ml-sound-pill-text, 20px);
+  font-weight: 700;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sound-pill:active {
+  transform: scale(0.98);
+}
+
+/* Above QueuedFill's sweep (z-index 0). */
+.sound-pill__text {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sound-pill__chevron {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 0.9em;
+  height: 0.9em;
+}
+
+/* The small dot between a pill's parts (PillParts.tsx). */
+.pill-dot {
+  display: inline-block;
+  margin: 0 0.3em;
+  font-size: 0.6em;
+  vertical-align: 0.2em;
+}
+
+/* Shortcut feedback (Click Sound, Theme) above the Sound pill. The same
+   inverse pill as the dial's toasts. */
+.bpm-row__toast {
+  position: absolute;
+  bottom: calc(100% + 24px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  white-space: nowrap;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  animation: bpm-row-toast-in 0.15s ease-out;
+}
+
+@keyframes bpm-row-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+}
