@@ -2,14 +2,16 @@
 // beat 1. The picker is for trying styles on a device; the winner becomes a
 // plain on/off switch. Invert, Glow Ring, Inner Glow and Drawing were tried
 // and removed 2026-09-29 (a saved one falls back to the default via
-// isDownbeatFlash); Header Line was added the same day.
+// isDownbeatFlash); Header Line was added the same day. Labels shortened to
+// Top/Box/Fill 2026-09-29 to fit the Animation Row's button (the stored keys
+// are unchanged).
 export type DownbeatFlash = 'off' | 'border' | 'background' | 'line';
 
 export const DOWNBEAT_FLASH_OPTIONS: readonly { key: DownbeatFlash; label: string }[] = [
   { key: 'off', label: 'Off' },
-  { key: 'line', label: 'Header Line' },
-  { key: 'border', label: 'Border' },
-  { key: 'background', label: 'Background' },
+  { key: 'line', label: 'Top' },
+  { key: 'border', label: 'Box' },
+  { key: 'background', label: 'Fill' },
 ];
 
 export const DOWNBEAT_FLASH_ORDER: readonly DownbeatFlash[] = DOWNBEAT_FLASH_OPTIONS.map((o) => o.key);

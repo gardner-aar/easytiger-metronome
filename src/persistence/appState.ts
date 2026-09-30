@@ -35,7 +35,7 @@ import {
   type DownbeatFlash,
   type DownbeatFlashColor,
 } from '../animation/downbeatFlash';
-import { DEFAULT_ANIM_SWITCHER, isAnimSwitcher, type AnimSwitcher } from '../animation/animationList';
+import { DEFAULT_ANIM_ROW_LOOK, normalizeAnimRowLook, type AnimRowLook } from '../mainScreen/animRowLook';
 import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -129,8 +129,10 @@ export interface PersistedAppState {
   // box. A saved value is ignored.)
   // Settings > Advanced > Animations > Karaoke (karaokeLook.ts).
   karaokeLook: KaraokeLook;
-  // Settings > Advanced > Animations > Animation Switcher (animationList.ts).
-  animSwitcher: AnimSwitcher;
+  // Settings > Advanced > Animations > Animation Row (animRowLook.ts). (The
+  // Animation Switcher before it, animSwitcher, was removed 2026-09-29; a saved
+  // value is ignored.)
+  animRowLook: AnimRowLook;
   // Settings > Click Sound > Filter (-3 darkest .. 0 off) -- see outputBus.ts.
   // A listener setting, so not part of ADVANCED_DEFAULTS. (An earlier build
   // saved this as `tone`, -1..1; that key is simply ignored now.)
@@ -250,7 +252,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // 0.25 per product direction ("about 1/4 of the travel distance").
   pendulumStopFallbackThreshold: 0.25,
   karaokeLook: DEFAULT_KARAOKE_LOOK,
-  animSwitcher: DEFAULT_ANIM_SWITCHER,
+  animRowLook: DEFAULT_ANIM_ROW_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   // 1% felt too fine for the slider's size and how it's used (2026-09-28).
   volumeStep: 2,
@@ -335,7 +337,7 @@ export const ADVANCED_DEFAULTS = {
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
-  animSwitcher: DEFAULT_APP_STATE.animSwitcher,
+  animRowLook: DEFAULT_APP_STATE.animRowLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   volumeStep: DEFAULT_APP_STATE.volumeStep,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
@@ -567,7 +569,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.pendulumStopFallbackThreshold
       : DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
     karaokeLook: normalizeKaraokeLook(p.karaokeLook),
-    animSwitcher: isAnimSwitcher(p.animSwitcher) ? p.animSwitcher : DEFAULT_APP_STATE.animSwitcher,
+    animRowLook: normalizeAnimRowLook(p.animRowLook),
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,

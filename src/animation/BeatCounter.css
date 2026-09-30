@@ -3,11 +3,11 @@
 .beat-counter {
   flex: none;
   height: 34px;
-  /* 48px sides, not 12: the Beat Counter and Flash buttons sit in the frame's
-     top-right corner (MainScreen.css .anim-quick--corner, 8px + 32px), and a
-     long bar would otherwise run under them. Both sides, so it stays
-     centered. */
-  padding: 6px 48px 0;
+  /* 12px sides. 48px while the Keyboard Shortcuts "?" sits in the top-left
+     corner (MainScreen.css data-help-corner; both sides, so it stays
+     centered). It was 48 for the Beat Counter/Flash circles in the top-right
+     corner until the Animation Row replaced them, 2026-09-29. */
+  padding: 6px 12px 0;
   box-sizing: content-box;
   display: flex;
   justify-content: center;

@@ -213,95 +213,20 @@
   z-index: 2;
 }
 
-/* The quick controls on the animation area (AnimQuickControls.tsx): Beat
-   Counter and Flash Downbeat stacked in the top-right corner (the first level
-   with the Beat Counter strip, which keeps its sides clear for them --
-   BeatCounter.css), and the chevron alone at the right edge's middle. 32px
-   circles on a 44px pitch so each 44px touch area (::after) meets the next
-   without overlapping. Only --anim-* tokens, so they follow the animation
-   area's Color like everything else in it.
-
-   The states, quiet to loud:
-   - unavailable: dashed faint ring, the icon barely there (Beat Counter in
-     Karaoke). Still tappable -- it explains itself with a toast.
-   - off: faint ring, muted icon.
-   - on: the count's Strong shade for ring and icon, over the face tint.
-   - action (the chevron): faint ring like off, but a full-strength icon,
-     since it isn't a state at all. */
-.anim-quick {
+/* The Keyboard Shortcuts "?" with the header off (MainScreen.tsx): a quiet
+   32px circle in the frame's top-left corner, with a 44px touch area. The
+   Beat Counter keeps its sides clear for it (data-help-corner, below). Only
+   --anim-* tokens, so it follows the animation area's Color. (It shared this
+   look with the Beat Counter/Flash/next-animation circles, replaced by the
+   Animation Row 2026-09-29.) */
+.anim-help {
   position: absolute;
-  right: 8px;
-  z-index: 3;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.anim-quick--corner {
   top: 6px;
-}
-
-/* The Keyboard Shortcuts "?" (MainScreen.tsx) with the header off: the
-   mirror image of the Count/Flash corner. */
-.anim-quick--left {
-  right: auto;
   left: 8px;
-}
-
-.anim-quick--edge {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-/* Settings > Advanced > Animations > Animation Switcher: Page Dots. One per
-   animation along the bottom, in the strip the animations keep clear
-   (animLayout.ts BOTTOM_CLEARANCE_PX). Each dot is its own button, 28px wide
-   and touching its neighbors, with the touch area grown to 44px tall. */
-.anim-dots {
-  position: absolute;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
   z-index: 3;
-  display: flex;
 }
 
-.anim-dots__btn {
-  position: relative;
-  width: 28px;
-  height: 26px;
-  padding: 0;
-  border: none;
-  background: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.anim-dots__btn::after {
-  content: '';
-  position: absolute;
-  inset: -18px 0 0;
-}
-
-.anim-dots__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--anim-line-faint);
-  transition:
-    background-color 0.15s ease,
-    transform 0.15s ease;
-}
-
-.anim-dots__btn[data-active] .anim-dots__dot {
-  background: var(--anim-marker);
-  transform: scale(1.3);
-}
-
-.anim-quick__btn {
+.anim-help__btn {
   position: relative;
   width: 32px;
   height: 32px;
@@ -309,57 +234,92 @@
   border-radius: 50%;
   border: 1px solid var(--anim-line-faint);
   background: color-mix(in srgb, var(--anim-bg) 80%, transparent);
-  color: color-mix(in srgb, var(--anim-marker) 55%, var(--anim-bg));
+  color: var(--anim-marker);
   display: flex;
   align-items: center;
   justify-content: center;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
-  transition:
-    color 0.15s ease,
-    border-color 0.15s ease,
-    background-color 0.15s ease;
 }
 
-/* A 44px touch area around the 32px circle. */
-.anim-quick__btn::after {
+.anim-help__btn::after {
   content: '';
   position: absolute;
   inset: -6px;
   border-radius: 50%;
 }
 
-.anim-quick__btn[data-state='on'] {
-  border-color: var(--anim-count);
-  background: var(--anim-fill);
-  color: var(--anim-count);
+.main-screen[data-help-corner] .beat-counter {
+  padding-left: 48px;
+  padding-right: 48px;
 }
 
-.anim-quick__btn[data-state='action'] {
-  color: var(--anim-marker);
+/* The Animation Row (AnimControlsRow.tsx): Animation / Flash / Beat Counter
+   pickers on the pattern row's own grid and button look
+   (PatternControlsRow.css), so the columns line up with Click/Count/Sub
+   below. The row carries data-anim-hue, so its buttons and lists take the
+   animation area's Color; the divider under it is the page's, the same 1px
+   soft ink inset 16px as the header line. The --anim-row-* sizes come from
+   Settings > Advanced > Animations > Animation Row (animRowLook.ts). The
+   spacing is the room above and below the line; the pattern row's own 6px
+   top padding is dropped so the two sides match. */
+.anim-controls {
+  flex-shrink: 0;
+  position: relative;
+  padding-bottom: var(--anim-row-divider-spacing);
 }
 
-.anim-quick__btn[data-state='unavailable'] {
-  border-style: dashed;
-  color: color-mix(in srgb, var(--anim-marker) 25%, var(--anim-bg));
+.anim-controls[data-divider] {
+  padding-bottom: calc(2 * var(--anim-row-divider-spacing) + 1px);
+}
+
+.anim-controls[data-divider]::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: var(--anim-row-divider-spacing);
+  height: 1px;
+  background: var(--text-secondary);
+  pointer-events: none;
+}
+
+.anim-controls + .pattern-controls {
+  padding-top: 0;
+}
+
+.anim-controls .pattern-controls__btn {
+  min-height: var(--anim-row-height);
+  padding: 0 var(--anim-row-padding);
+}
+
+.anim-controls__flash-icon {
+  position: relative;
+  z-index: 1;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  color: var(--accent-text);
+}
+
+.anim-controls__counter-mark {
+  font-weight: 800;
+  color: var(--accent-text);
+}
+
+/* Beat Counter on Karaoke: shown, dimmed, and a tap explains why (a toast)
+   rather than opening the list. */
+.anim-controls__btn--unavailable {
+  opacity: 0.45;
   cursor: default;
 }
 
-.anim-quick__btn:active .anim-quick__icon {
-  transform: scale(0.85);
-}
-
-.anim-quick__btn--help {
-  font-family: inherit;
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1;
-}
-
-.anim-quick__icon {
-  width: 18px;
-  height: 18px;
-  transition: transform 0.08s ease;
+.anim-controls__btn--unavailable:active {
+  transform: none;
 }
 
 /* Space between the Click/Drum pattern buttons and the BPM display row,
@@ -446,10 +406,11 @@
   .main-screen {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto minmax(0, 1fr) auto auto auto;
     grid-template-areas:
       'header controls'
       'anim controls'
+      'animrow controls'
       'pattern controls'
       'footer controls';
     max-width: 1000px;
@@ -464,6 +425,7 @@
     grid-template-areas:
       'controls header'
       'controls anim'
+      'controls animrow'
       'controls pattern'
       'controls footer';
   }
@@ -496,6 +458,10 @@
 
   .main-screen__animation {
     grid-area: anim;
+  }
+
+  .main-screen > .anim-controls {
+    grid-area: animrow;
   }
 
   .main-screen > .pattern-controls {

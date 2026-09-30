@@ -59,6 +59,10 @@ export const PAIRS: Pair[] = [
   // --- Animation area (see index.css --anim-*) ---
   { label: 'anim-count on anim-bg (count numbers)', fg: '--anim-count', bg: '--anim-bg', tier: 'text' },
   { label: 'anim-count-downbeat on anim-bg (the "1" count number)', fg: '--anim-count-downbeat', bg: '--anim-bg', tier: 'text' },
+  // The Animation Row's lists (AnimControlsRow.tsx) run the animation's Color on the page's --bg:
+  // --anim-marker/--anim-count are the animation palette's --text-primary/--accent-text.
+  { label: 'anim-marker on bg (Animation Row list labels)', fg: '--anim-marker', bg: '--bg', tier: 'text' },
+  { label: 'anim-count on bg (Animation Row list checkmark)', fg: '--anim-count', bg: '--bg', tier: 'text' },
   { label: 'anim-marker on anim-bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Pendulum arm over its case)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-count on anim-fill (Karaoke box digit + Count-off heart)', fg: '--anim-count', bg: '--anim-fill', tier: 'graphic' },

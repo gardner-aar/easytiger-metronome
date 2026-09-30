@@ -26,7 +26,7 @@ import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
-import { AnimQuickControls } from './AnimQuickControls';
+import { AnimControlsRow } from './AnimControlsRow';
 import { useTimedToast } from './useTimedToast';
 import { PatternControlsRow } from '../patternControls/PatternControlsRow';
 import { SettingsSheet, type SettingsEntryPage } from '../settings/SettingsSheet';
@@ -142,7 +142,7 @@ export function MainScreen() {
     persisted.pendulumStopFallbackThreshold,
   );
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
-  const [animSwitcher, setAnimSwitcher] = useState(persisted.animSwitcher);
+  const [animRowLook, setAnimRowLook] = useState(persisted.animRowLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [volumeStep, setVolumeStep] = useState(persisted.volumeStep);
@@ -175,7 +175,8 @@ export function MainScreen() {
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
   // The page to open Settings to; null reopens on whichever page was last
   // showing. (Its only caller with a page, the animation area's ⋯ button, was
-  // replaced 2026-09-29 by the quick controls -- kept for the next one.)
+  // replaced 2026-09-29 by the quick controls, since replaced by the Animation
+  // Row -- kept for the next one.)
   const [settingsInitialPage, setSettingsInitialPage] = useState<SettingsEntryPage | null>(null);
   function openSettings(page: SettingsEntryPage | null = null) {
     setSettingsInitialPage(page);
@@ -326,7 +327,7 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       karaokeLook,
-      animSwitcher,
+      animRowLook,
       clickRoleGainsDb,
       darken,
       volumeStep,
@@ -379,7 +380,7 @@ export function MainScreen() {
       pendulumArcWidth,
       pendulumStopFallbackThreshold,
       karaokeLook,
-      animSwitcher,
+      animRowLook,
       clickRoleGainsDb,
       darken,
       volumeStep,
@@ -452,7 +453,7 @@ export function MainScreen() {
     setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
     setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
-    setAnimSwitcher(ADVANCED_DEFAULTS.animSwitcher);
+    setAnimRowLook(ADVANCED_DEFAULTS.animRowLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
@@ -566,7 +567,7 @@ export function MainScreen() {
     });
   }
 
-  // Flash Downbeat's F/Shift+F keys and the animation area's ⚡ button.
+  // Flash Downbeat's F/Shift+F keys (the Animation Row's picker sets it directly).
   // Nothing flashes while stopped (or with Count off), so say which.
   function stepDownbeatFlash(direction: 1 | -1) {
     const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, direction);
@@ -822,9 +823,10 @@ export function MainScreen() {
     swing: liveSwing,
   });
 
-  // Karaoke shows the whole bar itself, so the Beat Counter strip is hidden
-  // there (and its quick toggle shown as unavailable) whatever the setting.
-  const karaokeShowsCount = animationKey === 'karaoke' && gatedPattern.count !== null;
+  // Karaoke shows the whole bar itself (Count off: the heart and the Sub's
+  // syllables), so the Beat Counter strip is hidden there and the Animation
+  // Row's Beat Counter button is unavailable, whatever the setting.
+  const karaokeShowsCount = animationKey === 'karaoke';
 
   const pendingTransition = usePendingTransition(getScheduler, isPlaying);
 
@@ -864,7 +866,7 @@ export function MainScreen() {
   return (
     <ShortcutHintsContext value={hintsActive}>
     <div ref={screenRef} className="main-screen" data-hand={startStopSide} data-flash-style={downbeatFlash}
-      data-flash-color={downbeatFlashColor}
+      data-flash-color={downbeatFlashColor} data-help-corner={(hintsActive && !showHeader) || undefined}
     >
       {/* Left-aligned so its own left edge lines up with the frame's left
           border below (both come from this same 16px), in the BPM Font
@@ -939,24 +941,11 @@ export function MainScreen() {
               {animToast.text}
             </div>
           )}
-          <AnimQuickControls
-            beatCounter={beatCounter}
-            beatCounterAvailable={!karaokeShowsCount}
-            onBeatCounterToggle={() => setBeatCounter(!beatCounter)}
-            onBeatCounterUnavailable={() => showAnimToast('Karaoke already shows the count')}
-            flashOn={downbeatFlash !== 'off'}
-            onFlashNext={() => stepDownbeatFlash(1)}
-            switcher={animSwitcher}
-            animationKey={animationKey}
-            onNextAnimation={() => stepAnimation(1)}
-            onSelectAnimation={setAnimationKey}
-          />
           {hintsActive && !showHeader && (
-            <div className="anim-quick anim-quick--corner anim-quick--left">
+            <div className="anim-help">
               <button
                 type="button"
-                className="anim-quick__btn anim-quick__btn--help"
-                data-state="action"
+                className="anim-help__btn"
                 onClick={openShortcutHelp}
                 title={hintTitle('Keyboard shortcuts', 'help')}
                 aria-label="Keyboard shortcuts"
@@ -970,6 +959,19 @@ export function MainScreen() {
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
+
+      <AnimControlsRow
+        animHue={shownAnimationHue}
+        look={animRowLook}
+        animationKey={animationKey}
+        onAnimationChange={setAnimationKey}
+        downbeatFlash={downbeatFlash}
+        onDownbeatFlashChange={setDownbeatFlash}
+        beatCounter={beatCounter}
+        onBeatCounterChange={setBeatCounter}
+        beatCounterAvailable={!karaokeShowsCount}
+        onBeatCounterUnavailable={() => showAnimToast('Karaoke already shows the count')}
+      />
 
       <PatternControlsRow
         soundMode={soundMode}
@@ -1106,8 +1108,8 @@ export function MainScreen() {
             pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             karaokeLook={karaokeLook}
-            animSwitcher={animSwitcher}
-            onAnimSwitcherChange={setAnimSwitcher}
+            animRowLook={animRowLook}
+            onAnimRowLookChange={setAnimRowLook}
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}

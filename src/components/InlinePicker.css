@@ -41,8 +41,9 @@
     overflow-y: auto;
   }
 
-  /* Shorter rows than portrait's ~52px, so more of a list fits above. */
-  .inline-picker__panel--above .select-list__row {
+  /* Shorter rows than portrait's ~52px, so more of a list fits (above, or
+     below for an openDown picker). */
+  .inline-picker__panel .select-list__row {
     padding-top: 10px;
     padding-bottom: 10px;
   }

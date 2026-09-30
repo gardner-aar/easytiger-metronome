@@ -16,6 +16,10 @@ interface InlinePickerProps {
   // typically want the panel to dismiss the instant a row is tapped, so
   // that's wrapped in here rather than left to every caller to remember.
   closeOnSelect?: boolean;
+  // Phone landscape only (portrait always opens below): keep the panel below
+  // the trigger when it fits there, and open above only when it doesn't. For
+  // the Animation Row, which sits low enough that short lists fit below.
+  openDown?: boolean;
 }
 
 // A button that opens a small panel anchored directly below itself --
@@ -30,6 +34,7 @@ export function InlinePicker({
   panelClassName,
   children,
   closeOnSelect = true,
+  openDown = false,
 }: InlinePickerProps) {
   const [isOpen, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement | null>(null);
@@ -65,6 +70,9 @@ export function InlinePicker({
     const root = rootRef.current;
     if (!isOpen || !panel || !root || !isPhoneLandscape()) return;
     const margin = 8;
+    window.addEventListener('resize', close);
+    const cleanup = () => window.removeEventListener('resize', close);
+    if (openDown && panel.getBoundingClientRect().bottom <= window.innerHeight - margin) return cleanup;
     panel.classList.add('inline-picker__panel--above');
     const top = root.getBoundingClientRect().top;
     const h = panel.getBoundingClientRect().height;
@@ -76,9 +84,8 @@ export function InlinePicker({
       panel.style.marginBottom = '0';
       panel.style.maxHeight = `${window.innerHeight - 2 * margin}px`;
     }
-    window.addEventListener('resize', close);
-    return () => window.removeEventListener('resize', close);
-  }, [isOpen, close]);
+    return cleanup;
+  }, [isOpen, close, openDown]);
 
   return (
     <div className="inline-picker" ref={rootRef}>

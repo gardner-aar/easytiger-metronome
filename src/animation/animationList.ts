@@ -16,19 +16,5 @@ export function animationLabel(key: AnimationKey): string {
   return ANIMATION_OPTIONS.find((o) => o.key === key)?.label ?? 'Pendulum';
 }
 
-// Settings > Advanced > Animations > Animation Switcher (2026-09-29, a look
-// test): how the animation area offers the next animation besides a swipe --
-// nothing, the chevron at the right edge, or page dots along the bottom.
-export type AnimSwitcher = 'none' | 'chevron' | 'dots';
-
-export const ANIM_SWITCHER_OPTIONS: readonly { key: AnimSwitcher; label: string }[] = [
-  { key: 'none', label: 'None (swipe only)' },
-  { key: 'chevron', label: 'Chevron' },
-  { key: 'dots', label: 'Page Dots' },
-];
-
-export const DEFAULT_ANIM_SWITCHER: AnimSwitcher = 'chevron';
-
-export function isAnimSwitcher(v: unknown): v is AnimSwitcher {
-  return ANIM_SWITCHER_OPTIONS.some((o) => o.key === v);
-}
+// (The Animation Switcher look test -- chevron, page dots or none -- was removed
+// 2026-09-29: the Animation Row's picker replaced it. A saved value is ignored.)

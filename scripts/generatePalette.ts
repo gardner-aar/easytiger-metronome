@@ -153,8 +153,17 @@ function paletteBlocks(hue: string | undefined, p: Palette): string[] {
 // The subset of a Color the animation area reads, scoped to an element with
 // data-anim-hue instead of :root. Deliberately leaves out --bg, --paper and
 // --border (the frame and page chrome around the animation stay the page's
-// Color).
-const SCOPED_TOKENS = new Set(['--surface', '--text-primary', '--text-secondary', '--accent', '--accent-text', '--downbeat-text']);
+// Color). --accent-muted is for the Animation Row's buttons (AnimControlsRow.tsx),
+// which carry data-anim-hue outside the frame.
+const SCOPED_TOKENS = new Set([
+  '--surface',
+  '--text-primary',
+  '--text-secondary',
+  '--accent',
+  '--accent-muted',
+  '--accent-text',
+  '--downbeat-text',
+]);
 
 function scopedDecls(p: Palette, mode: Mode, indent: string): string[] {
   return modeDecls(p, mode, indent).filter((line) => SCOPED_TOKENS.has(line.trim().split(':')[0]));
