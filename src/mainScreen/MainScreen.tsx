@@ -147,6 +147,7 @@ export function MainScreen() {
   const [darken, setDarken] = useState(persisted.darken);
   const [volumeStep, setVolumeStep] = useState(persisted.volumeStep);
   const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
+  const [showHeader, setShowHeader] = useState(persisted.showHeader);
   const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
   const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
   const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
@@ -330,6 +331,7 @@ export function MainScreen() {
       darken,
       volumeStep,
       bpmDialFontSize,
+      showHeader,
       bpmNumberWeight,
       bpmNumberSize,
       bpmRowDialOffset,
@@ -382,6 +384,7 @@ export function MainScreen() {
       darken,
       volumeStep,
       bpmDialFontSize,
+      showHeader,
       bpmNumberWeight,
       bpmNumberSize,
       bpmRowDialOffset,
@@ -453,6 +456,7 @@ export function MainScreen() {
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
+    setShowHeader(ADVANCED_DEFAULTS.showHeader);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
     setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
@@ -503,7 +507,8 @@ export function MainScreen() {
       el.removeEventListener('gesturestart', preventDefault);
       el.removeEventListener('gesturechange', preventDefault);
     };
-  }, []);
+    // showHeader: the button is unmounted while the header is off.
+  }, [showHeader]);
 
   function onHeaderPointerDown(e: ReactPointerEvent<HTMLButtonElement>) {
     headerTapStartRef.current = { x: e.clientX, y: e.clientY };
@@ -829,6 +834,33 @@ export function MainScreen() {
   useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
+  // Flash Downbeat > Header Line's bar. An element rather than a
+  // pseudo-element so it can carry the animation's Color, like the frame's
+  // flashes (MainScreen.css). Hangs under the header line, or from the top of
+  // the animation area when the header is off.
+  const flashLine = downbeatFlash === 'line' && (
+    <span
+      className={showHeader ? 'main-screen__flash-line' : 'main-screen__flash-line main-screen__flash-line--top'}
+      data-anim-hue={shownAnimationHue}
+    />
+  );
+  // Where a keyboard is likely (hintsActive): a way to find the shortcut list
+  // without knowing about `?`. A chip at the header's right end, or with the
+  // header off, a round "?" in the animation frame's top-left corner, styled
+  // like the Count/Flash buttons opposite (it fits the 48px the Beat Counter
+  // keeps clear on each side; a chip beside Count/Flash covered a long bar).
+  const openShortcutHelp = () => setShortcutHelpOpen(true);
+  const shortcutsChip = hintsActive && (
+    <button
+      type="button"
+      className="main-screen__shortcuts-chip"
+      onClick={openShortcutHelp}
+      title={hintTitle('Keyboard shortcuts', 'help')}
+    >
+      <kbd className="main-screen__shortcuts-chip-key">?</kbd> Shortcuts
+    </button>
+  );
+
   return (
     <ShortcutHintsContext value={hintsActive}>
     <div ref={screenRef} className="main-screen" data-hand={startStopSide} data-flash-style={downbeatFlash}
@@ -839,7 +871,10 @@ export function MainScreen() {
           number's font and the BPM display's own text color -- see
           MainScreen.css. A button, not static text: tapping it cycles
           through the names in docs/app-name-candidates.md -- see
-          appHeaderNames.ts and onHeaderPointerUp above. */}
+          appHeaderNames.ts and onHeaderPointerUp above. Settings > Advanced >
+          Fonts & Header > Header turns the whole row off; the flash line and
+          the chip then move into the animation area. */}
+      {showHeader && (
       <div className="main-screen__header">
       <button
         ref={headerRef}
@@ -852,23 +887,10 @@ export function MainScreen() {
       >
         {resolveAppHeaderName(appHeaderName)}
       </button>
-      {/* Flash Downbeat > Header Line's bar. An element rather than a
-          pseudo-element so it can carry the animation's Color, like the
-          frame's flashes (MainScreen.css). */}
-      {downbeatFlash === 'line' && <span className="main-screen__flash-line" data-anim-hue={shownAnimationHue} />}
-      {/* Where a keyboard is likely (hintsActive): a way to find the
-          shortcut list without knowing about `?`. */}
-      {hintsActive && (
-        <button
-          type="button"
-          className="main-screen__shortcuts-chip"
-          onClick={() => setShortcutHelpOpen(true)}
-          title={hintTitle('Keyboard shortcuts', 'help')}
-        >
-          <kbd className="main-screen__shortcuts-chip-key">?</kbd> Shortcuts
-        </button>
-      )}
+      {flashLine}
+      {shortcutsChip}
       </div>
+      )}
 
       <div
         className="main-screen__animation"
@@ -929,7 +951,22 @@ export function MainScreen() {
             onNextAnimation={() => stepAnimation(1)}
             onSelectAnimation={setAnimationKey}
           />
+          {hintsActive && !showHeader && (
+            <div className="anim-quick anim-quick--corner anim-quick--left">
+              <button
+                type="button"
+                className="anim-quick__btn anim-quick__btn--help"
+                data-state="action"
+                onClick={openShortcutHelp}
+                title={hintTitle('Keyboard shortcuts', 'help')}
+                aria-label="Keyboard shortcuts"
+              >
+                ?
+              </button>
+            </div>
+          )}
         </div>
+        {!showHeader && flashLine}
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
       </div>
@@ -1084,6 +1121,8 @@ export function MainScreen() {
             onKeyboardHintsChange={setKeyboardHints}
             bpmDialFontSize={bpmDialFontSize}
             onBpmDialFontSizeChange={setBpmDialFontSize}
+            showHeader={showHeader}
+            onShowHeaderChange={setShowHeader}
             bpmNumberWeight={bpmNumberWeight}
             onBpmNumberWeightChange={setBpmNumberWeight}
             bpmNumberSize={bpmNumberSize}

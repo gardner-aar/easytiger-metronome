@@ -83,6 +83,13 @@
   z-index: 4;
 }
 
+/* With the header off (Settings > Advanced > Fonts & Header > Header) the
+   bar is a child of .main-screen__animation and hangs from its top edge
+   instead, over the same 16px inset. */
+.main-screen__flash-line--top {
+  top: 0;
+}
+
 .main-screen__header-row {
   display: block;
   flex: 1;
@@ -234,6 +241,13 @@
   top: 6px;
 }
 
+/* The Keyboard Shortcuts "?" (MainScreen.tsx) with the header off: the
+   mirror image of the Count/Flash corner. */
+.anim-quick--left {
+  right: auto;
+  left: 8px;
+}
+
 .anim-quick--edge {
   top: 50%;
   transform: translateY(-50%);
@@ -333,6 +347,13 @@
 
 .anim-quick__btn:active .anim-quick__icon {
   transform: scale(0.85);
+}
+
+.anim-quick__btn--help {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .anim-quick__icon {

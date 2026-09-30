@@ -145,6 +145,9 @@ export interface PersistedAppState {
   // Settings > Advanced > Fonts & Header > BPM Dial Font Size -- px size of
   // the dial's tick labels.
   bpmDialFontSize: number;
+  // Settings > Advanced > Fonts & Header > Header: the app name and the line
+  // under it. Off, the animation area starts at the top of the screen.
+  showHeader: boolean;
   // Settings > Advanced > Fonts & Header -- the BPM number's weight and preferred size
   // (px; still capped so 3 digits fit, see .bpm-row__value).
   bpmNumberWeight: number;
@@ -255,6 +258,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // The dial's tick labels' font-size -- 18px per product direction (up
   // from the slider's original 13px, BPMDial.css's own hardcoded fallback).
   bpmDialFontSize: 18,
+  showHeader: true,
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
   bpmRowDialOffset: 0,
@@ -335,6 +339,7 @@ export const ADVANCED_DEFAULTS = {
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   volumeStep: DEFAULT_APP_STATE.volumeStep,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
+  showHeader: DEFAULT_APP_STATE.showHeader,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,
   bpmRowDialOffset: DEFAULT_APP_STATE.bpmRowDialOffset,
@@ -574,6 +579,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     bpmDialFontSize: isValidBpmDialFontSize(p.bpmDialFontSize)
       ? p.bpmDialFontSize
       : DEFAULT_APP_STATE.bpmDialFontSize,
+    showHeader: typeof p.showHeader === 'boolean' ? p.showHeader : DEFAULT_APP_STATE.showHeader,
     bpmNumberWeight: isValidBpmNumberWeight(p.bpmNumberWeight) ? p.bpmNumberWeight : DEFAULT_APP_STATE.bpmNumberWeight,
     bpmNumberSize: isValidBpmNumberSize(p.bpmNumberSize) ? p.bpmNumberSize : DEFAULT_APP_STATE.bpmNumberSize,
     bpmRowDialOffset: isValidBpmRowDialOffset(p.bpmRowDialOffset)

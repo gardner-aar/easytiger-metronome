@@ -285,6 +285,8 @@ interface SettingsSheetProps {
   onKeyboardHintsChange: (on: boolean) => void;
   bpmDialFontSize: number;
   onBpmDialFontSizeChange: (size: number) => void;
+  showHeader: boolean;
+  onShowHeaderChange: (on: boolean) => void;
   bpmNumberWeight: number;
   onBpmNumberWeightChange: (weight: number) => void;
   bpmNumberSize: number;
@@ -514,6 +516,8 @@ export function SettingsSheet({
   onKeyboardHintsChange,
   bpmDialFontSize,
   onBpmDialFontSizeChange,
+  showHeader,
+  onShowHeaderChange,
   bpmNumberWeight,
   onBpmNumberWeightChange,
   bpmNumberSize,
@@ -1535,9 +1539,21 @@ export function SettingsSheet({
           />
         </div>
 
+        <div className="settings-toggle-row">
+          <span className="settings-toggle-row__label">Header</span>
+          <button
+            type="button"
+            className={showHeader ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}
+            onClick={() => onShowHeaderChange(!showHeader)}
+            aria-pressed={showHeader}
+            aria-label="Toggle the header"
+          >
+            <span className="settings-toggle-knob" />
+          </button>
+        </div>
         <p className="settings-hint">
-          Tapping the app name at the top of the main screen cycles through the app name candidates. The list comes
-          with each update.
+          The app name and the line under it. Off, the animation area starts at the top of the screen. Tapping the
+          app name cycles through the app name candidates; the list comes with each update.
         </p>
       </SettingsPageShell>
     );
