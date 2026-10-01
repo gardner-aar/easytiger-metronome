@@ -26,14 +26,7 @@ import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/t
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_MAIN_LAYOUT_LOOK, normalizeMainLayoutLook, type MainLayoutLook } from '../mainScreen/mainLayoutLook';
 import { DEFAULT_STEPPER_LOOK, normalizeStepperLook, type StepperLook } from '../mainScreen/stepperLook';
-import {
-  DEFAULT_DOWNBEAT_FLASH,
-  DEFAULT_DOWNBEAT_FLASH_COLOR,
-  isDownbeatFlash,
-  isDownbeatFlashColor,
-  type DownbeatFlash,
-  type DownbeatFlashColor,
-} from '../animation/downbeatFlash';
+import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
 import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -57,15 +50,15 @@ export interface PersistedAppState {
   animationHue: HueTheme;
   // The Visual sheet: the Beat Counter strip across the top of the
   // animation area (BeatCounter.tsx), and the Flash Downbeat style
-  // (downbeatFlash.ts) and its color. Main settings, so Restore Defaults
+  // (downbeatFlash.ts). Main settings, so Restore Defaults
   // leaves them.
   beatCounter: boolean;
   downbeatFlash: DownbeatFlash;
-  downbeatFlashColor: DownbeatFlashColor;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
   // gaps, or an EMA with tapEmaAlpha -- both kept for beta testers to
-  // compare); taps before the BPM is set; and the silence timeout (ms).
+  // compare; EMA is the default since 2026-10-01); taps before the BPM is
+  // set; and the silence timeout (ms).
   // (tapActiveSize, the grown Tap circle's diameter, became mainLayoutLook's
   // Active Tap Width/Height/Corner 2026-09-30; a saved value is ignored.)
   tapAlgorithm: TapAlgorithm;
@@ -191,8 +184,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationHue: 'apricot',
   beatCounter: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
-  downbeatFlashColor: DEFAULT_DOWNBEAT_FLASH_COLOR,
-  tapAlgorithm: 'average',
+  tapAlgorithm: 'ema',
   tapAverageGaps: 4,
   tapEmaAlpha: 0.2,
   tapMinTaps: 4,
@@ -248,8 +240,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   bpmDialFontSize: 18,
   bpmNumberWeight: 800,
   bpmNumberSize: 58,
-  bpmRowDialOffset: 0,
-  dialBottomSpace: 0,
+  bpmRowDialOffset: 12,
+  dialBottomSpace: -8,
   keyboardShortcuts: true,
   keyboardHints: true,
   keyboardSeen: false,
@@ -562,9 +554,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     dialBottomSpace: isValidDialBottomSpace(p.dialBottomSpace) ? p.dialBottomSpace : DEFAULT_APP_STATE.dialBottomSpace,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
-    downbeatFlashColor: isDownbeatFlashColor(p.downbeatFlashColor)
-      ? p.downbeatFlashColor
-      : DEFAULT_APP_STATE.downbeatFlashColor,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
     keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,

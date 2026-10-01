@@ -25,8 +25,8 @@ interface BpmSoundRowProps {
 }
 
 // Above the dial (2026-09-30, the "big buttons" wireframe): three equal
-// columns, the BPM number in the first and the Sound pill across the other
-// two, each under a small centered caption. The number opens the BPM Keypad;
+// columns, the BPM number in the first under a small "BPM" caption, and the
+// Sound pill across the other two (its "Sound" caption went 2026-10-01). The number opens the BPM Keypad;
 // the pill opens the Sound sheet (Click/Drums, Count, Sub, Click Sound,
 // Groove, Filter). Its buttons sit inside the dial cluster, whose touches they
 // own (BPMDial.tsx INTERACTIVE_SELECTOR).
@@ -46,9 +46,6 @@ export function BpmSoundRow({
     <div className="bpm-row">
       <span className="bpm-row__caption" aria-hidden="true">
         BPM
-      </span>
-      <span className="bpm-row__caption bpm-row__caption--sound" aria-hidden="true">
-        Sound
       </span>
       <div className="bpm-row__number-col">
         <button

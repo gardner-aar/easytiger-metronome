@@ -31,9 +31,9 @@ const UNMUTE_FALLBACK = 0.5;
 // double-tap: mute / un-mute.
 const SPEAKER_DOUBLE_TAP_MS = 500;
 
-// The speaker in the dial's bottom-right corner (2026-09-30; it was in the
-// footer row under Click until then): a button opening a vertical volume
-// slider above it.
+// The speaker in the dial's bottom-left corner (bottom-right from 2026-09-30
+// to 2026-10-01; in the footer row under Click before that): a button opening
+// a vertical volume slider above it.
 export function VolumeButton({
   volume,
   onVolumeChange,

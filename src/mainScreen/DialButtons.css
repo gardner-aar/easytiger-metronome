@@ -41,18 +41,22 @@
   height: calc(var(--play-size, 92px) / 2);
 }
 
-/* - and + in the dial's top corners: bare, bold glyphs in the BPM number's
-   color (--accent-text). --step-size / --step-stroke are set inline
-   (stepperLookStyle). The button is the glyph plus a generous margin, so a
-   slightly-off tap still lands on it rather than on the dial, where it could
-   be the first half of a double-tap that jumps the BPM (a touch on a button
-   never starts a dial gesture, BPMDial.tsx INTERACTIVE_SELECTOR). */
+/* - and + in the dial's top corners: circles the size of Tap's idle circle
+   (Settings > Advanced > Main Layout > Tap & -/+ Size, --ml-tap-size) with
+   the same 1px border, but no fill, so the glyph in the BPM number's color
+   (--accent-text) still reads as the control. --step-size / --step-stroke
+   size the glyph (stepperLookStyle). Bare glyphs until 2026-10-01. A touch
+   area 12px bigger than the circle (::before), like Tap's, so a slightly-off
+   tap still lands on it rather than on the dial, where it could be the first
+   half of a double-tap that jumps the BPM (a touch on a button never starts a
+   dial gesture, BPMDial.tsx INTERACTIVE_SELECTOR). */
 .dial-step-btn {
   position: relative;
-  width: max(52px, calc(var(--step-size, 30px) + 22px));
-  height: max(52px, calc(var(--step-size, 30px) + 22px));
+  width: var(--ml-tap-size, 52px);
+  height: var(--ml-tap-size, 52px);
   padding: 0;
-  border: none;
+  border: 1px solid var(--accent);
+  border-radius: 50%;
   background: none;
   color: var(--accent-text);
   display: flex;
@@ -61,6 +65,13 @@
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
+}
+
+.dial-step-btn::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
 }
 
 .dial-step-btn__icon {

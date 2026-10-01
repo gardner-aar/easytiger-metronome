@@ -1,13 +1,15 @@
-/* The top row (TopBar.tsx): a 52px corner each side, the Visual pill centered
-   between them. Its spacing and the pill's size are Settings > Advanced >
-   Main Layout (--ml-*, mainLayoutLook.ts). */
+/* The top row (TopBar.tsx): the Visual pill in the middle, and on each side
+   the space between it and the screen edge, with its button (gear, "?")
+   centered in it. Full width with no side padding, so the pill's width is a
+   share of the screen (cqw) and those side spaces are what's left. Its
+   spacing and the pill's size are Settings > Advanced > Main Layout (--ml-*,
+   mainLayoutLook.ts). */
 .top-bar {
   flex-shrink: 0;
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 52px;
-  align-items: end;
-  column-gap: 4px;
-  padding: var(--ml-top-row-space, 6px) 12px var(--ml-top-row-space, 6px);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  padding: var(--ml-top-row-space, 6px) 0;
   /* The Visual pill's width is a share of this row (cqw). */
   container-type: inline-size;
 }
@@ -15,13 +17,7 @@
 .top-bar__corner {
   display: flex;
   align-items: center;
-  justify-content: flex-start;
-  /* Lines the buttons up with the pill below the caption. */
-  min-height: var(--ml-visual-pill-height, 40px);
-}
-
-.top-bar__corner--right {
-  justify-content: flex-end;
+  justify-content: center;
 }
 
 .top-bar__gear,
@@ -44,30 +40,17 @@
 
 .top-bar__center {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--ml-caption-gap, 2px);
+  justify-content: center;
   min-width: 0;
 }
 
-/* data-anim-hue on .top-bar__center scopes the animation area's Color here,
-   so the caption and the pill take it. */
-.top-bar__caption {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  line-height: 1;
-  color: var(--accent-text);
-  pointer-events: none;
-}
-
 /* The Visual pill: the same look as the Sound pill (BpmSoundRow.css), in the
-   animation area's Color. Width is a share of the whole row, so it stays
-   centered on the screen whatever the corners hold. */
+   animation area's Color (data-anim-hue on .top-bar__center). Width is a
+   share of the whole row, so it stays centered on the screen; capped to
+   leave each side room for its 42px button plus a margin. */
 .visual-pill {
   position: relative;
-  width: var(--ml-visual-pill-width, 62cqw);
-  max-width: 100%;
+  width: min(var(--ml-visual-pill-width, 62cqw), calc(100cqw - 2 * 54px));
   height: var(--ml-visual-pill-height, 40px);
   display: flex;
   align-items: center;
@@ -98,6 +81,12 @@
 
 .visual-pill__chevron {
   flex-shrink: 0;
-  width: 0.95em;
-  height: 0.95em;
+  width: var(--ml-chevron-size, 1.25em);
+  height: var(--ml-chevron-size, 1.25em);
+}
+
+/* Chevron Thickness (Main Layout), in viewBox units; beats the icon's own
+   strokeWidth attribute. */
+.visual-pill__chevron path {
+  stroke-width: var(--ml-chevron-stroke, 2.75);
 }

@@ -106,20 +106,14 @@
    every animation frame from the audio clock, along with the style in data-flash-style. Nothing here
    transitions: the value itself is the animation. */
 
-/* The flash color, the same for every style (data-flash-color, Settings >
-   Animation > Flash in Count 1 Color): the drawing's lit-beat glow, or the
-   Beat Counter's "1". Declared on the elements that carry the animation's
-   Color (a var() in a custom property resolves where it's declared), so all
-   three styles flash the same color even when the animation area runs a
-   different Color than the page. */
+/* The flash color, the same for every style: the drawing's lit-beat glow
+   (the Beat Counter's "1" was an option until 2026-10-01). Declared on the
+   elements that carry the animation's Color (a var() in a custom property
+   resolves where it's declared), so all three styles flash the same color
+   even when the animation area runs a different Color than the page. */
 .main-screen__animation-frame,
 .main-screen__flash-line {
   --flash-color: var(--anim-on);
-}
-
-.main-screen[data-flash-color='count'] .main-screen__animation-frame,
-.main-screen[data-flash-color='count'] .main-screen__flash-line {
-  --flash-color: var(--anim-count-downbeat);
 }
 
 /* Background: a wash of the lit-beat glow behind the drawing (the counter and

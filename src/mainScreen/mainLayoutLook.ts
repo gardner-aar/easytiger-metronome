@@ -13,17 +13,22 @@ export interface MainLayoutLook {
   visualPillTextSize: number; // px
   topRowSpace: number; // px above and below the row
   // BPM/Sound row.
-  soundPillHeightAdjust: number; // px added to the BPM number's line height
+  soundPillHeightAdjust: number; // px added to the BPM digits' height
   soundPillTextSize: number; // px
-  captionGap: number; // px between a caption ("BPM", "Sound", "Visual") and its control
+  captionGap: number; // px between the "BPM" caption and the number's digits
+  captionSize: number; // px, the "BPM" caption's text
+  // The Visual and Sound pills' chevron: size as % of the pill's text, and
+  // line thickness in its 24-unit viewBox (so it scales with the size).
+  chevronSize: number;
+  chevronStroke: number;
   // The dial's center.
   playSize: number; // px diameter
-  // The dial's corners: - and + at the top, Tap and volume at the bottom.
+  // The dial's corners: - and + at the top, volume and Tap at the bottom.
   // Insets are from the corners of the dial's square (320px at full size);
   // negative X reaches into the screen's side margin.
   stepInsetX: number;
   stepInsetY: number;
-  tapSize: number; // px diameter, idle
+  tapSize: number; // px diameter of Tap (idle) and the - and + circles
   cornerInsetX: number;
   cornerInsetY: number;
   volumeSize: number; // px diameter
@@ -46,9 +51,12 @@ export const MAIN_LAYOUT_RANGES = {
   visualPillWidth: { min: 40, max: 80, step: 1 },
   visualPillTextSize: { min: 12, max: 22, step: 1 },
   topRowSpace: { min: 0, max: 24, step: 1 },
-  soundPillHeightAdjust: { min: -24, max: 10, step: 1 },
+  soundPillHeightAdjust: { min: -24, max: 24, step: 1 },
   soundPillTextSize: { min: 14, max: 30, step: 1 },
   captionGap: { min: 0, max: 10, step: 1 },
+  captionSize: { min: 9, max: 18, step: 1 },
+  chevronSize: { min: 80, max: 180, step: 5 },
+  chevronStroke: { min: 1.5, max: 4, step: 0.25 },
   playSize: { min: 60, max: 120, step: 2 },
   stepInsetX: { min: -16, max: 40, step: 1 },
   stepInsetY: { min: 0, max: 60, step: 1 },
@@ -59,29 +67,35 @@ export const MAIN_LAYOUT_RANGES = {
   tapActiveWidth: { min: 72, max: 200, step: 4 },
   tapActiveHeight: { min: 60, max: 160, step: 4 },
   tapActiveRadius: { min: 8, max: 40, step: 1 },
-  pickerBackdrop: { min: 0, max: 40, step: 1 },
+  pickerBackdrop: { min: 0, max: 60, step: 1 },
 } satisfies Record<keyof MainLayoutLook, Range>;
 
-// Starting guesses from the wireframe, to be tuned on a phone.
+// From the wireframe, then tuned on a phone (2026-10-01).
 export const DEFAULT_MAIN_LAYOUT_LOOK: MainLayoutLook = {
-  visualPillHeight: 40,
-  visualPillWidth: 62,
-  visualPillTextSize: 15,
-  topRowSpace: 6,
-  soundPillHeightAdjust: 0,
-  soundPillTextSize: 20,
-  captionGap: 2,
-  playSize: 92,
+  visualPillHeight: 38,
+  visualPillWidth: 58,
+  visualPillTextSize: 13,
+  topRowSpace: 4,
+  // The same look as -16 was before the BPM number's box was trimmed to its
+  // digits (2026-10-01).
+  soundPillHeightAdjust: 9,
+  soundPillTextSize: 17,
+  captionGap: 4,
+  captionSize: 12,
+  chevronSize: 125,
+  chevronStroke: 2.75,
+  playSize: 94,
   stepInsetX: -4,
   stepInsetY: 26,
   tapSize: 52,
   cornerInsetX: 0,
   cornerInsetY: 6,
   volumeSize: 46,
-  tapActiveWidth: 140,
-  tapActiveHeight: 96,
+  tapActiveWidth: 200,
+  tapActiveHeight: 112,
   tapActiveRadius: 20,
-  pickerBackdrop: 10,
+  // The same dim as every other sheet.
+  pickerBackdrop: 40,
 };
 
 // Per-field fallback, so one bad or missing value doesn't reset the rest.
@@ -107,6 +121,10 @@ export function mainLayoutStyle(look: MainLayoutLook): CSSProperties {
     '--ml-sound-pill-adjust': `${look.soundPillHeightAdjust}px`,
     '--ml-sound-pill-text': `${look.soundPillTextSize}px`,
     '--ml-caption-gap': `${look.captionGap}px`,
+    '--ml-caption-size': `${look.captionSize}px`,
+    '--ml-chevron-size': `${look.chevronSize / 100}em`,
+    // In the chevron's 24-unit viewBox (it was 2 until 2026-10-01).
+    '--ml-chevron-stroke': String(look.chevronStroke),
     '--play-size': `${look.playSize}px`,
     '--ml-step-inset-x': `${look.stepInsetX}px`,
     '--ml-step-inset-y': `${look.stepInsetY}px`,

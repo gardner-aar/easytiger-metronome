@@ -16,15 +16,18 @@ interface ChipRowProps<T> {
   // The value the scheduler is still waiting to apply (soundPending.ts), if
   // any; undefined = nothing pending here (null is a real value: Count off).
   pendingValue?: T;
+  // Greyed, but still choosable: the setting has no effect right now (Beat
+  // Count on Bounce).
+  dimmed?: boolean;
 }
 
 // A segmented control for the Visual and Sound sheets: every option visible,
 // one tap to pick. The pending one pulses (pendingPulse.css) until the change
 // lands on the beat. data-kbd-grid: ← / → move between chips in Settings-style
 // keyboard navigation (useSettingsKeyboardNav.ts).
-export function ChipRow<T>({ label, chips, selected, onSelect, pendingValue }: ChipRowProps<T>) {
+export function ChipRow<T>({ label, chips, selected, onSelect, pendingValue, dimmed = false }: ChipRowProps<T>) {
   return (
-    <div className="chip-row" role="radiogroup" aria-label={label} data-kbd-grid>
+    <div className={dimmed ? 'chip-row chip-row--dimmed' : 'chip-row'} role="radiogroup" aria-label={label} data-kbd-grid>
       {chips.map((chip) => {
         const isSelected = chip.value === selected;
         const isPending = pendingValue !== undefined && chip.value === pendingValue;

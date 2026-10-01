@@ -17,6 +17,10 @@
      negative top margin (BPMDial.css) pulls the ring's blank top up under
      this row. */
   margin-bottom: var(--bpm-row-dial-offset, 0px);
+  /* Gives back the space trimmed under the digits (.bpm-row__value), so
+     trimming it didn't move the dial up against the number (approximately:
+     the number can be drawn smaller than its set size on a narrow phone). */
+  padding-bottom: calc(0.19 * var(--bpm-number-size, 58px));
   /* Above the dial's square, which overlaps this row's bottom (a positioned
      box would otherwise win the overlap). */
   position: relative;
@@ -27,16 +31,13 @@
   grid-row: 1;
   grid-column: 1;
   justify-self: center;
-  font-size: 12px;
+  /* Main Layout > Caption Size. */
+  font-size: var(--ml-caption-size, 12px);
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
   color: var(--accent-text);
   pointer-events: none;
-}
-
-.bpm-row__caption--sound {
-  grid-column: 2 / span 2;
 }
 
 .bpm-row__number-col {
@@ -62,6 +63,14 @@
   -webkit-tap-highlight-color: transparent;
 }
 
+/* The touch area keeps the untrimmed line box's height (the digits' own box
+   is trimmed, see .bpm-row__value). */
+.bpm-row__value-btn::before {
+  content: '';
+  position: absolute;
+  inset: -12px 0;
+}
+
 .bpm-row__value-btn:active {
   transform: scale(0.98);
 }
@@ -79,6 +88,12 @@
   line-height: 1.17;
   font-variant-numeric: tabular-nums;
   display: block;
+  /* The box is just the digits (index.css has the measurements), so the
+     caption's gap above is Main Layout > Caption Gap as seen, and the Sound
+     pill (stretched to this row) is the digits' height and centered on them
+     at Sound Pill Height 0. Until 2026-10-01 the line box's empty space added
+     ~14px above the digits and made the pill ~26px taller than them. */
+  margin-block: calc(-1 * var(--bpm-digit-trim-top, 0.245em)) calc(-1 * var(--bpm-digit-trim-bottom, 0.19em));
 }
 
 /* Fixed-width box per digit (see BpmSoundRow.tsx). min-width, not width: a
@@ -96,7 +111,7 @@
   display: flex;
   min-width: 0;
   position: relative;
-  /* Sound Pill Height: 0 = the BPM number's line height; negative is
+  /* Sound Pill Height: 0 = the BPM digits' height; negative is
      shorter, positive taller (it then reaches past the row a little). */
   margin-block: calc(var(--ml-sound-pill-adjust, 0px) / -2);
 }
@@ -143,8 +158,13 @@
   position: relative;
   z-index: 1;
   flex-shrink: 0;
-  width: 0.9em;
-  height: 0.9em;
+  /* Size and thickness shared with the Visual pill (TopBar.css). */
+  width: var(--ml-chevron-size, 1.25em);
+  height: var(--ml-chevron-size, 1.25em);
+}
+
+.sound-pill__chevron path {
+  stroke-width: var(--ml-chevron-stroke, 2.75);
 }
 
 /* The small dot between a pill's parts (PillParts.tsx). */

@@ -22,14 +22,6 @@ export function isDownbeatFlash(v: unknown): v is DownbeatFlash {
   return DOWNBEAT_FLASH_OPTIONS.some((o) => o.key === v);
 }
 
-// The flash's color, the same for every style (2026-09-29, a toggle to try
-// both on a device): 'glow' is the drawing's lit-beat glow (--anim-on),
-// 'count' the Beat Counter's "1" (--anim-count-downbeat). Both from the
-// animation area's Color, including the Header Line's bar (MainScreen.css).
-export type DownbeatFlashColor = 'glow' | 'count';
-
-export const DEFAULT_DOWNBEAT_FLASH_COLOR: DownbeatFlashColor = 'glow';
-
-export function isDownbeatFlashColor(v: unknown): v is DownbeatFlashColor {
-  return v === 'glow' || v === 'count';
-}
+// The flash is always in the drawing's lit-beat glow (--anim-on). Flash in
+// Count 1 Color (the Beat Counter's "1" instead) was a setting from
+// 2026-09-29 to 2026-10-01; a saved downbeatFlashColor is ignored.

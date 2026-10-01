@@ -37,8 +37,14 @@
   font-weight: 800;
 }
 
-/* A short line under a chip row or a list, e.g. why the Beat Counter is
-   dimmed on Bounce. */
+/* Greyed but still tappable (ChipRow's dimmed): the setting doesn't apply
+   right now. */
+.chip-row--dimmed .chip {
+  opacity: 0.45;
+}
+
+/* A short line under a chip row or a list, e.g. why Beat Count is dimmed on
+   Bounce. */
 .picker-note {
   margin: -4px 0 0;
   font-size: 12px;

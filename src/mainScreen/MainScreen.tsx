@@ -108,7 +108,6 @@ export function MainScreen() {
   const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [downbeatFlashColor, setDownbeatFlashColor] = useState(persisted.downbeatFlashColor);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
   const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
@@ -285,7 +284,6 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
-      downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -333,7 +331,6 @@ export function MainScreen() {
       animationHue,
       beatCounter,
       downbeatFlash,
-      downbeatFlashColor,
       tapAverageGaps,
       tapMinTaps,
       tapAlgorithm,
@@ -734,9 +731,7 @@ export function MainScreen() {
 
   return (
     <ShortcutHintsContext value={hintsActive}>
-    <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}
-      data-flash-color={downbeatFlashColor} style={mainLayoutStyle(mainLayoutLook)}
-    >
+    <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash} style={mainLayoutStyle(mainLayoutLook)}>
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
           pill, the gear, and a corner kept for a future logo -- a "?" there
           where a keyboard is likely. */}
@@ -868,7 +863,7 @@ export function MainScreen() {
             debugOverlay={dialDebugOverlay}
           />
         }
-        cornerBottomRight={
+        cornerBottomLeft={
           <VolumeButton
             volume={volume}
             onVolumeChange={setVolume}
@@ -892,8 +887,6 @@ export function MainScreen() {
             beatCounterAvailable={beatCounterAvailable}
             downbeatFlash={downbeatFlash}
             onDownbeatFlashChange={setDownbeatFlash}
-            downbeatFlashColor={downbeatFlashColor}
-            onDownbeatFlashColorChange={setDownbeatFlashColor}
           />
         )}
       </Sheet>
@@ -914,8 +907,6 @@ export function MainScreen() {
             drumGrooveKey={drumGrooveKey}
             onDrumGrooveChange={setDrumGrooveKey}
             pending={pendingSound}
-            darken={darken}
-            onDarkenChange={setDarken}
           />
         )}
       </Sheet>
@@ -978,6 +969,11 @@ export function MainScreen() {
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
+            isPlaying={isPlaying}
+            volume={volume}
+            clickKit={clickConfig.clickKit}
+            darken={darken}
+            onDarkenChange={setDarken}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}

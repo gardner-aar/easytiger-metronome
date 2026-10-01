@@ -1,5 +1,5 @@
 /* A quiet round button in the page's colors: the volume speaker (in the dial's
-   bottom-right corner) and the Settings gear (the top row's right end). Sized
+   bottom-left corner) and the Settings gear (the top row's right end). Sized
    by --round-btn-size, set by each user. */
 .round-btn {
   position: relative;

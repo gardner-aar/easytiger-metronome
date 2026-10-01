@@ -1,9 +1,9 @@
 import { ANIMATION_OPTIONS } from '../animation/animationList';
-import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash, type DownbeatFlashColor } from '../animation/downbeatFlash';
+import { DOWNBEAT_FLASH_OPTIONS, type DownbeatFlash } from '../animation/downbeatFlash';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import type { AnimationKey } from '../persistence/appState';
-import { LookToggle, SettingsPageShell } from '../settings/settingsParts';
-import { ChipRow } from './ChipRow';
+import { SettingsPageShell } from '../settings/settingsParts';
+import { ChipRow, type Chip } from './ChipRow';
 
 interface VisualSheetProps {
   isOpen: boolean;
@@ -13,22 +13,25 @@ interface VisualSheetProps {
   onAnimationKeyChange: (key: AnimationKey) => void;
   beatCounter: boolean;
   onBeatCounterChange: (on: boolean) => void;
-  // False on Bounce, which shows the whole bar itself: the switch is dimmed
-  // and says why, and the saved setting is kept for Pendulum.
+  // False on Bounce, which shows the whole bar itself: the chips are greyed
+  // and say why, but still change the setting (it's kept for Pendulum).
   beatCounterAvailable: boolean;
   downbeatFlash: DownbeatFlash;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
-  downbeatFlashColor: DownbeatFlashColor;
-  onDownbeatFlashColorChange: (color: DownbeatFlashColor) => void;
 }
 
 const animationChips = ANIMATION_OPTIONS.map(({ key, label }) => ({ value: key, label }));
 const flashChips = DOWNBEAT_FLASH_OPTIONS.map(({ key, label }) => ({ value: key, label }));
+const beatCountChips: readonly Chip<boolean>[] = [
+  { value: true, label: 'On' },
+  { value: false, label: 'Off' },
+];
 
 // The Visual pill's sheet (TopBar.tsx; 2026-09-30, replacing the Animation Row
 // and Settings > Animation): everything about what the animation area shows.
-// Every change applies at once, behind a lighter backdrop so it can be seen.
-// The same settings as the A / V / F keys.
+// Every change applies at once. Kept compact (2026-10-01): chip rows only,
+// with no help text but the swipe tip. The same settings as the A / V / F
+// keys.
 export function VisualSheet({
   isOpen,
   onClose,
@@ -40,8 +43,6 @@ export function VisualSheet({
   beatCounterAvailable,
   downbeatFlash,
   onDownbeatFlashChange,
-  downbeatFlashColor,
-  onDownbeatFlashColorChange,
 }: VisualSheetProps) {
   useSettingsKeyboardNav({ isOpen, page: 'visual', headerSlot, onClose });
   return (
@@ -50,30 +51,18 @@ export function VisualSheet({
       <ChipRow label="Animation" chips={animationChips} selected={animationKey} onSelect={onAnimationKeyChange} />
       <p className="picker-note">You can also swipe the animation left or right.</p>
 
-      <LookToggle
-        label="Beat Counter"
-        on={beatCounter && beatCounterAvailable}
-        onChange={(on) => beatCounterAvailable && onBeatCounterChange(on)}
-        disabled={!beatCounterAvailable}
+      <h3 className="settings-section-title">Beat Count</h3>
+      <ChipRow
+        label="Beat Count"
+        chips={beatCountChips}
+        selected={beatCounter}
+        onSelect={onBeatCounterChange}
+        dimmed={!beatCounterAvailable}
       />
-      <p className="picker-note">
-        {beatCounterAvailable
-          ? 'Beat numbers and subdivision dots across the top, lighting up as the bar plays. Hidden when Count and Sub are both off.'
-          : 'Bounce already shows the count. The switch is kept for Pendulum.'}
-      </p>
+      {!beatCounterAvailable && <p className="picker-note">N/A because Bounce shows count already</p>}
 
       <h3 className="settings-section-title">Flash Downbeat</h3>
       <ChipRow label="Flash Downbeat" chips={flashChips} selected={downbeatFlash} onSelect={onDownbeatFlashChange} />
-      <p className="picker-note">
-        A quick flash on beat 1 (needs a Count). Top flashes a bar along the top of the animation, Box its outline and
-        Fill its background.
-      </p>
-      <LookToggle
-        label="Flash in Count 1 Color"
-        on={downbeatFlashColor === 'count'}
-        onChange={(on) => onDownbeatFlashColorChange(on ? 'count' : 'glow')}
-      />
-      <p className="picker-note">On: the flash matches the Beat Counter's 1. Off: it matches the animation's lit beat.</p>
     </SettingsPageShell>
   );
 }

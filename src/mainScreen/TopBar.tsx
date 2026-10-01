@@ -20,8 +20,9 @@ interface TopBarProps {
 }
 
 // The top row (2026-09-30, the "big buttons" wireframe; it replaced the app
-// name header): the Visual pill centered under a small caption, the Settings
-// gear on the right, and the left corner kept free.
+// name header): the Visual pill in the middle, the Settings gear centered in
+// the space to its right, and the space to its left kept free. (A "Visual"
+// caption sat above the pill until 2026-10-01.)
 export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, showHelp, onOpenHelp, helpTitle }: TopBarProps) {
   const visualTitle = useShortcutTitle('Visual', 'animNext', 'beatCounter', 'flashNext');
   const settingsTitle = useShortcutTitle('Settings', 'settings');
@@ -41,9 +42,6 @@ export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, sho
         )}
       </div>
       <div className="top-bar__center" data-anim-hue={animHue}>
-        <span className="top-bar__caption" aria-hidden="true">
-          Visual
-        </span>
         <button
           type="button"
           className="visual-pill"

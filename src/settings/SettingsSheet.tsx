@@ -1,7 +1,14 @@
 import { useEffect, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { ChevronRightIcon, CheckIcon } from '../components/icons';
-import { CLICK_ROLE_GAIN_MAX_DB, CLICK_ROLE_GAIN_MIN_DB, type ClickRole, type ClickRoleGainsDb } from '../audio/clickKits';
+import {
+  CLICK_ROLE_GAIN_MAX_DB,
+  CLICK_ROLE_GAIN_MIN_DB,
+  type ClickKitKey,
+  type ClickRole,
+  type ClickRoleGainsDb,
+} from '../audio/clickKits';
+import { useClickPreview } from '../audio/useClickPreview';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
@@ -34,6 +41,7 @@ import { DEFAULT_STEPPER_LOOK, STEPPER_LOOK_RANGES, type StepperLook } from '../
 import { LookSlider, LookToggle, SettingsPageShell } from './settingsParts';
 import type { PersistedAppState } from '../persistence/appState';
 import { BackupRestore } from './BackupRestore';
+import { DarkenSlider } from './DarkenSlider';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
 import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
@@ -196,9 +204,18 @@ interface SettingsSheetProps {
   // Everything persisted, for Advanced > Backup & Restore's export.
   persistedState: PersistedAppState;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
-  // also applied to the Sound sheet's Click Sound preview.
+  // also applied to the Click Sound preview (the Sound sheet's, and the one
+  // Sound & EQ's Filter plays on release).
   clickRoleGainsDb: ClickRoleGainsDb;
   onClickRoleGainDbChange: (role: ClickRole, db: number) => void;
+  // Sound & EQ > Filter (-3 darkest .. 0 off, outputBus.ts). Releasing the
+  // slider plays the current Click Sound's preview, only while stopped (while
+  // playing the change is audible live).
+  darken: number;
+  onDarkenChange: (darken: number) => void;
+  isPlaying: boolean;
+  volume: number;
+  clickKit: ClickKitKey;
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md).
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
@@ -299,6 +316,11 @@ export function SettingsSheet({
   persistedState,
   clickRoleGainsDb,
   onClickRoleGainDbChange,
+  darken,
+  onDarkenChange,
+  isPlaying,
+  volume,
+  clickKit,
   keyboardShortcuts,
   onKeyboardShortcutsChange,
   onOpenShortcutHelp,
@@ -371,6 +393,8 @@ export function SettingsSheet({
   // entries -- debug-level tracing is console-only, never captured here
   // (see src/debug/log.ts).
   const logEntries = useLogBuffer(page === 'infoLogs');
+
+  const preview = useClickPreview(volume, clickRoleGainsDb, isOpen && page === 'root');
 
   // The BPM number's real rendered size, shown beside BPM Number Size: the
   // fit cap (.bpm-row__value) can hold it below the slider's value on a
@@ -871,14 +895,21 @@ export function SettingsSheet({
         {slider('visualPillTextSize', 'Visual Pill Text Size', ['Smaller', 'Larger'])}
         {slider('topRowSpace', 'Space Above & Below', ['Tighter', 'Looser'])}
 
+        <h3 className="settings-section-title">Pill Arrows</h3>
+        {slider('chevronSize', 'Arrow Size', ['Smaller', 'Larger'], (v) => `${v}%`)}
+        {slider('chevronStroke', 'Arrow Thickness', ['Thinner', 'Thicker'], (v) => v.toFixed(2))}
+        <p className="settings-hint">The arrows in the Visual and Sound pills. Size is a share of the pill's text.</p>
+
         <h3 className="settings-section-title">BPM &amp; Sound Row</h3>
         {slider('soundPillHeightAdjust', 'Sound Pill Height', ['Shorter', 'Taller'], (v) =>
           v === 0 ? 'Same as BPM' : `${v > 0 ? '+' : ''}${v}px`,
         )}
         {slider('soundPillTextSize', 'Sound Pill Text Size', ['Smaller', 'Larger'])}
-        {slider('captionGap', 'Caption Gap', ['Tighter', 'Looser'])}
+        {slider('captionSize', 'BPM Caption Size', ['Smaller', 'Larger'])}
+        {slider('captionGap', 'BPM Caption Gap', ['Tighter', 'Looser'])}
         <p className="settings-hint">
-          The space under the small BPM, Sound and Visual captions. Space Above Dial is in BPM Dial.
+          Sound Pill Height is compared with the BPM number's digits. The gap is from the small BPM caption to the digits.
+          Space Above Dial is in BPM Dial.
         </p>
 
         <h3 className="settings-section-title">Start/Stop</h3>
@@ -886,7 +917,7 @@ export function SettingsSheet({
 
         <h3 className="settings-section-title">- and +</h3>
         <LookSlider
-          label="-/+ Size"
+          label="-/+ Symbol Size"
           value={stepperLook.size}
           display={px(stepperLook.size)}
           range={STEPPER_LOOK_RANGES.size}
@@ -903,9 +934,10 @@ export function SettingsSheet({
         />
         {slider('stepInsetX', '-/+ Distance From Sides', ['Outward', 'Inward'])}
         {slider('stepInsetY', '-/+ Distance From Top', ['Higher', 'Lower'])}
+        <p className="settings-hint">The circles around - and + are always Tap's size (below).</p>
 
-        <h3 className="settings-section-title">Tap &amp; Volume</h3>
-        {slider('tapSize', 'Tap Size', ['Smaller', 'Larger'])}
+        <h3 className="settings-section-title">Volume &amp; Tap</h3>
+        {slider('tapSize', 'Tap & -/+ Size', ['Smaller', 'Larger'])}
         {slider('volumeSize', 'Volume Button Size', ['Smaller', 'Larger'])}
         {slider('cornerInsetX', 'Distance From Sides', ['Outward', 'Inward'])}
         {slider('cornerInsetY', 'Distance From Bottom', ['Lower', 'Higher'])}
@@ -1249,6 +1281,24 @@ export function SettingsSheet({
             </span>
           </button>
         </li>
+      </ul>
+
+      {/* The Filter: everything the metronome plays (clicks and drum grooves),
+          so it lives here rather than in the Sound sheet (until 2026-10-01). */}
+      <h3 className="settings-section-title">Sound &amp; EQ</h3>
+      <DarkenSlider
+        darken={darken}
+        onChange={onDarkenChange}
+        onRelease={() => {
+          if (!isPlaying) void preview.start(clickKit);
+        }}
+      />
+      <p className="settings-hint">
+        Softens the high end of everything the metronome plays, if the sound is a little harsh on your speaker, room or
+        headphones.
+      </p>
+
+      <ul className="settings-list">
         <li>
           <button type="button" className="settings-row" onClick={() => setPage('advanced')}>
             <span>Advanced</span>

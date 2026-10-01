@@ -1,9 +1,10 @@
 import type { CSSProperties } from 'react';
 
-// Settings > Advanced > Start/Stop & -/+ Buttons: the - and + glyphs in the
-// dial's top corners. Bare glyphs in the BPM number's color (the pill was a
-// look test until 2026-09-30, when the "big buttons" layout made bare the
-// only style; a saved `style` is ignored). Same one-object shape as
+// Settings > Advanced > Main Layout > - and +: the - and + glyphs in the
+// dial's top corners, in the BPM number's color, inside circles that always
+// match Tap's (2026-10-01; the circle's size is Main Layout's Tap & -/+ Size,
+// not here). (A pill was a look test until 2026-09-30; a saved `style` is
+// ignored.) Same one-object shape as
 // mainLayoutLook.ts: a new knob is one field here, one slider in
 // SettingsSheet.tsx and one custom property in DialButtons.css.
 export interface StepperLook {

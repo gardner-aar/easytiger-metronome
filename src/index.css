@@ -111,6 +111,12 @@
   --bpm-font-family: 'Open Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --bpm-digit-min-width: 0.61em;
   --bpm-number-fit: 52.5cqw;
+  /* The empty space Open Sans leaves above and below its digits in the BPM
+     number's 1.17 line box (ascent 1.069em, descent 0.293em, digit height
+     0.724em -- measured with canvas measureText at 58px, 2026-10-01): trimmed
+     off (BpmSoundRow.css) so the number's box is just the digits. */
+  --bpm-digit-trim-top: 0.245em;
+  --bpm-digit-trim-bottom: 0.19em;
 }
 
 /* Phone landscape (MainScreen.css): the dial is sized by the screen's

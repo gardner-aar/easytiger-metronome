@@ -186,7 +186,7 @@
 }
 
 /* The ring box's four corners (BPMDial.tsx's corner slots and Tap): - and +
-   at the top, Tap and the volume button at the bottom, level with the ring's
+   at the top, the volume button and Tap at the bottom, level with the ring's
    open ends. Insets from Settings > Advanced > Main Layout (--ml-*, on
    .main-screen). z-index: above the BPM/Sound row (BpmSoundRow.css), which
    overlaps the square's top. */
@@ -208,12 +208,12 @@
 .bpm-dial__corner--bottom-left {
   bottom: var(--ml-corner-inset-y, 6px);
   left: var(--ml-corner-inset-x, 0px);
+  --round-btn-size: var(--ml-volume-size, 46px);
 }
 
 .bpm-dial__corner--bottom-right {
   bottom: var(--ml-corner-inset-y, 6px);
   right: var(--ml-corner-inset-x, 0px);
-  --round-btn-size: var(--ml-volume-size, 46px);
 }
 
 /* Tap: a pale circle in its corner. color/weight match the old -/+ rocker
@@ -261,8 +261,8 @@
 /* A tap session is on (useTapSession.ts): the button grows into a bigger
    rounded rectangle (Settings > Advanced > Main Layout > Active Tap
    Width/Height/Corner), which is also how the session shows it's active. Its
-   wrapper is anchored at the corner's left and bottom, so it grows up and to
-   the right from there. */
+   wrapper is anchored at the corner's right and bottom, so it grows up and to
+   the left from there. */
 .bpm-dial__tap-btn--active {
   width: var(--tap-active-width, 140px);
   height: var(--tap-active-height, 96px);
@@ -366,9 +366,10 @@
   justify-content: center;
 }
 
-/* The tap countdown over the Tap button in its corner: left-aligned with the
+/* The tap countdown over the Tap button in its corner: right-aligned with the
    button rather than centered on it, which would push it off the screen. */
 .bpm-dial__tap-count-toast {
-  left: 0;
+  left: auto;
+  right: 0;
   transform: none;
 }
