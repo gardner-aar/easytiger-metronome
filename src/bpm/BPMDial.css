@@ -187,8 +187,10 @@
 
 /* The ring box's four corners (BPMDial.tsx's corner slots and Tap): - and +
    at the top, the volume button and Tap at the bottom, level with the ring's
-   open ends. Insets from Settings > Advanced > Main Layout (--ml-*, on
-   .main-screen). z-index: above the BPM/Sound row (BpmSoundRow.css), which
+   open ends. All four share one size (--ml-tap-size, Settings > Advanced >
+   Main Layout > Corner Button Size), one look (an --accent ring on the page's
+   background) and one distance from the sides (Settings > Advanced >
+   Spacing; --ml-*, on .main-screen). z-index: above the BPM/Sound row (BpmSoundRow.css), which
    overlaps the square's top. */
 .bpm-dial__corner {
   position: absolute;
@@ -197,27 +199,29 @@
 
 .bpm-dial__corner--top-left {
   top: var(--ml-step-inset-y, 26px);
-  left: var(--ml-step-inset-x, -4px);
+  left: var(--ml-corner-inset-x, -4px);
 }
 
 .bpm-dial__corner--top-right {
   top: var(--ml-step-inset-y, 26px);
-  right: var(--ml-step-inset-x, -4px);
+  right: var(--ml-corner-inset-x, -4px);
 }
 
 .bpm-dial__corner--bottom-left {
   bottom: var(--ml-corner-inset-y, 6px);
-  left: var(--ml-corner-inset-x, 0px);
-  --round-btn-size: var(--ml-volume-size, 46px);
+  left: var(--ml-corner-inset-x, -4px);
+  --round-btn-size: var(--ml-tap-size, 52px);
 }
 
 .bpm-dial__corner--bottom-right {
   bottom: var(--ml-corner-inset-y, 6px);
-  right: var(--ml-corner-inset-x, 0px);
+  right: var(--ml-corner-inset-x, -4px);
 }
 
-/* Tap: a pale circle in its corner. color/weight match the old -/+ rocker
-   (--text-primary, which is readable on --accent-muted in every Color). */
+/* Tap: the corners' shared look (see above), its label in --text-primary.
+   The page's own background rather than none, so the grown rectangle of a
+   tap session covers the ring underneath. (A pale --accent-muted fill until
+   2026-10-04.) */
 .bpm-dial__tap-btn {
   display: flex;
   width: var(--ml-tap-size, 52px);
@@ -225,7 +229,7 @@
   flex-shrink: 0;
   border-radius: calc(var(--ml-tap-size, 52px) / 2);
   border: 1px solid var(--accent);
-  background: var(--accent-muted);
+  background: var(--bg);
   color: var(--text-primary);
   font-size: 14px;
   font-weight: 400;

@@ -57,7 +57,7 @@
   padding: 0;
   border: 1px solid var(--accent);
   border-radius: 50%;
-  background: none;
+  background: var(--bg);
   color: var(--accent-text);
   display: flex;
   align-items: center;

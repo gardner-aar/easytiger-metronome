@@ -12,6 +12,7 @@ import { useClickPreview } from '../audio/useClickPreview';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
+  ADVANCED_DEFAULTS,
   BPM_DIAL_FONT_SIZE_MAX,
   BPM_DIAL_FONT_SIZE_MIN,
   BPM_NUMBER_SIZE_MAX,
@@ -32,11 +33,7 @@ import {
   TAP_TIMEOUT_MS_RANGE,
   VOLUME_STEP_RANGE,
 } from '../persistence/appState';
-import {
-  DEFAULT_MAIN_LAYOUT_LOOK,
-  MAIN_LAYOUT_RANGES,
-  type MainLayoutLook,
-} from '../mainScreen/mainLayoutLook';
+import { MAIN_LAYOUT_RANGES, resetMainLayoutFields, type MainLayoutLook } from '../mainScreen/mainLayoutLook';
 import { DEFAULT_STEPPER_LOOK, STEPPER_LOOK_RANGES, type StepperLook } from '../mainScreen/stepperLook';
 import { LookSlider, LookToggle, SettingsPageShell } from './settingsParts';
 import type { PersistedAppState } from '../persistence/appState';
@@ -116,6 +113,7 @@ type SettingsPage =
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
   | 'advLayout'
+  | 'advSpacing'
   | 'advDial'
   | 'advTap'
   | 'advAnimations'
@@ -130,6 +128,7 @@ type SettingsPage =
 // Settings > Advanced's drill-down groups, in display order.
 const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
   { page: 'advLayout', label: 'Main Layout' },
+  { page: 'advSpacing', label: 'Spacing' },
   { page: 'advDial', label: 'BPM Dial' },
   { page: 'advTap', label: 'Tap Tempo' },
   { page: 'advAnimations', label: 'Animations' },
@@ -590,32 +589,6 @@ export function SettingsSheet({
           />
         </div>
 
-        <h3 className="settings-section-title">Position</h3>
-        <LookSlider
-          label="Space Above Dial"
-          value={bpmRowDialOffset}
-          display={bpmRowDialOffset === 0 ? 'Default' : `${bpmRowDialOffset > 0 ? '+' : ''}${bpmRowDialOffset}px`}
-          range={{ min: BPM_ROW_DIAL_OFFSET_MIN, max: BPM_ROW_DIAL_OFFSET_MAX, step: 1 }}
-          scale={['Tighter', 'Looser']}
-          onChange={onBpmRowDialOffsetChange}
-        />
-        <p className="settings-hint">
-          Moves the dial up or down under the BPM and Sound row: the gap between the row and the top of the ring.
-        </p>
-
-        <LookSlider
-          label="Space Below Dial"
-          value={dialBottomSpace}
-          display={dialBottomSpace === 0 ? 'Default' : `${dialBottomSpace > 0 ? '+' : ''}${dialBottomSpace}px`}
-          range={{ min: DIAL_BOTTOM_SPACE_MIN, max: DIAL_BOTTOM_SPACE_MAX, step: 2 }}
-          scale={['Lower (nearer the bottom)', 'Higher']}
-          onChange={onDialBottomSpaceChange}
-        />
-        <p className="settings-hint">
-          Moves the whole dial and the BPM and Sound row toward the bottom of the screen or away from it; the animation
-          area grows or shrinks to match. Portrait only.
-        </p>
-
         <h3 className="settings-section-title">Drag &amp; Double-Tap</h3>
         <p className="settings-hint">
           Touching the dial never changes the BPM by itself: dragging anywhere on it turns the thumb by as much as
@@ -861,15 +834,14 @@ export function SettingsSheet({
         headerSlot={headerSlot}
       >
         <p className="settings-hint">
-          While you drag a slider the sheet fades away so you can see the main screen change. The corner distances are
-          from the corners of the dial's square.
+          While you drag a slider the sheet fades away so you can see the main screen change. Spacing has the space
+          around things.
         </p>
 
         <h3 className="settings-section-title">Top Row (Visual)</h3>
         {slider('visualPillHeight', 'Visual Pill Height', ['Shorter', 'Taller'])}
         {slider('visualPillWidth', 'Visual Pill Width', ['Narrower', 'Wider'], (v) => `${v}%`)}
         {slider('visualPillTextSize', 'Visual Pill Text Size', ['Smaller', 'Larger'])}
-        {slider('topRowSpace', 'Space Above & Below', ['Tighter', 'Looser'])}
 
         <h3 className="settings-section-title">Pill Arrows</h3>
         {slider('chevronSize', 'Arrow Size', ['Smaller', 'Larger'], (v) => `${v}%`)}
@@ -885,7 +857,7 @@ export function SettingsSheet({
         {slider('captionGap', 'BPM Caption Gap', ['Tighter', 'Looser'])}
         <p className="settings-hint">
           Sound Pill Height is compared with the BPM number's digits. The gap is from the small BPM caption to the digits.
-          Space Above Dial is in BPM Dial.
+          The space around the rows and the dial is in Spacing.
         </p>
 
         <h3 className="settings-section-title">Start/Stop</h3>
@@ -908,15 +880,14 @@ export function SettingsSheet({
           scale={['Thinner', 'Thicker']}
           onChange={(v) => setStepper('stroke', v)}
         />
-        {slider('stepInsetX', '-/+ Distance From Sides', ['Outward', 'Inward'])}
-        {slider('stepInsetY', '-/+ Distance From Top', ['Higher', 'Lower'])}
-        <p className="settings-hint">The circles around - and + are always Tap's size (below).</p>
 
-        <h3 className="settings-section-title">Volume &amp; Tap</h3>
-        {slider('tapSize', 'Tap & -/+ Size', ['Smaller', 'Larger'])}
-        {slider('volumeSize', 'Volume Button Size', ['Smaller', 'Larger'])}
-        {slider('cornerInsetX', 'Distance From Sides', ['Outward', 'Inward'])}
-        {slider('cornerInsetY', 'Distance From Bottom', ['Lower', 'Higher'])}
+        <h3 className="settings-section-title">Corner Buttons</h3>
+        {slider('tapSize', 'Corner Button Size', ['Smaller', 'Larger'])}
+        <p className="settings-hint">
+          -, +, volume and Tap are all this size. Their distances from the dial's corners are in Spacing.
+        </p>
+
+        <h3 className="settings-section-title">Tap Session</h3>
         {slider('tapActiveWidth', 'Active Tap Width', ['Narrower', 'Wider'])}
         {slider('tapActiveHeight', 'Active Tap Height', ['Shorter', 'Taller'])}
         {slider('tapActiveRadius', 'Active Tap Corner', ['Squarer', 'Rounder'])}
@@ -933,11 +904,102 @@ export function SettingsSheet({
             type="button"
             className="settings-restore__btn"
             onClick={() => {
-              onMainLayoutLookChange(DEFAULT_MAIN_LAYOUT_LOOK);
+              onMainLayoutLookChange(resetMainLayoutFields(L, false));
               onStepperLookChange(DEFAULT_STEPPER_LOOK);
             }}
           >
             Reset Main Layout
+          </button>
+        </div>
+      </SettingsPageShell>
+    );
+  }
+
+  if (page === 'advSpacing') {
+    const L = mainLayoutLook;
+    const R = MAIN_LAYOUT_RANGES;
+    const px = (v: number) => `${v}px`;
+    const slider = (key: keyof MainLayoutLook, label: string, scale: [string, string]) => (
+      <LookSlider
+        label={label}
+        value={L[key]}
+        display={px(L[key])}
+        range={R[key]}
+        scale={scale}
+        onChange={(v) => onMainLayoutLookChange({ ...L, [key]: v })}
+      />
+    );
+    // The main screen's whitespace, top to bottom (2026-10-04, gathered from
+    // Main Layout and BPM Dial). The dial offsets are their own persisted
+    // fields; the rest live in mainLayoutLook (SPACING_KEYS).
+    return (
+      <SettingsPageShell
+        title="Spacing"
+        advanced
+        peekOnSlide
+        onBack={() => setPage('advanced')}
+        onDone={onClose}
+        headerSlot={headerSlot}
+      >
+        <p className="settings-hint">
+          The space around things on the main screen, top to bottom. While you drag a slider the sheet fades away so
+          you can see the change.
+        </p>
+
+        <h3 className="settings-section-title">Top Row (Visual)</h3>
+        {slider('topRowSpace', 'Space Above & Below', ['Tighter', 'Looser'])}
+        {slider('landscapeTopSpace', 'Landscape: Space Above', ['Tighter', 'Looser'])}
+        <p className="settings-hint">
+          With the phone sideways, the space above the top row (the top of the animation side) is set here instead,
+          to line it up with the dial side. Turn the phone to see it.
+        </p>
+
+        <h3 className="settings-section-title">Dial</h3>
+        <LookSlider
+          label="Space Above Dial"
+          value={bpmRowDialOffset}
+          display={bpmRowDialOffset === 0 ? 'Default' : `${bpmRowDialOffset > 0 ? '+' : ''}${bpmRowDialOffset}px`}
+          range={{ min: BPM_ROW_DIAL_OFFSET_MIN, max: BPM_ROW_DIAL_OFFSET_MAX, step: 1 }}
+          scale={['Tighter', 'Looser']}
+          onChange={onBpmRowDialOffsetChange}
+        />
+        <p className="settings-hint">
+          The gap between the BPM and Sound row and the top of the ring.
+        </p>
+
+        <LookSlider
+          label="Space Below Dial"
+          value={dialBottomSpace}
+          display={dialBottomSpace === 0 ? 'Default' : `${dialBottomSpace > 0 ? '+' : ''}${dialBottomSpace}px`}
+          range={{ min: DIAL_BOTTOM_SPACE_MIN, max: DIAL_BOTTOM_SPACE_MAX, step: 2 }}
+          scale={['Lower (nearer the bottom)', 'Higher']}
+          onChange={onDialBottomSpaceChange}
+        />
+        <p className="settings-hint">
+          Moves the whole dial and the BPM and Sound row toward the bottom of the screen or away from it; the animation
+          area grows or shrinks to match. Portrait only.
+        </p>
+
+        <h3 className="settings-section-title">Corner Buttons</h3>
+        {slider('cornerInsetX', 'Distance From Sides', ['Outward', 'Inward'])}
+        {slider('stepInsetY', '- and + Distance From Top', ['Higher', 'Lower'])}
+        {slider('cornerInsetY', 'Volume & Tap Distance From Bottom', ['Lower', 'Higher'])}
+        <p className="settings-hint">
+          From the corners of the dial's square. Distance From Sides moves all four; keep them clear of the ring, or a
+          tap that misses a button can land on the dial.
+        </p>
+
+        <div className="settings-restore">
+          <button
+            type="button"
+            className="settings-restore__btn"
+            onClick={() => {
+              onMainLayoutLookChange(resetMainLayoutFields(L, true));
+              onBpmRowDialOffsetChange(ADVANCED_DEFAULTS.bpmRowDialOffset);
+              onDialBottomSpaceChange(ADVANCED_DEFAULTS.dialBottomSpace);
+            }}
+          >
+            Reset Spacing
           </button>
         </div>
       </SettingsPageShell>

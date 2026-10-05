@@ -178,7 +178,7 @@
    Layout, since removed.) Only CSS moves things (grid areas), never the DOM,
    so portrait is untouched and the Tab order stays the same. max-height:
    500px keeps iPads (744px+ tall in landscape) on the portrait layout. The
-   same query is in index.css, BPMDial.css, Sheet.css, BPMKeypadSheet.css and
+   same query is in index.css, BPMDial.css, TopBar.css, Sheet.css, BPMKeypadSheet.css and
    PHONE_LANDSCAPE_QUERY (mainScreen/layout.ts) -- keep them in sync. */
 @media (orientation: landscape) and (max-height: 500px) {
   .main-screen {

@@ -35,9 +35,12 @@
 }
 
 /* A quick second tap is the mute double-tap (VolumeButton.tsx), never a
-   double-tap zoom. */
+   double-tap zoom. In the dial's corner it takes the corner buttons' shared
+   ring (BPMDial.css; its size comes from there too), keeping the gear's grey
+   icon. */
 .volume-popup__btn {
   touch-action: manipulation;
+  border-color: var(--accent);
 }
 
 .volume-popup__icon {
