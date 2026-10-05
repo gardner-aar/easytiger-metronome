@@ -195,16 +195,19 @@
     padding-right: env(safe-area-inset-right);
   }
 
-  /* The column divider: a full-height rule on the dial column's inner edge,
-     so the two sides don't blend together now that the animation area has no
-     box. Absolutely positioned inside the controls area (.main-screen is the
-     containing block), so it isn't a grid item and takes no room. */
+  /* The column divider: a rule on the dial column's inner edge, so the two
+     sides don't blend together now that the animation area has no box. It
+     stops short of the screen's top and bottom by the same gap (Settings >
+     Advanced > Main Layout > Landscape Divider Gap), so it's centered; full
+     height until 2026-10-04. Absolutely positioned inside the controls area
+     (.main-screen is the containing block), so it isn't a grid item and takes
+     no room. */
   .main-screen::before {
     content: '';
     grid-area: controls;
     position: absolute;
-    top: 0;
-    bottom: 0;
+    top: var(--ml-divider-gap, 24px);
+    bottom: var(--ml-divider-gap, 24px);
     left: 0;
     width: 1px;
     background: var(--text-secondary);

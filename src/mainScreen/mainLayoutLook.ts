@@ -27,15 +27,17 @@ export interface MainLayoutLook {
   chevronStroke: number;
   // The dial's center.
   playSize: number; // px diameter
-  // The dial's corners: - and + at the top, volume and Tap at the bottom,
-  // all four one size and look (2026-10-04; volume had its own size, and -/+
-  // their own distance from the sides, until then). Insets are from the
-  // corners of the dial's square (320px at full size); negative X reaches
-  // into the screen's side margin.
-  stepInsetY: number; // - and +, from the top
+  // The dial's corner buttons: - and + at the top, volume and Tap at the
+  // bottom, all four one size and look (2026-10-04).
   tapSize: number; // px diameter of all four (Tap's idle circle)
-  cornerInsetX: number; // all four, from the sides
-  cornerInsetY: number; // volume and Tap, from the bottom
+  // How far each one's center is from the dial's center, in the dial's own
+  // units (its square is 320 across, so it scales with the dial), along
+  // fixed angles (CORNER_ANGLES). One value for all four since 2026-10-04,
+  // replacing a distance from the sides and one from the top / bottom.
+  cornerDistance: number;
+  // Phone landscape: the gap between the column divider and the screen's top
+  // and bottom (the same at both ends, so it's centered).
+  landscapeDividerGap: number; // px
   // Tap during a session: a rounded rectangle growing from its corner.
   tapActiveWidth: number;
   tapActiveHeight: number;
@@ -63,10 +65,13 @@ export const MAIN_LAYOUT_RANGES = {
   chevronSize: { min: 80, max: 180, step: 5 },
   chevronStroke: { min: 1.5, max: 4, step: 0.25 },
   playSize: { min: 60, max: 120, step: 2 },
-  stepInsetY: { min: 0, max: 60, step: 1 },
   tapSize: { min: 40, max: 72, step: 2 },
-  cornerInsetX: { min: -16, max: 40, step: 1 },
-  cornerInsetY: { min: -10, max: 40, step: 1 },
+  // The minimum keeps a default-size button's touch area (its radius + 6px)
+  // clear of the ring's thumb (radius 128 + 11.5) at full size; the maximum
+  // keeps - inside the landscape column divider (205 crossed it by ~4px;
+  // measured 2026-10-04).
+  cornerDistance: { min: 172, max: 196, step: 1 },
+  landscapeDividerGap: { min: 0, max: 120, step: 2 },
   tapActiveWidth: { min: 72, max: 200, step: 4 },
   tapActiveHeight: { min: 60, max: 160, step: 4 },
   tapActiveRadius: { min: 8, max: 40, step: 1 },
@@ -91,12 +96,11 @@ export const DEFAULT_MAIN_LAYOUT_LOOK: MainLayoutLook = {
   chevronSize: 125,
   chevronStroke: 2.75,
   playSize: 94,
-  stepInsetY: 26,
   tapSize: 52,
-  // -/+'s old -4 rather than volume and Tap's old 0: the bigger volume
-  // circle (52 vs 46) then sits no nearer the ring than before.
-  cornerInsetX: -4,
-  cornerInsetY: 6,
+  // Between where the old insets put them (- and + at 175, volume and Tap at
+  // 188).
+  cornerDistance: 180,
+  landscapeDividerGap: 24,
   tapActiveWidth: 200,
   tapActiveHeight: 112,
   tapActiveRadius: 20,
@@ -106,7 +110,13 @@ export const DEFAULT_MAIN_LAYOUT_LOOK: MainLayoutLook = {
 
 // Settings > Advanced > Spacing's share of this object (the rest is Main
 // Layout's). Each page's Reset button resets only its own fields.
-export const SPACING_KEYS = ['topRowSpace', 'landscapeTopSpace', 'stepInsetY', 'cornerInsetX', 'cornerInsetY'] as const satisfies readonly (keyof MainLayoutLook)[];
+export const SPACING_KEYS = ['topRowSpace', 'landscapeTopSpace', 'cornerDistance'] as const satisfies readonly (keyof MainLayoutLook)[];
+
+// The corner buttons' directions from the dial's center, in degrees above
+// (- and +) or below (volume, Tap) the horizontal: the angles the old
+// default insets put them at (2026-10-04), the bottom pair steeper so they sit
+// beside the ring's open ends. Constants for now; they could be sliders.
+export const CORNER_ANGLES = { top: 38, bottom: 43 };
 
 export function resetMainLayoutFields(look: MainLayoutLook, spacing: boolean): MainLayoutLook {
   const out = { ...look };
@@ -130,6 +140,17 @@ export function normalizeMainLayoutLook(v: unknown): MainLayoutLook {
   return out;
 }
 
+function cornerOffsets(distance: number): Record<string, string> {
+  const pct = (v: number) => `${((v / 320) * 100).toFixed(3)}%`;
+  const out: Record<string, string> = {};
+  for (const [pair, deg] of Object.entries(CORNER_ANGLES)) {
+    const rad = (deg * Math.PI) / 180;
+    out[`--ml-corner-${pair}-dx`] = pct(distance * Math.cos(rad));
+    out[`--ml-corner-${pair}-dy`] = pct(distance * Math.sin(rad));
+  }
+  return out;
+}
+
 // Inline custom properties for .main-screen. Everything under it reads these
 // (with the same defaults as fallbacks in the CSS).
 export function mainLayoutStyle(look: MainLayoutLook): CSSProperties {
@@ -148,10 +169,11 @@ export function mainLayoutStyle(look: MainLayoutLook): CSSProperties {
     // In the chevron's 24-unit viewBox (it was 2 until 2026-10-01).
     '--ml-chevron-stroke': String(look.chevronStroke),
     '--play-size': `${look.playSize}px`,
-    '--ml-step-inset-y': `${look.stepInsetY}px`,
     '--ml-tap-size': `${look.tapSize}px`,
-    '--ml-corner-inset-x': `${look.cornerInsetX}px`,
-    '--ml-corner-inset-y': `${look.cornerInsetY}px`,
+    // The corner offsets as % of the dial's square (BPMDial.css), so they
+    // scale with it: 320 units = 100%.
+    ...cornerOffsets(look.cornerDistance),
+    '--ml-divider-gap': `${look.landscapeDividerGap}px`,
     '--tap-active-width': `${look.tapActiveWidth}px`,
     '--tap-active-height': `${look.tapActiveHeight}px`,
     '--tap-active-radius': `${look.tapActiveRadius}px`,

@@ -884,7 +884,7 @@ export function SettingsSheet({
         <h3 className="settings-section-title">Corner Buttons</h3>
         {slider('tapSize', 'Corner Button Size', ['Smaller', 'Larger'])}
         <p className="settings-hint">
-          -, +, volume and Tap are all this size. Their distances from the dial's corners are in Spacing.
+          -, +, volume and Tap are all this size. Their distance from the dial's center is in Spacing.
         </p>
 
         <h3 className="settings-section-title">Tap Session</h3>
@@ -893,6 +893,13 @@ export function SettingsSheet({
         {slider('tapActiveRadius', 'Active Tap Corner', ['Squarer', 'Rounder'])}
         <p className="settings-hint">
           While tapping a tempo, Tap grows from its corner into a rectangle this size.
+        </p>
+
+        <h3 className="settings-section-title">Landscape</h3>
+        {slider('landscapeDividerGap', 'Divider Gap', ['Longer line', 'Shorter line'])}
+        <p className="settings-hint">
+          With the phone sideways: how far the line between the animation and the dial stops short of the top and
+          bottom of the screen. Turn the phone to see it.
         </p>
 
         <h3 className="settings-section-title">Visual &amp; Sound Sheets</h3>
@@ -919,11 +926,11 @@ export function SettingsSheet({
     const L = mainLayoutLook;
     const R = MAIN_LAYOUT_RANGES;
     const px = (v: number) => `${v}px`;
-    const slider = (key: keyof MainLayoutLook, label: string, scale: [string, string]) => (
+    const slider = (key: keyof MainLayoutLook, label: string, scale: [string, string], display = px) => (
       <LookSlider
         label={label}
         value={L[key]}
-        display={px(L[key])}
+        display={display(L[key])}
         range={R[key]}
         scale={scale}
         onChange={(v) => onMainLayoutLookChange({ ...L, [key]: v })}
@@ -981,12 +988,10 @@ export function SettingsSheet({
         </p>
 
         <h3 className="settings-section-title">Corner Buttons</h3>
-        {slider('cornerInsetX', 'Distance From Sides', ['Outward', 'Inward'])}
-        {slider('stepInsetY', '- and + Distance From Top', ['Higher', 'Lower'])}
-        {slider('cornerInsetY', 'Volume & Tap Distance From Bottom', ['Lower', 'Higher'])}
+        {slider('cornerDistance', 'Distance From Center', ['Closer', 'Farther'], String)}
         <p className="settings-hint">
-          From the corners of the dial's square. Distance From Sides moves all four; keep them clear of the ring, or a
-          tap that misses a button can land on the dial.
+          How far -, +, volume and Tap sit from the middle of the dial, all four alike (in the dial's own units; the
+          dial is 320 across). The nearest setting still keeps a tap that just misses a button off the ring.
         </p>
 
         <div className="settings-restore">
