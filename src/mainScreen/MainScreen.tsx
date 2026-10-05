@@ -28,7 +28,8 @@ import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from
 import { ANIMATION_ORDER } from '../animation/animationList';
 import { useTimedToast } from './useTimedToast';
 import { SettingsSheet } from '../settings/SettingsSheet';
-import { applyHue, applyTheme, type HueTheme, type Theme } from '../settings/theme';
+import { applyHue, applyTheme, type Theme } from '../settings/theme';
+import { paletteKey, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import {
   ADVANCED_DEFAULTS,
   loadPersistedState,
@@ -103,9 +104,9 @@ export function MainScreen() {
   const [clickConfig, setClickConfig] = useState(persisted.clickConfig);
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
   const [theme, setTheme] = useState<Theme>(persisted.theme);
-  const [hueTheme, setHueTheme] = useState<HueTheme>(persisted.hueTheme);
-  const [separateAnimationHue, setSeparateAnimationHue] = useState(persisted.separateAnimationHue);
-  const [animationHue, setAnimationHue] = useState<HueTheme>(persisted.animationHue);
+  const [mainColor, setMainColor] = useState<ColorName>(persisted.mainColor);
+  const [animationColor, setAnimationColor] = useState<ColorName>(persisted.animationColor);
+  const [colorVividness, setColorVividness] = useState<Vividness>(persisted.colorVividness);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
@@ -169,8 +170,11 @@ export function MainScreen() {
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
 
-  // data-anim-hue on the animation area; unset, it follows the page's Color.
-  const shownAnimationHue = separateAnimationHue ? animationHue : undefined;
+  // Settings > Color. data-anim-hue on the animation area; left unset when
+  // it's the same Color as the page's, so it simply follows it.
+  const hueTheme = paletteKey(mainColor, colorVividness);
+  const animationHue = paletteKey(animationColor, colorVividness);
+  const shownAnimationHue = animationHue === hueTheme ? undefined : animationHue;
 
   const {
     isPlaying,
@@ -279,9 +283,9 @@ export function MainScreen() {
       clickConfig,
       drumGrooveKey,
       theme,
-      hueTheme,
-      separateAnimationHue,
-      animationHue,
+      mainColor,
+      animationColor,
+      colorVividness,
       beatCounter,
       downbeatFlash,
       tapAverageGaps,
@@ -326,9 +330,9 @@ export function MainScreen() {
       clickConfig,
       drumGrooveKey,
       theme,
-      hueTheme,
-      separateAnimationHue,
-      animationHue,
+      mainColor,
+      animationColor,
+      colorVividness,
       beatCounter,
       downbeatFlash,
       tapAverageGaps,
@@ -923,12 +927,12 @@ export function MainScreen() {
             onVolumeStepChange={setVolumeStep}
             theme={theme}
             onThemeChange={setTheme}
-            hueTheme={hueTheme}
-            onHueThemeChange={setHueTheme}
-            separateAnimationHue={separateAnimationHue}
-            onSeparateAnimationHueChange={setSeparateAnimationHue}
-            animationHue={animationHue}
-            onAnimationHueChange={setAnimationHue}
+            mainColor={mainColor}
+            onMainColorChange={setMainColor}
+            animationColor={animationColor}
+            onAnimationColorChange={setAnimationColor}
+            colorVividness={colorVividness}
+            onColorVividnessChange={setColorVividness}
             tapAverageGaps={tapAverageGaps}
             onTapAverageGapsChange={setTapAverageGaps}
             tapMinTaps={tapMinTaps}

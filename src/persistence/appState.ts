@@ -22,7 +22,8 @@ import {
 import type { DrumGrooveKey } from '../audio/drumGrooves';
 import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
-import { isHueTheme, partnerHue, type HueTheme, type Theme } from '../settings/theme';
+import { legacyColor, type Theme } from '../settings/theme';
+import { isColorName, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import type { TapAlgorithm } from '../bpm/tapTempo';
 import { DEFAULT_MAIN_LAYOUT_LOOK, normalizeMainLayoutLook, type MainLayoutLook } from '../mainScreen/mainLayoutLook';
 import { DEFAULT_STEPPER_LOOK, normalizeStepperLook, type StepperLook } from '../mainScreen/stepperLook';
@@ -42,12 +43,13 @@ export interface PersistedAppState {
   clickConfig: ClickConfig;
   drumGrooveKey: DrumGrooveKey;
   theme: Theme;
-  hueTheme: HueTheme;
-  // Settings > Color > Separate Animation Area Color. Off: the animation
-  // area runs hueTheme too. On: it runs animationHue, which is kept while
-  // it's off so turning it back on restores the last pick.
-  separateAnimationHue: boolean;
-  animationHue: HueTheme;
+  // Settings > Color (2026-10-04): a hue for the main area, one for the
+  // animation area, and Soft or Rich for both (explorerPalettes.ts). Replaced
+  // hueTheme / separateAnimationHue / animationHue, which carry over
+  // (normalizeColors).
+  mainColor: ColorName;
+  animationColor: ColorName;
+  colorVividness: Vividness;
   // The Visual sheet: the Beat Counter strip across the top of the
   // animation area (BeatCounter.tsx), and the Flash Downbeat style
   // (downbeatFlash.ts). Main settings, so Restore Defaults
@@ -176,13 +178,10 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   clickConfig: DEFAULT_CLICK_CONFIG,
   drumGrooveKey: 'popRock',
   theme: 'system',
-  // The original, already-shipped palette -- see settings/theme.ts's
-  // HueTheme comment for why this one specifically has no [data-hue=...]
-  // rules of its own in index.css.
-  hueTheme: 'apricot',
-  // Same Color as the rest of the UI, until someone picks otherwise.
-  separateAnimationHue: false,
-  animationHue: 'apricot',
+  // Violet Rich is palettes.ts's DEFAULT_HUE (the bare :root in the CSS).
+  mainColor: 'violet',
+  animationColor: 'rose',
+  colorVividness: 'rich',
   beatCounter: true,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   tapAlgorithm: 'ema',
@@ -268,20 +267,32 @@ export const BPM_ROW_DIAL_OFFSET_MAX = 20;
 export const DIAL_BOTTOM_SPACE_MIN = -60;
 export const DIAL_BOTTOM_SPACE_MAX = 20;
 
-// Before Settings > Color had the Separate Animation Area Color toggle,
-// animationHue (set in Settings > Advanced > Animations) was 'match' (follow
-// the Color), 'partner' (its color-wheel partner) or a Color, and there was no
-// separateAnimationHue. Those carry over as the same look.
-function normalizeAnimationHue(
-  p: Record<string, unknown>,
-  hueTheme: HueTheme,
-): Pick<PersistedAppState, 'separateAnimationHue' | 'animationHue'> {
-  if (typeof p.separateAnimationHue === 'boolean') {
-    return { separateAnimationHue: p.separateAnimationHue, animationHue: isHueTheme(p.animationHue) ? p.animationHue : hueTheme };
+// Settings > Color's three values. Saved state from before 2026-10-04 has
+// hueTheme (the main area's Color, one of 30), separateAnimationHue and
+// animationHue instead (older still: animationHue 'match' / 'partner' and no
+// separateAnimationHue); each Color maps to the nearest hue kept (legacyColor).
+// The animation area keeps the main area's Color unless it had its own, so
+// the screen looks as close to before as the 5 hues allow. Apricot, the old
+// default, takes the new defaults.
+function normalizeColors(p: Record<string, unknown>): Pick<PersistedAppState, 'mainColor' | 'animationColor' | 'colorVividness'> {
+  const d = DEFAULT_APP_STATE;
+  if (isColorName(p.mainColor) || isColorName(p.animationColor) || p.colorVividness !== undefined) {
+    return {
+      mainColor: isColorName(p.mainColor) ? p.mainColor : d.mainColor,
+      animationColor: isColorName(p.animationColor) ? p.animationColor : d.animationColor,
+      colorVividness: p.colorVividness === 'soft' || p.colorVividness === 'rich' ? p.colorVividness : d.colorVividness,
+    };
   }
-  if (p.animationHue === 'partner') return { separateAnimationHue: true, animationHue: partnerHue(hueTheme) };
-  if (isHueTheme(p.animationHue)) return { separateAnimationHue: true, animationHue: p.animationHue };
-  return { separateAnimationHue: false, animationHue: hueTheme };
+  const main = legacyColor(p.hueTheme);
+  const ownAnim =
+    p.separateAnimationHue === true || (p.separateAnimationHue === undefined && p.animationHue !== 'match')
+      ? legacyColor(p.animationHue)
+      : null;
+  return {
+    mainColor: main?.name ?? d.mainColor,
+    animationColor: ownAnim?.name ?? (main ? main.name : d.animationColor),
+    colorVividness: main?.vividness ?? ownAnim?.vividness ?? d.colorVividness,
+  };
 }
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
@@ -492,9 +503,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? (p.drumGrooveKey as DrumGrooveKey)
       : DEFAULT_APP_STATE.drumGrooveKey,
     theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
-    // Any Color the app knows; one that no longer exists falls back.
-    hueTheme: isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme,
-    ...normalizeAnimationHue(p, isHueTheme(p.hueTheme) ? p.hueTheme : DEFAULT_APP_STATE.hueTheme),
+    ...normalizeColors(p),
     tapAverageGaps:
       inRange(p.tapAverageGaps, TAP_AVERAGE_GAPS_RANGE) && Number.isInteger(p.tapAverageGaps)
         ? p.tapAverageGaps

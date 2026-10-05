@@ -6,11 +6,11 @@
 //
 // It reads the CSS the way a browser would (specificity + source order, with
 // the prefers-color-scheme media block ignored: "System" resolves to one of
-// the explicit Light/Dark states, so those 12 hue x theme states cover it), then:
+// the explicit Light/Dark states, so the hue x theme states cover it), then:
 //   1. checks contrast for every foreground/background pairing the CSS really uses,
 //   2. lists color tokens that are declared but never referenced (dead),
-//   3. checks the palette has one source of truth (palettes.ts): the generated CSS is
-//      current, and the apricot values in index.html / the manifest still match,
+//   3. checks the palette has one source of truth (explorerPalettes.ts): the generated CSS is
+//      current, and the default Color's values in index.html / the manifest still match,
 //   4. lists hardcoded color literals outside index.css,
 //   5. checks the token model in settings/paletteChecks.ts gives the same contrast as the real CSS,
 //   6. enumerates EVERY combination Settings > Color can make (main palette x animation
@@ -20,13 +20,12 @@
 // (settings/paletteChecks.ts, shared with the app's own gate).
 // Tiers: 'text' needs 4.5:1, 'graphic' (icons, thumbs, strokes) 3:1, 'decor'
 // (tracks, faint ticks, the lit-beat highlight) has no fixed bar but may never be
-// fainter than the faintest combination the shipped Colors can already make.
+// fainter than its frozen floor (paletteChecks.ts's DECOR_FLOORS).
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
-import { DEFAULT_HUE, PALETTES, PARTNER_HUE } from '../src/settings/palettes.ts';
-import type { HueKey } from '../src/settings/palettes.ts';
-import { ALL_KEYS, ALL_PALETTES, EXPLORER_PALETTES, explorerPartner } from '../src/settings/explorerPalettes.ts';
+import { DEFAULT_HUE } from '../src/settings/palettes.ts';
+import { ALL_KEYS, ALL_PALETTES } from '../src/settings/explorerPalettes.ts';
 import { contrastRgb } from '../src/settings/colorMath.ts';
 import { PAIRS, TIER_MIN as MIN, comboTokens, decorFloors, evaluate, failures as comboFailures } from '../src/settings/paletteChecks.ts';
 import { generatePaletteCss } from './generatePalette.ts';
@@ -64,7 +63,7 @@ function parseRules(css: string): Rule[] {
 }
 
 interface State {
-  hue: string | undefined; // undefined = apricot (no data-hue rules)
+  hue: string | undefined; // undefined = the default Color (no data-hue rules)
   theme: 'light' | 'dark';
 }
 
@@ -132,10 +131,9 @@ function contrast(fg: RGBA, bg: RGBA): number {
 
 // The pairings live in settings/paletteChecks.ts (PAIRS), shared with the app.
 
-const PARTNER_KEYS = Object.keys(PARTNER_HUE) as HueKey[];
-// Every Color, the Classics and the generated candidates; the default has no data-hue rules.
+// Every Color; the default has no data-hue rules.
 const HUES: (string | undefined)[] = ALL_KEYS.map((k) => (k === DEFAULT_HUE ? undefined : k));
-const hueName = (h: string | undefined) => h ?? 'apricot';
+const hueName = (h: string | undefined) => h ?? DEFAULT_HUE;
 
 // index.css @imports the generated palette first, so that's the source order.
 const css = readFileSync(join(SRC, 'palette.generated.css'), 'utf8') + '\n' + readFileSync(join(SRC, 'index.css'), 'utf8');
@@ -205,7 +203,7 @@ console.log(dead.length ? `dead tokens: ${dead.join(', ')}` : 'no dead tokens');
 // 3. One source of truth
 // ---------------------------------------------------------------------------
 
-console.log('\n=== 3. Single source of truth (settings/palettes.ts) ===');
+console.log('\n=== 3. Single source of truth (settings/explorerPalettes.ts) ===');
 let drift = 0;
 const check = (ok: boolean, what: string) => {
   if (!ok) drift++;
@@ -213,22 +211,11 @@ const check = (ok: boolean, what: string) => {
 };
 check(
   readFileSync(join(SRC, 'palette.generated.css'), 'utf8') === generatePaletteCss(),
-  'src/palette.generated.css matches palettes.ts + the candidate palettes (else run `npm run palette`)',
+  'src/palette.generated.css matches explorerPalettes.ts (else run `npm run palette`)',
 );
 check(
   Object.keys(ALL_PALETTES).join() === HUES.map(hueName).join(),
-  'this script models every Color (palettes.ts + the candidates)',
-);
-check(
-  PARTNER_KEYS.length === Object.keys(PALETTES).length && PARTNER_KEYS.every((k) => PARTNER_HUE[PARTNER_HUE[k]] === k),
-  'PARTNER_HUE covers every Classic and pairs are mutual',
-);
-check(
-  Object.keys(EXPLORER_PALETTES).every((k) => {
-    const key = k as keyof typeof EXPLORER_PALETTES;
-    return explorerPartner(explorerPartner(key)) !== key ? true : explorerPartner(key) in EXPLORER_PALETTES;
-  }),
-  'every candidate palette has a partner that exists',
+  'this script models every Color',
 );
 // The animation stylesheets read ONLY --anim-* colors (the whole point of the role tokens): a raw --accent or a
 // hardcoded hex in there would silently ignore the Animation Color setting.
@@ -238,15 +225,15 @@ for (const f of files.filter((f) => /\/animation\/.*\.css$/.test(f))) {
     .match(/var\(--(?!anim-)[a-z-]+\)|#[0-9a-fA-F]{3,8}\b|rgba?\(/g);
   check(!bad, `${f.slice(SRC.length)} reads only --anim-* colors${bad ? ` (found ${bad.join(', ')})` : ''}`);
 }
-// The apricot values that live outside CSS: the static browser/PWA chrome
-// colors can't follow the picked Color, but they should track apricot.
-const apricot = PALETTES.apricot;
+// The default Color's values that live outside CSS: the static browser/PWA
+// chrome colors can't follow the picked Color, but they should track the default.
+const def = ALL_PALETTES[DEFAULT_HUE];
 const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const manifest = readFileSync(new URL('../vite.config.ts', import.meta.url), 'utf8');
-check(html.includes(`content="${apricot.light.accent}" media="(prefers-color-scheme: light)"`), 'index.html light theme-color = apricot light accent');
-check(html.includes(`content="${apricot.dark.accent}" media="(prefers-color-scheme: dark)"`), 'index.html dark theme-color = apricot dark accent');
-check(manifest.includes(`theme_color: '${apricot.light.accent}'`), 'manifest theme_color = apricot light accent');
-check(manifest.includes(`background_color: '${apricot.light.surface}'`), 'manifest background_color = apricot light surface');
+check(html.includes(`content="${def.light.accent}" media="(prefers-color-scheme: light)"`), 'index.html light theme-color = default Color light accent');
+check(html.includes(`content="${def.dark.accent}" media="(prefers-color-scheme: dark)"`), 'index.html dark theme-color = default Color dark accent');
+check(manifest.includes(`theme_color: '${def.light.accent}'`), 'manifest theme_color = default Color light accent');
+check(manifest.includes(`background_color: '${def.light.surface}'`), 'manifest background_color = default Color light surface');
 
 // ---------------------------------------------------------------------------
 // 4. Hardcoded color literals outside index.css (dev-only panels and plain
@@ -297,7 +284,7 @@ console.log(modelDrift ? `${modelDrift} pairing(s) differ` : 'ok   model and CSS
 
 console.log(`\n=== 6. Every combination: ${ALL_KEYS.length} main x ${ALL_KEYS.length} animation x light/dark ===`);
 const floors = decorFloors();
-console.log('decor floors (the faintest the shipped Colors already make; candidates may not go below):');
+console.log('decor floors (frozen in paletteChecks.ts; no combination may go below):');
 for (const [label, v] of floors) console.log(`       ${v.toFixed(2)}  ${label}`);
 let combos = 0;
 let combosBad = 0;

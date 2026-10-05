@@ -1,14 +1,14 @@
 // Renders every Settings > Color combination to PDFs you can open offline, on
 // any monitor or device (docs/color-candidates.md, "Offline color sheets").
 //
-//   npm run sheets                      everything: 30 mains x 30 animations x Light/Dark
+//   npm run sheets                      everything: every main x every animation x Light/Dark
 //   npm run sheets -- --only h165-rich  just some mains (comma-separated palette keys)
 //   npm run sheets -- --force           re-capture even where screenshots are cached
 //
 // One PDF per MAIN palette, named M24_emerald-rich.pdf: an overview page for
-// Light and one for Dark (that main with each of the 30 animation palettes),
+// Light and one for Dark (that main with each animation palette),
 // then a phone-sized page per combination. Plus 00_INDEX.pdf: the legend and the
-// "same palette on both areas" screens of all 30, for a first look.
+// "same palette on both areas" screens of every palette, for a first look.
 //
 // The screenshots are the REAL app (its dev server, in headless Chrome at
 // 390x844 @2x) with Count 3, Sub @2, the Pendulum and the Beat Counter,
@@ -29,7 +29,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync 
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { ALL_KEYS, ALL_PALETTES, paletteLabel, type PaletteKey } from '../src/settings/explorerPalettes.ts';
+import { ALL_KEYS, ALL_PALETTES, HUES, paletteLabel, type PaletteKey } from '../src/settings/explorerPalettes.ts';
 
 const SIZE = { width: 390, height: 844, scale: 2 };
 const APP_STATE_KEY = 'm4teachers.appState.v1';
@@ -200,6 +200,7 @@ const FREEZE_SCRIPT = `new Promise((resolve, reject) => {
 
 async function captureJob(cdp: Cdp, url: string, m: number, mode: Mode): Promise<void> {
   const main = ALL_KEYS[m];
+  const [, deg, vividness] = /^h(\d+)-(soft|rich)$/.exec(main)!;
   const state = {
     bpm: 100,
     animationKey: 'pendulum',
@@ -207,8 +208,9 @@ async function captureJob(cdp: Cdp, url: string, m: number, mode: Mode): Promise
     beatCounterStartLit: true,
     clickConfig: { count: 3, subdivision: 2, swing: false },
     theme: mode,
-    hueTheme: main,
-    animationHue: 'match',
+    mainColor: HUES.find((h) => h.deg === Number(deg))!.name,
+    animationColor: HUES.find((h) => h.deg === Number(deg))!.name,
+    colorVividness: vividness,
   };
   // Via about:blank so it is a real load (and the seed runs), not a same-page hash change.
   await cdp.send('Page.navigate', { url: 'about:blank' });

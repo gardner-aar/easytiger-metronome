@@ -5,6 +5,10 @@ matches its role, how the pairings hold up on contrast), to simplify the palette
 "more colors" beta picker and to let the animation area run a different palette (BACKLOG
 FEAT-006). This doc records what was found, what was changed, and why.
 
+> **2026-10-04:** the Classics (`PALETTES`, `PARTNER_HUE`) are gone; every Color is now generated in
+> `explorerPalettes.ts` (5 hues x Soft/Rich), the default is Violet Rich, and the decor floors are frozen
+> constants. See `docs/color-candidates.md`. The structure below otherwise still holds.
+
 **Numbers in this doc are a snapshot; `npm run audit:palette` regenerates the real ones**
 (contrast for every pairing the CSS uses, dead tokens, single-source-of-truth checks,
 stray hardcoded colors). `-- --strict` exits non-zero on a failure.

@@ -1,10 +1,9 @@
-// The generated candidate Colors (first browsed in the Color Explorer beta,
-// removed 2026-09-23; now listed in Settings > Color -- see
-// docs/color-candidates.md): 12 hues x 2 vividness levels, generated from a
-// recipe, next to the 6 hand-tuned Colors in palettes.ts (the "Classics").
-// 24 + 6 = 30 palettes, and people pick from them rather than creating colors,
+// Every Color (Settings > Color): 5 hues x 2 vividness levels, generated
+// from a recipe. People pick from this finite set rather than creating colors,
 // so every combination can be checked ahead of time (scripts/auditPalette.ts
-// enumerates them all).
+// enumerates them all). Until 2026-10-04 it was 12 hues x 2 plus 6 hand-tuned
+// "Classics" (30 in all, see docs/color-candidates.md); the 5 kept hues'
+// values didn't change when the rest were cut.
 //
 // The recipe follows the OKLCH pattern the Classics were tuned to (see
 // docs/color-audit.md): Light bg is white, Light surface L ~.97, Dark bg L
@@ -22,43 +21,29 @@
 // `npm run palette` like any other Color, so the CSS is plain custom
 // properties audited against the real cascade. Free of `document`, with only
 // relative `.ts` imports: the node-side scripts load it.
-//
-// To promote a winner into a permanent, hand-tunable Color: copy its values
-// (printed by `npm run palette -- --print h165-rich`) into a new PALETTES entry
-// in palettes.ts and add a PARTNER_HUE row.
 
 import { oklchToHex, hexToOklch } from './colorMath.ts';
 import { failures } from './paletteChecks.ts';
-import { PALETTES, type HueKey, type ModeColors, type Palette } from './palettes.ts';
+import type { ModeColors, Palette } from './palettes.ts';
 import type { Mode } from './paletteDerive.ts';
 
 export type Vividness = 'soft' | 'rich';
-export type ExplorerKey = `h${string}-${Vividness}`;
-export type PaletteKey = HueKey | ExplorerKey;
+// The CSS key (data-hue / data-anim-hue): OKLCH hue in degrees + vividness.
+export type PaletteKey = `h${string}-${Vividness}`;
 
-// 30-degree steps of OKLCH hue; the names are just handles for testers, "which
-// part of the wheel". (The Classics sit at Burgundy ~5, Apricot ~59, Antique
-// Brass ~93, Forest Green ~158, Teal ~203, Deep Indigo ~290.)
-const HUES: readonly { deg: number; name: string }[] = [
-  { deg: 15, name: 'Rose' },
-  { deg: 45, name: 'Vermilion' },
-  { deg: 75, name: 'Amber' },
-  { deg: 105, name: 'Yellow' },
-  { deg: 135, name: 'Lime' },
-  { deg: 165, name: 'Emerald' },
-  { deg: 195, name: 'Aqua' },
-  { deg: 225, name: 'Sky' },
-  { deg: 255, name: 'Blue' },
-  { deg: 285, name: 'Violet' },
-  { deg: 315, name: 'Purple' },
-  { deg: 345, name: 'Magenta' },
-];
+// The hues on offer, by OKLCH hue in degrees, in wheel order (the order of
+// Settings > Color's swatches). Picked 2026-10-04 from the 12 30-degree steps
+// tried before.
+export const HUES = [
+  { name: 'rose', label: 'Rose', deg: 15 },
+  { name: 'emerald', label: 'Emerald', deg: 165 },
+  { name: 'sky', label: 'Sky', deg: 225 },
+  { name: 'violet', label: 'Violet', deg: 285 },
+  { name: 'magenta', label: 'Magenta', deg: 345 },
+] as const;
+export type ColorName = (typeof HUES)[number]['name'];
 
-const VIVIDNESS: readonly Vividness[] = ['soft', 'rich'];
-
-// The partner Color: 5 hue steps (150 degrees) round the wheel, same vividness
-// -- the same ~145-165 degree "triad pair" spacing the Classics' partners use.
-const PARTNER_STEPS = 5;
+export const VIVIDNESS: readonly Vividness[] = ['soft', 'rich'];
 
 // [L, C] per token, in OKLCH.
 type LC = [number, number];
@@ -194,19 +179,16 @@ function fit(p: Palette): Palette {
 // ---------------------------------------------------------------------------
 
 const pad = (deg: number) => String(deg).padStart(3, '0');
-export const explorerKey = (deg: number, v: Vividness): ExplorerKey => `h${pad(deg)}-${v}`;
+const keyFor = (deg: number, v: Vividness): PaletteKey => `h${pad(deg)}-${v}`;
 
-const LABELS = new Map<string, string>();
-const generated: [ExplorerKey, Palette][] = [];
+const generated: [PaletteKey, Palette][] = [];
 for (const v of VIVIDNESS) {
-  for (const { deg, name } of HUES) {
+  for (const { deg, label } of HUES) {
     const r = RECIPES[v];
-    const key = explorerKey(deg, v);
-    LABELS.set(key, `${name} ${v === 'soft' ? 'Soft' : 'Rich'}`);
     generated.push([
-      key,
+      keyFor(deg, v),
       fit({
-        label: LABELS.get(key)!,
+        label: `${label} ${v === 'soft' ? 'Soft' : 'Rich'}`,
         light: modeColors(r.light, deg),
         dark: modeColors(r.dark, deg),
         highlight: paint(r.highlight, deg),
@@ -216,28 +198,33 @@ for (const v of VIVIDNESS) {
   }
 }
 
-export const EXPLORER_PALETTES = Object.fromEntries(generated) as Record<ExplorerKey, Palette>;
-
-// Classics first (their order is the Settings > Color order), then the explorer set.
-export const ALL_PALETTES: Record<PaletteKey, Palette> = { ...PALETTES, ...EXPLORER_PALETTES };
+// Soft first, each in wheel order.
+export const ALL_PALETTES = Object.fromEntries(generated) as Record<PaletteKey, Palette>;
 export const ALL_KEYS = Object.keys(ALL_PALETTES) as PaletteKey[];
-export const CLASSIC_KEYS = Object.keys(PALETTES) as HueKey[];
 
 export function isPaletteKey(v: unknown): v is PaletteKey {
   return typeof v === 'string' && Object.prototype.hasOwnProperty.call(ALL_PALETTES, v);
-}
-
-export function isExplorerKey(key: PaletteKey): key is ExplorerKey {
-  return key in EXPLORER_PALETTES;
 }
 
 export function paletteLabel(key: PaletteKey): string {
   return ALL_PALETTES[key].label;
 }
 
-// The hue an explorer palette sits at (the swatch is always its --highlight).
-export function explorerPartner(key: ExplorerKey): ExplorerKey {
-  const at = HUES.findIndex((h) => key.startsWith(`h${pad(h.deg)}-`));
-  const v = key.endsWith('-rich') ? 'rich' : 'soft';
-  return explorerKey(HUES[(at + PARTNER_STEPS) % HUES.length].deg, v);
+export function paletteKey(name: ColorName, v: Vividness): PaletteKey {
+  return keyFor(HUES.find((h) => h.name === name)!.deg, v);
+}
+
+export function isColorName(v: unknown): v is ColorName {
+  return HUES.some((h) => h.name === v);
+}
+
+export function colorLabel(name: ColorName): string {
+  return HUES.find((h) => h.name === name)!.label;
+}
+
+// The offered hue nearest an OKLCH hue angle (round the wheel; a tie goes to
+// the first in HUES). For carrying over a saved Color that no longer exists.
+export function nearestColorName(deg: number): ColorName {
+  const dist = (d: number) => Math.min(Math.abs(d - deg) % 360, 360 - (Math.abs(d - deg) % 360));
+  return HUES.reduce((best, h) => (dist(h.deg) < dist(best.deg) ? h : best)).name;
 }

@@ -14,14 +14,14 @@
 // the audit tells you if the model and the CSS have drifted apart.
 //
 // Two areas: the page ("main") and the animation area, which can run its own
-// palette (Settings > Color > Separate Animation Area Color). The animation area re-declares --surface/--text-*/--accent*/
+// palette (Settings > Color > Animation Area). The animation area re-declares --surface/--text-*/--accent*/
 // --highlight* on its own element, so every --anim-* token comes from the
 // animation palette, while --bg / --paper (the page it sits on) always come
 // from the main palette. --anim-bg / --anim-fill mix the two (the animation
 // accent into the main --paper), so a pairing like "anim-line on anim-bg" is a CROSS
 // pairing.
 
-import { PALETTES, type Palette } from './palettes.ts';
+import type { Palette } from './palettes.ts';
 import { contrastRgb, hexToRgb, type RGB } from './colorMath.ts';
 import { animBg, animFill, derive, pageBg, downbeat, onHighlight, TEXT_MIN, type Mode } from './paletteDerive.ts';
 
@@ -206,30 +206,32 @@ export function evaluate(tokens: Tokens, floors: ReadonlyMap<string, number> = d
   });
 }
 
-// For each 'decor' pairing, the lowest ratio over every combination of the
-// shipped Colors (PALETTES) in Light and Dark -- the animation area's own Color
-// already let any of them mix, so this is the worst the app could look before
-// the generated candidates. Those are held to it: a new Color may be as faint as the faintest shipped
-// one, never fainter.
-let floorCache: Map<string, number> | undefined;
+// For each 'decor' pairing, the faintest it may be. Frozen 2026-10-04 at the
+// lowest ratio over every combination of the 6 hand-tuned Colors (the
+// "Classics": Apricot, Burgundy, Teal, ...), which the app shipped for weeks,
+// when the Color set was cut to 5 hues x Soft/Rich and the Classics were
+// removed. Frozen rather than recomputed so the kept palettes' fitted values
+// didn't move (explorerPalettes.ts fits against these). A new decor pair needs
+// its floor added here; without one it has no floor at all.
+const DECOR_FLOORS: ReadonlyMap<string, number> = new Map<string, number>([
+  ["accent (fill/stroke) on bg", 1.4830727290169554],
+  ["anim-mark (Pendulum case, Karaoke box outline) on anim-bg", 1.4488562274663854],
+  ["anim-on (lit stroke/dot) on anim-bg", 2.1278053400708576],
+  ["anim-downbeat (lit stroke/dot/cursor) on anim-bg", 2.170144369164857],
+  ["anim-downbeat (lit dot) on anim-downbeat-soft (lit box 1)", 1.9259400910254818],
+  ["anim-mark (idle dot) on anim-on-soft (lit box)", 1.2690535343462064],
+  ["anim-mark (Box-Dots idle dots) on anim-fill (box face)", 1.3601258839348676],
+  ["anim-on-soft (lit box fill) on anim-bg", 1.1155251425470647],
+  ["anim-line-faint on anim-bg", 2.069098115773421],
+  ["anim-on-wash (Pendulum progress wedge) on anim-fill (meter face)", 1.220750107521444],
+  ["anim-downbeat-wash (Pendulum beat-1 wedge) on anim-fill (meter face)", 1.230054076433558],
+  ["anim-on (progress bar, played dots) on anim-on-soft (lit box)", 1.8850080198925503],
+  ["anim-mark (Pendulum count pips) on anim-bg", 1.4488562274663854],
+  ["track (empty slider/dial track) on bg", 1.1860310922420132],
+]);
+
 export function decorFloors(): ReadonlyMap<string, number> {
-  if (floorCache) return floorCache;
-  const floors = new Map<string, number>();
-  const shipped = Object.values<Palette>(PALETTES);
-  for (const mode of ['light', 'dark'] as const) {
-    for (const main of shipped) {
-      for (const anim of shipped) {
-        const t = comboTokens(main, anim, mode);
-        for (const pair of PAIRS) {
-          if (pair.tier !== 'decor') continue;
-          const r = ratio(t[pair.fg], t[pair.bg]);
-          floors.set(pair.label, Math.min(floors.get(pair.label) ?? Infinity, r));
-        }
-      }
-    }
-  }
-  floorCache = floors;
-  return floors;
+  return DECOR_FLOORS;
 }
 
 // The pairings a combination fails, in one mode.

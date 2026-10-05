@@ -1,5 +1,13 @@
 # Color candidates (Settings > Color)
 
+> **2026-10-04: cut to 5 hues x Soft/Rich = 10.** Rose, Emerald, Sky, Violet and Magenta stayed (their
+> values unchanged); the other 7 hues and the 6 Classics were removed. The picker is now a **Rich Colors**
+> switch plus an Animation Area row and a Main Area row of 5 swatches, always shown together (saved as
+> `mainColor` / `animationColor` / `colorVividness`; defaults Violet / Rose / Rich). Saved Colors map to the
+> nearest kept hue (`legacyColor` in `theme.ts`; Apricot, the old default, takes the new defaults). The
+> decor floors were frozen as `DECOR_FLOORS` in `paletteChecks.ts`. The rest of this doc describes the
+> 30-palette period and is kept for its history; the readability rules and the offline sheets still apply.
+
 Settings > Color lists **30 palettes**: the 6 hand-tuned Classics (`palettes.ts`) plus 24 generated
 ones (`settings/explorerPalettes.ts`): 12 hues at 30-degree steps of OKLCH hue x 2 vividness levels
 (Soft = the Classics' chroma, Rich = ~1.5x). Keys look like `h165-rich`; labels like "Emerald Rich".

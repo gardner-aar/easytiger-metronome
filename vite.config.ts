@@ -35,8 +35,8 @@ export default defineConfig({
         name: 'Metronome for Teachers',
         short_name: 'M4Teachers',
         description: 'A metronome for music teachers and their students.',
-        theme_color: '#f4a361',
-        background_color: '#fff5e9',
+        theme_color: '#a29dfe',
+        background_color: '#f2f2fe',
         display: 'standalone',
         start_url: '/',
         icons: [

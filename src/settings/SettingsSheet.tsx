@@ -43,8 +43,15 @@ import type { PersistedAppState } from '../persistence/appState';
 import { BackupRestore } from './BackupRestore';
 import { DarkenSlider } from './DarkenSlider';
 import type { TapAlgorithm } from '../bpm/tapTempo';
-import { HUE_GROUPS, type HueTheme, type Theme } from './theme';
-import { ALL_PALETTES, paletteLabel } from './explorerPalettes';
+import type { Theme } from './theme';
+import {
+  ALL_PALETTES,
+  HUES,
+  colorLabel,
+  paletteKey,
+  type ColorName,
+  type Vividness,
+} from './explorerPalettes';
 import {
   DIAL_DRAG_GAIN_MAX,
   DIAL_DRAG_GAIN_MIN,
@@ -102,10 +109,6 @@ const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
   { key: 'system', label: 'System' },
 ];
 
-// Which area Settings > Color's swatches set (the animation area's only with
-// Separate Animation Area Color on).
-type ColorArea = 'main' | 'anim';
-
 type SettingsPage =
   | 'root'
   | 'theme'
@@ -150,14 +153,13 @@ interface SettingsSheetProps {
   onVolumeStepChange: (step: number) => void;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
-  hueTheme: HueTheme;
-  onHueThemeChange: (hue: HueTheme) => void;
-  // Settings > Color > Separate Animation Area Color, and the animation area's
-  // own Color while it's on.
-  separateAnimationHue: boolean;
-  onSeparateAnimationHueChange: (separate: boolean) => void;
-  animationHue: HueTheme;
-  onAnimationHueChange: (hue: HueTheme) => void;
+  // Settings > Color: a hue per area, and Soft or Rich for both.
+  mainColor: ColorName;
+  onMainColorChange: (color: ColorName) => void;
+  animationColor: ColorName;
+  onAnimationColorChange: (color: ColorName) => void;
+  colorVividness: Vividness;
+  onColorVividnessChange: (vividness: Vividness) => void;
   // Settings > Advanced > Tap Tempo's session tuning (see tapTempo.ts).
   tapAlgorithm: TapAlgorithm;
   onTapAlgorithmChange: (algorithm: TapAlgorithm) => void;
@@ -249,10 +251,16 @@ function themeLabel(theme: Theme): string {
 }
 
 // Settings > Color's row value, in on-screen order (animation area first).
-function colorLabel(hue: HueTheme, separateAnimationHue: boolean, animationHue: HueTheme): string {
-  if (!separateAnimationHue || animationHue === hue) return paletteLabel(hue);
-  return `${paletteLabel(animationHue)} · ${paletteLabel(hue)}`;
+function colorSummary(main: ColorName, anim: ColorName, vividness: Vividness): string {
+  const hues = main === anim ? colorLabel(main) : `${colorLabel(anim)} · ${colorLabel(main)}`;
+  return `${hues}, ${vividness === 'rich' ? 'Rich' : 'Soft'}`;
 }
+
+// Settings > Color's two swatch rows, in on-screen order.
+const COLOR_AREAS = [
+  { key: 'anim', title: 'Animation Area' },
+  { key: 'main', title: 'Main Area' },
+] as const;
 
 const TAP_ALGORITHM_OPTIONS: { key: TapAlgorithm; label: string }[] = [
   { key: 'average', label: 'Average' },
@@ -267,12 +275,12 @@ export function SettingsSheet({
   onVolumeStepChange,
   theme,
   onThemeChange,
-  hueTheme,
-  onHueThemeChange,
-  separateAnimationHue,
-  onSeparateAnimationHueChange,
-  animationHue,
-  onAnimationHueChange,
+  mainColor,
+  onMainColorChange,
+  animationColor,
+  onAnimationColorChange,
+  colorVividness,
+  onColorVividnessChange,
   tapAlgorithm,
   onTapAlgorithmChange,
   tapAverageGaps,
@@ -343,7 +351,6 @@ export function SettingsSheet({
 }: SettingsSheetProps) {
   const [page, setPage] = useState<SettingsPage>('root');
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
-  const [colorArea, setColorArea] = useState<ColorArea>('main');
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
   const [restoredJustNow, setRestoredJustNow] = useState(false);
@@ -448,70 +455,39 @@ export function SettingsSheet({
   }
 
   if (page === 'color') {
-    const areas: { key: ColorArea; label: string; value: HueTheme }[] = [
-      ...(separateAnimationHue ? [{ key: 'anim' as const, label: 'Animation area', value: animationHue }] : []),
-      { key: 'main', label: 'Main area', value: hueTheme },
-    ];
-    // With the toggle off only Main area shows, whichever was selected.
-    const area = separateAnimationHue ? colorArea : 'main';
-    const selected = area === 'anim' ? animationHue : hueTheme;
-    const onPick = area === 'anim' ? onAnimationHueChange : onHueThemeChange;
+    const picks = { anim: [animationColor, onAnimationColorChange], main: [mainColor, onMainColorChange] } as const;
     return (
       <SettingsPageShell title="Color" onBack={() => setPage('root')} onDone={onClose} headerSlot={headerSlot}>
         <LookToggle
-          label="Separate Animation Area Color"
-          on={separateAnimationHue}
-          onChange={onSeparateAnimationHueChange}
+          label="Rich Colors"
+          on={colorVividness === 'rich'}
+          onChange={(on) => onColorVividnessChange(on ? 'rich' : 'soft')}
         />
-        <p className="settings-hint">
-          {separateAnimationHue
-            ? 'Pick an area, then its Color below.'
-            : 'One Color for the whole screen, animation area included.'}
-        </p>
-        <div className="settings-color-areas" role={separateAnimationHue ? 'tablist' : undefined} data-kbd-grid>
-          {areas.map(({ key, label, value }) => (
-            <button
-              key={key}
-              type="button"
-              role={separateAnimationHue ? 'tab' : undefined}
-              aria-selected={separateAnimationHue ? area === key : undefined}
-              className={
-                area === key ? 'settings-color-area settings-color-area--selected' : 'settings-color-area'
-              }
-              onClick={() => setColorArea(key)}
-            >
-              <span
-                className="settings-row__swatch"
-                style={{ background: ALL_PALETTES[value].highlight }}
-                aria-hidden="true"
-              />
-              <span>
-                {label}: <span className="settings-color-area__name">{paletteLabel(value)}</span>
-              </span>
-            </button>
-          ))}
-        </div>
-        {HUE_GROUPS.map(({ label, options }) => (
-          <div key={label} className="settings-swatches">
-            <h3 className="settings-swatches__title">{label}</h3>
-            <div className="settings-swatches__grid" data-kbd-grid>
-              {options.map(({ key, label: name, swatch }) => (
-                <button
-                  key={key}
-                  type="button"
-                  className={
-                    selected === key ? 'settings-swatch settings-swatch--selected' : 'settings-swatch'
-                  }
-                  style={{ '--swatch': swatch } as CSSProperties}
-                  title={name}
-                  aria-label={name}
-                  aria-pressed={selected === key}
-                  onClick={() => onPick(key)}
-                />
-              ))}
+        <p className="settings-hint">On: deeper, more colorful. Off: Soft, paler and gentler. Applies to both areas.</p>
+        {COLOR_AREAS.map(({ key, title }) => {
+          const [selected, onPick] = picks[key];
+          return (
+            <div key={key} className="settings-swatches">
+              <h3 className="settings-swatches__title">
+                {title}: <span className="settings-swatches__name">{colorLabel(selected)}</span>
+              </h3>
+              <div className="settings-swatches__grid" data-kbd-grid>
+                {HUES.map(({ name, label }) => (
+                  <button
+                    key={name}
+                    type="button"
+                    className={selected === name ? 'settings-swatch settings-swatch--selected' : 'settings-swatch'}
+                    style={{ '--swatch': ALL_PALETTES[paletteKey(name, colorVividness)].highlight } as CSSProperties}
+                    title={label}
+                    aria-label={`${title}: ${label}`}
+                    aria-pressed={selected === name}
+                    onClick={() => onPick(name)}
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </SettingsPageShell>
     );
   }
@@ -1281,7 +1257,7 @@ export function SettingsSheet({
           <button type="button" className="settings-row" onClick={() => setPage('color')}>
             <span>Color</span>
             <span className="settings-row__trailing">
-              <span className="settings-row__value">{colorLabel(hueTheme, separateAnimationHue, animationHue)}</span>
+              <span className="settings-row__value">{colorSummary(mainColor, animationColor, colorVividness)}</span>
               <ChevronRightIcon className="settings-row__chevron" />
             </span>
           </button>
