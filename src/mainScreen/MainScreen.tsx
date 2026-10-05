@@ -886,6 +886,7 @@ export function MainScreen() {
             onBeatCounterChange={setBeatCounter}
             beatCounterAvailable={beatCounterAvailable}
             downbeatFlash={downbeatFlash}
+            flashAvailable={liveCount !== null}
             onDownbeatFlashChange={setDownbeatFlash}
           />
         )}

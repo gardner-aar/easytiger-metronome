@@ -17,6 +17,10 @@ interface VisualSheetProps {
   // and say why, but still change the setting (it's kept for Pendulum).
   beatCounterAvailable: boolean;
   downbeatFlash: DownbeatFlash;
+  // False with Count off: there's no beat 1, so nothing flashes. Greyed and
+  // explained like Beat Count, still changeable. Live: Count can change with
+  // the sheet open (keyboard).
+  flashAvailable: boolean;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
 }
 
@@ -42,6 +46,7 @@ export function VisualSheet({
   onBeatCounterChange,
   beatCounterAvailable,
   downbeatFlash,
+  flashAvailable,
   onDownbeatFlashChange,
 }: VisualSheetProps) {
   useSettingsKeyboardNav({ isOpen, page: 'visual', headerSlot, onClose });
@@ -62,7 +67,14 @@ export function VisualSheet({
       {!beatCounterAvailable && <p className="picker-note">N/A because Bounce shows count already</p>}
 
       <h3 className="settings-section-title">Flash Downbeat</h3>
-      <ChipRow label="Flash Downbeat" chips={flashChips} selected={downbeatFlash} onSelect={onDownbeatFlashChange} />
+      <ChipRow
+        label="Flash Downbeat"
+        chips={flashChips}
+        selected={downbeatFlash}
+        onSelect={onDownbeatFlashChange}
+        dimmed={!flashAvailable}
+      />
+      {!flashAvailable && <p className="picker-note">N/A because Count is off, so no downbeat.</p>}
     </SettingsPageShell>
   );
 }
