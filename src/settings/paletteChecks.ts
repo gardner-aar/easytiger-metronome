@@ -210,9 +210,14 @@ export function evaluate(tokens: Tokens, floors: ReadonlyMap<string, number> = d
 // lowest ratio over every combination of the 6 hand-tuned Colors (the
 // "Classics": Apricot, Burgundy, Teal, ...), which the app shipped for weeks,
 // when the Color set was cut to 5 hues x Soft/Rich and the Classics were
-// removed. Frozen rather than recomputed so the kept palettes' fitted values
-// didn't move (explorerPalettes.ts fits against these). A new decor pair needs
-// its floor added here; without one it has no floor at all.
+// removed. Until then they were computed from the Classics on every run, so
+// without them every decor floor would become 0 (anything passes), and
+// recomputing from the remaining palettes would be circular (each checked
+// against a minimum taken over itself, so nothing could ever fail). Frozen,
+// the audit still catches a recipe change that fades a decor pair. (Not
+// needed to keep the kept palettes' colors: none of them were ever nudged for
+// a decor pair, so they come out the same with no floors at all.) A new decor
+// pair needs its floor added here; without one it has no floor at all.
 const DECOR_FLOORS: ReadonlyMap<string, number> = new Map<string, number>([
   ["accent (fill/stroke) on bg", 1.4830727290169554],
   ["anim-mark (Pendulum case, Karaoke box outline) on anim-bg", 1.4488562274663854],
