@@ -726,7 +726,7 @@ export function MainScreen() {
 
   const beatCounterAvailable = !karaokeShowsCount;
   const pendingSound = soundPending(pendingTransition);
-  const visualParts = visualPillParts(animationKey, beatCounter, beatCounterAvailable, downbeatFlash);
+  const visualParts = visualPillParts(animationKey, beatCounter, beatCounterAvailable, downbeatFlash, liveCount);
   const soundParts = soundPillParts(soundMode, clickConfig, clickConfig.clickKit, drumGrooveKey);
 
   return (

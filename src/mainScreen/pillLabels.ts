@@ -10,16 +10,18 @@ import type { AnimationKey } from '../persistence/appState';
 // out whatever is off. Pure, so the wording is easy to check.
 
 // "Pendulum · Count · Flash". Count only where the Beat Counter actually
-// shows (never on Bounce, which shows the bar itself).
+// shows (never on Bounce, which shows the bar itself). Flash only with a
+// Count: with Count off there's no beat 1, so nothing flashes.
 export function visualPillParts(
   animationKey: AnimationKey,
   beatCounter: boolean,
   beatCounterAvailable: boolean,
   downbeatFlash: DownbeatFlash,
+  count: CountValue,
 ): string[] {
   const parts = [animationLabel(animationKey)];
   if (beatCounter && beatCounterAvailable) parts.push('Count');
-  if (downbeatFlash !== 'off') parts.push('Flash');
+  if (downbeatFlash !== 'off' && count !== null) parts.push('Flash');
   return parts;
 }
 
