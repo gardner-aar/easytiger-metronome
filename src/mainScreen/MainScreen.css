@@ -264,6 +264,20 @@
   }
 }
 
+/* Debug Drag Overlay: the outline of the Start/Stop tap zone (Settings >
+   Controls > Tap Animation to Start/Stop; its width is Advanced >
+   Animations > Tap Area Width, % of this area, centered, full height). */
+.main-screen__anim-tap-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 2px dashed #ffd400;
+  pointer-events: none;
+  z-index: 5;
+}
+
 /* The animation area's own toast (MainScreen.tsx, animToast): centered in the
    area's top third. The same look as the Sound pill's toast
    (BpmSoundRow.css). */

@@ -13,6 +13,7 @@ import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { checkForUpdate } from '../pwa/checkForUpdate';
 import {
   ADVANCED_DEFAULTS,
+  ANIM_TAP_ZONE_WIDTH_RANGE,
   BPM_DIAL_FONT_SIZE_MAX,
   BPM_DIAL_FONT_SIZE_MIN,
   BPM_NUMBER_SIZE_MAX,
@@ -197,6 +198,12 @@ interface SettingsSheetProps {
   onVolumeDebugOverlayChange: (enabled: boolean) => void;
   onQueueDebugOverlayChange: (enabled: boolean) => void;
   pendulumArcWidth: number;
+  // Settings > Controls > Tap Animation to Start/Stop, and its zone's width
+  // (Advanced > Animations), % of the animation area.
+  animTapPlayStop: boolean;
+  onAnimTapPlayStopChange: (on: boolean) => void;
+  animTapZoneWidth: number;
+  onAnimTapZoneWidthChange: (width: number) => void;
   onPendulumArcWidthChange: (width: number) => void;
   pendulumStopFallbackThreshold: number;
   onPendulumStopFallbackThresholdChange: (threshold: number) => void;
@@ -315,6 +322,10 @@ export function SettingsSheet({
   onVolumeDebugOverlayChange,
   onQueueDebugOverlayChange,
   pendulumArcWidth,
+  animTapPlayStop,
+  onAnimTapPlayStopChange,
+  animTapZoneWidth,
+  onAnimTapZoneWidthChange,
   onPendulumArcWidthChange,
   pendulumStopFallbackThreshold,
   onPendulumStopFallbackThresholdChange,
@@ -1014,6 +1025,21 @@ export function SettingsSheet({
   if (page === 'advAnimations') {
     return (
       <SettingsPageShell title="Animations" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
+        <h3 className="settings-section-title">Tap to Start/Stop</h3>
+        <LookSlider
+          label="Tap Area Width"
+          value={animTapZoneWidth}
+          display={`${animTapZoneWidth}%`}
+          range={ANIM_TAP_ZONE_WIDTH_RANGE}
+          scale={['Narrower', 'Wider']}
+          onChange={onAnimTapZoneWidthChange}
+        />
+        <p className="settings-hint">
+          How much of the animation area's width, centered, starts and stops the metronome on a tap (Settings &gt;
+          Controls). The full height counts. Swiping to change the animation works anywhere. Debug Drag Overlay
+          outlines it.
+        </p>
+
         <h3 className="settings-section-title">Bounce</h3>
         <LookSlider
           label="Item Gap"
@@ -1266,8 +1292,8 @@ export function SettingsSheet({
           {tipsRestoredJustNow && <span className="settings-restore__status">Tips will show again</span>}
         </div>
         <p className="settings-hint">
-          Shows the one-time tips again -- "Double-tap sets BPM" and "Double-tap MM snap On" -- without changing any
-          other setting.
+          Shows the one-time tips again -- "Double-tap sets BPM", "Double-tap MM snap On" and the animation tap's
+          "Started"/"Stopped" -- without changing any other setting.
         </p>
 
         <ul className="settings-list">
@@ -1339,6 +1365,13 @@ export function SettingsSheet({
           </button>
         </li>
       </ul>
+
+      <h3 className="settings-section-title">Controls</h3>
+      <LookToggle label="Tap Animation to Start/Stop" on={animTapPlayStop} onChange={onAnimTapPlayStopChange} />
+      <p className="settings-hint">
+        A tap in the middle of the animation starts or stops the metronome, like pausing a video. Swiping still changes
+        the animation.
+      </p>
 
       <ul className="settings-list">
         <li>

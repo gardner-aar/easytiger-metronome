@@ -32,6 +32,7 @@ import { applyHue, applyTheme, type Theme } from '../settings/theme';
 import { paletteKey, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import {
   ADVANCED_DEFAULTS,
+  ANIM_TAP_TOAST_MAX,
   loadPersistedState,
   savePersistedState,
   type AnimationKey,
@@ -59,6 +60,12 @@ const SAVE_DEBOUNCE_MS = 400;
 // Area doesn't count as a swipe -- lets a stray tap/wobble pass through
 // without switching animations.
 const SWIPE_THRESHOLD_PX = 60;
+
+// Settings > Controls > Tap Animation to Start/Stop: a touch that stays
+// within this many px and lifts within this many ms is a tap, not a swipe
+// or a hold.
+const ANIM_TAP_SLOP_PX = 10;
+const ANIM_TAP_MAX_MS = 500;
 
 // Swipe order for the Animation Area (see onAnimationPointerUp) is
 // ANIMATION_ORDER (animationList.ts) -- swiping left advances, swiping right
@@ -108,6 +115,9 @@ export function MainScreen() {
   const [animationColor, setAnimationColor] = useState<ColorName>(persisted.animationColor);
   const [colorVividness, setColorVividness] = useState<Vividness>(persisted.colorVividness);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
+  const [animTapPlayStop, setAnimTapPlayStop] = useState(persisted.animTapPlayStop);
+  const [animTapZoneWidth, setAnimTapZoneWidth] = useState(persisted.animTapZoneWidth);
+  const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
   const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
@@ -287,6 +297,9 @@ export function MainScreen() {
       animationColor,
       colorVividness,
       beatCounter,
+      animTapPlayStop,
+      animTapZoneWidth,
+      animTapToastsShown,
       downbeatFlash,
       tapAverageGaps,
       tapMinTaps,
@@ -334,6 +347,9 @@ export function MainScreen() {
       animationColor,
       colorVividness,
       beatCounter,
+      animTapPlayStop,
+      animTapZoneWidth,
+      animTapToastsShown,
       downbeatFlash,
       tapAverageGaps,
       tapMinTaps,
@@ -409,6 +425,8 @@ export function MainScreen() {
     setTapEmaAlpha(ADVANCED_DEFAULTS.tapEmaAlpha);
     setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
     setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
+    setAnimTapZoneWidth(ADVANCED_DEFAULTS.animTapZoneWidth);
+    setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
     setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
@@ -449,7 +467,9 @@ export function MainScreen() {
   // (no per-move drag-following, no crossfade) so the old animation's rAF
   // loop unmounts and the new one mounts on the same frame, with the two
   // never running -- or being drawn -- at once.
-  const swipeStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; t: number; inTapZone: boolean } | null>(null);
+  // Set by a tap that just played/stopped, for that same tap's click (below).
+  const animTapClickRef = useRef(false);
 
   // Shared by the swipe gesture below and the animation keyboard shortcuts
   // -- same wraparound stepping either way.
@@ -475,7 +495,12 @@ export function MainScreen() {
     // -- and so its click -- to this div instead, so the chevrons did nothing
     // with a mouse (touch still worked).
     if ((e.target as Element).closest('button')) return;
-    swipeStartRef.current = { x: e.clientX, y: e.clientY };
+    // Settings > Controls > Tap Animation to Start/Stop: only a tap that
+    // starts in the centered zone (Advanced > Animations > Tap Area Width,
+    // full height) counts, so the sides stay free for swiping.
+    const rect = e.currentTarget.getBoundingClientRect();
+    const inTapZone = Math.abs(e.clientX - (rect.left + rect.width / 2)) <= (rect.width * animTapZoneWidth) / 200;
+    swipeStartRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, inTapZone };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -490,8 +515,36 @@ export function MainScreen() {
     if (!start) return;
     const dx = e.clientX - start.x;
     const dy = e.clientY - start.y;
+    const isTap =
+      Math.abs(dx) <= ANIM_TAP_SLOP_PX && Math.abs(dy) <= ANIM_TAP_SLOP_PX && e.timeStamp - start.t <= ANIM_TAP_MAX_MS;
+    if (isTap) {
+      if (animTapPlayStop && start.inTapZone && e.button === 0) animTapPlayStopNow();
+      return;
+    }
     if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
     stepAnimation(dx < 0 ? 1 : -1);
+  }
+
+  // A tap acts on pointerup -- a completed gesture, which iOS Safari's audio
+  // unlock wants anyway, and it can't be the start of a swipe until then.
+  // Shows "Started"/"Stopped" the first ANIM_TAP_TOAST_MAX times, so a
+  // surprised student or teacher learns what happened.
+  function animTapPlayStopNow() {
+    const wasPlaying = isPlaying;
+    animTapClickRef.current = true;
+    void handlePlayStop();
+    if (animTapToastsShown < ANIM_TAP_TOAST_MAX) {
+      showAnimToast(wasPlaying ? 'Stopped · tap again to start' : 'Started · tap again to stop');
+      setAnimTapToastsShown(animTapToastsShown + 1);
+    }
+  }
+
+  // The same tap's click: a second, independent resume() (CLAUDE.md
+  // "AudioContext autoplay unlock"), only resuming, never toggling again.
+  function onAnimationClick() {
+    if (!animTapClickRef.current) return;
+    animTapClickRef.current = false;
+    void resumeAudioContext();
   }
 
   function onAnimationPointerCancel() {
@@ -755,7 +808,12 @@ export function MainScreen() {
         onPointerDown={onAnimationPointerDown}
         onPointerUp={onAnimationPointerUp}
         onPointerCancel={onAnimationPointerCancel}
+        onClick={onAnimationClick}
       >
+        {/* Debug Drag Overlay: the Start/Stop tap zone's outline. */}
+        {dialDebugOverlay && animTapPlayStop && (
+          <div className="main-screen__anim-tap-zone" style={{ width: `${animTapZoneWidth}%` }} />
+        )}
         <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
           {/* Not with Count and Sub both off: it would be a single dot. The
               gated pattern, so it goes and comes back when the audio does. */}
@@ -969,6 +1027,10 @@ export function MainScreen() {
             onVolumeDebugOverlayChange={setVolumeDebugOverlay}
             pendulumArcWidth={pendulumArcWidth}
             onPendulumArcWidthChange={setPendulumArcWidth}
+            animTapPlayStop={animTapPlayStop}
+            onAnimTapPlayStopChange={setAnimTapPlayStop}
+            animTapZoneWidth={animTapZoneWidth}
+            onAnimTapZoneWidthChange={setAnimTapZoneWidth}
             pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
             onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             karaokeLook={karaokeLook}
@@ -1004,6 +1066,7 @@ export function MainScreen() {
             onRestoreTipCounters={() => {
               setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
               setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
+              setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
             }}
           />
         )}

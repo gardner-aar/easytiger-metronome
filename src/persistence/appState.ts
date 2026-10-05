@@ -55,6 +55,15 @@ export interface PersistedAppState {
   // (downbeatFlash.ts). Main settings, so Restore Defaults
   // leaves them.
   beatCounter: boolean;
+  // Settings > Controls > Tap Animation to Start/Stop (2026-10-04): a tap in
+  // the middle of the animation area plays/stops, like a video player's.
+  // A main setting, so not in ADVANCED_DEFAULTS. animTapZoneWidth (Settings >
+  // Advanced > Animations) is the tap zone's width, % of the area, centered;
+  // animTapToastsShown counts the "Started"/"Stopped" toasts
+  // (ANIM_TAP_TOAST_MAX retires them).
+  animTapPlayStop: boolean;
+  animTapZoneWidth: number;
+  animTapToastsShown: number;
   downbeatFlash: DownbeatFlash;
   // Settings > Advanced > Tap Tempo (see tapTempo.ts / useTapSession.ts):
   // which estimate sets the BPM (plain average of the last tapAverageGaps
@@ -183,6 +192,9 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationColor: 'rose',
   colorVividness: 'rich',
   beatCounter: true,
+  animTapPlayStop: true,
+  animTapZoneWidth: 60,
+  animTapToastsShown: 0,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   tapAlgorithm: 'ema',
   tapAverageGaps: 4,
@@ -320,6 +332,8 @@ export const ADVANCED_DEFAULTS = {
   volumeDebugOverlay: DEFAULT_APP_STATE.volumeDebugOverlay,
   pendulumArcWidth: DEFAULT_APP_STATE.pendulumArcWidth,
   pendulumStopFallbackThreshold: DEFAULT_APP_STATE.pendulumStopFallbackThreshold,
+  animTapZoneWidth: DEFAULT_APP_STATE.animTapZoneWidth,
+  animTapToastsShown: DEFAULT_APP_STATE.animTapToastsShown,
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   volumeStep: DEFAULT_APP_STATE.volumeStep,
@@ -387,6 +401,11 @@ function isValidOuterStartRadius(v: unknown): v is number {
     v <= DIAL_OUTER_START_RADIUS_MAX
   );
 }
+
+// Settings > Advanced > Animations > Tap Area Width (% of the animation
+// area, centered), and how many times Start/Stop by tap shows its toast.
+export const ANIM_TAP_ZONE_WIDTH_RANGE = { min: 20, max: 100, step: 5 };
+export const ANIM_TAP_TOAST_MAX = 4;
 
 function isValidSnapToastsShown(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= SNAP_TOAST_MAX;
@@ -564,6 +583,17 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.bpmRowDialOffset,
     dialBottomSpace: isValidDialBottomSpace(p.dialBottomSpace) ? p.dialBottomSpace : DEFAULT_APP_STATE.dialBottomSpace,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
+    animTapPlayStop: typeof p.animTapPlayStop === 'boolean' ? p.animTapPlayStop : DEFAULT_APP_STATE.animTapPlayStop,
+    animTapZoneWidth: inRange(p.animTapZoneWidth, ANIM_TAP_ZONE_WIDTH_RANGE)
+      ? p.animTapZoneWidth
+      : DEFAULT_APP_STATE.animTapZoneWidth,
+    animTapToastsShown:
+      typeof p.animTapToastsShown === 'number' &&
+      Number.isInteger(p.animTapToastsShown) &&
+      p.animTapToastsShown >= 0 &&
+      p.animTapToastsShown <= ANIM_TAP_TOAST_MAX
+        ? p.animTapToastsShown
+        : DEFAULT_APP_STATE.animTapToastsShown,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
