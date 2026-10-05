@@ -121,8 +121,9 @@ export interface PersistedAppState {
   // (animRowLook, the Animation Row's look test, was removed 2026-09-30 with
   // the row; the Animation Switcher before it, animSwitcher, 2026-09-29. Saved
   // values are ignored.)
-  // The Sound sheet's Filter (-3 darkest .. 0 off) -- see outputBus.ts.
-  // A listener setting, so not part of ADVANCED_DEFAULTS. (An earlier build
+  // Settings > Advanced > Audio > Darken, the Filter (-3 darkest .. 0 off) --
+  // see outputBus.ts. In ADVANCED_DEFAULTS since it moved there 2026-10-04
+  // (a listener setting on the main page before that). (An earlier build
   // saved this as `tone`, -1..1; that key is simply ignored now.)
   darken: number;
   // Settings > Advanced > Click Sound Levels -- see clickKits.ts.
@@ -311,6 +312,7 @@ export const ADVANCED_DEFAULTS = {
   karaokeLook: DEFAULT_APP_STATE.karaokeLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   volumeStep: DEFAULT_APP_STATE.volumeStep,
+  darken: DEFAULT_APP_STATE.darken,
   bpmDialFontSize: DEFAULT_APP_STATE.bpmDialFontSize,
   bpmNumberWeight: DEFAULT_APP_STATE.bpmNumberWeight,
   bpmNumberSize: DEFAULT_APP_STATE.bpmNumberSize,

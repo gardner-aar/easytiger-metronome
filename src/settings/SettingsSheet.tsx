@@ -205,10 +205,10 @@ interface SettingsSheetProps {
   persistedState: PersistedAppState;
   // Per-role level offsets for the sample Click Sounds (clickKits.ts) --
   // also applied to the Click Sound preview (the Sound sheet's, and the one
-  // Sound & EQ's Filter plays on release).
+  // Advanced > Audio's Darken plays on release).
   clickRoleGainsDb: ClickRoleGainsDb;
   onClickRoleGainDbChange: (role: ClickRole, db: number) => void;
-  // Sound & EQ > Filter (-3 darkest .. 0 off, outputBus.ts). Releasing the
+  // Advanced > Audio > Darken (-3 darkest .. 0 off, outputBus.ts). Releasing the
   // slider plays the current Click Sound's preview, only while stopped (while
   // playing the change is audible live).
   darken: number;
@@ -1062,18 +1062,6 @@ export function SettingsSheet({
   if (page === 'advAudio') {
     return (
       <SettingsPageShell title="Audio" advanced onBack={() => setPage('advanced')} onDone={onClose} headerSlot={headerSlot}>
-        <LookSlider
-          label="Volume Step"
-          value={volumeStep}
-          display={`${volumeStep}%`}
-          range={VOLUME_STEP_RANGE}
-          scale={['Finer', 'Coarser']}
-          onChange={onVolumeStepChange}
-        />
-        <p className="settings-hint">
-          How far the volume slider moves at a time. Double-tap the slider to mute; double-tap again to go back to where
-          it was.
-        </p>
         {/* Tuning tool for balancing the sample Click Sounds by ear (see
             clickKits.ts). Applies live while the metronome is playing, and to
             the Click Sound picker's preview. Synth sounds are unaffected. */}
@@ -1095,6 +1083,32 @@ export function SettingsSheet({
             />
           </div>
         ))}
+        {/* The Filter: everything the metronome plays (clicks and drum grooves).
+            In the Sound sheet until 2026-10-01, Settings' main page (Sound &
+            EQ) until 2026-10-04. */}
+        <DarkenSlider
+          darken={darken}
+          onChange={onDarkenChange}
+          onRelease={() => {
+            if (!isPlaying) void preview.start(clickKit);
+          }}
+        />
+        <p className="settings-hint">
+          Softens the high end of everything the metronome plays, if the sound is a little harsh on your speaker, room
+          or headphones.
+        </p>
+        <LookSlider
+          label="Volume Step"
+          value={volumeStep}
+          display={`${volumeStep}%`}
+          range={VOLUME_STEP_RANGE}
+          scale={['Finer', 'Coarser']}
+          onChange={onVolumeStepChange}
+        />
+        <p className="settings-hint">
+          How far the volume slider moves at a time. Double-tap the slider to mute; double-tap again to go back to where
+          it was.
+        </p>
       </SettingsPageShell>
     );
   }
@@ -1238,7 +1252,7 @@ export function SettingsSheet({
       <SettingsPageShell title="Restore Defaults" advanced onBack={() => setPage('advDebug')} onDone={onClose} headerSlot={headerSlot}>
         <p className="settings-hint">
           Resets every Advanced setting to its default: the main layout, dial and tap tuning, animations, click levels,
-          fonts and the debug switches. Your BPM, volume, Sound and Visual choices, Keyboard Shortcuts, Theme and Color
+          Darken, fonts and the debug switches. Your BPM, volume, Sound and Visual choices, Keyboard Shortcuts, Theme and Color
           aren't changed.
         </p>
         <div className="settings-restore">
@@ -1282,21 +1296,6 @@ export function SettingsSheet({
           </button>
         </li>
       </ul>
-
-      {/* The Filter: everything the metronome plays (clicks and drum grooves),
-          so it lives here rather than in the Sound sheet (until 2026-10-01). */}
-      <h3 className="settings-section-title">Sound &amp; EQ</h3>
-      <DarkenSlider
-        darken={darken}
-        onChange={onDarkenChange}
-        onRelease={() => {
-          if (!isPlaying) void preview.start(clickKit);
-        }}
-      />
-      <p className="settings-hint">
-        Softens the high end of everything the metronome plays, if the sound is a little harsh on your speaker, room or
-        headphones.
-      </p>
 
       <ul className="settings-list">
         <li>

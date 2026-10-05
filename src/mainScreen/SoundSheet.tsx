@@ -49,7 +49,7 @@ const subChips: readonly Chip<string>[] = SUBDIVISION_OPTIONS.map(({ label, subd
 // The Sound pill's sheet (BpmSoundRow.tsx; 2026-09-30, replacing the
 // Click/Count/Sub row and Settings > Click Sound): the sound mode, the click
 // pattern and Click Sound (a drill-down list since 2026-10-01), or the drum
-// groove. (The Filter moved to Settings > Sound & EQ 2026-10-01.) Changes made
+// groove. (The Filter moved to Settings 2026-10-01; it's Advanced > Audio > Darken now.) Changes made
 // while playing are queued to land on the beat (docs/spec-transitions.md); the
 // waiting choice pulses. The same settings as the D / C / S / G / W keys.
 export function SoundSheet({

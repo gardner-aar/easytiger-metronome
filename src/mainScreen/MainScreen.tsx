@@ -423,6 +423,7 @@ export function MainScreen() {
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
+    setDarken(ADVANCED_DEFAULTS.darken);
     setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
     setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
     setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);

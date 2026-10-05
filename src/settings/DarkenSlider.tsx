@@ -18,8 +18,9 @@ interface DarkenSliderProps {
   onRelease: () => void;
 }
 
-// The Filter's slider (Settings > Sound & EQ since 2026-10-01; the Sound sheet
-// before that, Settings > Click Sound before that). onRelease is on the native
+// The Filter's slider (Settings > Advanced > Audio since 2026-10-04; Settings >
+// Sound & EQ from 2026-10-01, the Sound sheet before that, Settings > Click
+// Sound before that). onRelease is on the native
 // `change` event, not React's onChange, which fires all through a drag; the
 // listener reads the latest handler through a ref.
 export function DarkenSlider({ darken, onChange, onRelease }: DarkenSliderProps) {
