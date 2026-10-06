@@ -33,13 +33,16 @@
   --play-size: 80px;
   /* The four corner buttons (-, +, volume, Tap), one size. */
   --ml-tap-size: 48px;
-  /* Their centers, as % of the dial's 320-unit square: 180 units from its
-     center at 38 degrees above the horizontal (- and +) and 43 below (volume,
-     Tap): 180 * cos|sin(angle) / 320. 180 keeps a 48px button's touch area
-     (radius + 6px) off the ring's thumb (radius 139.5). */
-  --ml-corner-top-dx: 44.326%;
+  /* Their centers, as % of the dial's 320-unit square, from its center: one
+     sideways offset for all four, so the left pair and the right pair line up
+     in columns (2026-10-06; the bottom pair sat ~10 units further in before),
+     and a height for each pair -- the top pair clear of the BPM/Sound row, the
+     bottom pair beside the ring's open ends. In units: 141.8 sideways, 110.8
+     up, 122.8 down. The nearest of them, the top pair at ~179 units from the
+     center, keeps a 48px button's touch area (radius + 6px) ~10 units off the
+     ring's thumb (radius 139.5). */
+  --ml-corner-dx: 44.326%;
   --ml-corner-top-dy: 34.631%;
-  --ml-corner-bottom-dx: 41.139%;
   --ml-corner-bottom-dy: 38.362%;
   /* The - and + glyphs: an 18px box, with a 2px line converted to its 24-unit
      viewBox (2 * 24 / 18). */

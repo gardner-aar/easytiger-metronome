@@ -187,9 +187,9 @@
 /* The ring box's four corners (BPMDial.tsx's corner slots and Tap): - and +
    at the top, the volume button and Tap at the bottom, level with the ring's
    open ends. All four share one size (--ml-tap-size), one look (an --accent ring on the
-   page's background) and one distance of their centers from the dial's
-   center, along fixed angles: MainScreen.css's --ml-corner-{top,bottom}-
-   {dx,dy}, % of .bpm-dial__ring (the dial's square, their containing block), so they scale
+   page's background) and one sideways offset from the dial's center, so they
+   form two columns, with a height per pair: MainScreen.css's --ml-corner-dx
+   and --ml-corner-{top,bottom}-dy, % of .bpm-dial__ring (the dial's square, their containing block), so they scale
    with the dial. Each is anchored by the sides facing its corner -- Tap's
    wrapper by right/bottom, so a tap session grows it up and to the left.
    z-index: above the BPM/Sound row (BpmSoundRow.css), which
@@ -209,11 +209,11 @@
 }
 
 .bpm-dial__corner--top-left {
-  left: calc(50% - var(--ml-corner-top-dx) - var(--corner-half));
+  left: calc(50% - var(--ml-corner-dx) - var(--corner-half));
 }
 
 .bpm-dial__corner--top-right {
-  right: calc(50% - var(--ml-corner-top-dx) - var(--corner-half));
+  right: calc(50% - var(--ml-corner-dx) - var(--corner-half));
 }
 
 .bpm-dial__corner--bottom-left,
@@ -222,12 +222,12 @@
 }
 
 .bpm-dial__corner--bottom-left {
-  left: calc(50% - var(--ml-corner-bottom-dx) - var(--corner-half));
+  left: calc(50% - var(--ml-corner-dx) - var(--corner-half));
   --round-btn-size: var(--ml-tap-size);
 }
 
 .bpm-dial__corner--bottom-right {
-  right: calc(50% - var(--ml-corner-bottom-dx) - var(--corner-half));
+  right: calc(50% - var(--ml-corner-dx) - var(--corner-half));
 }
 
 /* Tap: the corners' shared look (see above), its label in --text-primary.
