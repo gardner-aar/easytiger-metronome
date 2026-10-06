@@ -27,6 +27,16 @@ const LOOKAHEAD_MS = 25;
 // overlay (Settings > Advanced > Queue Debug Overlay).
 export const SCHEDULE_AHEAD_SEC = 0.1;
 
+// A slice whose time has already passed by more than this when it's reached
+// (the loop woke up too late, e.g. a long main-thread stall during a phone
+// rotation) is skipped silently instead of played. start() plays a past time
+// immediately, so playing it would bunch the missed clicks together after
+// the gap; skipping keeps the grid, so the next click heard lands exactly
+// where it would have. Small, since a flam is audible from ~10-20ms. The
+// first slice after start() can never be skipped: start() schedules it
+// synchronously, 50ms in the future.
+const LATE_TOLERANCE_SEC = 0.005;
+
 export type SoundMode = 'click' | 'drums';
 
 export type CountValue = 2 | 3 | 4 | null;
@@ -550,9 +560,18 @@ export class MetronomeScheduler {
       this.committed.shift();
     }
 
+    let skipped = 0;
+    let maxLateMs = 0;
     while (this.nextNoteTime < now + SCHEDULE_AHEAD_SEC) {
-      this.scheduleNextSlice();
+      const lateSec = now - this.nextNoteTime;
+      const late = lateSec > LATE_TOLERANCE_SEC;
+      if (late) {
+        skipped += 1;
+        maxLateMs = Math.max(maxLateMs, lateSec * 1000);
+      }
+      this.scheduleNextSlice(late);
     }
+    if (skipped > 0) info(`[scheduler] skipped ${skipped} late slice(s)`, { maxLateMs: Math.round(maxLateMs) });
 
     this.timerId = setTimeout(this.tick, LOOKAHEAD_MS);
   };
@@ -560,9 +579,8 @@ export class MetronomeScheduler {
   // Diagnostics only -- logs (info, so it's in Info Logs) when a tick came
   // late enough to matter, to tell apart the two ways a click can drop out:
   // - main-thread stall: the tick itself was late (wall gap far over
-  //   LOOKAHEAD_MS). If the queue ran dry (`margin` < 0), slices whose time
-  //   has passed are about to be scheduled in the past, and start() plays
-  //   those immediately -- a gap, then a pile-up of clicks.
+  //   LOOKAHEAD_MS). If the queue ran dry (`margin` < 0), the slices whose
+  //   time has passed are skipped (LATE_TOLERANCE_SEC) -- a silent gap.
   // - audio-clock stall: wall time moved on but currentTime didn't keep up,
   //   i.e. the audio rendering itself paused (an iOS audio session hiccup),
   //   which no scheduling change on our side could prevent.
@@ -580,7 +598,7 @@ export class MetronomeScheduler {
     const mainStall = wallGapMs > LOOKAHEAD_MS + 50;
     const audioStall = wallGapMs > 60 && audioGapMs < wallGapMs * 0.5;
     if (!mainStall && !audioStall && marginMs >= 0) return;
-    info(`[scheduler] stall: ${marginMs < 0 ? 'UNDERRUN (clicks late)' : audioStall ? 'audio clock' : 'main thread'}`, {
+    info(`[scheduler] stall: ${marginMs < 0 ? 'UNDERRUN (late clicks skipped)' : audioStall ? 'audio clock' : 'main thread'}`, {
       wallGapMs: Math.round(wallGapMs),
       audioGapMs: Math.round(audioGapMs),
       marginMs: Math.round(marginMs),
@@ -588,7 +606,10 @@ export class MetronomeScheduler {
     });
   }
 
-  private scheduleNextSlice(): void {
+  // `silent`: advance the grid exactly as usual (position, queued
+  // transitions, the recent beats/slices the animations read) but sound
+  // nothing -- see LATE_TOLERANCE_SEC.
+  private scheduleNextSlice(silent = false): void {
     const isDrums = this.activeSoundMode === 'drums';
     const groove = DRUM_GROOVES[this.activeGrooveKey];
     const count = isDrums ? groove.count : this.activePattern.count;
@@ -600,7 +621,9 @@ export class MetronomeScheduler {
     const countPosition = count !== null ? this.beatPosition : null;
 
     const cancels: Array<() => void> = [];
-    if (isDrums) {
+    if (silent) {
+      // Nothing to sound, so nothing to commit or cancel.
+    } else if (isDrums) {
       for (const hit of groove.hits(countPosition ?? 0, this.subIndex)) {
         const sound = scheduleDrumHit(this.audioContext, this.nextNoteTime, hit.instrument, this.volume, hit.velocity);
         cancels.push(() => sound.cancel());
@@ -617,10 +640,12 @@ export class MetronomeScheduler {
       cancels.push(() => sound.cancel());
     }
 
-    this.committed.push({
-      time: this.nextNoteTime,
-      cancel: () => cancels.forEach((cancel) => cancel()),
-    });
+    if (!silent) {
+      this.committed.push({
+        time: this.nextNoteTime,
+        cancel: () => cancels.forEach((cancel) => cancel()),
+      });
+    }
 
     if (isBeatStart) {
       this.recentBeats.push({
