@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { BackArrowIcon, CheckIcon } from '../components/icons';
+import { BackArrowIcon, CheckIcon, ChevronRightIcon } from '../components/icons';
 import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
 import './SettingsSheet.css';
@@ -70,6 +70,26 @@ export function LookToggle({
         <span className="settings-toggle-knob" />
       </button>
     </div>
+  );
+}
+
+// A row that opens another page: the label, an optional current value, and a
+// chevron. Inside a <ul className="settings-list">.
+export function NavRow({ label, value, onClick }: { label: string; value?: string; onClick: () => void }) {
+  return (
+    <li>
+      <button type="button" className="settings-row" onClick={onClick}>
+        <span>{label}</span>
+        {value === undefined ? (
+          <ChevronRightIcon className="settings-row__chevron" />
+        ) : (
+          <span className="settings-row__trailing">
+            <span className="settings-row__value">{value}</span>
+            <ChevronRightIcon className="settings-row__chevron" />
+          </span>
+        )}
+      </button>
+    </li>
   );
 }
 

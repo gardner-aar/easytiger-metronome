@@ -2,6 +2,17 @@ import { nearestColorName, type ColorName, type PaletteKey, type Vividness } fro
 
 export type Theme = 'light' | 'dark' | 'system';
 
+// Settings > Theme's choices, in order (also the Z shortcut's cycle).
+export const THEME_OPTIONS: readonly { key: Theme; label: string }[] = [
+  { key: 'light', label: 'Light' },
+  { key: 'dark', label: 'Dark' },
+  { key: 'system', label: 'System' },
+];
+
+export function themeLabel(theme: Theme): string {
+  return THEME_OPTIONS.find((o) => o.key === theme)?.label ?? 'System';
+}
+
 // "System" leaves data-theme unset so index.css's prefers-color-scheme
 // media query takes over; Light/Dark set it so the higher-specificity
 // :root[data-theme=...] rules win regardless of the OS setting.

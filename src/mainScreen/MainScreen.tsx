@@ -28,7 +28,7 @@ import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from
 import { ANIMATION_ORDER } from '../animation/animationList';
 import { useTimedToast } from './useTimedToast';
 import { SettingsSheet } from '../settings/SettingsSheet';
-import { applyHue, applyTheme, type Theme } from '../settings/theme';
+import { applyHue, applyTheme, THEME_OPTIONS, themeLabel, type Theme } from '../settings/theme';
 import { paletteKey, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import {
   ADVANCED_DEFAULTS,
@@ -77,9 +77,8 @@ const VOLUME_KEY_STEP = 0.05;
 // How long a shortcut's toast (Click Sound, Theme) stays up.
 const MODE_TOAST_MS = 1500;
 
-// The Theme shortcut's cycle, in Settings > Theme's order and wording.
-const THEME_ORDER: readonly Theme[] = ['light', 'dark', 'system'];
-const THEME_LABELS: Record<Theme, string> = { light: 'Light', dark: 'Dark', system: 'System' };
+// The Theme shortcut's cycle, in Settings > Theme's order.
+const THEME_ORDER: readonly Theme[] = THEME_OPTIONS.map((o) => o.key);
 
 // A mouse or trackpad is present (live: e.g. an iPad trackpad connecting).
 function useFinePointer(): boolean {
@@ -591,7 +590,7 @@ export function MainScreen() {
         const next = cycle(THEME_ORDER, theme, id === 'themeNext' ? 1 : -1);
         setTheme(next);
         // Always shown: Dark -> System on a dark OS changes nothing visible.
-        showModeToast(`Theme: ${THEME_LABELS[next]}`);
+        showModeToast(`Theme: ${themeLabel(next)}`);
         break;
       }
       case 'help':
