@@ -201,6 +201,10 @@ export class MetronomeScheduler {
   private subIndex = 0;
   private timerId: ReturnType<typeof setTimeout> | null = null;
   private playing = false;
+  // Stall diagnostics (see checkStall): the previous tick's wall clock and
+  // audio clock, null until the first tick after start().
+  private lastTickWall: number | null = null;
+  private lastTickAudio = 0;
   private readonly recentBeats: ScheduledBeat[] = [];
   private readonly maxRecentBeats = 8;
   private readonly recentSlices: ScheduledSlice[] = [];
@@ -497,6 +501,7 @@ export class MetronomeScheduler {
     this.recentSlices.length = 0;
     this.committed.length = 0;
     this.lastTransitionContext = null;
+    this.lastTickWall = null;
     // Small head start so the first click has a moment to actually get
     // scheduled before its start time arrives.
     this.nextNoteTime = this.audioContext.currentTime + 0.05;
@@ -540,6 +545,7 @@ export class MetronomeScheduler {
     // Slices that have already sounded can no longer be canceled -- drop
     // them from `committed` so tryApplyEarly never considers a stale entry.
     const now = this.audioContext.currentTime;
+    this.checkStall(now);
     while (this.committed.length && this.committed[0].time <= now) {
       this.committed.shift();
     }
@@ -550,6 +556,37 @@ export class MetronomeScheduler {
 
     this.timerId = setTimeout(this.tick, LOOKAHEAD_MS);
   };
+
+  // Diagnostics only -- logs (info, so it's in Info Logs) when a tick came
+  // late enough to matter, to tell apart the two ways a click can drop out:
+  // - main-thread stall: the tick itself was late (wall gap far over
+  //   LOOKAHEAD_MS). If the queue ran dry (`margin` < 0), slices whose time
+  //   has passed are about to be scheduled in the past, and start() plays
+  //   those immediately -- a gap, then a pile-up of clicks.
+  // - audio-clock stall: wall time moved on but currentTime didn't keep up,
+  //   i.e. the audio rendering itself paused (an iOS audio session hiccup),
+  //   which no scheduling change on our side could prevent.
+  // Skipped while hidden: background timer throttling makes every tick ~1s.
+  private checkStall(now: number): void {
+    const wall = performance.now();
+    const prevWall = this.lastTickWall;
+    this.lastTickWall = wall;
+    const prevAudio = this.lastTickAudio;
+    this.lastTickAudio = now;
+    if (prevWall === null || document.hidden) return;
+    const wallGapMs = wall - prevWall;
+    const audioGapMs = (now - prevAudio) * 1000;
+    const marginMs = (this.nextNoteTime - now) * 1000;
+    const mainStall = wallGapMs > LOOKAHEAD_MS + 50;
+    const audioStall = wallGapMs > 60 && audioGapMs < wallGapMs * 0.5;
+    if (!mainStall && !audioStall && marginMs >= 0) return;
+    info(`[scheduler] stall: ${marginMs < 0 ? 'UNDERRUN (clicks late)' : audioStall ? 'audio clock' : 'main thread'}`, {
+      wallGapMs: Math.round(wallGapMs),
+      audioGapMs: Math.round(audioGapMs),
+      marginMs: Math.round(marginMs),
+      ctxState: this.audioContext.state,
+    });
+  }
 
   private scheduleNextSlice(): void {
     const isDrums = this.activeSoundMode === 'drums';

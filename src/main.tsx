@@ -1,6 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { error } from './debug/log'
+import { installRotationMonitor } from './debug/rotationMonitor'
 import './index.css'
 import App from './App.tsx'
 
@@ -19,6 +20,8 @@ try {
 } catch {
   // Best-effort only -- never block app startup over this.
 }
+
+installRotationMonitor()
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
