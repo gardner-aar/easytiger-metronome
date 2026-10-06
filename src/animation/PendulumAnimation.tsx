@@ -21,7 +21,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // not so much that it dominates), and at the ends of a wide swing it passes beyond the case sides, like the
 // real thing. Its short lower part ends in a counterweight inside the case,
 // sized so it clears the walls even at the widest swing -- the case's width is
-// fixed, not tied to the Swing Width setting.
+// fixed, not tied to the swing amplitude.
 //
 // The round bob slides along the upper arm to show the tempo, like a real
 // metronome's sliding weight: 40 BPM at the top of the arm, 240 just above the
@@ -52,14 +52,18 @@ const WEIGHT_W = 22;
 const WEIGHT_H = 12;
 const WEIGHT_RADIUS = 5;
 
-// Swing Width (Settings > Advanced > Animations, pendulumArcWidth) is a 0..1
-// fraction mapped into this degree range -- the arm's swing amplitude. The
-// top of the range is as wide as the drawing allows: at 60 degrees the
-// counterweight still clears the case walls (CASE_W / LOWER_ARM / WEIGHT_*
-// above are sized for it) and the arm's tip still fits in the narrowest view
-// (240 wide).
-const AMPLITUDE_MIN_DEG = 10;
-const AMPLITUDE_MAX_DEG = 60;
+// The arm's swing amplitude. Locked 2026-10-06 at what Swing Width 46% gave
+// (Settings > Advanced > Animations, a 0..1 fraction of 10-60 degrees: 10 +
+// 0.46 * 50). 60 degrees is as wide as the drawing allows: the counterweight
+// still clears the case walls there (CASE_W / LOWER_ARM / WEIGHT_* above are
+// sized for it) and the arm's tip still fits in the narrowest view (240 wide).
+const AMPLITUDE_DEG = 33;
+
+// Fraction of the current half-swing's travel: pressing Stop before this much
+// has elapsed falls back to the near side instead of continuing on to the far
+// one (see the 'fallback' mode in the frame loop). Locked 2026-10-06 (was
+// Settings > Advanced > Animations > Stop Fall-Back Threshold).
+const STOP_FALLBACK_THRESHOLD = 0.33;
 
 // Where the bob sits for a BPM, as a distance up the arm from the pivot. MM
 // values are evenly spaced, and the bob sits on the MM value nearest the BPM
@@ -69,22 +73,22 @@ function bobDistance(bpm: number): number {
   return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * (nearestMMIndex(bpm) / (MM_TICKS.length - 1));
 }
 
-// Where the metronome sits for one view and swing. Rebuilt only on resize or
-// a Swing Width change; the frame loop reads it through a ref.
+// Where the metronome sits for one view. Rebuilt only on resize; the frame
+// loop reads it through a ref.
 interface PendulumGeom {
   pivot: { x: number; y: number };
   amplitude: number;
 }
 
-function pendulumGeom(view: AnimView, arcWidthFraction: number): PendulumGeom {
-  const amplitude = AMPLITUDE_MIN_DEG + (AMPLITUDE_MAX_DEG - AMPLITUDE_MIN_DEG) * arcWidthFraction;
+function pendulumGeom(view: AnimView): PendulumGeom {
+  const amplitude = AMPLITUDE_DEG;
   const avail = view.h - view.bottomClearance;
   const top = Math.max(0, (avail - DRAWING_H) / 2);
   return { pivot: { x: view.w / 2, y: top + UPPER_ARM }, amplitude };
 }
 
 // 'fallback' mode's own timing (seconds), fixed regardless of bpm -- it
-// never has far to travel (bounded by stopFallbackThreshold), so there's no
+// never has far to travel (bounded by STOP_FALLBACK_THRESHOLD), so there's no
 // need to move fast, and tying it to tempo would make it feel rushed at
 // fast tempos and sluggish at slow ones for the same short distance. A
 // brief full stop before easing back avoids reversing direction abruptly:
@@ -100,14 +104,9 @@ const FALLBACK_EASE_SEC = 0.3;
 interface PendulumAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
-  arcWidthFraction: number;
   // Positions the bob on the arm (bobDistance). A prop, not read per frame:
   // it only changes when the tempo does.
   bpm: number;
-  // Fraction (0..1) of the current half-swing's travel: pressing Stop
-  // before this much has elapsed falls back to the near side instead of
-  // continuing on to the far one (see the 'fallback' mode in the frame loop).
-  stopFallbackThreshold: number;
 }
 
 // Reads the audio clock directly every frame rather than reacting to React
@@ -118,12 +117,10 @@ interface PendulumAnimationProps {
 export function PendulumAnimation({
   isPlaying,
   getScheduler,
-  arcWidthFraction,
   bpm,
-  stopFallbackThreshold,
 }: PendulumAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
-  const geom = pendulumGeom(view, arcWidthFraction);
+  const geom = pendulumGeom(view);
   // The frame loop is keyed only on getScheduler, so it reads the geometry here.
   const geomRef = useRef(geom);
   useEffect(() => {
@@ -135,11 +132,6 @@ export function PendulumAnimation({
   useEffect(() => {
     isPlayingRef.current = isPlaying;
   }, [isPlaying]);
-
-  const stopFallbackThresholdRef = useRef(stopFallbackThreshold);
-  useEffect(() => {
-    stopFallbackThresholdRef.current = stopFallbackThreshold;
-  }, [stopFallbackThreshold]);
 
   // Motion state. Refs, not React state -- they're mutated every frame and
   // must persist across the play/stop cycle (e.g. restSideRef remembers
@@ -237,7 +229,7 @@ export function PendulumAnimation({
       // rate all the way to the far side, which can feel like a long wait
       // at slow tempos for what was a very recent Stop press.
       if (wasPlaying && !playing) {
-        if (progress < stopFallbackThresholdRef.current) {
+        if (progress < STOP_FALLBACK_THRESHOLD) {
           stopModeRef.current = 'fallback';
           fallbackStartProgressRef.current = progress;
           fallbackStartTimeRef.current = now;

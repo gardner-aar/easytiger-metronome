@@ -3,20 +3,11 @@ import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from './constants';
-import { TapSession, type TapAlgorithm } from './tapTempo';
-
-export interface TapSessionConfig {
-  algorithm: TapAlgorithm;
-  averageGaps: number;
-  minTaps: number;
-  emaAlpha: number;
-  // Silence (ms) that ends the session.
-  timeoutMs: number;
-}
+import { TAP_TIMEOUT_MS, TapSession } from './tapTempo';
 
 export interface TapSessionState {
   active: boolean;
-  // Taps are setting the live BPM (the session reached minTaps).
+  // Taps are setting the live BPM (the session reached TAP_MIN_TAPS).
   live: boolean;
   // Taps still needed before that, for the "N more to set BPM" toast.
   tapsToGo: number;
@@ -36,7 +27,8 @@ const IDLE: TapSessionState = {
 };
 
 interface Options {
-  config: TapSessionConfig;
+  // Settings > Advanced > Tap Tempo > EMA Alpha.
+  emaAlpha: number;
   volume: number;
   setBpm: (bpm: number) => void;
 }
@@ -48,7 +40,7 @@ interface Options {
 // it before their own handlers run. A session that set the BPM keeps it; there
 // is no undo. Owned by MainScreen (like useHoldToSkipMM) because it needs
 // setBpm and the keyboard's T shortcut, and the dial only renders it.
-export function useTapSession({ config, volume, setBpm }: Options) {
+export function useTapSession({ emaAlpha, volume, setBpm }: Options) {
   const tapButtonRef = useRef<HTMLButtonElement | null>(null);
   const sessionRef = useRef<TapSession | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -56,9 +48,9 @@ export function useTapSession({ config, volume, setBpm }: Options) {
 
   // Read at tap time, so tap() stays stable and a session always uses the
   // settings it started with.
-  const latest = useRef({ config, volume, setBpm });
+  const latest = useRef({ emaAlpha, volume, setBpm });
   useEffect(() => {
-    latest.current = { config, volume, setBpm };
+    latest.current = { emaAlpha, volume, setBpm };
   });
 
   const end = useCallback((reason: 'timeout' | 'control') => {
@@ -78,7 +70,7 @@ export function useTapSession({ config, volume, setBpm }: Options) {
   // pointer or key event's e.timeStamp, which isn't delayed by whatever ran
   // before this handler.
   const tap = useCallback((at?: number) => {
-    const { config: c, volume: vol, setBpm: set } = latest.current;
+    const { emaAlpha: alpha, volume: vol, setBpm: set } = latest.current;
     const ctx = getAudioContext();
     if (ctx.state !== 'running') info('[tap] tap while AudioContext not running, state=', ctx.state);
     playTapClick(ctx, vol);
@@ -86,10 +78,7 @@ export function useTapSession({ config, volume, setBpm }: Options) {
     let session = sessionRef.current;
     if (!session) {
       session = new TapSession({
-        algorithm: c.algorithm,
-        averageGaps: c.averageGaps,
-        minTaps: c.minTaps,
-        emaAlpha: c.emaAlpha,
+        emaAlpha: alpha,
         minBpm: MIN_BPM,
         maxBpm: MAX_BPM,
       });
@@ -98,7 +87,7 @@ export function useTapSession({ config, volume, setBpm }: Options) {
     const r = session.registerTap(at ?? performance.now());
     info(
       `[tap] ${r.event} toGo=${r.tapsToGo} raw=${r.rawBpm?.toFixed(1) ?? '-'} ` +
-        `avg=${r.average?.toFixed(2) ?? '-'} ema=${r.ema?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
+        `ema=${r.ema?.toFixed(2) ?? '-'} bpm=${r.bpm ?? '-'}`,
     );
     if (r.bpm !== null) set(r.bpm);
     if (r.event !== 'mistap') {
@@ -112,7 +101,7 @@ export function useTapSession({ config, volume, setBpm }: Options) {
     }
 
     if (timerRef.current !== null) clearTimeout(timerRef.current);
-    timerRef.current = setTimeout(() => end('timeout'), c.timeoutMs);
+    timerRef.current = setTimeout(() => end('timeout'), TAP_TIMEOUT_MS);
   }, [end]);
 
   // Any press outside Tap ends the session first.

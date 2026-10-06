@@ -28,6 +28,10 @@ export interface TickAnchor {
 // at equal angular intervals by index" (spacing=1, MM values evenly spread).
 // Anchors come out sorted ascending by both bpm and angle, since both
 // component mappings are monotonic in tick order.
+// 0.66 puts 112 at the top of the dial (2026-09-25). Locked 2026-10-06 (was
+// Settings > Advanced > BPM Dial > Dial Tick Spacing).
+export const DIAL_TICK_SPACING = 0.66;
+
 export function buildTickAnchors(startAngle: number, sweep: number, spacing: number): TickAnchor[] {
   const n = MM_TICKS.length;
   return MM_TICKS.map((bpm, i) => {

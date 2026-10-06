@@ -2,25 +2,24 @@
    equal columns, the number in the first and the pill across the other two.
    Captions on the first grid row, controls on the second, so the two
    controls share one row height and the pill can match the number's (it
-   stretches to the row, adjusted by Settings > Advanced > Main Layout > Sound
-   Pill Height). minmax(0, 1fr) so a long pill label can't widen its tracks.
+   stretches to the row, adjusted by --ml-sound-pill-adjust, MainScreen.css). minmax(0, 1fr) so a long pill label can't widen its tracks.
    No side padding: the edges come from the dial cluster's 16px. */
 .bpm-row {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: auto auto;
   column-gap: 10px;
-  row-gap: var(--ml-caption-gap, 2px);
+  row-gap: var(--ml-caption-gap);
   align-items: center;
   width: 100%;
   /* Settings > Advanced > BPM Dial > Space Above Dial. The dial's own
      negative top margin (BPMDial.css) pulls the ring's blank top up under
      this row. */
-  margin-bottom: var(--bpm-row-dial-offset, 0px);
+  margin-bottom: var(--bpm-row-dial-offset);
   /* Gives back the space trimmed under the digits (.bpm-row__value), so
      trimming it didn't move the dial up against the number (approximately:
      the number can be drawn smaller than its set size on a narrow phone). */
-  padding-bottom: calc(0.19 * var(--bpm-number-size, 58px));
+  padding-bottom: calc(0.19 * var(--bpm-number-size));
   /* Above the dial's square, which overlaps this row's bottom (a positioned
      box would otherwise win the overlap). */
   position: relative;
@@ -31,8 +30,7 @@
   grid-row: 1;
   grid-column: 1;
   justify-self: center;
-  /* Main Layout > Caption Size. */
-  font-size: var(--ml-caption-size, 12px);
+  font-size: var(--ml-caption-size);
   font-weight: 700;
   letter-spacing: 0.04em;
   line-height: 1;
@@ -76,22 +74,21 @@
 }
 
 .bpm-row__value {
-  /* Settings > Advanced > Fonts & Header (MainScreen.tsx sets these on
-     :root): --bpm-number-size is the preferred size (58px by default), capped
+  /* MainScreen.css's layout tokens: --bpm-number-size is the preferred size, capped
      by --bpm-number-fit (index.css, from the font's digit width) so 3 digits
      always fit the column on one line. The plain size first is a fallback for
      a browser without container query units. */
-  font-size: var(--bpm-number-size, 58px);
-  font-size: clamp(32px, var(--bpm-number-fit, 44cqw), var(--bpm-number-size, 58px));
-  font-weight: var(--bpm-number-weight, 800);
+  font-size: var(--bpm-number-size);
+  font-size: clamp(32px, var(--bpm-number-fit, 44cqw), var(--bpm-number-size));
+  font-weight: var(--bpm-number-weight);
   font-family: var(--bpm-font-family, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif);
   line-height: 1.17;
   font-variant-numeric: tabular-nums;
   display: block;
   /* The box is just the digits (index.css has the measurements), so the
-     caption's gap above is Main Layout > Caption Gap as seen, and the Sound
-     pill (stretched to this row) is the digits' height and centered on them
-     at Sound Pill Height 0. Until 2026-10-01 the line box's empty space added
+     caption's gap above is --ml-caption-gap as seen, and the Sound pill
+     (stretched to this row) is the digits' height and centered on them at
+     --ml-sound-pill-adjust 0. Until 2026-10-01 the line box's empty space added
      ~14px above the digits and made the pill ~26px taller than them. */
   margin-block: calc(-1 * var(--bpm-digit-trim-top, 0.245em)) calc(-1 * var(--bpm-digit-trim-bottom, 0.19em));
 }
@@ -113,7 +110,7 @@
   position: relative;
   /* Sound Pill Height: 0 = the BPM digits' height; negative is
      shorter, positive taller (it then reaches past the row a little). */
-  margin-block: calc(var(--ml-sound-pill-adjust, 0px) / -2);
+  margin-block: calc(var(--ml-sound-pill-adjust) / -2);
 }
 
 /* The Sound pill: the main area's pale fill, outline and strong text, fully
@@ -134,7 +131,7 @@
   background: var(--accent-muted);
   color: var(--accent-text);
   font-family: inherit;
-  font-size: var(--ml-sound-pill-text, 20px);
+  font-size: var(--ml-sound-pill-text);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -159,12 +156,12 @@
   z-index: 1;
   flex-shrink: 0;
   /* Size and thickness shared with the Visual pill (TopBar.css). */
-  width: var(--ml-chevron-size, 1.25em);
-  height: var(--ml-chevron-size, 1.25em);
+  width: var(--ml-chevron-size);
+  height: var(--ml-chevron-size);
 }
 
 .sound-pill__chevron path {
-  stroke-width: var(--ml-chevron-stroke, 2.75);
+  stroke-width: var(--ml-chevron-stroke);
 }
 
 /* The small dot between a pill's parts (PillParts.tsx). */

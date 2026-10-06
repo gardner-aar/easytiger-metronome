@@ -22,11 +22,10 @@
 }
 
 /* The Visual/Sound sheets' lighter backdrop (Sheet.tsx backdrop="light"), so
-   the change being made stays easy to see behind the sheet. Settings >
-   Advanced > Main Layout > Picker Backdrop Dim (--ml-picker-backdrop, on
-   .main-screen). */
+   the change being made stays easy to see behind the sheet. How dim is
+   --ml-picker-backdrop (MainScreen.css's layout tokens, on :root). */
 .sheet-overlay__backdrop.sheet-overlay__backdrop--light {
-  background: rgba(20, 14, 8, var(--ml-picker-backdrop, 0.1));
+  background: rgba(20, 14, 8, var(--ml-picker-backdrop));
 }
 
 .sheet-overlay__slider {

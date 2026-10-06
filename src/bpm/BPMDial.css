@@ -93,7 +93,7 @@
 }
 
 /* A tap session setting the BPM (useTapSession.ts): one brighter pulse from the
-   ring's own color, on the Minimum Taps'th tap. */
+   ring's own color, on the TAP_MIN_TAPS-th tap (tapTempo.ts). */
 @keyframes bpm-dial-set-flash {
   0%,
   100% {
@@ -127,11 +127,10 @@
   opacity: 0.6;
 }
 
-/* The BPM number's font (--bpm-font-family, index.css) at Settings >
-   Advanced > Fonts & Header > BPM Dial Font Size (--bpm-dial-font-size, set
-   by MainScreen.tsx). Fallbacks are this rule's original hardcoded values. */
+/* The BPM number's font (--bpm-font-family, index.css) at
+   --bpm-dial-font-size (MainScreen.css). */
 .bpm-dial__tick-label {
-  font-size: var(--bpm-dial-font-size, 13px);
+  font-size: var(--bpm-dial-font-size);
   fill: var(--text-secondary);
   font-family: var(--bpm-font-family, ui-serif, Georgia, serif);
 }
@@ -187,12 +186,10 @@
 
 /* The ring box's four corners (BPMDial.tsx's corner slots and Tap): - and +
    at the top, the volume button and Tap at the bottom, level with the ring's
-   open ends. All four share one size (--ml-tap-size, Settings > Advanced >
-   Main Layout > Corner Button Size), one look (an --accent ring on the page's
-   background) and one distance of their centers from the dial's center
-   (Settings > Advanced > Spacing > Distance From Center), along fixed angles:
-   mainLayoutLook.ts turns them into --ml-corner-{top,bottom}-{dx,dy}, % of
-   .bpm-dial__ring (the dial's square, their containing block), so they scale
+   open ends. All four share one size (--ml-tap-size), one look (an --accent ring on the
+   page's background) and one distance of their centers from the dial's
+   center, along fixed angles: MainScreen.css's --ml-corner-{top,bottom}-
+   {dx,dy}, % of .bpm-dial__ring (the dial's square, their containing block), so they scale
    with the dial. Each is anchored by the sides facing its corner -- Tap's
    wrapper by right/bottom, so a tap session grows it up and to the left.
    z-index: above the BPM/Sound row (BpmSoundRow.css), which
@@ -203,34 +200,34 @@
 }
 
 .bpm-dial__corner {
-  --corner-half: calc(var(--ml-tap-size, 52px) / 2);
+  --corner-half: calc(var(--ml-tap-size) / 2);
 }
 
 .bpm-dial__corner--top-left,
 .bpm-dial__corner--top-right {
-  top: calc(50% - var(--ml-corner-top-dy, 34.631%) - var(--corner-half));
+  top: calc(50% - var(--ml-corner-top-dy) - var(--corner-half));
 }
 
 .bpm-dial__corner--top-left {
-  left: calc(50% - var(--ml-corner-top-dx, 44.326%) - var(--corner-half));
+  left: calc(50% - var(--ml-corner-top-dx) - var(--corner-half));
 }
 
 .bpm-dial__corner--top-right {
-  right: calc(50% - var(--ml-corner-top-dx, 44.326%) - var(--corner-half));
+  right: calc(50% - var(--ml-corner-top-dx) - var(--corner-half));
 }
 
 .bpm-dial__corner--bottom-left,
 .bpm-dial__corner--bottom-right {
-  bottom: calc(50% - var(--ml-corner-bottom-dy, 38.362%) - var(--corner-half));
+  bottom: calc(50% - var(--ml-corner-bottom-dy) - var(--corner-half));
 }
 
 .bpm-dial__corner--bottom-left {
-  left: calc(50% - var(--ml-corner-bottom-dx, 41.139%) - var(--corner-half));
-  --round-btn-size: var(--ml-tap-size, 52px);
+  left: calc(50% - var(--ml-corner-bottom-dx) - var(--corner-half));
+  --round-btn-size: var(--ml-tap-size);
 }
 
 .bpm-dial__corner--bottom-right {
-  right: calc(50% - var(--ml-corner-bottom-dx, 41.139%) - var(--corner-half));
+  right: calc(50% - var(--ml-corner-bottom-dx) - var(--corner-half));
 }
 
 /* Tap: the corners' shared look (see above), its label in --text-primary.
@@ -239,10 +236,10 @@
    2026-10-04.) */
 .bpm-dial__tap-btn {
   display: flex;
-  width: var(--ml-tap-size, 52px);
-  height: var(--ml-tap-size, 52px);
+  width: var(--ml-tap-size);
+  height: var(--ml-tap-size);
   flex-shrink: 0;
-  border-radius: calc(var(--ml-tap-size, 52px) / 2);
+  border-radius: calc(var(--ml-tap-size) / 2);
   border: 1px solid var(--accent);
   background: var(--bg);
   color: var(--text-primary);
@@ -278,16 +275,15 @@
 }
 
 /* A tap session is on (useTapSession.ts): the button grows into a bigger
-   rounded rectangle (Settings > Advanced > Main Layout > Active Tap
-   Width/Height/Corner), which is also how the session shows it's active. Its
+   rounded rectangle (--tap-active-*, MainScreen.css), which is also how the session shows it's active. Its
    wrapper is anchored at the corner's right and bottom, so it grows up and to
    the left from there. The pale accent fill only now (2026-10-04), marking
    the session; the idle circle has the corner buttons' plain look. */
 .bpm-dial__tap-btn--active {
   background: var(--accent-muted);
-  width: var(--tap-active-width, 140px);
-  height: var(--tap-active-height, 96px);
-  border-radius: var(--tap-active-radius, 20px);
+  width: var(--tap-active-width);
+  height: var(--tap-active-height);
+  border-radius: var(--tap-active-radius);
   border-width: 2px;
   font-size: 16px;
 }
@@ -301,12 +297,12 @@
   }
 
   .bpm-dial__tap-btn--active {
-    width: min(var(--tap-active-width, 140px), calc(var(--dial-width) * 0.5));
-    height: min(var(--tap-active-height, 96px), calc(var(--dial-width) * 0.4));
+    width: min(var(--tap-active-width), calc(var(--dial-width) * 0.5));
+    height: min(var(--tap-active-height), calc(var(--dial-width) * 0.4));
   }
 }
 
-/* Taps are setting the live BPM (past Minimum Taps). */
+/* Taps are setting the live BPM (past TAP_MIN_TAPS). */
 .bpm-dial__tap-btn--live {
   border-color: var(--accent-text);
 }

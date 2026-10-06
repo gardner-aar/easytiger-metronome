@@ -2,26 +2,24 @@
    the space between it and the screen edge, with its button (gear, "?")
    centered in it. Full width with no side padding, so the pill's width is a
    share of the screen (cqw) and those side spaces are what's left. The pill's
-   size is Settings > Advanced > Main Layout, the row's spacing Settings >
-   Advanced > Spacing (--ml-*, mainLayoutLook.ts). */
+   size and the row's spacing are the --ml-* tokens in MainScreen.css. */
 .top-bar {
   flex-shrink: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  padding: var(--ml-top-row-space, 6px) 0;
+  padding: var(--ml-top-row-space) 0;
   /* The Visual pill's width is a share of this row (cqw). */
   container-type: inline-size;
 }
 
 /* Phone landscape (MainScreen.css; keep the query in sync): the row heads the
    left (animation) column, beside the dial column, which has its own top
-   padding -- so the space above it is a setting of its own (Settings >
-   Advanced > Spacing > Landscape: Space Above Top Row). Below it stays Space
-   Above & Below. */
+   padding -- so the space above it is its own token (--ml-landscape-top-space). Below
+   it stays --ml-top-row-space. */
 @media (orientation: landscape) and (max-height: 500px) {
   .top-bar {
-    padding-top: var(--ml-landscape-top-space, 4px);
+    padding-top: var(--ml-landscape-top-space);
   }
 }
 
@@ -61,8 +59,8 @@
    leave each side room for its 42px button plus a margin. */
 .visual-pill {
   position: relative;
-  width: min(var(--ml-visual-pill-width, 62cqw), calc(100cqw - 2 * 54px));
-  height: var(--ml-visual-pill-height, 40px);
+  width: min(var(--ml-visual-pill-width), calc(100cqw - 2 * 54px));
+  height: var(--ml-visual-pill-height);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -73,7 +71,7 @@
   background: var(--accent-muted);
   color: var(--accent-text);
   font-family: inherit;
-  font-size: var(--ml-visual-pill-text, 15px);
+  font-size: var(--ml-visual-pill-text);
   font-weight: 700;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -92,12 +90,12 @@
 
 .visual-pill__chevron {
   flex-shrink: 0;
-  width: var(--ml-chevron-size, 1.25em);
-  height: var(--ml-chevron-size, 1.25em);
+  width: var(--ml-chevron-size);
+  height: var(--ml-chevron-size);
 }
 
-/* Chevron Thickness (Main Layout), in viewBox units; beats the icon's own
+/* The chevron's thickness (--ml-chevron-stroke), in viewBox units; beats the icon's own
    strokeWidth attribute. */
 .visual-pill__chevron path {
-  stroke-width: var(--ml-chevron-stroke, 2.75);
+  stroke-width: var(--ml-chevron-stroke);
 }

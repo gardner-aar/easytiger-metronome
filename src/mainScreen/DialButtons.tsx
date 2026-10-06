@@ -5,7 +5,6 @@ import { MinusIcon, PlusIcon, PlayIcon, StopIcon } from '../components/icons';
 import { clampBpm } from '../bpm/constants';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import { playButtonPressHandlers } from './playButtonLook';
-import { stepperLookStyle, type StepperLook } from './stepperLook';
 import './DialButtons.css';
 
 // The dial's own buttons (2026-09-30, the "big buttons" layout): Play/Stop in
@@ -75,14 +74,13 @@ interface StepButtonProps {
   // stepperHoldActive).
   startHold: (direction: 1 | -1) => void;
   clearHold: () => void;
-  look: StepperLook;
   debugOverlay?: boolean;
 }
 
 // A bare - or +, in the BPM number's color. The first step fires on
 // pointerdown so rapid taps each register at once; a hold past
 // useHoldToSkipMM's delay layers a repeating MM-tick skip on top.
-export function StepButton({ direction, bpm, onChange, startHold, clearHold, look, debugOverlay = false }: StepButtonProps) {
+export function StepButton({ direction, bpm, onChange, startHold, clearHold, debugOverlay = false }: StepButtonProps) {
   const title = useShortcutTitle(direction < 0 ? 'BPM −1' : 'BPM +1', direction < 0 ? 'bpmDown' : 'bpmUp');
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -121,7 +119,6 @@ export function StepButton({ direction, bpm, onChange, startHold, clearHold, loo
     <button
       type="button"
       className={debugOverlay ? 'dial-step-btn debug-hit-target' : 'dial-step-btn'}
-      style={stepperLookStyle(look)}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={clearHold}

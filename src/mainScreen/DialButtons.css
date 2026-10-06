@@ -1,13 +1,12 @@
-/* Play/Stop in the dial's center (DialButtons.tsx). --play-size comes from
-   Settings > Advanced > Main Layout > Play Size (mainLayoutLook.ts, set on
-   .main-screen). The look carried over from the BPM row: the accent fill with
+/* Play/Stop in the dial's center (DialButtons.tsx). --play-size is in
+   the locked layout tokens at the top of MainScreen.css. The look carried over from the BPM row: the accent fill with
    a crisp ring (3px, with a 3px page-colored gap, in the strong accent shade)
    so it reads as the primary button, like a camera shutter. --accent-text for
    the ring: it's a thin line and needs the stronger contrast. */
 .dial-play-btn {
   position: relative;
-  width: var(--play-size, 92px);
-  height: var(--play-size, 92px);
+  width: var(--play-size);
+  height: var(--play-size);
   flex-shrink: 0;
   border-radius: 50%;
   border: none;
@@ -37,23 +36,23 @@
 
 /* Half the diameter. */
 .dial-play-btn svg {
-  width: calc(var(--play-size, 92px) / 2);
-  height: calc(var(--play-size, 92px) / 2);
+  width: calc(var(--play-size) / 2);
+  height: calc(var(--play-size) / 2);
 }
 
 /* - and + in the dial's top corners: circles the size of Tap's idle circle
-   (Settings > Advanced > Main Layout > Tap & -/+ Size, --ml-tap-size) with
+   (--ml-tap-size, MainScreen.css) with
    the same 1px border, but no fill, so the glyph in the BPM number's color
    (--accent-text) still reads as the control. --step-size / --step-stroke
-   size the glyph (stepperLookStyle). Bare glyphs until 2026-10-01. A touch
+   (MainScreen.css) size the glyph. Bare glyphs until 2026-10-01. A touch
    area 12px bigger than the circle (::before), like Tap's, so a slightly-off
    tap still lands on it rather than on the dial, where it could be the first
    half of a double-tap that jumps the BPM (a touch on a button never starts a
    dial gesture, BPMDial.tsx INTERACTIVE_SELECTOR). */
 .dial-step-btn {
   position: relative;
-  width: var(--ml-tap-size, 52px);
-  height: var(--ml-tap-size, 52px);
+  width: var(--ml-tap-size);
+  height: var(--ml-tap-size);
   padding: 0;
   border: 1px solid var(--accent);
   border-radius: 50%;
@@ -75,15 +74,15 @@
 }
 
 .dial-step-btn__icon {
-  width: var(--step-size, 30px);
-  height: var(--step-size, 30px);
+  width: var(--step-size);
+  height: var(--step-size);
   transition: transform 0.08s ease;
 }
 
 /* Beats the icons' own strokeWidth attribute (CSS wins over an SVG
-   presentation attribute). Unitless = viewBox units, see stepperLookStyle. */
+   presentation attribute). Unitless = viewBox units (MainScreen.css). */
 .dial-step-btn__icon path {
-  stroke-width: var(--step-stroke, 3.2);
+  stroke-width: var(--step-stroke);
 }
 
 .dial-step-btn:active .dial-step-btn__icon {

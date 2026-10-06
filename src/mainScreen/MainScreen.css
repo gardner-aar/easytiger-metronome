@@ -1,3 +1,61 @@
+/* The main screen's sizes and spacing, locked 2026-10-06 (docs/config-
+   cleanup-oct5.md) after being tuned on a phone with Settings > Advanced >
+   Main Layout, Spacing and Fonts, which these replaced. On :root, not
+   .main-screen, so the sheets (Sheet.css's backdrop) see them too. */
+:root {
+  /* Top row: the Visual pill. Its width is cqw of the row (TopBar.css). */
+  --ml-visual-pill-height: 34px;
+  --ml-visual-pill-width: 56cqw;
+  --ml-visual-pill-text: 12px;
+  --ml-top-row-space: 4px;
+  /* Phone landscape: the space above the top row, to line the animation
+     column up with the dial column. */
+  --ml-landscape-top-space: 20px;
+  /* The Visual and Sound pills' chevron: size as a share of the pill's text,
+     thickness in its 24-unit viewBox. */
+  --ml-chevron-size: 1.2em;
+  --ml-chevron-stroke: 3.25;
+  /* BPM/Sound row. The Sound pill's height is the BPM digits' plus this. */
+  --ml-sound-pill-adjust: 8px;
+  --ml-sound-pill-text: 16px;
+  --ml-caption-gap: 4px;
+  --ml-caption-size: 13px;
+  --bpm-number-weight: 800;
+  /* Preferred size; still capped so 3 digits fit (.bpm-row__value). */
+  --bpm-number-size: 60px;
+  /* The gap between the BPM/Sound row and the ring, and space added below
+     the dial (negative moves it toward the bottom). */
+  --bpm-row-dial-offset: 20px;
+  --dial-bottom-space: -8px;
+  /* The dial's tick labels. */
+  --bpm-dial-font-size: 16px;
+  /* Play/Stop in the dial's center. */
+  --play-size: 80px;
+  /* The four corner buttons (-, +, volume, Tap), one size. */
+  --ml-tap-size: 48px;
+  /* Their centers, as % of the dial's 320-unit square: 180 units from its
+     center at 38 degrees above the horizontal (- and +) and 43 below (volume,
+     Tap): 180 * cos|sin(angle) / 320. 180 keeps a 48px button's touch area
+     (radius + 6px) off the ring's thumb (radius 139.5). */
+  --ml-corner-top-dx: 44.326%;
+  --ml-corner-top-dy: 34.631%;
+  --ml-corner-bottom-dx: 41.139%;
+  --ml-corner-bottom-dy: 38.362%;
+  /* The - and + glyphs: an 18px box, with a 2px line converted to its 24-unit
+     viewBox (2 * 24 / 18). */
+  --step-size: 18px;
+  --step-stroke: 2.667;
+  /* Tap during a session: a rounded rectangle grown from its corner. */
+  --tap-active-width: 200px;
+  --tap-active-height: 100px;
+  --tap-active-radius: 16px;
+  /* Phone landscape: the column divider stops this far short of the
+     screen's top and bottom. */
+  --ml-divider-gap: 36px;
+  /* The Visual and Sound sheets' backdrop dim. */
+  --ml-picker-backdrop: 0.4;
+}
+
 .main-screen {
   display: flex;
   flex-direction: column;
@@ -168,7 +226,7 @@
      it): negative lowers the dial toward the bottom of the screen; the
      animation area above takes up the difference. Portrait only --
      landscape centers the dial in its own column. */
-  margin-bottom: var(--dial-bottom-space, 0px);
+  margin-bottom: var(--dial-bottom-space);
 }
 
 /* Phone landscape (docs/Features.md "Layout"). Two columns instead of one:
@@ -197,8 +255,8 @@
 
   /* The column divider: a rule on the dial column's inner edge, so the two
      sides don't blend together now that the animation area has no box. It
-     stops short of the screen's top and bottom by the same gap (Settings >
-     Advanced > Main Layout > Landscape Divider Gap), so it's centered; full
+     stops short of the screen's top and bottom by the same gap
+     (--ml-divider-gap), so it's centered; full
      height until 2026-10-04. Absolutely positioned inside the controls area
      (.main-screen is the containing block), so it isn't a grid item and takes
      no room. */
@@ -206,8 +264,8 @@
     content: '';
     grid-area: controls;
     position: absolute;
-    top: var(--ml-divider-gap, 24px);
-    bottom: var(--ml-divider-gap, 24px);
+    top: var(--ml-divider-gap);
+    bottom: var(--ml-divider-gap);
     left: 0;
     width: 1px;
     background: var(--text-secondary);
@@ -262,20 +320,6 @@
       0 16px 48px rgba(0, 0, 0, 0.3);
     contain: layout paint;
   }
-}
-
-/* Debug Drag Overlay: the outline of the Start/Stop tap zone (Settings >
-   Controls > Tap Animation to Start/Stop; its width is Advanced >
-   Animations > Tap Area Width, % of this area, centered, full height). */
-.main-screen__anim-tap-zone {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  border: 2px dashed #ffd400;
-  pointer-events: none;
-  z-index: 5;
 }
 
 /* The animation area's own toast (MainScreen.tsx, animToast): centered in the

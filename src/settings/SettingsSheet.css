@@ -386,7 +386,7 @@
   border-radius: 12px;
 }
 
-/* Settings > Advanced > Main Layout's peek (settingsParts.tsx peekOnSlide):
+/* A settings page's peek (settingsParts.tsx peekOnSlide):
    while one of its sliders is held, everything but that slider fades out --
    the panel, its header, the backdrop -- so the main screen it changes shows
    through. The short delay keeps a quick touch (or the start of a scroll)

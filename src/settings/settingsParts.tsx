@@ -93,7 +93,9 @@ interface SettingsPageShellProps {
   headerSlot: HTMLDivElement | null;
   // While a slider on this page is held, fade the whole sheet away except that
   // slider (SettingsSheet.css, data-peek), so a layout setting can be judged
-  // against the main screen it changes. Settings > Advanced > Main Layout.
+  // against the main screen it changes. (Used by Settings > Advanced > Main
+  // Layout and Spacing until they were removed 2026-10-06; kept for the next
+  // such page.)
   peekOnSlide?: boolean;
   children: ReactNode;
 }

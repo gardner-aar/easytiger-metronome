@@ -13,7 +13,7 @@ interface VolumeSliderProps {
   orientation?: 'horizontal' | 'vertical';
   // A ref to the focusable slider element, so its owner can focus it.
   sliderRef?: (el: HTMLDivElement | null) => void;
-  // The value's step, 0..1 (Settings > Advanced > Audio > Volume Step):
+  // The value's step, 0..1 (VolumeButton.tsx's VOLUME_STEP):
   // drags land on it, and each arrow key moves by it.
   step?: number;
   // A double-tap on the slider (VolumeButton.tsx: mute / un-mute). Gets the

@@ -16,12 +16,15 @@ import './VolumeButton.css';
 interface VolumeButtonProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
-  // Settings > Advanced > Audio > Volume Step, 0..1.
-  volumeStep: number;
   debugOverlay?: boolean;
   // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
   volumeDebug?: boolean;
 }
+
+// The slider's step: drags land on it and each arrow key moves by it. 1% felt
+// too fine for the slider's size and how it's used (2026-09-28). Locked
+// 2026-10-06 (was Settings > Advanced > Audio > Volume Step).
+const VOLUME_STEP = 0.02;
 
 // Un-muting by double-tap with nothing to go back to (muted when the app
 // opened): this volume.
@@ -37,7 +40,6 @@ const SPEAKER_DOUBLE_TAP_MS = 500;
 export function VolumeButton({
   volume,
   onVolumeChange,
-  volumeStep,
   debugOverlay = false,
   volumeDebug = false,
 }: VolumeButtonProps) {
@@ -47,7 +49,7 @@ export function VolumeButton({
     <VolumePopup
       volume={volume}
       onVolumeChange={onVolumeChange}
-      step={volumeStep}
+      step={VOLUME_STEP}
       title={volumeTitle}
       debugOverlay={debugOverlay}
       volumeDebug={volumeDebug}

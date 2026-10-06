@@ -47,7 +47,6 @@ import { VisualSheet } from './VisualSheet';
 import { SoundSheet } from './SoundSheet';
 import { soundPillParts, visualPillParts } from './pillLabels';
 import { hasSoundPending, soundPending } from './soundPending';
-import { mainLayoutStyle } from './mainLayoutLook';
 import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
@@ -71,8 +70,8 @@ const ANIM_TAP_MAX_MS = 500;
 // ANIMATION_ORDER (animationList.ts) -- swiping left advances, swiping right
 // goes back, wrapping at either end.
 
-// The volume keys' step -- coarser than VolumeSlider's own arrow step (Volume Step, default 2%),
-// which is for fine positioning once the slider has focus.
+// The volume keys' step -- coarser than VolumeSlider's own arrow step (2%,
+// VolumeButton.tsx), which is for fine positioning once the slider has focus.
 const VOLUME_KEY_STEP = 0.05;
 
 // How long a shortcut's toast (Click Sound, Theme) stays up.
@@ -115,42 +114,19 @@ export function MainScreen() {
   const [animationColor, setAnimationColor] = useState<ColorName>(persisted.animationColor);
   const [colorVividness, setColorVividness] = useState<Vividness>(persisted.colorVividness);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
-  const [animTapPlayStop, setAnimTapPlayStop] = useState(persisted.animTapPlayStop);
-  const [animTapZoneWidth, setAnimTapZoneWidth] = useState(persisted.animTapZoneWidth);
   const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [tapAverageGaps, setTapAverageGaps] = useState(persisted.tapAverageGaps);
-  const [tapMinTaps, setTapMinTaps] = useState(persisted.tapMinTaps);
-  const [tapAlgorithm, setTapAlgorithm] = useState(persisted.tapAlgorithm);
   const [tapEmaAlpha, setTapEmaAlpha] = useState(persisted.tapEmaAlpha);
-  const [tapTimeoutMs, setTapTimeoutMs] = useState(persisted.tapTimeoutMs);
-  const [dialTickSpacing, setDialTickSpacing] = useState(persisted.dialTickSpacing);
   const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
   const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
-  const [dialDoubleTapGapMs, setDialDoubleTapGapMs] = useState(persisted.dialDoubleTapGapMs);
-  const [dialDoubleTapHints, setDialDoubleTapHints] = useState(persisted.dialDoubleTapHints);
-  const [dialDoubleTapSnapMM, setDialDoubleTapSnapMM] = useState(persisted.dialDoubleTapSnapMM);
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
-  const [mainLayoutLook, setMainLayoutLook] = useState(persisted.mainLayoutLook);
-  const [stepperLook, setStepperLook] = useState(persisted.stepperLook);
-  const [dialDragGain, setDialDragGain] = useState(persisted.dialDragGain);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
   const [volumeDebugOverlay, setVolumeDebugOverlay] = useState(persisted.volumeDebugOverlay);
-  const [pendulumArcWidth, setPendulumArcWidth] = useState(persisted.pendulumArcWidth);
-  const [pendulumStopFallbackThreshold, setPendulumStopFallbackThreshold] = useState(
-    persisted.pendulumStopFallbackThreshold,
-  );
   const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
-  const [volumeStep, setVolumeStep] = useState(persisted.volumeStep);
-  const [bpmDialFontSize, setBpmDialFontSize] = useState(persisted.bpmDialFontSize);
-  const [bpmNumberWeight, setBpmNumberWeight] = useState(persisted.bpmNumberWeight);
-  const [bpmNumberSize, setBpmNumberSize] = useState(persisted.bpmNumberSize);
-  const [bpmRowDialOffset, setBpmRowDialOffset] = useState(persisted.bpmRowDialOffset);
-  const [dialBottomSpace, setDialBottomSpace] = useState(persisted.dialBottomSpace);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
   const [keyboardHints, setKeyboardHints] = useState(persisted.keyboardHints);
   const [keyboardSeen, setKeyboardSeen] = useState(persisted.keyboardSeen);
@@ -259,29 +235,6 @@ export function MainScreen() {
     applyHue(hueTheme);
   }, [hueTheme]);
 
-  // Settings > Advanced > Fonts & Header > BPM Number Weight/Size. Custom
-  // properties on :root rather than props threaded down into BpmSoundRow
-  // (the font itself is in index.css).
-  useEffect(() => {
-    const root = document.documentElement;
-    root.style.setProperty('--bpm-number-weight', String(bpmNumberWeight));
-    root.style.setProperty('--bpm-number-size', `${bpmNumberSize}px`);
-  }, [bpmNumberWeight, bpmNumberSize]);
-
-  // Settings > Advanced > BPM Dial > Space Above Dial.
-  useEffect(() => {
-    document.documentElement.style.setProperty('--bpm-row-dial-offset', `${bpmRowDialOffset}px`);
-  }, [bpmRowDialOffset]);
-  useEffect(() => {
-    document.documentElement.style.setProperty('--dial-bottom-space', `${dialBottomSpace}px`);
-  }, [dialBottomSpace]);
-
-  // Settings > Advanced > Fonts & Header > BPM Dial Font Size -- the dial's
-  // tick labels (BPMDial.css), in the BPM number's font.
-  useEffect(() => {
-    document.documentElement.style.setProperty('--bpm-dial-font-size', `${bpmDialFontSize}px`);
-  }, [bpmDialFontSize]);
-
   // Everything that's persisted, as one value: what the debounced save below
   // writes, and what Settings > Advanced > Backup & Restore exports.
   const persistedSnapshot: PersistedAppState = useMemo(
@@ -297,40 +250,19 @@ export function MainScreen() {
       animationColor,
       colorVividness,
       beatCounter,
-      animTapPlayStop,
-      animTapZoneWidth,
       animTapToastsShown,
       downbeatFlash,
-      tapAverageGaps,
-      tapMinTaps,
-      tapAlgorithm,
       tapEmaAlpha,
-      tapTimeoutMs,
-      dialTickSpacing,
       noStartRadius,
       dialOuterStartRadius,
-      dialDoubleTapGapMs,
-      dialDoubleTapHints,
-      dialDoubleTapSnapMM,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
-      mainLayoutLook,
-      stepperLook,
-      dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
       volumeDebugOverlay,
-      pendulumArcWidth,
-      pendulumStopFallbackThreshold,
       karaokeLook,
       clickRoleGainsDb,
       darken,
-      volumeStep,
-      bpmDialFontSize,
-      bpmNumberWeight,
-      bpmNumberSize,
-      bpmRowDialOffset,
-      dialBottomSpace,
       keyboardShortcuts,
       keyboardHints,
       keyboardSeen,
@@ -347,40 +279,19 @@ export function MainScreen() {
       animationColor,
       colorVividness,
       beatCounter,
-      animTapPlayStop,
-      animTapZoneWidth,
       animTapToastsShown,
       downbeatFlash,
-      tapAverageGaps,
-      tapMinTaps,
-      tapAlgorithm,
       tapEmaAlpha,
-      tapTimeoutMs,
-      dialTickSpacing,
       noStartRadius,
       dialOuterStartRadius,
-      dialDoubleTapGapMs,
-      dialDoubleTapHints,
-      dialDoubleTapSnapMM,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
-      mainLayoutLook,
-      stepperLook,
-      dialDragGain,
       dialDebugOverlay,
       queueDebugOverlay,
       volumeDebugOverlay,
-      pendulumArcWidth,
-      pendulumStopFallbackThreshold,
       karaokeLook,
       clickRoleGainsDb,
       darken,
-      volumeStep,
-      bpmDialFontSize,
-      bpmNumberWeight,
-      bpmNumberSize,
-      bpmRowDialOffset,
-      dialBottomSpace,
       keyboardShortcuts,
       keyboardHints,
       keyboardSeen,
@@ -419,38 +330,18 @@ export function MainScreen() {
   }
 
   function handleRestoreAdvancedDefaults() {
-    setTapAverageGaps(ADVANCED_DEFAULTS.tapAverageGaps);
-    setTapMinTaps(ADVANCED_DEFAULTS.tapMinTaps);
-    setTapAlgorithm(ADVANCED_DEFAULTS.tapAlgorithm);
     setTapEmaAlpha(ADVANCED_DEFAULTS.tapEmaAlpha);
-    setTapTimeoutMs(ADVANCED_DEFAULTS.tapTimeoutMs);
-    setDialTickSpacing(ADVANCED_DEFAULTS.dialTickSpacing);
-    setAnimTapZoneWidth(ADVANCED_DEFAULTS.animTapZoneWidth);
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
-    setDialDoubleTapGapMs(ADVANCED_DEFAULTS.dialDoubleTapGapMs);
-    setDialDoubleTapHints(ADVANCED_DEFAULTS.dialDoubleTapHints);
-    setDialDoubleTapSnapMM(ADVANCED_DEFAULTS.dialDoubleTapSnapMM);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-    setMainLayoutLook(ADVANCED_DEFAULTS.mainLayoutLook);
-    setStepperLook(ADVANCED_DEFAULTS.stepperLook);
-    setDialDragGain(ADVANCED_DEFAULTS.dialDragGain);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
     setVolumeDebugOverlay(ADVANCED_DEFAULTS.volumeDebugOverlay);
-    setPendulumArcWidth(ADVANCED_DEFAULTS.pendulumArcWidth);
-    setPendulumStopFallbackThreshold(ADVANCED_DEFAULTS.pendulumStopFallbackThreshold);
     setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
-    setVolumeStep(ADVANCED_DEFAULTS.volumeStep);
     setDarken(ADVANCED_DEFAULTS.darken);
-    setBpmDialFontSize(ADVANCED_DEFAULTS.bpmDialFontSize);
-    setBpmNumberWeight(ADVANCED_DEFAULTS.bpmNumberWeight);
-    setBpmNumberSize(ADVANCED_DEFAULTS.bpmNumberSize);
-    setBpmRowDialOffset(ADVANCED_DEFAULTS.bpmRowDialOffset);
-    setDialBottomSpace(ADVANCED_DEFAULTS.dialBottomSpace);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
     // declaration above) -- reset directly for consistency with every other
     // Advanced toggle this button resets.
@@ -467,7 +358,7 @@ export function MainScreen() {
   // (no per-move drag-following, no crossfade) so the old animation's rAF
   // loop unmounts and the new one mounts on the same frame, with the two
   // never running -- or being drawn -- at once.
-  const swipeStartRef = useRef<{ x: number; y: number; t: number; inTapZone: boolean } | null>(null);
+  const swipeStartRef = useRef<{ x: number; y: number; t: number } | null>(null);
   // Set by a tap that just played/stopped, for that same tap's click (below).
   const animTapClickRef = useRef(false);
 
@@ -495,12 +386,7 @@ export function MainScreen() {
     // -- and so its click -- to this div instead, so the chevrons did nothing
     // with a mouse (touch still worked).
     if ((e.target as Element).closest('button')) return;
-    // Settings > Controls > Tap Animation to Start/Stop: only a tap that
-    // starts in the centered zone (Advanced > Animations > Tap Area Width,
-    // full height) counts, so the sides stay free for swiping.
-    const rect = e.currentTarget.getBoundingClientRect();
-    const inTapZone = Math.abs(e.clientX - (rect.left + rect.width / 2)) <= (rect.width * animTapZoneWidth) / 200;
-    swipeStartRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp, inTapZone };
+    swipeStartRef.current = { x: e.clientX, y: e.clientY, t: e.timeStamp };
     try {
       e.currentTarget.setPointerCapture(e.pointerId);
     } catch {
@@ -518,7 +404,7 @@ export function MainScreen() {
     const isTap =
       Math.abs(dx) <= ANIM_TAP_SLOP_PX && Math.abs(dy) <= ANIM_TAP_SLOP_PX && e.timeStamp - start.t <= ANIM_TAP_MAX_MS;
     if (isTap) {
-      if (animTapPlayStop && start.inTapZone && e.button === 0) animTapPlayStopNow();
+      if (e.button === 0) animTapPlayStopNow();
       return;
     }
     if (Math.abs(dx) < SWIPE_THRESHOLD_PX || Math.abs(dx) <= Math.abs(dy)) return;
@@ -563,7 +449,7 @@ export function MainScreen() {
     skipPulseId: stepperSkipPulseId,
   } = useHoldToSkipMM(bpm, setBpm);
 
-  // The dial's Tap button (see useTapSession.ts): from the Minimum Taps'th
+  // The dial's Tap button (see useTapSession.ts): from the TAP_MIN_TAPS-th
   // tap on, each tap sets the live BPM, and any other control ends the session.
   const {
     state: tapSession,
@@ -571,13 +457,7 @@ export function MainScreen() {
     endSession: endTapSession,
     tapButtonRef,
   } = useTapSession({
-    config: {
-      algorithm: tapAlgorithm,
-      averageGaps: tapAverageGaps,
-      minTaps: tapMinTaps,
-      emaAlpha: tapEmaAlpha,
-      timeoutMs: tapTimeoutMs,
-    },
+    emaAlpha: tapEmaAlpha,
     volume,
     setBpm,
   });
@@ -789,7 +669,7 @@ export function MainScreen() {
 
   return (
     <ShortcutHintsContext value={hintsActive}>
-    <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash} style={mainLayoutStyle(mainLayoutLook)}>
+    <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
           pill, the gear, and a corner kept for a future logo -- a "?" there
           where a keyboard is likely. */}
@@ -810,10 +690,6 @@ export function MainScreen() {
         onPointerCancel={onAnimationPointerCancel}
         onClick={onAnimationClick}
       >
-        {/* Debug Drag Overlay: the Start/Stop tap zone's outline. */}
-        {dialDebugOverlay && animTapPlayStop && (
-          <div className="main-screen__anim-tap-zone" style={{ width: `${animTapZoneWidth}%` }} />
-        )}
         <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
           {/* Not with Count and Sub both off: it would be a single dot. The
               gated pattern, so it goes and comes back when the audio does. */}
@@ -843,9 +719,7 @@ export function MainScreen() {
             <PendulumAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
-              arcWidthFraction={pendulumArcWidth}
               bpm={bpm}
-              stopFallbackThreshold={pendulumStopFallbackThreshold}
             />
           )}
           </div>
@@ -876,17 +750,12 @@ export function MainScreen() {
         tapSession={tapSession}
         onTap={tap}
         tapButtonRef={tapButtonRef}
-        dialTickSpacing={dialTickSpacing}
         noStartRadius={noStartRadius}
         outerStartRadius={dialOuterStartRadius}
-        doubleTapGapMs={dialDoubleTapGapMs}
-        doubleTapHints={dialDoubleTapHints}
-        doubleTapSnapMM={dialDoubleTapSnapMM}
         snapToastsShown={dialSnapToastsShown}
         onSnapToastsShownChange={setDialSnapToastsShown}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
-        dragGain={dialDragGain}
         stepperHoldActive={stepperHoldActive}
         stepperSkipPulseId={stepperSkipPulseId}
         debugOverlay={dialDebugOverlay}
@@ -911,7 +780,6 @@ export function MainScreen() {
             onChange={setBpm}
             startHold={startHold}
             clearHold={clearHold}
-            look={stepperLook}
             debugOverlay={dialDebugOverlay}
           />
         }
@@ -922,7 +790,6 @@ export function MainScreen() {
             onChange={setBpm}
             startHold={startHold}
             clearHold={clearHold}
-            look={stepperLook}
             debugOverlay={dialDebugOverlay}
           />
         }
@@ -930,7 +797,6 @@ export function MainScreen() {
           <VolumeButton
             volume={volume}
             onVolumeChange={setVolume}
-            volumeStep={volumeStep / 100}
             debugOverlay={dialDebugOverlay}
             volumeDebug={volumeDebugOverlay}
           />
@@ -981,8 +847,6 @@ export function MainScreen() {
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
-            volumeStep={volumeStep}
-            onVolumeStepChange={setVolumeStep}
             theme={theme}
             onThemeChange={setTheme}
             mainColor={mainColor}
@@ -991,48 +855,18 @@ export function MainScreen() {
             onAnimationColorChange={setAnimationColor}
             colorVividness={colorVividness}
             onColorVividnessChange={setColorVividness}
-            tapAverageGaps={tapAverageGaps}
-            onTapAverageGapsChange={setTapAverageGaps}
-            tapMinTaps={tapMinTaps}
-            onTapMinTapsChange={setTapMinTaps}
-            tapAlgorithm={tapAlgorithm}
-            onTapAlgorithmChange={setTapAlgorithm}
             tapEmaAlpha={tapEmaAlpha}
             onTapEmaAlphaChange={setTapEmaAlpha}
-            tapTimeoutMs={tapTimeoutMs}
-            onTapTimeoutMsChange={setTapTimeoutMs}
-            dialTickSpacing={dialTickSpacing}
-            onDialTickSpacingChange={setDialTickSpacing}
             noStartRadius={noStartRadius}
             onNoStartRadiusChange={setNoStartRadius}
             dialOuterStartRadius={dialOuterStartRadius}
             onDialOuterStartRadiusChange={setDialOuterStartRadius}
-            dialDoubleTapGapMs={dialDoubleTapGapMs}
-            onDialDoubleTapGapMsChange={setDialDoubleTapGapMs}
-            dialDoubleTapHints={dialDoubleTapHints}
-            dialDoubleTapSnapMM={dialDoubleTapSnapMM}
-            onDialDoubleTapSnapMMChange={setDialDoubleTapSnapMM}
-            onDialDoubleTapHintsChange={setDialDoubleTapHints}
-            mainLayoutLook={mainLayoutLook}
-            onMainLayoutLookChange={setMainLayoutLook}
-            stepperLook={stepperLook}
-            onStepperLookChange={setStepperLook}
-            dialDragGain={dialDragGain}
-            onDialDragGainChange={setDialDragGain}
             dialDebugOverlay={dialDebugOverlay}
             onDialDebugOverlayChange={setDialDebugOverlay}
             queueDebugOverlay={queueDebugOverlay}
             onQueueDebugOverlayChange={setQueueDebugOverlay}
             volumeDebugOverlay={volumeDebugOverlay}
             onVolumeDebugOverlayChange={setVolumeDebugOverlay}
-            pendulumArcWidth={pendulumArcWidth}
-            onPendulumArcWidthChange={setPendulumArcWidth}
-            animTapPlayStop={animTapPlayStop}
-            onAnimTapPlayStopChange={setAnimTapPlayStop}
-            animTapZoneWidth={animTapZoneWidth}
-            onAnimTapZoneWidthChange={setAnimTapZoneWidth}
-            pendulumStopFallbackThreshold={pendulumStopFallbackThreshold}
-            onPendulumStopFallbackThresholdChange={setPendulumStopFallbackThreshold}
             karaokeLook={karaokeLook}
             onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
@@ -1048,16 +882,6 @@ export function MainScreen() {
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             keyboardHints={keyboardHints}
             onKeyboardHintsChange={setKeyboardHints}
-            bpmDialFontSize={bpmDialFontSize}
-            onBpmDialFontSizeChange={setBpmDialFontSize}
-            bpmNumberWeight={bpmNumberWeight}
-            onBpmNumberWeightChange={setBpmNumberWeight}
-            bpmNumberSize={bpmNumberSize}
-            onBpmNumberSizeChange={setBpmNumberSize}
-            bpmRowDialOffset={bpmRowDialOffset}
-            onBpmRowDialOffsetChange={setBpmRowDialOffset}
-            dialBottomSpace={dialBottomSpace}
-            onDialBottomSpaceChange={setDialBottomSpace}
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}

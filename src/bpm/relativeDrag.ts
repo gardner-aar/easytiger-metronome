@@ -1,20 +1,17 @@
 // Pure math for the BPM dial's "relative" drag mode and its double-tap-to-set
-// (Settings > Advanced > Dial). No React and no DOM, so it can be checked with
+// (Settings > Advanced > BPM Dial). No React and no DOM, so it can be checked with
 // plain node. BPMDial.tsx owns the pointer events and calls into this.
 //
 // Relative drag: touching the dial changes nothing; moving the finger turns
-// the thumb by the same angle (times a gain), wherever on the dial the touch
-// started. Grabbing the thumb itself at gain 1 therefore feels exactly like the
-// direct (absolute) mode.
+// the thumb by the same angle, wherever on the dial the touch started.
+// Grabbing the thumb itself therefore feels exactly like the old direct
+// (absolute) mode. (A Drag Gain multiplier, 0.5-2x, was tunable until
+// 2026-10-06; it's locked at 1.)
 //
 // The thumb's position is a FLOAT ANGLE kept between events, converted to BPM
 // only at the end. An earlier version added each event's BPM delta to the
 // rounded integer `bpm` prop, so every per-event delta under 0.5 BPM rounded
 // away and slow drags stalled (see git show 70068ff).
-
-export const DIAL_DRAG_GAIN_MIN = 0.5;
-export const DIAL_DRAG_GAIN_MAX = 2;
-export const DIAL_DRAG_GAIN_STEP = 0.1;
 
 // Initial values, to be calibrated on a real device with the Debug Drag
 // Overlay (it shows travel and how each release was classified) rather than
@@ -35,13 +32,12 @@ export const DRAG_SLOP_PX = 6;
 
 export const TAP_MAX_MS = 250;
 // How long the second tap of a double-tap has to land within, after the
-// first one's pointerup (Settings > Advanced > BPM Dial > Double-Tap
-// Window). Configurable (200-800ms, default 450) rather than a fixed
-// constant: longer trades double-tap reflexes for a slower, more deliberate
-// "tap, wait, tap again" feel. The Double-Tap Tip's toast waits for it to
-// close (BPMDial.tsx's armTimerRef). Was a fixed 300ms.
-export const DOUBLE_TAP_GAP_MIN_MS = 200;
-export const DOUBLE_TAP_GAP_MAX_MS = 800;
+// first one's pointerup. Longer trades double-tap reflexes for a slower, more
+// deliberate "tap, wait, tap again" feel. The Double-Tap Tip's toast waits for
+// it to close (BPMDial.tsx's armTimerRef). Was a fixed 300ms, then tunable
+// (Settings > Advanced > BPM Dial > Double-Tap Window, 200-800ms) until
+// 2026-10-06.
+export const DOUBLE_TAP_GAP_MS = 450;
 export const DOUBLE_TAP_MAX_DIST_PX = 30;
 
 // The "Double-tap sets BPM" toast: how many single taps show it before it
@@ -93,7 +89,6 @@ export interface RelativePointer {
 export function advanceRelativeDrag(
   state: RelativeDragState,
   p: RelativePointer,
-  gain: number,
   startAngle: number,
   endAngle: number,
 ): RelativeDragState {
@@ -111,7 +106,7 @@ export function advanceRelativeDrag(
   if (Math.abs(step) > MAX_STEP_DEG) return { ...state, lastFingerAngle: p.angleDeg, travel };
   // The thumb (not the finger) is clamped, so turning back from an end
   // responds at once instead of first unwinding whatever the finger overshot.
-  const thumbAngle = Math.min(endAngle, Math.max(startAngle, state.thumbAngle + step * gain));
+  const thumbAngle = Math.min(endAngle, Math.max(startAngle, state.thumbAngle + step));
   return { lastFingerAngle: p.angleDeg, thumbAngle, travel };
 }
 
@@ -126,10 +121,8 @@ export function qualifiesAsTap(durationMs: number, travel: number): boolean {
   return durationMs <= TAP_MAX_MS && travel <= DRAG_SLOP_PX;
 }
 
-// Is a touchdown at (x, y) at time t the second tap of a double-tap? gapMs is
-// the caller's current Double-Tap Window setting (DOUBLE_TAP_GAP_MIN_MS..
-// DOUBLE_TAP_GAP_MAX_MS), not a fixed constant.
-export function isSecondTap(prev: TapRecord | null, t: number, x: number, y: number, gapMs: number): boolean {
+// Is a touchdown at (x, y) at time t the second tap of a double-tap?
+export function isSecondTap(prev: TapRecord | null, t: number, x: number, y: number): boolean {
   if (!prev) return false;
-  return t - prev.t <= gapMs && Math.hypot(x - prev.x, y - prev.y) <= DOUBLE_TAP_MAX_DIST_PX;
+  return t - prev.t <= DOUBLE_TAP_GAP_MS && Math.hypot(x - prev.x, y - prev.y) <= DOUBLE_TAP_MAX_DIST_PX;
 }
