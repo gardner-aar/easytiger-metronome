@@ -191,7 +191,7 @@
    form two columns, with a height per pair: MainScreen.css's --ml-corner-dx
    and --ml-corner-{top,bottom}-dy, % of .bpm-dial__ring (the dial's square, their containing block), so they scale
    with the dial. Each is anchored by the sides facing its corner -- Tap's
-   wrapper by right/bottom, so a tap session grows it up and to the left.
+   wrapper by left/bottom, so a tap session grows it up and to the right.
    z-index: above the BPM/Sound row (BpmSoundRow.css), which
    overlaps the square's top. */
 .bpm-dial__corner {
@@ -223,11 +223,11 @@
 
 .bpm-dial__corner--bottom-left {
   left: calc(50% - var(--ml-corner-dx) - var(--corner-half));
-  --round-btn-size: var(--ml-tap-size);
 }
 
 .bpm-dial__corner--bottom-right {
   right: calc(50% - var(--ml-corner-dx) - var(--corner-half));
+  --round-btn-size: var(--ml-tap-size);
 }
 
 /* Tap: the corners' shared look (see above), its label in --text-primary.
@@ -276,8 +276,8 @@
 
 /* A tap session is on (useTapSession.ts): the button grows into a bigger
    rounded rectangle (--tap-active-*, MainScreen.css), which is also how the session shows it's active. Its
-   wrapper is anchored at the corner's right and bottom, so it grows up and to
-   the left from there. The pale accent fill only now (2026-10-04), marking
+   wrapper is anchored at the corner's left and bottom, so it grows up and to
+   the right from there. The pale accent fill only now (2026-10-04), marking
    the session; the idle circle has the corner buttons' plain look. */
 .bpm-dial__tap-btn--active {
   background: var(--accent-muted);
@@ -383,10 +383,9 @@
   justify-content: center;
 }
 
-/* The tap countdown over the Tap button in its corner: right-aligned with the
+/* The tap countdown over the Tap button in its corner: left-aligned with the
    button rather than centered on it, which would push it off the screen. */
 .bpm-dial__tap-count-toast {
-  left: auto;
-  right: 0;
+  left: 0;
   transform: none;
 }

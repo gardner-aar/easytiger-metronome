@@ -199,7 +199,7 @@ function retriggerClass(el: Element | null, className: string) {
 interface BPMDialProps {
   bpm: number;
   onChange: (bpm: number) => void;
-  // The Tap button in the bottom-right corner (useTapSession.ts, owned by
+  // The Tap button in the bottom-left corner (useTapSession.ts, owned by
   // MainScreen): onTap on every pointerdown. While a session is active the
   // button grows from its corner into a bigger rounded rectangle (Settings >
   // tap-active-* in MainScreen.css) -- a bigger
@@ -221,13 +221,14 @@ interface BPMDialProps {
   // Rendered inside the same gesture surface, whose controls take priority
   // over a drag that starts under them (INTERACTIVE_SELECTOR): the BPM/Sound
   // row above the ring (BpmSoundRow), Play/Stop in the ring's center, - and +
-  // in the top corners and the volume button in the bottom-left corner (the
-  // bottom-right is Tap's, drawn here; the two swapped sides 2026-10-01). Placed over the ring's square box.
+  // in the top corners and the volume button in the bottom-right corner (the
+  // bottom-left is Tap's, drawn here; the two have swapped sides on
+  // 2026-10-01 and back on 2026-10-06). Placed over the ring's square box.
   topRow?: ReactNode;
   center?: ReactNode;
   cornerTopLeft?: ReactNode;
   cornerTopRight?: ReactNode;
-  cornerBottomLeft?: ReactNode;
+  cornerBottomRight?: ReactNode;
   // Dragging is relative (locked in 2026-09-25; the old 'direct' mode, where
   // a touch set the BPM to that angle, is gone): a touchdown changes nothing
   // and the thumb turns by the finger's movement -- see relativeDrag.ts. A
@@ -279,7 +280,7 @@ export function BPMDial({
   center,
   cornerTopLeft,
   cornerTopRight,
-  cornerBottomLeft,
+  cornerBottomRight,
   doubleTapHintsShown,
   onDoubleTapHintsShownChange,
   snapToastsShown = 0,
@@ -854,15 +855,15 @@ export function BPMDial({
 
           {cornerTopLeft && <div className="bpm-dial__corner bpm-dial__corner--top-left">{cornerTopLeft}</div>}
           {cornerTopRight && <div className="bpm-dial__corner bpm-dial__corner--top-right">{cornerTopRight}</div>}
-          {cornerBottomLeft && (
-            <div className="bpm-dial__corner bpm-dial__corner--bottom-left">{cornerBottomLeft}</div>
+          {cornerBottomRight && (
+            <div className="bpm-dial__corner bpm-dial__corner--bottom-right">{cornerBottomRight}</div>
           )}
 
-          {/* Tap, anchored in the bottom-right corner: during a session it
-              grows up and to the left from there (BPMDial.css), with the
+          {/* Tap, anchored in the bottom-left corner: during a session it
+              grows up and to the right from there (BPMDial.css), with the
               countdown toast above it. A real DOM element over the SVG, so it
               owns its touches (INTERACTIVE_SELECTOR). */}
-          <div className="bpm-dial__corner bpm-dial__corner--bottom-right bpm-dial__tap-wrap">
+          <div className="bpm-dial__corner bpm-dial__corner--bottom-left bpm-dial__tap-wrap">
             {tapSession.active && (
               <div className="bpm-dial__tap-toast bpm-dial__hint-toast bpm-dial__tap-count-toast" role="status">
                 {tapSession.tapsToGo > 0 ? `${tapSession.tapsToGo} more to set BPM` : 'Taps now updating BPM'}

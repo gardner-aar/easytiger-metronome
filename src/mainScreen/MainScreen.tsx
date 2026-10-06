@@ -792,7 +792,7 @@ export function MainScreen() {
             debugOverlay={dialDebugOverlay}
           />
         }
-        cornerBottomLeft={
+        cornerBottomRight={
           <VolumeButton
             volume={volume}
             onVolumeChange={setVolume}
