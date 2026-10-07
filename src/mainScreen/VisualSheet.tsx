@@ -13,9 +13,10 @@ interface VisualSheetProps {
   onAnimationKeyChange: (key: AnimationKey) => void;
   beatCounter: boolean;
   onBeatCounterChange: (on: boolean) => void;
-  // False on Bounce, which shows the whole bar itself: the chips are greyed
-  // and say why, but still change the setting (it's kept for Pendulum).
-  beatCounterAvailable: boolean;
+  // Why the Beat Counter can't show (Bounce shows the whole bar itself, or
+  // Count is off), else null: the chips are greyed and say why, but still
+  // change the setting (it's kept for when it can show).
+  beatCounterNA: string | null;
   downbeatFlash: DownbeatFlash;
   // False with Count off: there's no beat 1, so nothing flashes. Greyed and
   // explained like Beat Count, still changeable. Live: Count can change with
@@ -44,7 +45,7 @@ export function VisualSheet({
   onAnimationKeyChange,
   beatCounter,
   onBeatCounterChange,
-  beatCounterAvailable,
+  beatCounterNA,
   downbeatFlash,
   flashAvailable,
   onDownbeatFlashChange,
@@ -62,9 +63,9 @@ export function VisualSheet({
         chips={beatCountChips}
         selected={beatCounter}
         onSelect={onBeatCounterChange}
-        dimmed={!beatCounterAvailable}
+        dimmed={beatCounterNA !== null}
       />
-      {!beatCounterAvailable && <p className="picker-note">N/A because Bounce shows count already</p>}
+      {beatCounterNA && <p className="picker-note">{beatCounterNA}</p>}
 
       <h3 className="settings-section-title">Flash Downbeat</h3>
       <ChipRow

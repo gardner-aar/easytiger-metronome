@@ -661,7 +661,14 @@ export function MainScreen() {
   useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
-  const beatCounterAvailable = !karaokeShowsCount;
+  // The Beat Counter needs a Count (2026-10-06): with Count off it showed a
+  // single beat's dot, which says nothing useful. Drums always have one.
+  const beatCounterNA = karaokeShowsCount
+    ? 'N/A because Bounce shows count already'
+    : liveCount === null
+      ? 'N/A because click pattern Count is off'
+      : null;
+  const beatCounterAvailable = beatCounterNA === null;
   const pendingSound = soundPending(pendingTransition);
   const visualParts = visualPillParts(animationKey, beatCounter, beatCounterAvailable, downbeatFlash, liveCount);
   const soundParts = soundPillParts(soundMode, clickConfig, clickConfig.clickKit, drumGrooveKey);
@@ -690,11 +697,9 @@ export function MainScreen() {
         onClick={onAnimationClick}
       >
         <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
-          {/* Not with Count and Sub both off: it would be a single dot. The
-              gated pattern, so it goes and comes back when the audio does. */}
-          {beatCounter &&
-            (gatedPattern.count !== null || gatedPattern.subdivision !== null) &&
-            !karaokeShowsCount && (
+          {/* Not with Count off (beatCounterNA above). The gated pattern, so
+              it goes and comes back when the audio does. */}
+          {beatCounter && gatedPattern.count !== null && !karaokeShowsCount && (
             <BeatCounter
               isPlaying={isPlaying}
               getScheduler={getScheduler}
@@ -812,7 +817,7 @@ export function MainScreen() {
             onAnimationKeyChange={setAnimationKey}
             beatCounter={beatCounter}
             onBeatCounterChange={setBeatCounter}
-            beatCounterAvailable={beatCounterAvailable}
+            beatCounterNA={beatCounterNA}
             downbeatFlash={downbeatFlash}
             flashAvailable={liveCount !== null}
             onDownbeatFlashChange={setDownbeatFlash}
