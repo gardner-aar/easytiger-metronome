@@ -118,6 +118,11 @@
   align-items: center;
   justify-content: center;
   padding: 4px 16px 10px;
+  /* The swipe (MainScreen.tsx's onAnimationPointerDown/Up) needs the whole
+     touch: with the default touch-action, a touch browser treats a sideways
+     drag as a pan and sends pointercancel mid-swipe, so nothing switched in
+     Chrome's device mode (2026-10-06). The page never scrolls anyway. */
+  touch-action: none;
   /* Positioning context for DialDebugPanel (Settings > Advanced > Debug
      Drag Overlay), which hovers centered over this area. */
   position: relative;
