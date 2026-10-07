@@ -92,7 +92,7 @@ const SYNTH1_BEAT: ClickSoundPreset = { frequency: 800, gain: 0.5, duration: 0.0
 // Same sound as the app's original "Normal" click.
 const SYNTH1: SynthKit = {
   kind: 'synth',
-  label: 'Synth 1',
+  label: 'Syn1',
   presets: {
     accent: accentVariant(SYNTH1_BEAT),
     beat: SYNTH1_BEAT,
@@ -121,7 +121,7 @@ const SYNTH2_BEAT: ClickSoundPreset = {
 
 const SYNTH2: SynthKit = {
   kind: 'synth',
-  label: 'Synth 2',
+  label: 'Syn2',
   presets: {
     accent: accentVariant(SYNTH2_BEAT),
     beat: SYNTH2_BEAT,
