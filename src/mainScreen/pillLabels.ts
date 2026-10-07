@@ -25,8 +25,9 @@ export function visualPillParts(
   return parts;
 }
 
-// Click mode: "Count 4 · Sub 2 · Wood" (swing "Sub 2s"; Count or Sub off
-// leaves that part out). Drums: "Drums", then the groove.
+// Click mode: "Click 4@2" (swing "4@2s"; Count off "Click @2", Sub off
+// "Click 4", both off "Click"), then the Click Sound. Drums: "Drums", then the
+// groove.
 export function soundPillParts(
   soundMode: SoundMode,
   pattern: { count: CountValue; subdivision: SubdivisionValue; swing: boolean },
@@ -36,9 +37,7 @@ export function soundPillParts(
   if (soundMode === 'drums') return ['Drums', DRUM_GROOVES[drumGrooveKey].label];
   const { count, subdivision, swing } = pattern;
   const swung = swing && (subdivision === 2 || subdivision === 4);
-  const parts: string[] = [];
-  if (count !== null) parts.push(`Count ${count}`);
-  if (subdivision !== null) parts.push(`Sub ${subdivision}${swung ? 's' : ''}`);
-  parts.push(CLICK_KITS[clickKit].label);
-  return parts;
+  const sub = subdivision === null ? '' : `@${subdivision}${swung ? 's' : ''}`;
+  const countSub = `${count ?? ''}${sub}`;
+  return [countSub ? `Click ${countSub}` : 'Click', CLICK_KITS[clickKit].label];
 }
