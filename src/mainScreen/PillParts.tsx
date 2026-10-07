@@ -1,17 +1,8 @@
 import { Fragment } from 'react';
 
 // A pill button's summary (pillLabels.ts): the parts joined by a small dot.
-// One line, ellipsized by its container. Parts from `italicFrom` on are
-// italic (the details after the main part).
-export function PillParts({
-  parts,
-  className,
-  italicFrom,
-}: {
-  parts: readonly string[];
-  className: string;
-  italicFrom?: number;
-}) {
+// One line, ellipsized by its container.
+export function PillParts({ parts, className }: { parts: readonly string[]; className: string }) {
   return (
     <span className={className}>
       {parts.map((part, i) => (
@@ -21,7 +12,7 @@ export function PillParts({
               •
             </span>
           )}
-          {italicFrom !== undefined && i >= italicFrom ? <span className="pill-italic">{part}</span> : part}
+          {part}
         </Fragment>
       ))}
     </span>

@@ -764,7 +764,6 @@ export function MainScreen() {
             bpm={bpm}
             onOpenKeypad={(anchor) => openKeypad(anchor, '')}
             soundParts={soundParts}
-            soundItalicFrom={soundMode === 'drums' ? undefined : 1}
             onOpenSound={() => setSoundSheetOpen(true)}
             soundPending={hasSoundPending(pendingSound)}
             getScheduler={getScheduler}

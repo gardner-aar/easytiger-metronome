@@ -172,12 +172,6 @@
   vertical-align: 0.2em;
 }
 
-/* A pill's detail parts (PillParts.tsx's italicFrom). Only the upright Open
-   Sans is bundled, so this is the browser's synthesized slant. */
-.pill-italic {
-  font-style: italic;
-}
-
 /* Shortcut feedback (Click Sound, Theme) above the Sound pill. The same
    inverse pill as the dial's toasts. */
 .bpm-row__toast {
