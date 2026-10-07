@@ -27,8 +27,8 @@ interface VisualSheetProps {
 const animationChips = ANIMATION_OPTIONS.map(({ key, label }) => ({ value: key, label }));
 const flashChips = DOWNBEAT_FLASH_OPTIONS.map(({ key, label }) => ({ value: key, label }));
 const beatCountChips: readonly Chip<boolean>[] = [
-  { value: true, label: 'On' },
   { value: false, label: 'Off' },
+  { value: true, label: 'On' },
 ];
 
 // The Visual pill's sheet (TopBar.tsx; 2026-09-30, replacing the Animation Row
