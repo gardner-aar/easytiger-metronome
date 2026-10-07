@@ -50,7 +50,7 @@ export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, sho
           aria-label={`Visual: ${visualParts.join(', ')}`}
           aria-haspopup="dialog"
         >
-          <PillParts parts={visualParts} className="visual-pill__text" />
+          <PillParts parts={visualParts} className="visual-pill__text" italicFrom={1} />
           <ChevronRightIcon className="visual-pill__chevron" />
         </button>
       </div>

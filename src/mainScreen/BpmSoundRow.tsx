@@ -13,6 +13,9 @@ interface BpmSoundRowProps {
   onOpenKeypad: (anchor: HTMLElement) => void;
   // The Sound pill: what it says (pillLabels.ts) and the sheet it opens.
   soundParts: readonly string[];
+  // Where the pill's italic parts start (PillParts): the Click Sound in
+  // Click mode; none in Drums mode.
+  soundItalicFrom?: number;
   onOpenSound: () => void;
   // A Count/Sub/mode/groove change waiting for the beat (soundPending.ts):
   // the pill shows QueuedFill's sweep until it lands.
@@ -34,6 +37,7 @@ export function BpmSoundRow({
   bpm,
   onOpenKeypad,
   soundParts,
+  soundItalicFrom,
   onOpenSound,
   soundPending,
   getScheduler,
@@ -79,7 +83,7 @@ export function BpmSoundRow({
           aria-haspopup="dialog"
         >
           <QueuedFill active={soundPending} getScheduler={getScheduler} />
-          <PillParts parts={soundParts} className="sound-pill__text" />
+          <PillParts parts={soundParts} className="sound-pill__text" italicFrom={soundItalicFrom} />
           <ChevronRightIcon className="sound-pill__chevron" />
         </button>
         {toast && (
