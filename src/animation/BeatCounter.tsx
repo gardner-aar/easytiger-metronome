@@ -10,6 +10,7 @@ import './BeatCounter.css';
 // subdivision click ("1 . . 2 . . 3 . ."). Rendered by MainScreen above
 // whichever animation is showing, so every animation gets it -- except with
 // Count and Sub both off, where it would be a lone dot (MainScreen hides it).
+// The Visual sheet calls it Show Count & Subdiv.
 //
 // Everything starts dark; each click lights as it sounds and stays lit to the
 // end of the bar, and the downbeat drops back to just "1" lit. (A "Start All
@@ -17,8 +18,9 @@ import './BeatCounter.css';
 // removed 2026-09-27: lighting up reads better.)
 //
 // Evenly spaced even with Swing on: it's a counter, not a timeline.
-// Count Off has no bar, so it's one beat's worth (a larger beat dot instead of
-// a number) that restarts every beat.
+// Count Off has no bar, so it's one beat's worth -- just the Sub's dots, one
+// per click (2026-10-09; a larger beat dot then the rest until 2026-10-06) --
+// restarting every beat.
 
 // viewBox units. The SVG scales to the row's height (or its width, for a long
 // Count 4 x Sub 4 row in a narrow frame).
@@ -27,12 +29,11 @@ const NUM_W = 20;
 const DOT_W = 14;
 const GROUP_GAP = 6;
 const DOT_R = 3.5;
-const BEAT_DOT_R = 5.5;
 // The click that just sounded, for CLICK_FLASH_SEC.
 const CURRENT_SCALE = 1.3;
 
 interface Item {
-  kind: 'num' | 'beatDot' | 'dot';
+  kind: 'num' | 'dot';
   x: number;
   label?: string;
 }
@@ -45,11 +46,13 @@ function buildItems(count: CountValue, subdivision: SubdivisionValue): { items: 
   for (let b = 0; b < beats; b++) {
     if (b > 0) x += GROUP_GAP;
     if (count === null) {
-      items.push({ kind: 'beatDot', x: x + NUM_W / 2 });
+      // The beat's own click, a dot like the rest.
+      items.push({ kind: 'dot', x: x + DOT_W / 2 });
+      x += DOT_W;
     } else {
       items.push({ kind: 'num', x: x + NUM_W / 2, label: String(b + 1) });
+      x += NUM_W;
     }
-    x += NUM_W;
     for (let s = 1; s < sub; s++) {
       items.push({ kind: 'dot', x: x + DOT_W / 2 });
       x += DOT_W;
@@ -157,12 +160,7 @@ export function BeatCounter({ isPlaying, getScheduler, count, subdivision }: Bea
                 {item.label}
               </text>
             ) : (
-              <circle
-                r={item.kind === 'beatDot' ? BEAT_DOT_R : DOT_R}
-                className={
-                  item.kind === 'beatDot' ? 'beat-counter__item beat-counter__beat-dot' : 'beat-counter__item beat-counter__dot'
-                }
-              />
+              <circle r={DOT_R} className="beat-counter__item beat-counter__dot" />
             )}
           </g>
         ))}

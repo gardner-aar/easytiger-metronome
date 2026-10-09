@@ -14,12 +14,12 @@ interface VisualSheetProps {
   beatCounter: boolean;
   onBeatCounterChange: (on: boolean) => void;
   // Why the Beat Counter can't show (Bounce shows the whole bar itself, or
-  // Count is off), else null: the chips are greyed and say why, but still
+  // Count and Sub are both off), else null: the chips are greyed and say why, but still
   // change the setting (it's kept for when it can show).
   beatCounterNA: string | null;
   downbeatFlash: DownbeatFlash;
   // False with Count off: there's no beat 1, so nothing flashes. Greyed and
-  // explained like Beat Count, still changeable. Live: Count can change with
+  // explained like Show Count & Subdiv, still changeable. Live: Count can change with
   // the sheet open (keyboard).
   flashAvailable: boolean;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
@@ -57,9 +57,9 @@ export function VisualSheet({
       <ChipRow label="Animation" chips={animationChips} selected={animationKey} onSelect={onAnimationKeyChange} />
       <p className="picker-note">You can also swipe the animation left or right.</p>
 
-      <h3 className="settings-section-title">Beat Count</h3>
+      <h3 className="settings-section-title">Show Count &amp; Subdiv</h3>
       <ChipRow
-        label="Beat Count"
+        label="Show Count & Subdiv"
         chips={beatCountChips}
         selected={beatCounter}
         onSelect={onBeatCounterChange}

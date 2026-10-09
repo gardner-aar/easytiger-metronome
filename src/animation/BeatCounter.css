@@ -37,8 +37,7 @@
   fill: var(--anim-count-downbeat);
 }
 
-.beat-counter__dot,
-.beat-counter__beat-dot {
+.beat-counter__dot {
   fill: var(--anim-on);
 }
 

@@ -589,7 +589,7 @@ export function MainScreen() {
         const next = !beatCounter;
         setBeatCounter(next);
         // Also hidden with Count and Sub both off, so say which it is.
-        showAnimToast(`Beat Counter: ${next ? 'On' : 'Off'}`);
+        showAnimToast(`Show Count & Subdiv: ${next ? 'On' : 'Off'}`);
         break;
       }
       case 'flashNext':
@@ -672,12 +672,14 @@ export function MainScreen() {
   useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
 
-  // The Beat Counter needs a Count (2026-10-06): with Count off it showed a
-  // single beat's dot, which says nothing useful. Drums always have one.
+  // The Beat Counter needs a Count or a Sub: with Count off it's just the
+  // Sub's dots, restarting every beat (2026-10-09; hidden with Count off
+  // 2026-10-06 to 10-09), and with both off it would be a lone dot. Drums
+  // always have a Count.
   const beatCounterNA = karaokeShowsCount
     ? 'N/A because Bounce shows count already'
-    : liveCount === null
-      ? 'N/A because click pattern Count is off'
+    : liveCount === null && liveSubdivision === null
+      ? 'N/A because Count and Subdivision are off'
       : null;
   const beatCounterAvailable = beatCounterNA === null;
   const pendingSound = soundPending(pendingTransition);
@@ -708,9 +710,9 @@ export function MainScreen() {
         onClick={onAnimationClick}
       >
         <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
-          {/* Not with Count off (beatCounterNA above). The gated pattern, so
-              it goes and comes back when the audio does. */}
-          {beatCounter && gatedPattern.count !== null && !karaokeShowsCount && (
+          {/* Not with Count and Sub both off (beatCounterNA above). The gated
+              pattern, so it goes and comes back when the audio does. */}
+          {beatCounter && (gatedPattern.count !== null || gatedPattern.subdivision !== null) && !karaokeShowsCount && (
             <BeatCounter
               isPlaying={isPlaying}
               getScheduler={getScheduler}
@@ -818,7 +820,12 @@ export function MainScreen() {
         }
       />
 
-      <Sheet isOpen={isVisualSheetOpen} onClose={() => setVisualSheetOpen(false)} backdrop="light">
+      <Sheet
+        isOpen={isVisualSheetOpen}
+        onClose={() => setVisualSheetOpen(false)}
+        backdrop="light"
+        animHue={shownAnimationHue}
+      >
         {(headerSlot) => (
           <VisualSheet
             isOpen={isVisualSheetOpen}

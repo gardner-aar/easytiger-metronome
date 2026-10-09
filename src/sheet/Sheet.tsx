@@ -23,6 +23,10 @@ interface SheetProps {
   // change being made stays easy to see behind the sheet. It still catches
   // taps outside to close.
   backdrop?: 'light';
+  // A palette key (paletteKey()) to run the sheet in another Color than the
+  // page, via data-anim-hue: the Visual sheet takes the animation area's,
+  // matching the Visual pill that opens it. Unset follows the page.
+  animHue?: string;
 }
 
 // Generic bottom sheet per docs/Features.md: slides up from the bottom,
@@ -31,7 +35,7 @@ interface SheetProps {
 // main screen and Settings grew its own header/Done button instead -- see
 // SettingsSheet.tsx's SettingsPageShell) -- if a future sheet needs that
 // back, it's in git history at the commit removing it.
-export function Sheet({ isOpen, onClose, children, panelClassName, backdrop }: SheetProps) {
+export function Sheet({ isOpen, onClose, children, panelClassName, backdrop, animHue }: SheetProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dragStartY = useRef<number | null>(null);
   // Exposed to children-as-a-function so a caller (SettingsPageShell) can
@@ -149,7 +153,11 @@ export function Sheet({ isOpen, onClose, children, panelClassName, backdrop }: S
       />
 
       <div className="sheet-overlay__slider">
-        <div ref={panelRef} className={panelClassName ? `sheet-overlay__panel ${panelClassName}` : 'sheet-overlay__panel'}>
+        <div
+          ref={panelRef}
+          className={panelClassName ? `sheet-overlay__panel ${panelClassName}` : 'sheet-overlay__panel'}
+          data-anim-hue={animHue}
+        >
           <div
             className="sheet-overlay__handle"
             onPointerDown={onHandlePointerDown}

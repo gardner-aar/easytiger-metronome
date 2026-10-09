@@ -10,8 +10,8 @@ import type { AnimationKey } from '../persistence/appState';
 // out whatever is off. Pure, so the wording is easy to check.
 
 // "Pendulum · Count · Flash". Count only where the Beat Counter actually
-// shows (never on Bounce, which shows the bar itself, or with Count off --
-// MainScreen's beatCounterNA). Flash only with a
+// shows (never on Bounce, which shows the bar itself, or with Count and Sub
+// both off -- MainScreen's beatCounterNA). Flash only with a
 // Count: with Count off there's no beat 1, so nothing flashes.
 export function visualPillParts(
   animationKey: AnimationKey,

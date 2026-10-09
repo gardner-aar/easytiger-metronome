@@ -240,7 +240,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       },
       {
         // V for View.
-        label: 'Beat Counter on / off',
+        label: 'Show Count & Subdiv on / off',
         keySets: [[{ id: 'beatCounter', keys: ['V'], match: plainLetter('v') }]],
       },
       {
