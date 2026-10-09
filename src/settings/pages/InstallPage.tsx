@@ -17,8 +17,9 @@ function Glyph({ children }: { children: ReactNode }) {
   return <span className="install-glyph">{children}</span>;
 }
 
-// Checked on iOS 26 (2026-10-09): ⋯ opens the share sheet, and Add to Home
-// Screen is hidden until View More expands its round-button row.
+// Checked on iOS 26 (2026-10-09): ⋯ opens a menu with Share at the top, and
+// the share sheet hides Add to Home Screen until View More expands its
+// round-button row.
 function IosSafariSteps() {
   return (
     <ol className="install-steps">
@@ -27,7 +28,7 @@ function IosSafariSteps() {
         <Glyph>
           <MoreIcon />
         </Glyph>{' '}
-        at the bottom right (if a menu opens, tap <b>Share</b>). On older iPhones and on an iPad, tap <b>Share</b>{' '}
+        at the bottom right, then <b>Share</b> at the top of the menu. On older iPhones and on an iPad, tap <b>Share</b>{' '}
         <Glyph>
           <ShareIcon />
         </Glyph>{' '}
