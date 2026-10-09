@@ -74,11 +74,11 @@
     right: auto;
     width: 448px;
     margin-left: -224px;
-    top: calc((100lvh - var(--card-height)) / 2 + 12px);
+    top: calc((var(--app-height) - var(--card-height)) / 2 + 12px);
   }
 
   .pwa-toast {
-    top: calc((100lvh - var(--card-height)) / 2 + 12px);
+    top: calc((var(--app-height) - var(--card-height)) / 2 + 12px);
   }
 }
 

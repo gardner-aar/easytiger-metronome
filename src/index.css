@@ -128,7 +128,7 @@
    shorter phones. */
 @media (orientation: landscape) and (max-height: 500px) {
   :root {
-    --dial-width: min(320px, calc((100lvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px) / 0.92));
+    --dial-width: min(320px, calc((var(--app-height) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 96px) / 0.92));
   }
 }
 
@@ -157,12 +157,31 @@
   --surround: color-mix(in srgb, var(--bg), black 55%);
 }
 
+/* The app's height, for every level of the html -> body -> #root ->
+   .main-screen chain (and the few sizes derived from it). Always a static
+   unit, never dvh (see html below and .main-screen's comment). Installed
+   (display: standalone) there's no browser toolbar, so it's the large
+   reading, lvh. In a browser tab (2026-10-09) the toolbar never collapses
+   -- the app never scrolls -- so lvh put the bottom of the dial, Tap and
+   volume under Safari's address bar; there it's the small reading, svh, the
+   height with the toolbar showing. Switched here for the whole chain at
+   once, so the levels can never disagree. */
+:root {
+  --app-height: 100lvh;
+}
+
+@media (display-mode: browser) {
+  :root {
+    --app-height: 100svh;
+  }
+}
+
 * {
   box-sizing: border-box;
 }
 
 html {
-  /* Matches .main-screen's 100lvh (see its own comment): a static,
+  /* Matches .main-screen's --app-height (see its own comment): a static,
      computed-once reading, not a dynamically-tracked one. `position: fixed`
      or `dvh` here would track the live visual viewport instead, which hits
      a known iOS WebKit bug -- it can report the small (chrome-visible)
@@ -173,7 +192,7 @@ html {
      exactly equal-height and there's nothing left over to scroll: this is
      what actually stops a BPM dial drag from nudging the page into a
      bounce-and-settle scroll on iOS Safari, without that race. */
-  height: 100lvh;
+  height: var(--app-height);
   overflow: hidden;
   overscroll-behavior: none;
 }
@@ -203,7 +222,7 @@ body {
    update banner (PwaUpdatePrompt.css). */
 @media (hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px) {
   :root {
-    --card-height: min(100lvh - 48px, 900px);
+    --card-height: min(var(--app-height) - 48px, 900px);
   }
 
   body {

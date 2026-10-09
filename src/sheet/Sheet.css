@@ -83,7 +83,7 @@
 
   .sheet-overlay__panel,
   .sheet-overlay__panel.bpm-keypad-panel {
-    max-height: calc(100lvh - env(safe-area-inset-top) - 8px);
+    max-height: calc(var(--app-height) - env(safe-area-inset-top) - 8px);
   }
 }
 
