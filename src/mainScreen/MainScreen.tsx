@@ -52,6 +52,7 @@ import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
 import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { InstallBanner } from '../pwa/InstallBanner';
+import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
 import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
 
@@ -930,6 +931,8 @@ export function MainScreen() {
         suppressed={isPlaying || isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isKeypadOpen}
         onHow={() => openSettings('install')}
       />
+
+      <BrowserLandscapeNotice isPlaying={isPlaying} onStop={() => void handlePlayStop()} />
     </div>
     </ShortcutHintsContext>
   );

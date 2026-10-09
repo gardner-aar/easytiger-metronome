@@ -1,0 +1,63 @@
+/* BrowserLandscapeNotice.tsx. The phone-landscape query (MainScreen.css,
+   mainScreen/layout.ts -- keep them in sync), only in a browser tab
+   (display-mode: browser; the installed app keeps its landscape layout) and
+   only on a touch screen, so a short desktop window keeps the landscape
+   layout. An overlay, not part of the viewport-height chain: it covers the
+   app (and any open sheet or banner) without changing its size. */
+.browser-landscape {
+  display: none;
+}
+
+@media (orientation: landscape) and (max-height: 500px) and (display-mode: browser) and (hover: none) and (pointer: coarse) {
+  .browser-landscape {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 16px calc(16px + env(safe-area-inset-right)) 16px calc(16px + env(safe-area-inset-left));
+    background: var(--bg);
+    color: var(--text-primary);
+    text-align: center;
+  }
+}
+
+.browser-landscape__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.browser-landscape__text {
+  margin: 0;
+  max-width: 360px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.browser-landscape__stop {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 999px;
+  padding: 14px 32px;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.browser-landscape__stop-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.browser-landscape__nowrap {
+  white-space: nowrap;
+}
