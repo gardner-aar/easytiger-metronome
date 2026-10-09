@@ -1,5 +1,5 @@
 import { Fragment, type ReactNode } from 'react';
-import { AddToHomeIcon, MoreIcon, ShareIcon } from '../../components/icons';
+import { AddToHomeIcon, ChevronDownIcon, MoreIcon, ShareIcon } from '../../components/icons';
 import { info } from '../../debug/log';
 import {
   getInstallContext,
@@ -17,26 +17,35 @@ function Glyph({ children }: { children: ReactNode }) {
   return <span className="install-glyph">{children}</span>;
 }
 
+// Checked on iOS 26 (2026-10-09): ⋯ opens the share sheet, and Add to Home
+// Screen is hidden until View More expands its round-button row.
 function IosSafariSteps() {
   return (
     <ol className="install-steps">
       <li>
-        Tap <b>Share</b>{' '}
-        <Glyph>
-          <ShareIcon />
-        </Glyph>{' '}
-        -- at the bottom of the screen on an iPhone, top right on an iPad. Don't see it? Tap{' '}
+        Tap{' '}
         <Glyph>
           <MoreIcon />
         </Glyph>{' '}
-        first.
+        at the bottom right (if a menu opens, tap <b>Share</b>). On older iPhones and on an iPad, tap <b>Share</b>{' '}
+        <Glyph>
+          <ShareIcon />
+        </Glyph>{' '}
+        instead.
       </li>
       <li>
-        Scroll down and tap <b>Add to Home Screen</b>{' '}
+        Under the row of round buttons (Copy, Add to Bookmarks...), tap <b>View More</b>{' '}
+        <Glyph>
+          <ChevronDownIcon />
+        </Glyph>
+        .
+      </li>
+      <li>
+        Tap <b>Add to Home Screen</b>{' '}
         <Glyph>
           <AddToHomeIcon />
         </Glyph>
-        .
+        . (Not there? Scroll down.)
       </li>
       <li>
         If you see <b>Open as Web App</b>, leave it on. Tap <b>Add</b>.
@@ -61,7 +70,7 @@ function IosOtherBrowserSteps() {
         menu.
       </li>
       <li>
-        Tap <b>Add to Home Screen</b>, then <b>Add</b>.
+        Tap <b>Add to Home Screen</b> (you may need <b>View More</b> first), then <b>Add</b>.
       </li>
       <li>Open the metronome from its new Home Screen icon.</li>
     </ol>
