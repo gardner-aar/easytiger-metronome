@@ -210,6 +210,7 @@ Theme and Color are main settings: Advanced > Restore Defaults doesn't change th
 
 ## App Settings
 A bottom sheet opened by the gear button in the top row's right corner (or `,`). Every change applies and saves immediately; the header's ✓ just closes it. (Click Sound and Animation moved to the Sound and Visual sheets 2026-09-30, and Button Layout -- Start/Stop left or right -- was removed, since Start/Stop is now in the dial's center.) Top-level rows:
+- **Install App** -- the install steps (see Install help); hidden when running from the Home Screen.
 - **Theme** -- Light, Dark or System.
 - **Color** -- see Themes.
 - **Keyboard Shortcuts** -- On/Off (default on), Show Hints (default on) and View Shortcuts; see Keyboard Shortcuts above.
@@ -218,6 +219,14 @@ A bottom sheet opened by the gear button in the top row's right corner (or `,`).
 - **Check for Updates** button and the build ID at the bottom.
 
 Volume isn't in Settings -- it's the dial's volume button. There is no Tap Click on/off toggle: Tap Tempo's ping always plays.
+
+## Install help (2026-10-09)
+The app is meant to run installed (Home Screen, full screen, offline), so it tells people how, depending on where it's open (`src/pwa/installContext.ts`: installed, iOS Safari, another iOS browser, an app's built-in browser, Android, desktop). Installed, none of it shows. No screenshots or video for the beta: steps with small drawings of the real Share, ⋯/⋮ and Add to Home Screen buttons.
+- **Settings > Install App** -- the permanent home: this device's steps first, then the other platforms' (for helping a student with a different phone), then "Good to know": open it once online after installing, settings may not carry over from the browser (Backup & Restore), the iPhone's silent switch mutes it, updates come through the banner, remove it like any app. Where the browser offers its own install dialog (Chrome/Edge/Samsung's `beforeinstallprompt`, captured in `main.tsx` before React mounts), an Install button opens it.
+- **Phone browser banner** -- "Add to your Home Screen" in the update banner's look and place (just under it if both are up), with How (opens Install App) or, where the browser can prompt, Install. In the first 3 sessions (`installBannerShown`, `INSTALL_BANNER_MAX`), from load until it's dismissed, playback starts or a sheet opens. In an app's built-in browser it says to open in Safari or Chrome. Restore Tip Counters and Restore Defaults bring it back.
+- **Desktop panel** -- beside the card, when the window is at least 1040px wide (room for a column next to the 480px card): what the app is for, a QR code of the site (always dark on white, for scanning; `qrcode-generator`, loaded only here) and the address, and "Or install it on this computer" where the browser can prompt.
+- Info Logs records `[install] context=...` at startup, so a tester's logs say whether they're in the installed app.
+- Not yet checked on a real device: any of it (iPhone Safari's steps on iOS 16-26, Android's Install button, an app's built-in browser).
 
 ## Saved State
 App should store/remember these parameters between using the app:

@@ -1,0 +1,59 @@
+/* Settings > Install App (InstallPage.tsx). */
+
+.install-lead {
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.install-steps,
+.install-notes {
+  margin: 0;
+  padding-left: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.install-notes {
+  font-size: 13px;
+}
+
+.install-steps li::marker {
+  color: var(--accent-text);
+  font-weight: 700;
+}
+
+/* A picture of another app's button, sitting on the text line. */
+.install-glyph {
+  display: inline-flex;
+  vertical-align: -5px;
+  width: 22px;
+  height: 22px;
+  padding: 1px;
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--accent-text);
+}
+
+.install-glyph svg {
+  width: 100%;
+  height: 100%;
+}
+
+.install-now {
+  background: var(--accent);
+  color: var(--on-accent);
+  border-color: var(--accent);
+  font-weight: 700;
+  padding-inline: 28px;
+}
+
+.install-done {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--accent-text);
+}

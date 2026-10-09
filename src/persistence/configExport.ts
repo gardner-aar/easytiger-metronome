@@ -4,6 +4,7 @@ import {
   suspendPersistence,
   type PersistedAppState,
 } from './appState';
+import { isStandalone } from '../pwa/installContext';
 
 // Settings > Advanced > Backup & Restore: the whole persisted app state as
 // text to copy off a device and paste back later (or into another device).
@@ -54,9 +55,7 @@ function deviceInfo(): ExportDevice {
     platform: navigator.platform,
     screen: `${screen.width}x${screen.height}@${window.devicePixelRatio}`,
     viewport: `${window.innerWidth}x${window.innerHeight}`,
-    standalone:
-      window.matchMedia('(display-mode: standalone)').matches ||
-      (navigator as Navigator & { standalone?: boolean }).standalone === true,
+    standalone: isStandalone(),
     language: navigator.language,
     timeZone,
   };

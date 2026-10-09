@@ -1,7 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { error } from './debug/log'
+import { error, info } from './debug/log'
 import { installRotationMonitor } from './debug/rotationMonitor'
+import { captureInstallPrompt, getInstallContext } from './pwa/installContext'
 import './index.css'
 import App from './App.tsx'
 
@@ -22,6 +23,12 @@ try {
 }
 
 installRotationMonitor()
+
+// Before React mounts: Chrome's beforeinstallprompt can fire early and is
+// never repeated. The context line tells a beta tester's Info Logs apart:
+// installed app vs a browser tab.
+captureInstallPrompt(() => info('[install] appinstalled'))
+info(`[install] context=${getInstallContext()}`)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

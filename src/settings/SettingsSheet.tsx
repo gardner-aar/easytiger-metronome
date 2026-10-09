@@ -13,6 +13,7 @@ import { ColorPage } from './pages/ColorPage';
 import { DebugPage } from './pages/DebugPage';
 import { DialPage } from './pages/DialPage';
 import { InfoLogsPage } from './pages/InfoLogsPage';
+import { InstallPage } from './pages/InstallPage';
 import { KeyboardPage } from './pages/KeyboardPage';
 import { RestoreDefaultsPage } from './pages/RestoreDefaultsPage';
 import { RootPage } from './pages/RootPage';
@@ -26,6 +27,7 @@ const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
   theme: 'root',
   color: 'root',
   keyboard: 'root',
+  install: 'root',
   advanced: 'root',
   advDial: 'advanced',
   advTap: 'advanced',
@@ -46,6 +48,9 @@ interface SettingsSheetProps {
   headerSlot: HTMLDivElement | null;
   // Whether the Sheet is actually open (for its keyboard navigation).
   isOpen: boolean;
+  // The page it opens on (the install banner's How opens Install App).
+  // MainScreen remounts the sheet with a new key to apply a new one.
+  initialPage?: SettingsPage;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   mainColor: ColorName;
@@ -91,7 +96,7 @@ interface SettingsSheetProps {
 // it shows. This owns which page is open and the keyboard navigation.
 export function SettingsSheet(props: SettingsSheetProps) {
   const { onClose, headerSlot, isOpen } = props;
-  const [page, setPage] = useState<SettingsPage>('root');
+  const [page, setPage] = useState<SettingsPage>(props.initialPage ?? 'root');
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
 
   if (page === 'root') {
@@ -136,6 +141,8 @@ export function SettingsSheet(props: SettingsSheetProps) {
           onOpenShortcutHelp={props.onOpenShortcutHelp}
         />
       );
+    case 'install':
+      return <InstallPage {...nav} />;
     case 'advanced':
       return <AdvancedMenu {...nav} onOpen={setPage} />;
     case 'advDial':

@@ -4,6 +4,7 @@ export type SettingsPage =
   | 'theme'
   | 'color'
   | 'keyboard'
+  | 'install'
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
   | 'advDial'

@@ -76,6 +76,9 @@ export interface PersistedAppState {
   // retires it), and "Double-tap sets BPM" tips (DOUBLE_TAP_HINT_MAX).
   dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
+  // How many times the phone browser's "Install on your Home Screen" banner
+  // has shown (INSTALL_BANNER_MAX retires it; InstallBanner.tsx).
+  installBannerShown: number;
   // (mainLayoutLook and stepperLook -- Settings > Advanced > Main Layout and
   // Spacing -- were locked 2026-10-06 as the custom properties at the top of
   // MainScreen.css; startStopLook before them. Saved values are ignored.)
@@ -161,6 +164,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialOuterStartRadius: 178,
   dialSnapToastsShown: 0,
   dialDoubleTapHintsShown: 0,
+  installBannerShown: 0,
   dialDebugOverlay: false,
   // On-screen readout of the Count/Subdivision/Groove/Mode transition
   // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
@@ -219,6 +223,7 @@ export const ADVANCED_DEFAULTS = {
   dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
   dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
+  installBannerShown: DEFAULT_APP_STATE.installBannerShown,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   volumeDebugOverlay: DEFAULT_APP_STATE.volumeDebugOverlay,
@@ -270,6 +275,9 @@ function isValidOuterStartRadius(v: unknown): v is number {
 
 // How many times Start/Stop by tapping the animation shows its toast.
 export const ANIM_TAP_TOAST_MAX = 4;
+
+// How many browser sessions on a phone show the install banner.
+export const INSTALL_BANNER_MAX = 3;
 
 function isValidSnapToastsShown(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= SNAP_TOAST_MAX;
@@ -396,6 +404,13 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       p.animTapToastsShown <= ANIM_TAP_TOAST_MAX
         ? p.animTapToastsShown
         : DEFAULT_APP_STATE.animTapToastsShown,
+    installBannerShown:
+      typeof p.installBannerShown === 'number' &&
+      Number.isInteger(p.installBannerShown) &&
+      p.installBannerShown >= 0 &&
+      p.installBannerShown <= INSTALL_BANNER_MAX
+        ? p.installBannerShown
+        : DEFAULT_APP_STATE.installBannerShown,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,

@@ -51,6 +51,8 @@ import { usePendingTransition } from './usePendingTransition';
 import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
 import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { InstallBanner } from '../pwa/InstallBanner';
+import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -120,6 +122,7 @@ export function MainScreen() {
   const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
+  const [installBannerShown, setInstallBannerShown] = useState(persisted.installBannerShown);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
   const [volumeDebugOverlay, setVolumeDebugOverlay] = useState(persisted.volumeDebugOverlay);
@@ -143,7 +146,11 @@ export function MainScreen() {
   const [consoleLoggingEnabled, setConsoleLoggingEnabledState] = useState(isConsoleLoggingEnabled);
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
-  function openSettings() {
+  // The page Settings opens on, other than its top one (the install banner's
+  // How opens Install App): a new key remounts the sheet on that page.
+  const [settingsEntry, setSettingsEntry] = useState<{ page: SettingsPage; key: number }>({ page: 'root', key: 0 });
+  function openSettings(page?: SettingsPage) {
+    if (page) setSettingsEntry((e) => ({ page, key: e.key + 1 }));
     setSettingsSheetOpen(true);
   }
   // The Visual and Sound pills' sheets.
@@ -256,6 +263,7 @@ export function MainScreen() {
       dialOuterStartRadius,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
+      installBannerShown,
       dialDebugOverlay,
       queueDebugOverlay,
       volumeDebugOverlay,
@@ -285,6 +293,7 @@ export function MainScreen() {
       dialOuterStartRadius,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
+      installBannerShown,
       dialDebugOverlay,
       queueDebugOverlay,
       volumeDebugOverlay,
@@ -335,6 +344,7 @@ export function MainScreen() {
     setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
+    setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
     setVolumeDebugOverlay(ADVANCED_DEFAULTS.volumeDebugOverlay);
@@ -848,6 +858,8 @@ export function MainScreen() {
       <Sheet isOpen={isSettingsSheetOpen} onClose={() => setSettingsSheetOpen(false)}>
         {(headerSlot) => (
           <SettingsSheet
+            key={settingsEntry.key}
+            initialPage={settingsEntry.page}
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
@@ -895,6 +907,7 @@ export function MainScreen() {
               setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
               setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
               setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
+              setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
             }}
           />
         )}
@@ -910,6 +923,13 @@ export function MainScreen() {
       />
 
       <ShortcutHelp isOpen={isShortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
+
+      <InstallBanner
+        shownCount={installBannerShown}
+        onShownCountChange={setInstallBannerShown}
+        suppressed={isPlaying || isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isKeypadOpen}
+        onHow={() => openSettings('install')}
+      />
     </div>
     </ShortcutHintsContext>
   );

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { checkForUpdate } from '../../pwa/checkForUpdate';
+import { isStandalone } from '../../pwa/installContext';
 import { useShortcutTitle } from '../../keyboard/shortcutHints';
 import { NavRow, SettingsPageShell } from '../settingsParts';
 import { colorLabel, type ColorName, type Vividness } from '../explorerPalettes';
@@ -62,6 +63,13 @@ export function RootPage({
 
   return (
     <SettingsPageShell title="Settings" onDone={onDone} headerSlot={headerSlot}>
+      {/* Not once it runs from the Home Screen: nothing left to do there. */}
+      {!isStandalone() && (
+        <ul className="settings-list">
+          <NavRow label="Install App" value="Home Screen" onClick={() => onOpen('install')} />
+        </ul>
+      )}
+
       <ul className="settings-list">
         <NavRow label="Theme" value={themeLabel(theme)} onClick={() => onOpen('theme')} />
         <NavRow

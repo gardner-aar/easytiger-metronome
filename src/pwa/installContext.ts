@@ -1,0 +1,109 @@
+import { useSyncExternalStore } from 'react';
+
+// Where the app is running, for the install help (docs/Features.md "Install
+// help"): the desktop panel beside the card, the phone banner, and Settings >
+// Install App all pick their wording from this. UA sniffing is best effort --
+// a wrong guess only means slightly wrong instructions, and Settings > Install
+// App always lists every platform's steps too.
+export type InstallContext =
+  | 'installed'
+  | 'ios-safari'
+  | 'ios-other-browser'
+  | 'in-app-browser'
+  | 'android'
+  | 'desktop'
+  | 'other';
+
+export function isStandalone(): boolean {
+  return (
+    window.matchMedia('(display-mode: standalone)').matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true
+  );
+}
+
+// iPadOS 13+ Safari reports a Mac user agent ("Request Desktop Website" is on
+// by default there); a Mac has no touch points, an iPad has 5.
+export function isIOS(ua = navigator.userAgent): boolean {
+  return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
+// Apps that open links in their own web view, which can't add to the Home
+// Screen: Instagram, Facebook/Messenger, the Google app, LINE, LinkedIn,
+// Snapchat, TikTok, and Android's generic WebView marker ("; wv)").
+const IN_APP_BROWSER = /Instagram|FBAN|FBAV|FB_IAB|GSA\/|Line\/|LinkedInApp|Snapchat|musical_ly|BytedanceWebview|; wv\)/;
+
+export function getInstallContext(): InstallContext {
+  if (isStandalone()) return 'installed';
+  const ua = navigator.userAgent;
+  if (IN_APP_BROWSER.test(ua)) return 'in-app-browser';
+  if (isIOS(ua)) {
+    if (/CriOS|FxiOS|EdgiOS|OPiOS/.test(ua)) return 'ios-other-browser';
+    // Every iOS browser's UA ends in "Safari/..."; an app's own web view
+    // (Gmail, Slack, ...) leaves it off. (The installed app does too, but
+    // isStandalone() caught that above.)
+    return /Safari\//.test(ua) ? 'ios-safari' : 'in-app-browser';
+  }
+  if (/Android/.test(ua)) return 'android';
+  if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) return 'desktop';
+  return 'other';
+}
+
+// Chrome/Edge/Samsung's install prompt (not in the DOM lib's types).
+export interface BeforeInstallPromptEvent extends Event {
+  prompt(): Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed' }>;
+}
+
+// The deferred beforeinstallprompt, captured from startup (main.tsx calls
+// captureInstallPrompt before React mounts, or the event can fire and be
+// missed). Chrome fires it at most once per page load, and only when the app
+// is installable and not installed.
+let deferredPrompt: BeforeInstallPromptEvent | null = null;
+let installedThisSession = false;
+const listeners = new Set<() => void>();
+
+function notify() {
+  for (const l of listeners) l();
+}
+
+export function captureInstallPrompt(onInstalled: () => void): void {
+  window.addEventListener('beforeinstallprompt', (e) => {
+    // Our own banner / desktop link replaces Chrome's mini-infobar.
+    e.preventDefault();
+    deferredPrompt = e as BeforeInstallPromptEvent;
+    notify();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    installedThisSession = true;
+    onInstalled();
+    notify();
+  });
+}
+
+function subscribe(l: () => void) {
+  listeners.add(l);
+  return () => listeners.delete(l);
+}
+
+// Whether the browser's own install prompt is available right now.
+export function useCanPromptInstall(): boolean {
+  return useSyncExternalStore(subscribe, () => deferredPrompt !== null);
+}
+
+// True once the app was installed from this page (it keeps running in the
+// browser tab, so isStandalone() stays false here).
+export function useInstalledThisSession(): boolean {
+  return useSyncExternalStore(subscribe, () => installedThisSession);
+}
+
+// Shows the browser's install dialog. The event can only be used once.
+export async function promptInstall(): Promise<'accepted' | 'dismissed' | 'unavailable'> {
+  const e = deferredPrompt;
+  if (!e) return 'unavailable';
+  deferredPrompt = null;
+  notify();
+  await e.prompt();
+  const { outcome } = await e.userChoice;
+  return outcome;
+}

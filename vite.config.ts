@@ -38,6 +38,10 @@ export default defineConfig({
         theme_color: '#a29dfe',
         background_color: '#f2f2fe',
         display: 'standalone',
+        // A stable identity: changing start_url later won't make browsers
+        // treat it as a different app from the one already installed.
+        id: '/',
+        scope: '/',
         start_url: '/',
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
