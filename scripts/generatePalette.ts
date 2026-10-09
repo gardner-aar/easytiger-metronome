@@ -151,10 +151,12 @@ function paletteBlocks(hue: string | undefined, p: Palette): string[] {
 }
 
 // The subset of a Color the animation area reads, scoped to an element with
-// data-anim-hue instead of :root. Deliberately leaves out --bg, --paper and
-// --border (the frame and page chrome around the animation stay the page's
-// Color). --accent-muted is for the Visual pill (TopBar.tsx), which carries
-// data-anim-hue outside the frame.
+// data-anim-hue instead of :root. Deliberately leaves out --bg and --paper
+// (the frame and page chrome around the animation stay the page's Color).
+// --accent-muted is for the Visual pill (TopBar.tsx), which carries
+// data-anim-hue outside the frame; --border for the Visual sheet, which runs in
+// the animation area's Color too (2026-10-09: its chip outlines and header
+// line). Nothing inside the frame or the pill draws with --border.
 const SCOPED_TOKENS = new Set([
   '--surface',
   '--text-primary',
@@ -163,6 +165,7 @@ const SCOPED_TOKENS = new Set([
   '--accent-muted',
   '--accent-text',
   '--downbeat-text',
+  '--border',
 ]);
 
 function scopedDecls(p: Palette, mode: Mode, indent: string): string[] {

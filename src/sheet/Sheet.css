@@ -103,6 +103,12 @@
   background: var(--track);
 }
 
+/* A sheet in the animation area's Color (the Visual sheet): --track is
+   declared only on :root, so it would stay the page's; it's --border there. */
+.sheet-overlay__panel[data-anim-hue] .sheet-overlay__grabber {
+  background: var(--border);
+}
+
 /* Empty unless a caller (SettingsSheet's SettingsPageShell) portals header
    markup into it via Sheet.tsx's children-as-a-function form -- a real DOM
    sibling of .sheet-overlay__content below, sitting outside the scrollable
