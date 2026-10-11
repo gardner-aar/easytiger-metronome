@@ -146,7 +146,27 @@
   position: relative;
   z-index: 1;
   min-width: 0;
+  display: flex;
+  align-items: baseline;
   white-space: nowrap;
+  overflow: hidden;
+}
+
+/* "Count 4 | Sub 2s" never shrinks; the Click Sound after it is what gets
+   ellipsized when the pill is narrow (2026-10-11). */
+.sound-pill__text .pill-part:first-child {
+  flex-shrink: 0;
+}
+
+/* A flex item ignores vertical-align, so the dot is lifted this way instead. */
+.sound-pill__text .pill-dot {
+  flex-shrink: 0;
+  position: relative;
+  top: -0.2em;
+}
+
+.sound-pill__text .pill-part:last-child:not(:first-child) {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }

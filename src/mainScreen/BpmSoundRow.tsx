@@ -4,6 +4,7 @@ import type { MetronomeScheduler } from '../audio/scheduler';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import type { TimedToast } from './useTimedToast';
 import { PillParts } from './PillParts';
+import { soundPillAriaLabel } from './pillLabels';
 import './BpmSoundRow.css';
 
 interface BpmSoundRowProps {
@@ -75,7 +76,7 @@ export function BpmSoundRow({
           className={debugOverlay ? 'sound-pill debug-hit-target' : 'sound-pill'}
           onClick={onOpenSound}
           title={soundTitle}
-          aria-label={`Sound: ${soundParts.join(', ')}`}
+          aria-label={soundPillAriaLabel(soundParts)}
           aria-haspopup="dialog"
         >
           <QueuedFill active={soundPending} getScheduler={getScheduler} />
