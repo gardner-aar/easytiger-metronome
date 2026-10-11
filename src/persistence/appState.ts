@@ -122,10 +122,10 @@ export interface PersistedAppState {
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md). A main
   // setting, like Theme, so Restore Defaults leaves it alone.
   keyboardShortcuts: boolean;
-  // Settings > Keyboard Shortcuts > Show Hints: the "? Shortcuts" chip and
-  // key names in tooltips. Only shown where a keyboard is likely --
-  // keyboardSeen is set by the first real keypress outside a text field.
-  keyboardHints: boolean;
+  // Shortcut hints (the "?" button or desktop panel, key names in tooltips)
+  // show where a keyboard is likely -- keyboardSeen is set by the first real
+  // keypress outside a text field. (Their Show Hints toggle, keyboardHints,
+  // was removed 2026-10-11: always on. A saved value is ignored.)
   keyboardSeen: boolean;
   // (appHeaderName, the app name the header showed -- tap cycled through
   // docs/app-name-candidates.md -- was removed 2026-09-30 with the header. A
@@ -178,7 +178,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
   keyboardShortcuts: true,
-  keyboardHints: true,
   keyboardSeen: false,
 };
 
@@ -417,7 +416,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
-    keyboardHints: typeof p.keyboardHints === 'boolean' ? p.keyboardHints : DEFAULT_APP_STATE.keyboardHints,
     keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
   };
   return result;

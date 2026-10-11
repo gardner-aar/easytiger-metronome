@@ -19,7 +19,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | `src/sheet/Sheet.tsx` | Every sheet: `inert` while closed, Tab wraps while open, focus returned on close. |
 | `src/bpm/BPMKeypadSheet.tsx` | `initialDigits` (digit opens it pre-typed); ignores key events from before it opened. |
 | `src/mainScreen/BpmSoundRow.tsx` | `modeToast`: the Click Sound / Theme toast above the Sound pill. |
-| `src/persistence/appState.ts` | `keyboardShortcuts` (default `true`), `keyboardHints` (default `true`), `keyboardSeen` (default `false`). |
+| `src/persistence/appState.ts` | `keyboardShortcuts` (default `true`), `keyboardSeen` (default `false`). (`keyboardHints`, the Show Hints toggle, was removed 2026-10-11; hints are always on.) |
 | `src/index.css` | Global `:focus-visible` ring. |
 
 ## Decisions
@@ -187,15 +187,14 @@ reproduce this.
   (J, -, ↓)", "Tap tempo (T)", "Count (C, Shift+C)", "Settings (,)", "Volume ([, ])", the animation
   arrows... Built with `useShortcutTitle(label, ...ids)`, whose key names come from the registry
   (`keysFor`), so they can't drift. Absent (no `title` at all) when hints are off.
-- **When they show** (`hintsActive` in `MainScreen`): Keyboard Shortcuts on, Show Hints on, and a
-  keyboard is likely -- a fine pointer (`(hover: hover) and (pointer: fine)`, live), or a real keypress
+- **When they show** (`hintsActive` in `MainScreen`): Keyboard Shortcuts on (a Show Hints toggle
+  existed until 2026-10-11), and a keyboard is likely -- a fine pointer (`(hover: hover) and (pointer: fine)`, live), or a real keypress
   has been seen (`keyboardSeen`, persisted; set by the first trusted keydown outside a text field, so
   an on-screen keyboard doesn't count, and an iPad with a keyboard keeps its hints).
 
 ## Setting and keyboard detection
 
-Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On), a **Show Hints** toggle
-(default On; the "?" button and tooltips), and a "View Shortcuts" row that opens the `?` list -- the only way
+Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On) and a "View Shortcuts" row that opens the `?` list -- the only way
 to see it on a touch device. A main setting like Theme, so
 Advanced > Restore Defaults leaves it alone. The switch satisfies WCAG 2.1.4 (single-character
 shortcuts must be switchable off). With it off, the Keypad's and Settings' own keys still work.
@@ -233,8 +232,8 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
 - A digit opens the Keypad showing that digit once; `1 2 0 Enter` sets 120; `3 5 Enter` shakes it.
 - `W` cycles the Click Sound with the toast (Click mode only); `A` / `→` switch animations; `Z` cycles
   Theme with its toast.
-- On a Mac the "?" button shows and hovering a control names its keys; Show Hints off removes
-  both; on a phone neither ever appears.
+- On a Mac the "?" button (or, in a wide window, the desktop panel) shows and hovering a control names
+  its keys; Keyboard Shortcuts off removes both; on a phone neither ever appears.
 - Cmd+R / Ctrl+R still reload; typing in the App Names textarea never triggers shortcuts.
 - `,` then `j j l` opens the third Settings row's page; `Esc` returns to that row; `Esc` again closes.
 - With the shortcut list open over Settings, `Esc` closes only the list and focus returns to "View

@@ -84,8 +84,6 @@ interface SettingsSheetProps {
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
   onOpenShortcutHelp: () => void;
-  keyboardHints: boolean;
-  onKeyboardHintsChange: (on: boolean) => void;
   consoleLoggingEnabled: boolean;
   onConsoleLoggingEnabledChange: (enabled: boolean) => void;
   onRestoreAdvancedDefaults: () => void;
@@ -140,8 +138,6 @@ export function SettingsSheet(props: SettingsSheetProps) {
           {...nav}
           keyboardShortcuts={props.keyboardShortcuts}
           onKeyboardShortcutsChange={props.onKeyboardShortcutsChange}
-          keyboardHints={props.keyboardHints}
-          onKeyboardHintsChange={props.onKeyboardHintsChange}
           onOpenShortcutHelp={props.onOpenShortcutHelp}
         />
       );

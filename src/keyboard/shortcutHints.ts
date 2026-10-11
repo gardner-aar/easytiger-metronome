@@ -1,10 +1,10 @@
 import { createContext, useContext } from 'react';
 import { keysFor, type ShortcutId } from './shortcuts';
 
-// Whether to show shortcut hints -- the "? Shortcuts" chip and key names in
-// button tooltips (docs/keyboard-shortcuts-spec.md, "Hints"). MainScreen
-// decides: shortcuts on, Show Hints on, and a keyboard is likely (a fine
-// pointer, or a real keypress has been seen).
+// Whether to show shortcut hints -- the "?" button or desktop panel, and key
+// names in button tooltips (docs/keyboard-shortcuts-spec.md, "Hints").
+// MainScreen decides: shortcuts on, and a keyboard is likely (a fine pointer,
+// or a real keypress has been seen).
 export const ShortcutHintsContext = createContext(false);
 
 // A control's tooltip naming its keys -- "Tap tempo (T)" -- or nothing when

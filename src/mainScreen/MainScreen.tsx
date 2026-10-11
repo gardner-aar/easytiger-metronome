@@ -133,7 +133,6 @@ export function MainScreen() {
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
-  const [keyboardHints, setKeyboardHints] = useState(persisted.keyboardHints);
   const [keyboardSeen, setKeyboardSeen] = useState(persisted.keyboardSeen);
   const finePointer = useFinePointer();
   // Ephemeral, not persisted -- just the latest live reading while debugging.
@@ -278,7 +277,6 @@ export function MainScreen() {
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
-      keyboardHints,
       keyboardSeen,
     }),
     [
@@ -308,7 +306,6 @@ export function MainScreen() {
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
-      keyboardHints,
       keyboardSeen,
     ],
   );
@@ -641,7 +638,7 @@ export function MainScreen() {
     window.addEventListener('keydown', onKeyDown, true);
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [keyboardSeen]);
-  const hintsActive = keyboardShortcuts && keyboardHints && (finePointer || keyboardSeen);
+  const hintsActive = keyboardShortcuts && (finePointer || keyboardSeen);
   // On a roomy desktop the shortcuts get a panel beside the card instead of
   // the top row's "?" button (DesktopKeyboardPanel.tsx).
   const desktopPanelRoom = useMediaQuery(DESKTOP_PANEL_QUERY);
@@ -914,8 +911,6 @@ export function MainScreen() {
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
-            keyboardHints={keyboardHints}
-            onKeyboardHintsChange={setKeyboardHints}
             consoleLoggingEnabled={consoleLoggingEnabled}
             onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
