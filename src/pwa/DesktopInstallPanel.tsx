@@ -1,29 +1,15 @@
-import { useEffect, useState } from 'react';
 import { info } from '../debug/log';
 import { getInstallContext, promptInstall, useCanPromptInstall } from './installContext';
 import { QrCode } from './QrCode';
+import { DESKTOP_PANEL_QUERY, useMediaQuery } from './desktopPanels';
 import './DesktopInstallPanel.css';
-
-// Wide enough for the 480px card plus a ~280px column either side.
-const PANEL_QUERY = '(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px)';
-
-function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(() => window.matchMedia(query).matches);
-  useEffect(() => {
-    const mql = window.matchMedia(query);
-    const onChange = () => setMatches(mql.matches);
-    mql.addEventListener('change', onChange);
-    return () => mql.removeEventListener('change', onChange);
-  }, [query]);
-  return matches;
-}
 
 // Desktop browser: the page around the app's card (the --surround, index.css)
 // says what the app is for and hands it to a phone (docs/Features.md "Install
 // help"). Only where there's room beside the card; mounted only then, so a
 // phone never loads the QR library.
 export function DesktopInstallPanel() {
-  const roomy = useMediaQuery(PANEL_QUERY);
+  const roomy = useMediaQuery(DESKTOP_PANEL_QUERY);
   const canPrompt = useCanPromptInstall();
   if (!roomy || getInstallContext() !== 'desktop') return null;
 

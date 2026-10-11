@@ -52,6 +52,8 @@ import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
 import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { InstallBanner } from '../pwa/InstallBanner';
+import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
+import { DesktopKeyboardPanel } from '../keyboard/DesktopKeyboardPanel';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
 import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
@@ -640,6 +642,10 @@ export function MainScreen() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [keyboardSeen]);
   const hintsActive = keyboardShortcuts && keyboardHints && (finePointer || keyboardSeen);
+  // On a roomy desktop the shortcuts get a panel beside the card instead of
+  // the top row's "?" button (DesktopKeyboardPanel.tsx).
+  const desktopPanelRoom = useMediaQuery(DESKTOP_PANEL_QUERY);
+  const keyboardPanel = hintsActive && desktopPanelRoom;
   const hintTitle = (label: string, ...ids: ShortcutId[]) =>
     hintsActive ? `${label} (${keysFor(...ids)})` : undefined;
 
@@ -695,13 +701,13 @@ export function MainScreen() {
     <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
           pill, the gear, and the logo's corner -- with a "?" beside it where a
-          keyboard is likely. */}
+          keyboard is likely, unless the desktop keyboard panel says it. */}
       <TopBar
         visualParts={visualParts}
         onOpenVisual={() => setVisualSheetOpen(true)}
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
-        showHelp={hintsActive}
+        showHelp={hintsActive && !keyboardPanel}
         onOpenHelp={() => setShortcutHelpOpen(true)}
         helpTitle={hintTitle('Keyboard shortcuts', 'help')}
       />
@@ -935,6 +941,7 @@ export function MainScreen() {
       />
 
       <ShortcutHelp isOpen={isShortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
+      {keyboardPanel && <DesktopKeyboardPanel onOpenHelp={() => setShortcutHelpOpen(true)} />}
 
       <InstallBanner
         shownCount={installBannerShown}

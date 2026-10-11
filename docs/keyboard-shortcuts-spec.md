@@ -180,6 +180,9 @@ reproduce this.
 - **"?" button** in the top row's left corner (2026-09-30; a "? Shortcuts" chip at the right of the
   app name header until the header was removed); opens the `?` list. The same quiet round look as the
   gear opposite it, beside the EasyTiger logo (2026-10-11; the corner was empty before).
+  Where the desktop panels fit (`DESKTOP_PANEL_QUERY`, `src/pwa/desktopPanels.ts`), the button is
+  left out and the right-hand panel (`DesktopKeyboardPanel.tsx`, 2026-10-11) says it instead: a short
+  blurb and a large "Press ?" whose keycap opens the list. It follows the same hint rules.
 - **Tooltips:** a `title` naming the keys on each main-screen control -- "Play / Stop (Space)", "BPM −1
   (J, -, ↓)", "Tap tempo (T)", "Count (C, Shift+C)", "Settings (,)", "Volume ([, ])", the animation
   arrows... Built with `useShortcutTitle(label, ...ids)`, whose key names come from the registry
