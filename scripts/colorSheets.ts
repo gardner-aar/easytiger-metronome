@@ -32,7 +32,7 @@ import { pathToFileURL } from 'node:url';
 import { ALL_KEYS, ALL_PALETTES, HUES, paletteLabel, type PaletteKey } from '../src/settings/explorerPalettes.ts';
 
 const SIZE = { width: 390, height: 844, scale: 2 };
-const APP_STATE_KEY = 'm4teachers.appState.v1';
+const APP_STATE_KEY = 'easytiger.appState.v1';
 const WORKERS = 3;
 const CHROME =
   process.env.CHROME_PATH ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';

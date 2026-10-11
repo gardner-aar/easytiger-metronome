@@ -133,9 +133,10 @@ export interface PersistedAppState {
   // appHeaderNameKey and enabledAppHeaderNames.)
 }
 
-// Keeps the app's original name (EasyTiger Metronome since 2026-10-11):
-// renaming the key would lose every device's saved settings.
-const STORAGE_KEY = 'm4teachers.appState.v1';
+// 'm4teachers.appState.v1' until 2026-10-11 (the app's old name). Changing
+// the key starts every device from defaults -- done once, before any beta
+// tester; don't change it again.
+const STORAGE_KEY = 'easytiger.appState.v1';
 
 
 export const DEFAULT_APP_STATE: PersistedAppState = {

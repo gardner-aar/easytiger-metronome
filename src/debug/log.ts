@@ -32,11 +32,11 @@ export interface LogEntry {
   at: number;
 }
 
-// Dedicated key, not folded into appState.ts's `m4teachers.appState.v1` blob
+// Dedicated key, not folded into appState.ts's `easytiger.appState.v1` blob
 // -- this is developer/tester instrumentation, not product config a teacher
 // sets once, and it needs to be readable/writable instantly by plain
 // modules without going through loadPersistedState()/the debounced save.
-const STORAGE_KEY = 'm4teachers.devLogging.v1';
+const STORAGE_KEY = 'easytiger.devLogging.v1';
 
 // In-memory only, capped -- simplest, avoids localStorage write-amplification
 // and quota concerns, and is enough for a live debugging/testing session.

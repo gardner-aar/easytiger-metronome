@@ -22,9 +22,9 @@ import { isStandalone } from '../pwa/installContext';
 //   { app, format, exportedAt, build, device: {...}, settings: {...} }
 // A bare settings object (no envelope) is accepted on import too.
 
-// The app's original name (it's EasyTiger Metronome since 2026-10-11): kept,
-// since import checks it and every older backup carries it.
-const APP_ID = 'm4teachers';
+const APP_ID = 'easytiger';
+// The app's old name (until 2026-10-11): backups made then still import.
+const LEGACY_APP_IDS: readonly unknown[] = ['m4teachers'];
 export const EXPORT_FORMAT = 1;
 
 export interface ExportDevice {
@@ -107,7 +107,7 @@ export function parseImport(text: string, current: PersistedAppState): ParsedImp
   if (!isObject(parsed)) return { ok: false, error: "That isn't a settings export." };
 
   const hasEnvelope = isObject(parsed.settings);
-  if (hasEnvelope && parsed.app !== undefined && parsed.app !== APP_ID) {
+  if (hasEnvelope && parsed.app !== undefined && parsed.app !== APP_ID && !LEGACY_APP_IDS.includes(parsed.app)) {
     return { ok: false, error: 'That export is from a different app.' };
   }
   const raw = hasEnvelope ? (parsed.settings as Record<string, unknown>) : parsed;

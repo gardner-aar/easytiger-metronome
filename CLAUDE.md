@@ -198,5 +198,5 @@ The automated Chrome tab can't tell you what a sound sounds like, but timing, le
 
 ## Open decisions / TBD
 
-- Final app name and branding. Working name since 2026-10-11: **EasyTiger Metronome** (short name EasyTiger; repo and Vercel project `easytiger-metronome`), with the tiger logo (`src/brand/`). The saved-state key and backup `APP_ID` keep `m4teachers` on purpose -- renaming them would lose saved settings and old backups.
+- Final app name and branding. Working name since 2026-10-11: **EasyTiger Metronome** (short name EasyTiger; repo and Vercel project `easytiger-metronome`), with the tiger logo (`src/brand/`). The saved-state key (`easytiger.appState.v1`) and backup `APP_ID` (`easytiger`) were renamed from `m4teachers` the same day, before any beta tester, which reset saved settings once; backups with the old `app` still import (`LEGACY_APP_IDS`). Don't rename the storage key again.
 - Coding style conventions beyond "idiomatic modern React" -- match the surrounding code: single quotes, ~120-column lines. **There is no Prettier config, so don't run `prettier --write`**: its defaults (double quotes, 80 columns) reformat a whole file (it happened to `BeatCounter.tsx` on 2026-09-26 and had to be undone).
