@@ -1,4 +1,4 @@
-# Features (m4teachers)
+# Features (EasyTiger Metronome)
 
 ## BPM and MM Values
 BPM range of this app is 40-240 inclusive, just integers.

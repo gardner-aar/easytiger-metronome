@@ -98,7 +98,7 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
   }, []);
   const onDebugCopy = useCallback(async () => {
     const header = [
-      `m4teachers volume debug log -- build ${__BUILD_SHA__}, ${new Date().toISOString()}`,
+      `EasyTiger volume debug log -- build ${__BUILD_SHA__}, ${new Date().toISOString()}`,
       navigator.userAgent,
       `step ${Math.round(step * 100)}%, ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}x`,
       'ms-since-load  +gap event y along(px from bottom)/length ...',

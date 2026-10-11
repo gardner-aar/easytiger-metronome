@@ -1,4 +1,4 @@
-# Metronome for Teachers (m4teachers)
+# EasyTiger Metronome (easytiger-metronome)
 
 A browser-based metronome, installable as a PWA, aimed first at music teachers and their students during lessons.
 

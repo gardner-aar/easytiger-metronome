@@ -51,7 +51,7 @@ commit=$(git rev-parse --short HEAD)
 dirty=''
 [ -n "$(git status --porcelain)" ] && dirty='-dirty'
 stamp=$(date +%Y%m%d-%H%M)
-name="m4teachers-src-$stamp-$commit$dirty"
+name="easytiger-metronome-src-$stamp-$commit$dirty"
 
 stage=$(mktemp -d)
 trap 'rm -rf "$stage"' EXIT
@@ -68,7 +68,7 @@ while IFS= read -r -d '' f; do
 done < <(git ls-files -z --cached --others --exclude-standard -- . "${excludes[@]}")
 
 cat > "$stage/$name/RESTORE.txt" <<EOF
-Metronome for Teachers (m4teachers) -- source archive
+EasyTiger Metronome (easytiger-metronome) -- source archive
 
 Created:  $(date '+%Y-%m-%d %H:%M:%S %Z')
 Commit:   $(git rev-parse HEAD)$( [ -n "$dirty" ] && echo ' + uncommitted changes' )

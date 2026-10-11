@@ -122,7 +122,7 @@ function safeStringify(data: unknown): string {
 // is self-contained without the developer needing to ask follow-up
 // questions just to know what they're looking at.
 export function formatLogBufferForExport(): string {
-  const header = `Metronome for Teachers -- build ${__BUILD_SHA__} -- ${navigator.userAgent}`;
+  const header = `EasyTiger Metronome -- build ${__BUILD_SHA__} -- ${navigator.userAgent}`;
   const lines = ring.map((entry) => {
     const time = new Date(entry.at).toISOString();
     const dataSuffix = entry.data !== undefined ? ` ${safeStringify(entry.data)}` : '';

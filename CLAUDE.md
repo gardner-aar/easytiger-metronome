@@ -1,4 +1,4 @@
-# Project: Metronome for Teachers (m4teachers)
+# Project: EasyTiger Metronome (easytiger-metronome)
 
 A browser-based metronome, installable as a PWA, aimed first at music teachers and their students during lessons. Two product priorities, in order:
 
@@ -197,5 +197,5 @@ The automated Chrome tab can't tell you what a sound sounds like, but timing, le
 
 ## Open decisions / TBD
 
-- Final app name and branding direction (logo concepts explored separately)
+- Final app name and branding. Working name since 2026-10-11: **EasyTiger Metronome** (short name EasyTiger; repo and Vercel project `easytiger-metronome`), with the tiger logo (`src/brand/`). The saved-state key and backup `APP_ID` keep `m4teachers` on purpose -- renaming them would lose saved settings and old backups.
 - Coding style conventions beyond "idiomatic modern React" -- match the surrounding code: single quotes, ~120-column lines. **There is no Prettier config, so don't run `prettier --write`**: its defaults (double quotes, 80 columns) reformat a whole file (it happened to `BeatCounter.tsx` on 2026-09-26 and had to be undone).

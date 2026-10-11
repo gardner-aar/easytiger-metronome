@@ -32,8 +32,8 @@ export default defineConfig({
       // registerType: 'prompt' exists to prevent per CLAUDE.md. The Reload
       // button drives the update explicitly instead; see that component.
       manifest: {
-        name: 'Metronome for Teachers',
-        short_name: 'M4Teachers',
+        name: 'EasyTiger Metronome',
+        short_name: 'EasyTiger',
         description: 'A metronome for music teachers and their students.',
         theme_color: '#a29dfe',
         background_color: '#f2f2fe',
