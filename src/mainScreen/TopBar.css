@@ -29,6 +29,20 @@
   justify-content: center;
 }
 
+/* The logo and, where a keyboard is likely, the "?" beside it. */
+.top-bar__corner--left {
+  gap: 8px;
+}
+
+/* The EasyTiger logo (TigerLogo.tsx): currentColor, so it follows the Color
+   and Dark mode like the "?" next to it. */
+.top-bar__logo {
+  flex-shrink: 0;
+  width: 36px;
+  height: 36px;
+  color: var(--accent-text);
+}
+
 .top-bar__gear,
 .top-bar__help {
   --round-btn-size: 42px;

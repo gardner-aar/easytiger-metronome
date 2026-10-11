@@ -1,3 +1,4 @@
+import { TigerLogo } from '../brand/TigerLogo';
 import { ChevronRightIcon, GearIcon } from '../components/icons';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import type { HueTheme } from '../settings/theme';
@@ -13,7 +14,7 @@ interface TopBarProps {
   animHue: HueTheme | undefined;
   onOpenSettings: () => void;
   // Where a keyboard is likely: a "?" in the top-left corner opening the
-  // shortcut list. The corner is otherwise empty, kept for a future logo.
+  // shortcut list, beside the logo.
   showHelp: boolean;
   onOpenHelp: () => void;
   helpTitle?: string;
@@ -21,14 +22,16 @@ interface TopBarProps {
 
 // The top row (2026-09-30, the "big buttons" wireframe; it replaced the app
 // name header): the Visual pill in the middle, the Settings gear centered in
-// the space to its right, and the space to its left kept free. (A "Visual"
-// caption sat above the pill until 2026-10-01.)
+// the space to its right, and the EasyTiger logo in the space to its left
+// (2026-10-11; kept free until then). (A "Visual" caption sat above the pill
+// until 2026-10-01.)
 export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, showHelp, onOpenHelp, helpTitle }: TopBarProps) {
   const visualTitle = useShortcutTitle('Visual', 'animNext', 'beatCounter', 'flashNext');
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   return (
     <div className="top-bar">
-      <div className="top-bar__corner">
+      <div className="top-bar__corner top-bar__corner--left">
+        <TigerLogo className="top-bar__logo" title="EasyTiger" />
         {showHelp && (
           <button
             type="button"
