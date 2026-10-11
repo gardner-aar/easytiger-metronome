@@ -114,7 +114,11 @@ export function SettingsSheet(props: SettingsSheetProps) {
     );
   }
 
-  const nav = { headerSlot, onDone: onClose, onBack: () => setPage(PARENT[page]) };
+  // Opened straight on a page (the install banner's How): that page has no
+  // Back -- the person never came from Settings' menu, so Back would lead
+  // somewhere they weren't. Done (and Esc) closes it instead.
+  const openedHere = page === props.initialPage;
+  const nav = { headerSlot, onDone: onClose, onBack: openedHere ? undefined : () => setPage(PARENT[page]) };
   switch (page) {
     case 'theme':
       return <ThemePage {...nav} theme={props.theme} onThemeChange={props.onThemeChange} />;

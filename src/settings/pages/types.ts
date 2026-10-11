@@ -20,7 +20,8 @@ export type SettingsPage =
 export interface PageProps {
   // Sheet.tsx's header slot, which SettingsPageShell portals the header into.
   headerSlot: HTMLDivElement | null;
-  onBack: () => void;
+  // Absent on a page Settings was opened straight onto (no Back there).
+  onBack?: () => void;
   // Closes the whole sheet.
   onDone: () => void;
 }

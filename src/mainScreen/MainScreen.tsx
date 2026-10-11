@@ -150,8 +150,12 @@ export function MainScreen() {
   // The page Settings opens on, other than its top one (the install banner's
   // How opens Install App): a new key remounts the sheet on that page.
   const [settingsEntry, setSettingsEntry] = useState<{ page: SettingsPage; key: number }>({ page: 'root', key: 0 });
+  // The gear (no page) reopens Settings where it was left, except after an
+  // entry straight onto a page: then it starts over at the top, so it never
+  // opens on that page without its Back.
   function openSettings(page?: SettingsPage) {
     if (page) setSettingsEntry((e) => ({ page, key: e.key + 1 }));
+    else if (settingsEntry.page !== 'root') setSettingsEntry((e) => ({ page: 'root', key: e.key + 1 }));
     setSettingsSheetOpen(true);
   }
   // The Visual and Sound pills' sheets.
