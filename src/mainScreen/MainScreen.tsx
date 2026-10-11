@@ -688,7 +688,7 @@ export function MainScreen() {
   const beatCounterAvailable = beatCounterNA === null;
   const pendingSound = soundPending(pendingTransition);
   const visualParts = visualPillParts(animationKey, beatCounter, beatCounterAvailable, downbeatFlash, liveCount);
-  const soundParts = soundPillParts(soundMode, clickConfig, clickConfig.clickKit, drumGrooveKey);
+  const soundParts = soundPillParts(soundMode, clickConfig, drumGrooveKey);
 
   return (
     <ShortcutHintsContext value={hintsActive}>

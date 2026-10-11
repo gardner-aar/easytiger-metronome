@@ -152,8 +152,8 @@
   overflow: hidden;
 }
 
-/* "Count 4 | Sub 2s" never shrinks; the Click Sound after it is what gets
-   ellipsized when the pill is narrow (2026-10-11). */
+/* With two parts ("Drums · Pop/Rock"), the first never shrinks and the
+   second is what gets ellipsized when the pill is narrow (2026-10-11). */
 .sound-pill__text .pill-part:first-child {
   flex-shrink: 0;
 }

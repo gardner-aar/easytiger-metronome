@@ -1,6 +1,5 @@
 import { animationLabel } from '../animation/animationList';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
-import { CLICK_KITS, type ClickKitKey } from '../audio/clickKits';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode, SubdivisionValue } from '../audio/scheduler';
 import type { AnimationKey } from '../persistence/appState';
@@ -28,23 +27,21 @@ export function visualPillParts(
 }
 
 // Click mode: "Count 4 | Sub 2s" (2026-10-11), both always shown, "off" when
-// off, swing as the Sound sheet's chips write it ("2s"), then the Click Sound,
-// which is the part that gets cut short (BpmSoundRow.css). Drums: "Drums",
-// then the groove.
+// off, swing as the Sound sheet's chips write it ("2s"). No Click Sound: it
+// didn't fit beside them ("Wo..." at 390px). Drums: "Drums", then the groove.
 export function soundPillParts(
   soundMode: SoundMode,
   pattern: { count: CountValue; subdivision: SubdivisionValue; swing: boolean },
-  clickKit: ClickKitKey,
   drumGrooveKey: DrumGrooveKey,
 ): string[] {
   if (soundMode === 'drums') return ['Drums', DRUM_GROOVES[drumGrooveKey].label];
   const { count, subdivision, swing } = pattern;
   const swung = swing && (subdivision === 2 || subdivision === 4);
   const sub = subdivision === null ? 'off' : `${subdivision}${swung ? 's' : ''}`;
-  return [`Count ${count ?? 'off'} | Sub ${sub}`, CLICK_KITS[clickKit].label];
+  return [`Count ${count ?? 'off'} | Sub ${sub}`];
 }
 
-// The same for a screen reader: commas, and "swing" spelled out.
+// The same for a screen reader: a comma, and "swing" spelled out.
 export function soundPillAriaLabel(parts: readonly string[]): string {
   return `Sound: ${parts.map((p) => p.replace(' | ', ', ').replace(/Sub (\d)s$/, 'Sub $1 swing')).join(', ')}`;
 }
