@@ -29,8 +29,9 @@ export function KeyboardPage({
       <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
       <LookToggle label="Show Hints" on={keyboardHints} onChange={onKeyboardHintsChange} />
       <p className="settings-hint">
-        Hints are the &ldquo;?&rdquo; button in the main screen's top-left corner and the key names shown when you
-        hover over a button. They only appear when a mouse, trackpad or keyboard has been used.
+        Hints are the key names shown when you hover over a button, and a reminder to press ?: beside the app
+        on a wide screen, or a &ldquo;?&rdquo; button next to the logo otherwise. They only appear when a mouse,
+        trackpad or keyboard has been used.
       </p>
       <ul className="settings-list">
         <NavRow label="View Shortcuts" onClick={onOpenShortcutHelp} />
