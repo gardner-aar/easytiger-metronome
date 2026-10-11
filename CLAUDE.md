@@ -186,6 +186,7 @@ The automated Chrome tab can't tell you what a sound sounds like, but timing, le
 
 ## Deployment
 
+- Production: `easytiger-metronome.vercel.app` (Vercel project and GitHub repo `easytiger-metronome`, renamed from `m4teachers` 2026-10-11; the old `m4teachers.vercel.app` was removed, so it 404s).
 - Vercel, connected to a **private** GitHub repo (ruled out GitHub Pages for this reason — its free tier requires a public repo).
 - Every push to main auto-deploys; deployed URL is unlisted but not access-controlled — don't post it publicly when sharing with test users (a handful of friends for early feedback).
 - **Last-resort source backup: `npm run archive`** (`scripts/archiveSource.sh`) zips everything needed to rebuild without GitHub into `archives/` (git-ignored; `-- --out <dir>` elsewhere, `-- --verify` runs `npm ci && npm run build` on a clean unzip). It takes git's view of the working tree (tracked + untracked-not-ignored, so uncommitted edits too, named `-dirty`) and leaves out `samples-src/` and the images under `docs/`. A new folder or file type that isn't needed to rebuild belongs in the script's `excludes`; anything the build needs is picked up automatically as long as it isn't git-ignored.
@@ -193,7 +194,7 @@ The automated Chrome tab can't tell you what a sound sounds like, but timing, le
 
 ## App name candidates
 
-`docs/app-name-candidates.md` (the names the old header cycled through on a tap) and `docs/app-name-ideas.md` (the full brainstorm list, kept alphabetical) are the user's working files: don't stage them in unrelated commits (like `BACKLOG.md`). Since 2026-09-30 nothing in the build reads them: the app name header (and `src/settings/appHeaderNames.ts`, which imported the candidates file with `?raw`) was removed with the "big buttons" layout; the top row's left corner is kept for a future logo.
+`docs/app-name-candidates.md` (the names the old header cycled through on a tap) and `docs/app-name-ideas.md` (the full brainstorm list, kept alphabetical) are the user's working files: don't stage them in unrelated commits (like `BACKLOG.md`). Since 2026-09-30 nothing in the build reads them: the app name header (and `src/settings/appHeaderNames.ts`, which imported the candidates file with `?raw`) was removed with the "big buttons" layout; the top row's left corner has held the EasyTiger logo since 2026-10-11.
 
 ## Open decisions / TBD
 

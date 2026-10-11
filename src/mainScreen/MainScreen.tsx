@@ -690,8 +690,8 @@ export function MainScreen() {
     <ShortcutHintsContext value={hintsActive}>
     <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
-          pill, the gear, and a corner kept for a future logo -- a "?" there
-          where a keyboard is likely. */}
+          pill, the gear, and the logo's corner -- with a "?" beside it where a
+          keyboard is likely. */}
       <TopBar
         visualParts={visualParts}
         onOpenVisual={() => setVisualSheetOpen(true)}
