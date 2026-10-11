@@ -1,4 +1,4 @@
-import { ChevronRightIcon } from '../components/icons';
+import { ChevronRightIcon, WaveformIcon } from '../components/icons';
 import { QueuedFill } from '../components/QueuedFill';
 import type { MetronomeScheduler } from '../audio/scheduler';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
@@ -80,6 +80,7 @@ export function BpmSoundRow({
           aria-haspopup="dialog"
         >
           <QueuedFill active={soundPending} getScheduler={getScheduler} />
+          <WaveformIcon className="pill-icon" />
           <PillParts parts={soundParts} className="sound-pill__text" />
           <ChevronRightIcon className="sound-pill__chevron" />
         </button>

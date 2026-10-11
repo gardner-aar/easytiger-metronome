@@ -1,5 +1,5 @@
 import { TigerLogo } from '../brand/TigerLogo';
-import { ChevronRightIcon, GearIcon } from '../components/icons';
+import { ChevronRightIcon, EyeIcon, GearIcon } from '../components/icons';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import type { HueTheme } from '../settings/theme';
 import { PillParts } from './PillParts';
@@ -53,6 +53,7 @@ export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, sho
           aria-label={`Visual: ${visualParts.join(', ')}`}
           aria-haspopup="dialog"
         >
+          <EyeIcon className="pill-icon" />
           <PillParts parts={visualParts} className="visual-pill__text" />
           <ChevronRightIcon className="visual-pill__chevron" />
         </button>

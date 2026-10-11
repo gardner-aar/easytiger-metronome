@@ -140,6 +140,38 @@ export function ChevronRightIcon({ className }: IconProps) {
   );
 }
 
+// The Sound pill's leading icon (2026-10-11): five rounded bars, after the
+// user's reference image.
+export function WaveformIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M4 10.9v2.4M8 7.7v8.7M12 3.7v16.6M16 9.2v5.5M20 6.9v10.2"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2.4}
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+// The Visual pill's leading icon (2026-10-11).
+export function EyeIcon({ className }: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path
+        d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+      <circle cx={12} cy={12} r={3} fill="currentColor" />
+    </svg>
+  );
+}
+
 // "Tap to see option list" affordance (the select-box buttons of the pattern
 // row, removed 2026-09-30) -- ChevronRightIcon is the navigate-into
 // affordance (Settings rows, the Visual/Sound pills), a different one.

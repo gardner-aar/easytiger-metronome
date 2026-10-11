@@ -75,11 +75,14 @@
   position: relative;
   width: min(var(--ml-visual-pill-width), calc(100cqw - 2 * 54px));
   height: var(--ml-visual-pill-height);
-  display: flex;
+  /* Icon | text | chevron, like the Sound pill (BpmSoundRow.css). */
+  display: grid;
+  grid-template-columns: var(--ml-pill-icon-size) minmax(0, 1fr) var(--ml-pill-icon-size);
   align-items: center;
-  justify-content: center;
-  gap: 6px;
-  padding: 0 10px 0 14px;
+  /* Tighter than the Sound pill's, so "Pendulum · Count · Flash" still fits
+     at 375px beside the eye. */
+  gap: 4px;
+  padding: 0 10px;
   border: 1.5px solid var(--accent);
   border-radius: 999px;
   background: var(--accent-muted);
@@ -97,13 +100,15 @@
 
 .visual-pill__text {
   min-width: 0;
+  justify-self: center;
+  max-width: 100%;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .visual-pill__chevron {
-  flex-shrink: 0;
+  justify-self: end;
   width: var(--ml-chevron-size);
   height: var(--ml-chevron-size);
 }

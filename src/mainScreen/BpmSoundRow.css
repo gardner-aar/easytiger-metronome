@@ -121,11 +121,13 @@
   overflow: hidden;
   flex: 1;
   min-width: 0;
-  display: flex;
+  /* Icon | text | chevron (2026-10-11): equal side columns keep the text
+     centered and the chevron at the right end. */
+  display: grid;
+  grid-template-columns: var(--ml-pill-icon-size) minmax(0, 1fr) var(--ml-pill-icon-size);
   align-items: center;
-  justify-content: center;
   gap: 6px;
-  padding: 0 12px 0 16px;
+  padding: 0 12px;
   border: 1.5px solid var(--accent);
   border-radius: 999px;
   background: var(--accent-muted);
@@ -146,6 +148,8 @@
   position: relative;
   z-index: 1;
   min-width: 0;
+  max-width: 100%;
+  justify-self: center;
   display: flex;
   align-items: baseline;
   white-space: nowrap;
@@ -174,7 +178,7 @@
 .sound-pill__chevron {
   position: relative;
   z-index: 1;
-  flex-shrink: 0;
+  justify-self: end;
   /* Size and thickness shared with the Visual pill (TopBar.css). */
   width: var(--ml-chevron-size);
   height: var(--ml-chevron-size);
@@ -182,6 +186,15 @@
 
 .sound-pill__chevron path {
   stroke-width: var(--ml-chevron-stroke);
+}
+
+/* Both pills' leading icon (waveform, eye; TopBar.tsx for the eye). Above
+   QueuedFill's sweep. */
+.pill-icon {
+  position: relative;
+  z-index: 1;
+  width: var(--ml-pill-icon-size);
+  height: var(--ml-pill-icon-size);
 }
 
 /* The small dot between a pill's parts (PillParts.tsx). */
