@@ -156,18 +156,26 @@ export function WaveformIcon({ className }: IconProps) {
   );
 }
 
-// The Visual pill's leading icon (2026-10-11).
-export function EyeIcon({ className }: IconProps) {
+// The Visual pill's leading icon (2026-10-11; an eye before it the same day):
+// a popcorn bucket, as in watching the animation. Drawn after the user's
+// reference image -- a bumpy outlined top, an outlined rim, and a filled
+// bucket with a stripe cut out of it.
+export function PopcornIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
+        <path
+          d="M6.7 10A1.7 1.7 0 0 1 7.3 6.8A1.9 1.9 0 0 1 9.7 4.7A2.3 2.3 0 0 1 14.3 4.7A1.9 1.9 0 0 1 16.7 6.8A1.7 1.7 0 0 1 17.3 10"
+          strokeWidth={1.6}
+        />
+        <path d="M11 8.6a1.6 1.6 0 0 1 2.6 -0.6" strokeWidth={1.3} />
+        <rect x={5.6} y={10} width={12.8} height={2.2} rx={1} strokeWidth={1.5} />
+      </g>
       <path
-        d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2}
-        strokeLinejoin="round"
+        fillRule="evenodd"
+        d="M6.4 12.2H17.6L16.6 20.9a1 1 0 0 1 -1 0.9H8.4a1 1 0 0 1 -1 -0.9ZM10.9 12.6H13.1L12.8 20.2H11.2Z"
+        fill="currentColor"
       />
-      <circle cx={12} cy={12} r={3} fill="currentColor" />
     </svg>
   );
 }

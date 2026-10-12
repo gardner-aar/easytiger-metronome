@@ -188,7 +188,7 @@
   stroke-width: var(--ml-chevron-stroke);
 }
 
-/* Both pills' leading icon (waveform, eye; TopBar.tsx for the eye). Above
+/* Both pills' leading icon (waveform, popcorn; TopBar.tsx for the popcorn). Above
    QueuedFill's sweep. */
 .pill-icon {
   position: relative;
