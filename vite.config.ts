@@ -23,6 +23,18 @@ export default defineConfig({
         // app fully offline-capable, and a re-exported sample ships through
         // the normal update prompt.
         globPatterns: ['**/*.{js,css,html,wav,woff2}'],
+        // The wordmark's font (index.css) is only ever used beside the desktop
+        // card, so phones shouldn't download it with the precache. It's cached
+        // the first time a desktop page uses it instead; the hashed filename
+        // makes cache-first safe.
+        globIgnores: ['**/offside-wordmark-*.woff2'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/offside-wordmark-[^/]*\.woff2$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'wordmark-font', expiration: { maxEntries: 2 } },
+          },
+        ],
       },
       // Deliberately NOT setting workbox.clientsClaim here. It seemed like
       // the fix for getting the "controlling" handoff to fire (see

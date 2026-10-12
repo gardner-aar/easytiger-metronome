@@ -24,6 +24,24 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
+/* Offside, for the app name under the desktop card (.desktop-wordmark) only:
+   subset to the letters of "EasyTiger Metronome" (~1.8KB; Google Fonts'
+   css2?family=Offside&text=... endpoint, with a Chrome UA, saved locally).
+   A browser downloads a webfont only when visible text uses it, and the
+   wordmark is display: none except beside the desktop card, so phones never
+   fetch it -- and it's left out of the service worker's precache for the
+   same reason (vite.config.ts), cached on first use instead. ?no-inline:
+   Vite would otherwise base64 it into this CSS, which every device loads.
+   swap: the first desktop visit can show the fallback for a moment. SIL Open
+   Font License (fonts/offside-OFL.txt). Add any new letter to the subset. */
+@font-face {
+  font-family: 'Offside';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('./fonts/offside-wordmark.woff2?no-inline') format('woff2');
+}
+
 /* Tokens DERIVED from the generated palette (not authored per Color/theme).
    Declared on :root AND on [data-anim-hue] -- the animation area, when it runs
    a different Color than the page (Settings > Advanced > Animations). A
@@ -249,18 +267,19 @@ body {
     --card-height: min(var(--app-height) - 112px, 900px);
   }
 
-  /* Pinned to whole pixels: outlines get no font hinting, so on a 1x screen
-     a box at x.5 / y.75 (what a -50% translate gave) smears every edge. The
-     SVG is drawn at an integer size for its own pixel grid (Wordmark.tsx),
-     and left/bottom are rounded; without round() (Chrome < 125) they fall
-     back to unrounded. */
   .desktop-wordmark {
     display: block;
     position: fixed;
-    left: calc(50% - var(--wordmark-width) / 2);
-    left: round(down, 50% - var(--wordmark-width) / 2, 1px);
-    bottom: calc((var(--app-height) - var(--card-height)) / 4 - 12px);
-    bottom: round(down, (var(--app-height) - var(--card-height)) / 4 - 12px, 1px);
+    left: 0;
+    right: 0;
+    bottom: calc((var(--app-height) - var(--card-height)) / 4 - 11px);
+    /* Whole pixels (Chrome < 125 keeps the line above). */
+    bottom: round(down, (var(--app-height) - var(--card-height)) / 4 - 11px, 1px);
+    font-family: 'Offside', system-ui, sans-serif;
+    font-size: 22px;
+    line-height: 22px;
+    text-align: center;
+    pointer-events: none;
     color: var(--text-primary);
   }
 }
