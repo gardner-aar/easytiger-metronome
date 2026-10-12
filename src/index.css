@@ -275,7 +275,10 @@ body {
        little without the browser's smeary synthetic bold. */
     -webkit-text-stroke: 0.4px currentColor;
     pointer-events: none;
-    color: var(--text-primary);
+    /* Secondary, to sit back a little: on --surround it's 3.9-4.5:1 in
+       Light and ~5.8:1 in Dark across every Color (measured 2026-10-12;
+       large text needs 3:1). */
+    color: var(--text-secondary);
   }
 }
 
