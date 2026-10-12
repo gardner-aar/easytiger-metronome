@@ -144,7 +144,7 @@
 }
 
 /* Above QueuedFill's sweep (z-index 0). One part since 2026-10-11 ("Count 4
-   | Sub 2s", or the groove), ellipsized if the pill is ever too narrow. */
+   | Sub 2S", or the groove), ellipsized if the pill is ever too narrow. */
 .sound-pill__text {
   position: relative;
   z-index: 1;

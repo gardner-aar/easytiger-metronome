@@ -27,9 +27,9 @@ export function visualPillParts(
   return parts;
 }
 
-// Click mode: "Count 4 | Sub 2s" (2026-10-11), both always shown, "off" when
+// Click mode: "Count 4 | Sub 2S" (2026-10-11), both always shown, "off" when
 // off ("–" was tried the same day), swing as the Sound sheet's chips write it
-// ("2s"). No Click Sound: it didn't fit beside them ("Wo..." at 390px).
+// ("2S"). No Click Sound: it didn't fit beside them ("Wo..." at 390px).
 // Drums: just the groove's name, likewise without the mode ("Drums" went the
 // same day), which leaves room for the longer names.
 export function soundPillParts(

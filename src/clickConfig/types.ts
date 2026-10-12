@@ -22,11 +22,11 @@ export interface CountSubPattern {
   swing: boolean;
 }
 
-// "Count 4 | Sub 2s": the Sound pill's label (pillLabels.ts) and Queue
+// "Count 4 | Sub 2S": the Sound pill's label (pillLabels.ts) and Queue
 // Debug's rows. Both always shown, "off" when off; swing as the Sound sheet's
-// chips write it. ("4@2s" until 2026-10-11.)
+// chips write it. ("4@2s" until 2026-10-11, "Sub 2s" until 2026-10-12.)
 export function formatCountSub(pattern: CountSubPattern): string {
   const swung = pattern.swing && (pattern.subdivision === 2 || pattern.subdivision === 4);
-  const sub = pattern.subdivision === null ? 'off' : `${pattern.subdivision}${swung ? 's' : ''}`;
+  const sub = pattern.subdivision === null ? 'off' : `${pattern.subdivision}${swung ? 'S' : ''}`;
   return `Count ${pattern.count ?? 'off'} | Sub ${sub}`;
 }
