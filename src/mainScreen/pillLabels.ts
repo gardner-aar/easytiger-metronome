@@ -26,22 +26,24 @@ export function visualPillParts(
   return parts;
 }
 
-// Click mode: "Count 4 | Sub 2s" (2026-10-11), both always shown, written as
-// the Sound sheet's chips write them: "–" when off, "2s" for swing. No Click Sound: it
-// didn't fit beside them ("Wo..." at 390px). Drums: "Drums", then the groove.
+// Click mode: "Count 4 | Sub 2s" (2026-10-11), both always shown, "off" when
+// off ("–" was tried the same day), swing as the Sound sheet's chips write it
+// ("2s"). No Click Sound: it didn't fit beside them ("Wo..." at 390px).
+// Drums: just the groove's name, likewise without the mode ("Drums" went the
+// same day), which leaves room for the longer names.
 export function soundPillParts(
   soundMode: SoundMode,
   pattern: { count: CountValue; subdivision: SubdivisionValue; swing: boolean },
   drumGrooveKey: DrumGrooveKey,
 ): string[] {
-  if (soundMode === 'drums') return ['Drums', DRUM_GROOVES[drumGrooveKey].label];
+  if (soundMode === 'drums') return [DRUM_GROOVES[drumGrooveKey].label];
   const { count, subdivision, swing } = pattern;
   const swung = swing && (subdivision === 2 || subdivision === 4);
-  const sub = subdivision === null ? '–' : `${subdivision}${swung ? 's' : ''}`;
-  return [`Count ${count ?? '–'} | Sub ${sub}`];
+  const sub = subdivision === null ? 'off' : `${subdivision}${swung ? 's' : ''}`;
+  return [`Count ${count ?? 'off'} | Sub ${sub}`];
 }
 
-// The same for a screen reader: a comma, and "off" and "swing" spelled out.
+// The same for a screen reader: a comma, and "swing" spelled out.
 export function soundPillAriaLabel(parts: readonly string[]): string {
-  return `Sound: ${parts.map((p) => p.replace(' | ', ', ').replace(/–/g, 'off').replace(/Sub (\d)s$/, 'Sub $1 swing')).join(', ')}`;
+  return `Sound: ${parts.map((p) => p.replace(' | ', ', ').replace(/Sub (\d)s$/, 'Sub $1 swing')).join(', ')}`;
 }
