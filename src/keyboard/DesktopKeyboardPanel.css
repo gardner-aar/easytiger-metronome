@@ -1,7 +1,7 @@
 /* The keyboard panel in the right gutter of the --surround
    (DesktopKeyboardPanel.tsx), mirroring the install panel on the left
    (DesktopInstallPanel.css: same query, same type sizes). Text is
-   --text-primary only: --text-secondary isn't checked against --surround. */
+   --surround-text (index.css), toned down in Dark. */
 .desktop-keys {
   display: none;
 }
@@ -20,7 +20,7 @@
     gap: 14px;
     padding: 24px;
     text-align: center;
-    color: var(--text-primary);
+    color: var(--surround-text);
   }
 }
 
