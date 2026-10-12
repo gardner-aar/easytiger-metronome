@@ -66,7 +66,7 @@
   grid-template-columns: var(--ml-pill-icon-size) minmax(0, 1fr) var(--ml-pill-icon-size);
   align-items: center;
   /* Tighter than the Sound pill's, so "Pendulum · Count · Flash" still fits
-     at 375px beside the camera. */
+     at 375px beside the frames icon. */
   gap: 4px;
   padding: 0 10px;
   border: 1.5px solid var(--accent);

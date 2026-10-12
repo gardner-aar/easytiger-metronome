@@ -156,17 +156,18 @@ export function WaveformIcon({ className }: IconProps) {
   );
 }
 
-// The Visual pill's leading icon (2026-10-11; an eye, then a popcorn bucket,
-// before it the same day): a minimal video camera, after the user's reference
-// image -- an outlined body and lens, hollow so the pill's fill shows through.
-export function VideoCameraIcon({ className }: IconProps) {
+// The Visual pill's leading icon (2026-10-11; an eye, a popcorn bucket and a
+// video camera were tried before it the same day): animation in the
+// abstract -- a frame with two more stacked behind it, after the user's
+// reference image. Lines a little heavier than the reference's (1.76), since
+// the pill draws it at ~15px.
+export function AnimationFramesIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path
-        fillRule="evenodd"
-        d="M2 4.8H16.4V6.7L22 5.1V18.9L16.4 17.3V19.2H2ZM4.6 7.5V16.5H13.8V14L19.3 15.3V8.7L13.8 10V7.5Z"
-        fill="currentColor"
-      />
+      <g fill="none" stroke="currentColor" strokeWidth={2.1} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M2.9 11.9V2.9H12M7.5 16.5V7.5H16.5" />
+        <rect x={12} y={12} width={9.1} height={9.1} rx={0.6} />
+      </g>
     </svg>
   );
 }

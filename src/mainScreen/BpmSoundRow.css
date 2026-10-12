@@ -169,7 +169,7 @@
   stroke-width: var(--ml-chevron-stroke);
 }
 
-/* Both pills' leading icon (waveform, video camera; TopBar.tsx for the camera). Above
+/* Both pills' leading icon (waveform, stacked frames; TopBar.tsx for the frames). Above
    QueuedFill's sweep. */
 .pill-icon {
   position: relative;
