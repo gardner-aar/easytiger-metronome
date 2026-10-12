@@ -1,21 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from '../audio/clickKits';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode } from '../audio/scheduler';
-import { useClickPreview } from '../audio/useClickPreview';
+import { sameTarget, useSoundPreview } from '../audio/useSoundPreview';
 import { CLICK_KIT_OPTIONS, COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import type { ClickConfig } from '../clickConfig/types';
 import { CheckIcon, ChevronRightIcon } from '../components/icons';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { SettingsPageShell } from '../settings/settingsParts';
 import { ChipRow, type Chip } from './ChipRow';
+import { PreviewPlayingIcon } from './PreviewPlayingIcon';
 import type { SoundPending } from './soundPending';
 
 interface SoundSheetProps {
   isOpen: boolean;
   onClose: () => void;
   headerSlot: HTMLDivElement | null;
-  // The Click Sound preview only plays while the metronome is stopped.
+  // The Click Sound / Groove preview only plays while the metronome is stopped.
   isPlaying: boolean;
   volume: number;
   clickRoleGainsDb: ClickRoleGainsDb;
@@ -76,15 +77,25 @@ export function SoundSheet({
     if (!isOpen) setPage('sound');
   }
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
-  const preview = useClickPreview(volume, clickRoleGainsDb, isOpen);
+  // Stops with the sheet closing or the metronome starting (useSoundPreview),
+  // and below on leaving the page or switching Click/Drums.
+  const preview = useSoundPreview(volume, clickRoleGainsDb, isOpen && !isPlaying);
+  const stopPreview = preview.stop;
+  useEffect(() => stopPreview(), [page, soundMode, stopPreview]);
 
-  // Picking a sound always applies it at once (the scheduler reads the kit per
-  // slice, no queueing). The preview is only while stopped: while playing in
-  // Click mode the real click already changed, and in Drums mode the kit has
-  // no live effect, so a preview under the groove would just confuse.
-  function selectKit(kit: ClickKitKey) {
-    onClickConfigChange({ ...clickConfig, clickKit: kit });
-    if (!isPlaying) void preview.start(kit);
+  // Picking a sound or groove always applies it (the kit at once, a groove
+  // queued to the beat while playing). The preview, which loops until the same
+  // row is tapped again or another is picked, is only while stopped: while
+  // playing the real metronome already changed, and a second rhythm under it
+  // would just confuse.
+  function selectKit(key: ClickKitKey) {
+    onClickConfigChange({ ...clickConfig, clickKit: key });
+    if (!isPlaying) preview.toggle({ kind: 'kit', key });
+  }
+
+  function selectGroove(key: DrumGrooveKey) {
+    onDrumGrooveChange(key);
+    if (!isPlaying) preview.toggle({ kind: 'groove', key });
   }
 
   function selectSub(label: string) {
@@ -99,7 +110,10 @@ export function SoundSheet({
           {CLICK_KIT_OPTIONS.map(({ key, label }) => (
             <li key={key}>
               <button type="button" className="settings-row" onClick={() => selectKit(key)}>
-                <span>{label}</span>
+                <span className="settings-row__label-with-icon">
+                  {label}
+                  {sameTarget(preview.playing, { kind: 'kit', key }) && <PreviewPlayingIcon />}
+                </span>
                 {clickConfig.clickKit === key && <CheckIcon className="settings-row__check" />}
               </button>
             </li>
@@ -155,9 +169,12 @@ export function SoundSheet({
                 <button
                   type="button"
                   className={pending.grooveKey === key ? 'settings-row pending-pulse' : 'settings-row'}
-                  onClick={() => onDrumGrooveChange(key)}
+                  onClick={() => selectGroove(key)}
                 >
-                  <span>{DRUM_GROOVES[key].label}</span>
+                  <span className="settings-row__label-with-icon">
+                    {DRUM_GROOVES[key].label}
+                    {sameTarget(preview.playing, { kind: 'groove', key }) && <PreviewPlayingIcon />}
+                  </span>
                   {drumGrooveKey === key && <CheckIcon className="settings-row__check" />}
                 </button>
               </li>

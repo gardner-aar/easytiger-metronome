@@ -18,8 +18,10 @@ const PREVIEW_START_LEAD_SEC = 0.05;
 // Count/Subdivision/BPM, so every preview has an accent, plain beats and
 // subdivision ticks to judge a sound by (and so comparing sounds or Filter
 // settings against each other is apples to apples). Two bars of 3 at 88 BPM.
-const PREVIEW_PATTERN = { count: 3, subdivision: 2, swing: false } as const;
-const PREVIEW_BPM = 88;
+// Shared with the Sound sheet's looping preview (useSoundPreview.ts), whose
+// Drum Groove preview plays at this same tempo.
+export const PREVIEW_PATTERN = { count: 3, subdivision: 2, swing: false } as const;
+export const PREVIEW_BPM = 88;
 
 // Settings > Click Sound: a one-shot audio-only preview of a fixed Click
 // pattern (see PREVIEW_PATTERN) in a candidate Click-Kit, inspired by iOS's

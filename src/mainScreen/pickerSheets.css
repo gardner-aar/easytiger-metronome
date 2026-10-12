@@ -50,3 +50,62 @@
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+/* A row's label with the preview's "now playing" bars after it
+   (PreviewPlayingIcon.tsx). */
+.settings-row__label-with-icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.preview-playing {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 14px;
+}
+
+.preview-playing > span {
+  width: 3px;
+  height: 100%;
+  border-radius: 1.5px;
+  background: var(--accent-text);
+  transform-origin: bottom;
+  transform: scaleY(0.5);
+}
+
+/* Each bar on its own period, so together they never line up into an obvious
+   loop. Static, at uneven heights, with reduced motion. */
+@media (prefers-reduced-motion: no-preference) {
+  .preview-playing > span {
+    animation: preview-playing-bar 0.9s ease-in-out infinite alternate;
+  }
+  .preview-playing > span:nth-child(2) {
+    animation-duration: 0.7s;
+    animation-delay: -0.3s;
+  }
+  .preview-playing > span:nth-child(3) {
+    animation-duration: 1.1s;
+    animation-delay: -0.6s;
+  }
+  .preview-playing > span:nth-child(4) {
+    animation-duration: 0.8s;
+    animation-delay: -0.15s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview-playing > span:nth-child(odd) {
+    transform: scaleY(0.8);
+  }
+}
+
+@keyframes preview-playing-bar {
+  from {
+    transform: scaleY(0.25);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
