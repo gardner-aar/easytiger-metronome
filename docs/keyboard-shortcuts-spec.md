@@ -52,7 +52,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `B` | Open BPM Keypad empty | no |
 | Pattern | `D` | Switch Click <-> Drums | no |
 | | `C` / `Shift+C` | Cycle Count (`-` 2 3 4) -- Click mode only | no |
-| | `S` / `Shift+S` | Cycle Subdivision (@- @2 @2s @3 @4 @4s) -- Click mode only | no |
+| | `S` / `Shift+S` | Cycle Subdivision (off 2 2s 3 4 4s) -- Click mode only | no |
 | | `G` / `Shift+G` | Cycle Drum Groove (`DRUM_GROOVE_ORDER`) -- Drums mode only | no |
 | Sound | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
 | | `W` / `Shift+W` | Cycle Click Sound (W for Wood) -- Click mode only; shows "Click Sound: Wood" above the Click button for 1.5s | no |

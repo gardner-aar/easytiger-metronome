@@ -2,6 +2,7 @@ import { animationLabel } from '../animation/animationList';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode, SubdivisionValue } from '../audio/scheduler';
+import { formatCountSub } from '../clickConfig/types';
 import type { AnimationKey } from '../persistence/appState';
 
 // The main screen's two pill buttons (TopBar's Visual, BpmSoundRow's Sound)
@@ -37,10 +38,7 @@ export function soundPillParts(
   drumGrooveKey: DrumGrooveKey,
 ): string[] {
   if (soundMode === 'drums') return [DRUM_GROOVES[drumGrooveKey].label];
-  const { count, subdivision, swing } = pattern;
-  const swung = swing && (subdivision === 2 || subdivision === 4);
-  const sub = subdivision === null ? 'off' : `${subdivision}${swung ? 's' : ''}`;
-  return [`Count ${count ?? 'off'} | Sub ${sub}`];
+  return [formatCountSub(pattern)];
 }
 
 // The same for a screen reader: a comma, and "swing" spelled out.

@@ -39,7 +39,7 @@ const modeChips: readonly Chip<SoundMode>[] = [
 const countChips: readonly Chip<CountValue>[] = COUNT_VALUES.map((value) =>
   value === null ? { value, label: '–', ariaLabel: 'Count off' } : { value, label: String(value) },
 );
-// Keyed by the option's label ("@2s"), since Sub and Swing are one choice.
+// Keyed by the option's label ("2s"), since Sub and Swing are one choice.
 const subChips: readonly Chip<string>[] = SUBDIVISION_OPTIONS.map(({ label, subdivision, swing }) => ({
   value: label,
   label: subdivision === null ? '–' : `${subdivision}${swing ? 's' : ''}`,
@@ -125,7 +125,7 @@ export function SoundSheet({
             onSelect={(count) => onClickConfigChange({ ...clickConfig, count })}
             pendingValue={pending.count}
           />
-          <h3 className="settings-section-title">@Subdivision</h3>
+          <h3 className="settings-section-title">Subdivision</h3>
           <ChipRow
             label="Subdivision"
             chips={subChips}

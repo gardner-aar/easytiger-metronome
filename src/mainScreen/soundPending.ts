@@ -10,7 +10,7 @@ import type { CountValue, PendingTransition, SoundMode } from '../audio/schedule
 export interface SoundPending {
   mode?: SoundMode;
   count?: CountValue;
-  // The Sub option's label ("@2s"), since Sub and Swing are one choice.
+  // The Sub option's label ("2s"), since Sub and Swing are one choice.
   subdivisionLabel?: string;
   grooveKey?: DrumGrooveKey;
 }
