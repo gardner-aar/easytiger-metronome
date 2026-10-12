@@ -23,7 +23,7 @@ export function AnimationsPage({ headerSlot, onBack, onDone, karaokeLook, onKara
       />
       <p className="settings-hint">
         The space between neighbouring boxes and syllables. Syllables are evenly spaced by the widest one the Sub has,
-        so &ldquo;le li&rdquo; packs tighter than &ldquo;e &amp; ah&rdquo;. Tighter can fit more beats on a row; the
+        so &ldquo;le li&rdquo; packs tighter than &ldquo;e &amp; a&rdquo;. Tighter can fit more beats on a row; the
         rows are always whatever makes everything biggest.
       </p>
       <LookSlider

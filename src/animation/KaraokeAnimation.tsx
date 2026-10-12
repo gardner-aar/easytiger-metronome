@@ -14,7 +14,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
 // Karaoke (2026-09-28, from wireframes). Counting syllables -- a rounded box
-// for the beat, then "&" (Sub 2), "le li" (Sub 3) or "e & ah" (Sub 4) -- and a
+// for the beat, then "&" (Sub 2), "le li" (Sub 3) or "e & a" (Sub 4) -- and a
 // karaoke ball that bounces onto each one as its click sounds, landing on the
 // box's flat top for the beat. The box holds the count number (Count 2+) or a
 // heart (Count off), and squashes under the ball's landing on every beat
@@ -32,7 +32,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
-// long-short pair is italic, in parentheses: "1 (&)", "1 (e) & (ah)".
+// long-short pair is italic, in parentheses: "1 (&)", "1 (e) & (a)".
 //
 // The ball lands exactly on each click: its path is split at the same
 // fractions of the beat the subdivision clicks fall on (subdivisionFractions),
@@ -112,7 +112,7 @@ const STOP_HOP_H = 18;
 const SYLLABLES: Record<2 | 3 | 4, string[]> = {
   2: ['&'],
   3: ['le', 'li'],
-  4: ['e', '&', 'ah'],
+  4: ['e', '&', 'a'],
 };
 
 const f2 = (n: number) => n.toFixed(2);
@@ -200,7 +200,7 @@ export function karaokeLayout(
   // Spacing (Settings: Karaoke Item Gap = gap, the space between neighbouring
   // items' edges). The syllables are evenly spaced, one step apart -- the
   // widest syllable this Sub has, plus the gap -- so short ones ("le li")
-  // pack tighter than long ones ("(e) & (ah)"); the box sits one gap before
+  // pack tighter than long ones ("(e) & (a)"); the box sits one gap before
   // its first syllable, and the next beat's box one gap after its last.
   const gap = look.itemGap;
   const sylW = Math.max(0, ...syl.map((s, i) => textWidth(label(s, i + 1))));

@@ -19,7 +19,7 @@ export const KARAOKE_WRAP_THRESHOLD_RANGE = { min: 0, max: 400, step: 10 };
 // Item Gap (design units, before the layout's scale): the space between
 // neighbouring items' edges -- box to syllable, syllable to syllable, and
 // between beats. The syllables are evenly spaced by the widest one the Sub
-// has, so "le li" packs tighter than "(e) & (ah)"; a smaller gap can fit more
+// has, so "le li" packs tighter than "(e) & (a)"; a smaller gap can fit more
 // beats on a row, and the layout always picks the rows that make it biggest.
 export const KARAOKE_ITEM_GAP_RANGE = { min: 0, max: 40, step: 1 };
 
