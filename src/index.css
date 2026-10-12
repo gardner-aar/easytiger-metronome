@@ -249,14 +249,18 @@ body {
     --card-height: min(var(--app-height) - 112px, 900px);
   }
 
+  /* Pinned to whole pixels: outlines get no font hinting, so on a 1x screen
+     a box at x.5 / y.75 (what a -50% translate gave) smears every edge. The
+     SVG is drawn at an integer size for its own pixel grid (Wordmark.tsx),
+     and left/bottom are rounded; without round() (Chrome < 125) they fall
+     back to unrounded. */
   .desktop-wordmark {
     display: block;
     position: fixed;
-    left: 50%;
-    bottom: calc((var(--app-height) - var(--card-height)) / 4);
-    translate: -50% 50%;
-    height: 22px;
-    width: auto;
+    left: calc(50% - var(--wordmark-width) / 2);
+    left: round(down, 50% - var(--wordmark-width) / 2, 1px);
+    bottom: calc((var(--app-height) - var(--card-height)) / 4 - 12px);
+    bottom: round(down, (var(--app-height) - var(--card-height)) / 4 - 12px, 1px);
     color: var(--text-primary);
   }
 }
