@@ -69,9 +69,7 @@ interface StepButtonProps {
   direction: 1 | -1;
   bpm: number;
   onChange: (bpm: number) => void;
-  // useHoldToSkipMM, owned by MainScreen.tsx -- it also needs isHolding to
-  // color the dial ring while a hold is repeating (BPMDial.tsx,
-  // stepperHoldActive).
+  // useHoldToSkipMM, called from MainScreen.tsx so both buttons share one hold.
   startHold: (direction: 1 | -1) => void;
   clearHold: () => void;
   debugOverlay?: boolean;

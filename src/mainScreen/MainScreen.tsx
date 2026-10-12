@@ -450,17 +450,7 @@ export function MainScreen() {
     swipeStartRef.current = null;
   }
 
-  // Owned here, not inside the -/+ buttons, because BPMDial also needs
-  // isHolding/skipPulseId (to color the ring while a hold is repeating, and
-  // flash it on each individual skip -- see BPMDial's own stepperHoldActive/
-  // stepperSkipPulseId prop comments) and the two are siblings under this
-  // component, not parent/child.
-  const {
-    startHold,
-    clearHold,
-    isHolding: stepperHoldActive,
-    skipPulseId: stepperSkipPulseId,
-  } = useHoldToSkipMM(bpm, setBpm);
+  const { startHold, clearHold } = useHoldToSkipMM(bpm, setBpm);
 
   // The dial's Tap button (see useTapSession.ts): from the TAP_MIN_TAPS-th
   // tap on, each tap sets the live BPM, and any other control ends the session.
@@ -774,8 +764,6 @@ export function MainScreen() {
         onSnapToastsShownChange={setDialSnapToastsShown}
         doubleTapHintsShown={dialDoubleTapHintsShown}
         onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
-        stepperHoldActive={stepperHoldActive}
-        stepperSkipPulseId={stepperSkipPulseId}
         debugOverlay={dialDebugOverlay}
         onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         topRow={

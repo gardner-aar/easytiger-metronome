@@ -247,23 +247,6 @@ interface BPMDialProps {
   // (relativeDrag.ts). Persisted, reset by Restore Defaults.
   snapToastsShown?: number;
   onSnapToastsShownChange?: (shown: number) => void;
-  // True while the BPM row's Minus/Plus hold-to-skip-MM is actively
-  // repeating (useHoldToSkipMM.ts's isHolding, owned by MainScreen.tsx --
-  // the dial and the -/+ buttons' owner is MainScreen, not this component, so
-  // it has to come in as a prop rather than being read directly). Colors
-  // the ring the same as a real-time drag (see progressClassName below) --
-  // product direction (2026-09-22): the two are similar BPM-adjustment
-  // behaviors, and the shared color reinforces that holding the stepper is
-  // an option, the same way the color already reads as "actively adjusting
-  // BPM" during a drag.
-  stepperHoldActive?: boolean;
-  // Increments on every individual MM skip while holding (useHoldToSkipMM's
-  // skipPulseId). Layered on top of stepperHoldActive above (product
-  // direction, 2026-09-22): the steady active color says "I'm in
-  // hold-to-skip mode," and this triggers a brief brighter flash each time
-  // a skip actually happens on top of it -- "I'm in this mode" plus "a
-  // change just happened," rather than one replacing the other.
-  stepperSkipPulseId?: number;
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -285,8 +268,6 @@ export function BPMDial({
   onDoubleTapHintsShownChange,
   snapToastsShown = 0,
   onSnapToastsShownChange,
-  stepperHoldActive = false,
-  stepperSkipPulseId = 0,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
@@ -639,34 +620,17 @@ export function BPMDial({
   );
 
   // The arc's touched (dark) color while a finger is actually down -- real-
-  // time drag feedback -- or while the Minus/Plus hold-to-skip-MM is
-  // repeating (stepperHoldActive, see its own prop comment). A released tap
-  // no longer touches it.
+  // time drag feedback. A released tap no longer touches it.
   const progressClassName = [
     'bpm-dial__progress',
-    (dragging || stepperHoldActive) && 'bpm-dial__progress--active',
+    dragging && 'bpm-dial__progress--active',
   ]
     .filter(Boolean)
     .join(' ');
 
-  // Retriggers the flash CSS animation (.bpm-dial__progress--skip-flash,
-  // BPMDial.css) on every individual MM skip while holding -- see
-  // stepperSkipPulseId's own prop comment. Re-applying the SAME class name
-  // doesn't replay a CSS animation on its own, so this removes it, forces a
-  // reflow, then re-adds it -- the standard vanilla technique for that,
-  // done imperatively here (rather than a key-based remount) since this
-  // needs to retrigger *in place* on a
-  // persistent element without disturbing its other attributes. Guarded
-  // against firing on mount: 0 is skipPulseId's own initial value, not a
-  // real first skip.
-  const prevSkipPulseIdRef = useRef(stepperSkipPulseId);
-  useEffect(() => {
-    if (stepperSkipPulseId === prevSkipPulseIdRef.current) return;
-    prevSkipPulseIdRef.current = stepperSkipPulseId;
-    retriggerClass(progressPathRef.current, 'bpm-dial__progress--skip-flash');
-  }, [stepperSkipPulseId]);
-
-  // The same technique for the moment a tap session first sets the BPM.
+  // Retriggers the flash CSS animation (.bpm-dial__progress--set-flash,
+  // BPMDial.css) the moment a tap session first sets the BPM. Re-applying the
+  // same class name doesn't replay a CSS animation on its own (retriggerClass).
   const prevSetPulseIdRef = useRef(tapSession.setPulseId);
   useEffect(() => {
     if (tapSession.setPulseId === prevSetPulseIdRef.current) return;

@@ -65,33 +65,6 @@
   stroke: color-mix(in srgb, var(--dial-arc) 80%, black);
 }
 
-/* Layered on top of --active above (BPMDial.tsx retriggers this on every
-   individual MM skip while the Minus/Plus hold repeats, via
-   stepperSkipPulseId) -- the steady --active color says "I'm in
-   hold-to-skip mode," this briefly brightens to --highlight (the same
-   "active/glowing" role token Box-Dots/Orbit use for their own beat glow,
-   see index.css) and back on top of it each time a skip actually happens.
-   Only ever applied together with --active (a skip can't fire without a
-   hold in progress), so its own start/end keyframe color matches --active's
-   stroke rather than the plain resting --accent -- there's no visible jump
-   either entering or leaving the flash. animation-fill-mode is deliberately
-   left at its none default: once the animation ends, the element just falls
-   back to whatever the static --active rule above says, no extra handling
-   needed. */
-@keyframes bpm-dial-skip-flash {
-  0%,
-  100% {
-    stroke: color-mix(in srgb, var(--dial-arc) 80%, black);
-  }
-  40% {
-    stroke: var(--highlight);
-  }
-}
-
-.bpm-dial__progress--skip-flash {
-  animation: bpm-dial-skip-flash 260ms ease-out;
-}
-
 /* A tap session setting the BPM (useTapSession.ts): one brighter pulse from the
    ring's own color, on the TAP_MIN_TAPS-th tap (tapTempo.ts). */
 @keyframes bpm-dial-set-flash {
