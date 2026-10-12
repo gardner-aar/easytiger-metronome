@@ -98,14 +98,14 @@
    --flash-color resolves in the animation's Color like the frame's flashes
    do; only rendered with this style on, and absolutely positioned, so the
    layout is untouched. It never takes a touch. (Until 2026-09-30 it hung
-   under the app name header's line.) */
+   under the app name header's line.) A plain rectangle since 2026-10-11:
+   its rounded bottom corners looked off. */
 .main-screen__flash-line {
   position: absolute;
   left: 16px;
   right: 16px;
   top: 0;
   height: 12px;
-  border-radius: 0 0 6px 6px;
   background: var(--flash-color);
   opacity: var(--flash, 0);
   pointer-events: none;
