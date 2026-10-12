@@ -28,20 +28,27 @@
   max-width: 240px;
 }
 
+/* The heading and its line or two, read as one block. */
+.desktop-keys__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .desktop-keys__title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .desktop-keys__text {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.35;
 }
 
 .desktop-keys__press {
-  margin: 10px 0 -8px;
+  margin: 0;
   font-size: 28px;
   font-weight: 700;
   line-height: 1.6;

@@ -22,18 +22,18 @@ export function DesktopInstallPanel() {
 
   return (
     <aside className="desktop-install" aria-label="Get it on your phone">
-      <h2 className="desktop-install__title">Made for your phone</h2>
-      <p className="desktop-install__text">
-        For lessons: on the music stand, on the piano, or in one hand. Add it to your Home Screen and it works
-        offline.
-      </p>
+      <div className="desktop-install__intro">
+        <h2 className="desktop-install__title">Made for your phone</h2>
+        <p className="desktop-install__text">
+          Add it to your Home Screen
+          <br />
+          and it works offline!
+        </p>
+      </div>
       <div className="desktop-install__qr-tile">
         <QrCode className="desktop-install__qr" text={url} label={`QR code for ${url}`} />
       </div>
-      <p className="desktop-install__text">
-        Scan with your phone's camera, or open <b className="desktop-install__url">{window.location.host}</b>. Then
-        tap Share, Add to Home Screen.
-      </p>
+      <p className="desktop-install__url">{window.location.host}</p>
       {canPrompt && (
         <button type="button" className="desktop-install__link" onClick={handleInstall}>
           Or install it on this computer

@@ -235,6 +235,32 @@ body {
   }
 }
 
+/* With the side panels (DesktopInstallPanel.css's query), the app name sits
+   centered under the card (App.tsx, src/brand/Wordmark.tsx). The card gives
+   up a little height so there's always room for it; it stays centered, and
+   the wordmark is centered in the space below it. Fixed, so it's outside the
+   #root grid and the card's layout. Hidden everywhere else. */
+.desktop-wordmark {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px) {
+  :root {
+    --card-height: min(var(--app-height) - 112px, 900px);
+  }
+
+  .desktop-wordmark {
+    display: block;
+    position: fixed;
+    left: 50%;
+    bottom: calc((var(--app-height) - var(--card-height)) / 4);
+    translate: -50% 50%;
+    height: 22px;
+    width: auto;
+    color: var(--text-primary);
+  }
+}
+
 button {
   /* Removes the ~300ms tap delay some mobile browsers add while waiting to
      see if a tap is the start of a double-tap-to-zoom gesture. */

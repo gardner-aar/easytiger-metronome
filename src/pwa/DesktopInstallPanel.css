@@ -30,19 +30,29 @@
   max-width: 240px;
 }
 
+/* The heading and its line or two, read as one block. */
+.desktop-install__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
 .desktop-install__title {
   margin: 0;
-  font-size: 20px;
+  font-size: 18px;
   font-weight: 700;
 }
 
 .desktop-install__text {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.45;
+  font-size: 16px;
+  line-height: 1.35;
 }
 
 .desktop-install__url {
+  margin: 4px 0 0;
+  font-size: 13px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
