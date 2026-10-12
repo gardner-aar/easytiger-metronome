@@ -40,8 +40,22 @@ function writePng(name: string, size: number, svg: string) {
   console.log(`wrote public/${name} (${size}x${size}, ${png.length} bytes)`);
 }
 
-// Browser tab: rounded, and the tiger as big as fits -- it's drawn at 16-32px.
-writeFileSync(publicPath('favicon.svg'), iconSvg(100, 0.86, 18));
+// Browser tab: no tile, just the tiger as big as fits (it's drawn at 16-32px),
+// like the header's logo on the page. On the tile its stripes were too close
+// to the lavender behind them to read at tab size (2026-10-12). Transparent
+// means the tab's own color is behind it, so the stripes follow the browser's
+// light/dark: the Light --accent-text (5.9:1 on a white tab), and in Dark the
+// Color's --accent (5:1 on Chrome's dark tab, where the Light one is 2:1). A
+// custom browser theme that doesn't match the OS's light/dark can still lose
+// it.
+const FG_DARK = '#a29dfe';
+writeFileSync(
+  publicPath('favicon.svg'),
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
+    `<style>path{fill:${FG}}@media (prefers-color-scheme:dark){path{fill:${FG_DARK}}}</style>` +
+    `<path transform="translate(1 1) scale(0.98)" d="${TIGER_PATH}"/>` +
+    `</svg>\n`,
+);
 console.log('wrote public/favicon.svg');
 
 // iOS rounds the corners itself and shows transparency as black: full bleed.
