@@ -286,9 +286,10 @@ body {
     font-family: 'Offside', system-ui, sans-serif;
     font-size: 26px;
     line-height: 32px;
-    /* Offside has one weight; a thin stroke in the text color thickens it a
-       little without the browser's smeary synthetic bold. */
-    -webkit-text-stroke: 0.4px currentColor;
+    /* Offside has one weight; a stroke in the text color thickens it
+       without the browser's smeary synthetic bold (1.4px picked by eye,
+       2026-10-12). */
+    -webkit-text-stroke: 1.4px currentColor;
     pointer-events: none;
     /* Secondary, to sit back a little: on --surround it's 3.9-4.5:1 in
        Light and ~5.8:1 in Dark across every Color (measured 2026-10-12;
