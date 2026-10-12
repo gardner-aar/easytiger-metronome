@@ -37,12 +37,12 @@ const modeChips: readonly Chip<SoundMode>[] = [
   { value: 'drums', label: 'Drums' },
 ];
 const countChips: readonly Chip<CountValue>[] = COUNT_VALUES.map((value) =>
-  value === null ? { value, label: '–', ariaLabel: 'Count off' } : { value, label: String(value) },
+  value === null ? { value, label: 'Off', ariaLabel: 'Count off' } : { value, label: String(value) },
 );
 // Keyed by the option's label ("2S"), since Sub and Swing are one choice.
 const subChips: readonly Chip<string>[] = SUBDIVISION_OPTIONS.map(({ label, subdivision, swing }) => ({
   value: label,
-  label: subdivision === null ? '–' : `${subdivision}${swing ? 'S' : ''}`,
+  label: subdivision === null ? 'Off' : `${subdivision}${swing ? 'S' : ''}`,
   ariaLabel: subdivision === null ? 'Subdivision off' : `Subdivision ${subdivision}${swing ? ' swing' : ''}`,
 }));
 

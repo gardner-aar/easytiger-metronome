@@ -4,7 +4,7 @@ import './pickerSheets.css';
 export interface Chip<T> {
   value: T;
   label: string;
-  // Read by screen readers instead of a terse label ("–", "2S").
+  // Read by screen readers instead of a terse label ("Off", "2S").
   ariaLabel?: string;
 }
 
