@@ -36,7 +36,7 @@ const beatCountChips: readonly Chip<boolean>[] = [
 // and Settings > Animation): everything about what the animation area shows.
 // Every change applies at once. Kept compact (2026-10-01): chip rows only,
 // with no help text but the swipe tip. V opens it; only the animation also
-// has keys of its own (A, the arrows, H / L).
+// has keys of its own (A / Shift+A).
 export function VisualSheet({
   isOpen,
   onClose,

@@ -53,7 +53,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | Sound & View | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
 | | `S` | Open the Sound sheet: Click / Drums, Count, Subdivision, Click Sound, Groove -- picked with the sheet's own keys (below) | no |
 | | `V` | Open the Visual sheet: Animation, Show Count & Subdiv, Flash Downbeat | no |
-| | `A` / `Shift+A`, `→` / `←`, `L` / `H` | Next / previous animation (same as a swipe) | no |
+| | `A` / `Shift+A` | Next / previous animation (same as a swipe; `→`/`←` and `L`/`H` until 2026-10-12) | no |
 | App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
 | | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |
@@ -64,7 +64,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
   Downbeat). `S` / `V` open the sheet, which uses Settings' keyboard navigation (useSettingsKeyboardNav):
   focus lands on the first control, ↑/↓ move between rows, ←/→ along a chip row (or open Click Sound's
   list), Enter picks, Esc closes. Every setting stays reachable, a step or two further away. The
-  animation keeps its direct keys, as the keyboard version of the swipe. Changes made while playing queue
+  animation keeps `A` / `Shift+A`, as the keyboard version of the swipe. Changes made while playing queue
   on the beat exactly as taps do (the sheets call the same setters).
 - Any shortcut other than `T` ends a tap session, like any other control (`useTapSession`'s
   `endSession`).
@@ -232,7 +232,7 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
 - `K` / `↑` held ramps BPM by 1s and clamps at 240; `M` held steps MM marks at the OS repeat rate.
 - A digit opens the Keypad showing that digit once; `1 2 0 Enter` sets 120; `3 5 Enter` shakes it.
 - `S` opens the Sound sheet with focus on its first control; `↓` `→` `Enter` changes Count; `Esc`
-  closes. `V` likewise for Visual. `A` / `→` switch animations; `Z` cycles Theme with its toast.
+  closes. `V` likewise for Visual. `A` / `Shift+A` switch animations; `Z` cycles Theme with its toast.
 - On a Mac in a wide window the desktop keyboard panel shows, and hovering a control names its keys;
   Keyboard Shortcuts off removes both; on a phone neither ever appears.
 - Cmd+R / Ctrl+R still reload; typing in the App Names textarea never triggers shortcuts.
@@ -254,4 +254,5 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
 5. MM-mark skipping switched from a 600ms throttle to the OS key-repeat rate.
 6. After real-keyboard testing: `Z` / `Shift+Z` Theme cycle; hints ("?" button, tooltips, Show Hints).
 7. 2026-10-12: MM marks moved to `M` / `Shift+M`; the Sound and Visual sheets' per-setting keys
-   (`D`, `C`, `S`, `G`, `W`, `V`, `F`) replaced by `S` / `V` opening the sheets.
+   (`D`, `C`, `S`, `G`, `W`, `V`, `F`) replaced by `S` / `V` opening the sheets; the animation's `→`/`←`
+   and `L`/`H` removed (`A` / `Shift+A` stay).

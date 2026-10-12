@@ -177,14 +177,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
             { id: 'animPrev', keys: ['Shift', 'A'], match: shiftLetter('a') },
             { id: 'animNext', keys: ['A'], match: plainLetter('a') },
           ],
-          [
-            { id: 'animPrev', keys: ['←'], match: plainKey('ArrowLeft') },
-            { id: 'animNext', keys: ['→'], match: plainKey('ArrowRight') },
-          ],
-          [
-            { id: 'animPrev', keys: ['H'], match: plainLetter('h') },
-            { id: 'animNext', keys: ['L'], match: plainLetter('l') },
-          ],
         ],
       },
     ],
