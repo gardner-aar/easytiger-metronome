@@ -254,31 +254,26 @@ body {
 }
 
 /* With the side panels (DesktopInstallPanel.css's query), the app name sits
-   centered under the card (App.tsx, src/brand/Wordmark.tsx). The card gives
-   up a little height so there's always room for it; it stays centered, and
-   the wordmark is centered in the space below it. Fixed, so it's outside the
-   #root grid and the card's layout. Hidden everywhere else. */
+   in the page's top-left corner (App.tsx, src/brand/Wordmark.tsx), clear of
+   the card and of the install panel, which is centered in the left gutter.
+   Fixed, so it's outside the #root grid and the card's layout. Hidden
+   everywhere else. */
 .desktop-wordmark {
   display: none;
 }
 
 @media (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px) {
-  :root {
-    --card-height: min(var(--app-height) - 112px, 900px);
-  }
-
   .desktop-wordmark {
     display: block;
     position: fixed;
-    left: 0;
-    right: 0;
-    bottom: calc((var(--app-height) - var(--card-height)) / 4 - 11px);
-    /* Whole pixels (Chrome < 125 keeps the line above). */
-    bottom: round(down, (var(--app-height) - var(--card-height)) / 4 - 11px, 1px);
+    top: 24px;
+    left: 32px;
     font-family: 'Offside', system-ui, sans-serif;
-    font-size: 22px;
-    line-height: 22px;
-    text-align: center;
+    font-size: 26px;
+    line-height: 32px;
+    /* Offside has one weight; a thin stroke in the text color thickens it a
+       little without the browser's smeary synthetic bold. */
+    -webkit-text-stroke: 0.4px currentColor;
     pointer-events: none;
     color: var(--text-primary);
   }
