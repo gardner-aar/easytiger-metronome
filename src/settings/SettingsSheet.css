@@ -62,9 +62,13 @@
   flex-shrink: 0;
 }
 
+/* The negative margin keeps the 20px check from making its row taller than
+   the 17px line of text, or picking a row (a Groove, a Click Sound) grew it
+   3px and moved every line below it. */
 .settings-row__check {
   width: 20px;
   height: 20px;
+  margin-block: -2px;
   color: var(--accent-text);
   flex-shrink: 0;
 }
