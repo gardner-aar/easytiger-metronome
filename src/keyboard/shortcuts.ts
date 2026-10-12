@@ -13,22 +13,12 @@ export type ShortcutId =
   | 'mmPrev'
   | 'keypadDigit'
   | 'keypadOpen'
-  | 'countNext'
-  | 'countPrev'
-  | 'subNext'
-  | 'subPrev'
-  | 'soundMode'
-  | 'grooveNext'
-  | 'groovePrev'
   | 'volumeUp'
   | 'volumeDown'
-  | 'kitNext'
-  | 'kitPrev'
+  | 'soundSheet'
+  | 'visualSheet'
   | 'animNext'
   | 'animPrev'
-  | 'beatCounter'
-  | 'flashNext'
-  | 'flashPrev'
   | 'themeNext'
   | 'themePrev'
   | 'help'
@@ -37,7 +27,7 @@ export type ShortcutId =
 
 // Which layer is on top. The topmost scope decides what a key does:
 // - main: nothing open, every shortcut.
-// - sheet: Settings open -- transport keys and `?`; its own arrow/Esc
+// - sheet: Settings, Sound or Visual open -- transport keys and `?`; its own arrow/Esc
 //   navigation is useSettingsKeyboardNav.ts.
 // - keypad: the BPM Keypad owns digits/Enter/Backspace/Esc itself
 //   (BPMKeypadSheet.tsx); only transport keys pass through.
@@ -84,7 +74,6 @@ function letter(e: KeyboardEvent, ch: string): boolean {
 const plainLetter = (ch: string) => (e: KeyboardEvent) => !e.shiftKey && letter(e, ch);
 const shiftLetter = (ch: string) => (e: KeyboardEvent) => e.shiftKey && letter(e, ch);
 const plainKey = (key: string) => (e: KeyboardEvent) => !e.shiftKey && e.key === key;
-const shiftKey = (key: string) => (e: KeyboardEvent) => e.shiftKey && e.key === key;
 
 export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
   {
@@ -146,16 +135,8 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         label: 'Previous / next MM mark',
         keySets: [
           [
-            { id: 'mmPrev', keys: ['Shift', 'J'], match: shiftLetter('j'), repeat: true },
-            { id: 'mmNext', keys: ['Shift', 'K'], match: shiftLetter('k'), repeat: true },
-          ],
-          [
-            { id: 'mmPrev', keys: ['_'], match: (e) => e.key === '_', repeat: true },
-            { id: 'mmNext', keys: ['+'], match: (e) => e.key === '+' && e.code !== 'NumpadAdd', repeat: true },
-          ],
-          [
-            { id: 'mmPrev', keys: ['Shift', '↓'], match: shiftKey('ArrowDown'), repeat: true },
-            { id: 'mmNext', keys: ['Shift', '↑'], match: shiftKey('ArrowUp'), repeat: true },
+            { id: 'mmPrev', keys: ['Shift', 'M'], match: shiftLetter('m'), repeat: true },
+            { id: 'mmNext', keys: ['M'], match: plainLetter('m'), repeat: true },
           ],
         ],
       },
@@ -165,39 +146,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         keySets: [[{ id: 'keypadDigit', keys: ['0–9'], match: (e) => /^[0-9]$/.test(e.key) }]],
       },
       { label: 'Open BPM keypad', keySets: [[{ id: 'keypadOpen', keys: ['B'], match: plainLetter('b') }]] },
-    ],
-  },
-  {
-    title: 'Pattern',
-    rows: [
-      { label: 'Click / Drums', keySets: [[{ id: 'soundMode', keys: ['D'], match: plainLetter('d') }]] },
-      {
-        label: 'Count (Click mode)',
-        keySets: [
-          [
-            { id: 'countNext', keys: ['C'], match: plainLetter('c') },
-            { id: 'countPrev', keys: ['Shift', 'C'], match: shiftLetter('c') },
-          ],
-        ],
-      },
-      {
-        label: 'Subdivision (Click mode)',
-        keySets: [
-          [
-            { id: 'subNext', keys: ['S'], match: plainLetter('s') },
-            { id: 'subPrev', keys: ['Shift', 'S'], match: shiftLetter('s') },
-          ],
-        ],
-      },
-      {
-        label: 'Groove (Drums mode)',
-        keySets: [
-          [
-            { id: 'grooveNext', keys: ['G'], match: plainLetter('g') },
-            { id: 'groovePrev', keys: ['Shift', 'G'], match: shiftLetter('g') },
-          ],
-        ],
-      },
     ],
   },
   {
@@ -213,13 +161,14 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         ],
       },
       {
-        label: 'Click Sound (Click mode)',
-        keySets: [
-          [
-            { id: 'kitNext', keys: ['W'], match: plainLetter('w') },
-            { id: 'kitPrev', keys: ['Shift', 'W'], match: shiftLetter('w') },
-          ],
-        ],
+        // The sheets' settings have no keys of their own (2026-10-12): open the
+        // sheet and use its arrow keys, like Settings.
+        label: 'Sound: Count, Subdivision, Click Sound, Drums',
+        keySets: [[{ id: 'soundSheet', keys: ['S'], match: plainLetter('s') }]],
+      },
+      {
+        label: 'Visual: Animation, Show Count & Subdiv, Flash Downbeat',
+        keySets: [[{ id: 'visualSheet', keys: ['V'], match: plainLetter('v') }]],
       },
       {
         label: 'Previous / next animation',
@@ -238,20 +187,6 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
           ],
         ],
       },
-      {
-        // V for View.
-        label: 'Show Count & Subdiv on / off',
-        keySets: [[{ id: 'beatCounter', keys: ['V'], match: plainLetter('v') }]],
-      },
-      {
-        label: 'Flash Downbeat: Off → Header Line → Border → Background',
-        keySets: [
-          [
-            { id: 'flashNext', keys: ['F'], match: plainLetter('f') },
-            { id: 'flashPrev', keys: ['Shift', 'F'], match: shiftLetter('f') },
-          ],
-        ],
-      },
     ],
   },
   {
@@ -264,14 +199,18 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     ],
   },
   {
-    // Settings' own navigation (useSettingsKeyboardNav.ts), listed here so
+    // The sheets' own navigation (useSettingsKeyboardNav.ts), listed here so
     // it's discoverable; not dispatched from this file.
-    title: 'Settings',
-    note: 'While Settings is open',
+    title: 'Settings, Sound and Visual',
+    note: 'While a sheet is open',
     rows: [
       { label: 'Previous / next', keySets: [[{ keys: ['↑'] }, { keys: ['↓'] }], [{ keys: ['K'] }, { keys: ['J'] }]] },
-      { label: 'Back / open', keySets: [[{ keys: ['←'] }, { keys: ['→'] }], [{ keys: ['H'] }, { keys: ['L'] }]] },
+      {
+        label: 'Previous / next choice in a row; back / open',
+        keySets: [[{ keys: ['←'] }, { keys: ['→'] }], [{ keys: ['H'] }, { keys: ['L'] }]],
+      },
       { label: 'Back a page / close', keySets: [[{ keys: ['Esc'] }]] },
+      { label: 'Pick', keySets: [[{ keys: ['Enter'] }]] },
       { label: 'First / last', keySets: [[{ keys: ['Home'] }, { keys: ['End'] }]] },
     ],
   },

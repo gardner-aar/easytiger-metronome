@@ -5,8 +5,7 @@ import { useActivePattern } from '../audio/useActivePattern';
 import { getAudioContext, resumeAudioContext } from '../audio/audioEngine';
 import { setOutputDarken } from '../audio/outputBus';
 import { preloadClickKits } from '../audio/sampleBank';
-import { CLICK_KIT_KEYS, CLICK_KITS } from '../audio/clickKits';
-import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
+import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
 import { DialDebugPanel } from './DialDebugPanel';
@@ -14,7 +13,6 @@ import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapSession } from '../bpm/useTapSession';
 import { useHoldToSkipMM } from '../bpm/useHoldToSkipMM';
 import { adjacentMMTick, clampBpm } from '../bpm/constants';
-import { COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import { useKeyboardShortcuts } from '../keyboard/useKeyboardShortcuts';
 import { ShortcutHelp } from '../keyboard/ShortcutHelp';
 import { type ShortcutId, type ShortcutScope } from '../keyboard/shortcuts';
@@ -24,7 +22,7 @@ import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { KaraokeAnimation } from '../animation/KaraokeAnimation';
 import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
-import { DOWNBEAT_FLASH_OPTIONS, DOWNBEAT_FLASH_ORDER, type DownbeatFlash } from '../animation/downbeatFlash';
+import type { DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
 import { useTimedToast } from './useTimedToast';
 import { SettingsSheet } from '../settings/SettingsSheet';
@@ -385,14 +383,6 @@ export function MainScreen() {
     });
   }
 
-  // Flash Downbeat's F/Shift+F keys (the Visual sheet sets it directly).
-  // Nothing flashes while stopped (or with Count off), so say which.
-  function stepDownbeatFlash(direction: 1 | -1) {
-    const next = cycle(DOWNBEAT_FLASH_ORDER, downbeatFlash, direction);
-    setDownbeatFlash(next);
-    showAnimToast(`Flash Downbeat: ${DOWNBEAT_FLASH_OPTIONS.find((o) => o.key === next)!.label}`);
-  }
-
   function onAnimationPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     // A press on a button inside the area (the stopped-state chevrons) is
     // that button's, not a swipe. Capturing it here sent a mouse's pointerup
@@ -466,10 +456,10 @@ export function MainScreen() {
   });
 
   // Feedback above the Sound pill for shortcut changes with no other clear
-  // trace on screen (Click Sound, Theme).
+  // trace on screen (Theme).
   const [modeToast, showModeToast] = useTimedToast(MODE_TOAST_MS);
-  // The same, for the animation area's own settings (Beat Counter, Flash
-  // Downbeat, from their keys): drawn in the area's top third.
+  // The same, for the animation area (its tap to start/stop): drawn in the
+  // area's top third.
   const [animToast, showAnimToast] = useTimedToast(MODE_TOAST_MS);
 
   function openKeypad(anchor: HTMLElement | null, initialDigits: string) {
@@ -528,34 +518,11 @@ export function MainScreen() {
       case 'keypadOpen':
         openKeypad(document.querySelector<HTMLElement>('.bpm-row__value-btn'), '');
         break;
-      case 'soundMode':
-        setSoundMode(soundMode === 'click' ? 'drums' : 'click');
+      case 'soundSheet':
+        setSoundSheetOpen(true);
         break;
-      case 'countNext':
-      case 'countPrev':
-        if (soundMode !== 'click') break;
-        setClickConfig({
-          ...clickConfig,
-          count: cycle(COUNT_VALUES, clickConfig.count, id === 'countNext' ? 1 : -1),
-        });
-        break;
-      case 'subNext':
-      case 'subPrev': {
-        if (soundMode !== 'click') break;
-        const labels = SUBDIVISION_OPTIONS.map((o) => o.label);
-        const next = cycle(
-          labels,
-          subdivisionLabel(clickConfig.subdivision, clickConfig.swing),
-          id === 'subNext' ? 1 : -1,
-        );
-        const option = SUBDIVISION_OPTIONS.find((o) => o.label === next)!;
-        setClickConfig({ ...clickConfig, subdivision: option.subdivision, swing: option.swing });
-        break;
-      }
-      case 'grooveNext':
-      case 'groovePrev':
-        if (soundMode !== 'drums') break;
-        setDrumGrooveKey(cycle(DRUM_GROOVE_ORDER, drumGrooveKey, id === 'grooveNext' ? 1 : -1));
+      case 'visualSheet':
+        setVisualSheetOpen(true);
         break;
       case 'volumeUp':
       case 'volumeDown': {
@@ -563,31 +530,11 @@ export function MainScreen() {
         setVolume((v) => Math.round(Math.min(1, Math.max(0, v + step)) * 100) / 100);
         break;
       }
-      case 'kitNext':
-      case 'kitPrev': {
-        // Click mode only, like Count/Sub: drums don't use the Click Sound.
-        if (soundMode !== 'click') break;
-        const kit = cycle(CLICK_KIT_KEYS, clickConfig.clickKit, id === 'kitNext' ? 1 : -1);
-        setClickConfig({ ...clickConfig, clickKit: kit });
-        showModeToast(`Click Sound: ${CLICK_KITS[kit].label}`);
-        break;
-      }
       case 'animNext':
         stepAnimation(1);
         break;
       case 'animPrev':
         stepAnimation(-1);
-        break;
-      case 'beatCounter': {
-        const next = !beatCounter;
-        setBeatCounter(next);
-        // Also hidden with Count and Sub both off, so say which it is.
-        showAnimToast(`Show Count & Subdiv: ${next ? 'On' : 'Off'}`);
-        break;
-      }
-      case 'flashNext':
-      case 'flashPrev':
-        stepDownbeatFlash(id === 'flashNext' ? 1 : -1);
         break;
       case 'themeNext':
       case 'themePrev': {

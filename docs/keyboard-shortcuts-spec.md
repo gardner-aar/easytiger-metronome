@@ -47,25 +47,25 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `T` | Tap tempo (timestamped with the key event's own `timeStamp`) | no |
 | | `Esc` | Close the shortcut list; otherwise end a tap session | no |
 | Tempo | `J` / `K`, `-` / `=`, `↓` / `↑` (numpad `-` / `+` too) | BPM -1 / +1, clamped to 40-240 | yes |
-| | `Shift+J` / `Shift+K`, `_` / `+`, `Shift+↓` / `Shift+↑` | Previous / next MM mark | yes |
+| | `M` / `Shift+M` | Next / previous MM mark (2026-10-12; `Shift+J`/`Shift+K`, `_`/`+` and `Shift+↓`/`Shift+↑` before) | yes |
 | | `0`-`9` (incl. numpad) | Open BPM Keypad with that digit typed | no |
 | | `B` | Open BPM Keypad empty | no |
-| Pattern | `D` | Switch Click <-> Drums | no |
-| | `C` / `Shift+C` | Cycle Count (`-` 2 3 4) -- Click mode only | no |
-| | `S` / `Shift+S` | Cycle Subdivision (off 2 2s 3 4 4s) -- Click mode only | no |
-| | `G` / `Shift+G` | Cycle Drum Groove (`DRUM_GROOVE_ORDER`) -- Drums mode only | no |
-| Sound | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
-| | `W` / `Shift+W` | Cycle Click Sound (W for Wood) -- Click mode only; shows "Click Sound: Wood" above the Click button for 1.5s | no |
-| View | `A` / `Shift+A`, `→` / `←`, `L` / `H` | Next / previous animation (same as a swipe) | no |
-| | `V` | Show Count & Subdiv (the Beat Counter) on / off (V for View; same as the Visual sheet's chips), with a "Show Count & Subdiv: On" toast -- it's also hidden when Count and Sub are both off, so the toast says which it is | no |
-| | `F` / `Shift+F` | Cycle Flash Downbeat: Off -> Top -> Box -> Fill (same as the Visual sheet's Flash Downbeat), with a "Flash Downbeat: Box" toast -- nothing flashes while stopped or with Count off, so the toast says which it is | no |
+| Sound & View | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
+| | `S` | Open the Sound sheet: Click / Drums, Count, Subdivision, Click Sound, Groove -- picked with the sheet's own keys (below) | no |
+| | `V` | Open the Visual sheet: Animation, Show Count & Subdiv, Flash Downbeat | no |
+| | `A` / `Shift+A`, `→` / `←`, `L` / `H` | Next / previous animation (same as a swipe) | no |
 | App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
 | | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |
 | | `R` | Updates: while the "new version" banner is showing, Reload (same as its button -- the only time R reloads). If a new version is already waiting but its banner was dismissed, show the banner again. Otherwise check now (like Settings > Check for Updates) with a toast: "Checking for updates…", then "You're on the latest version" or the banner. One key rather than two: the cases never overlap, and "R to check, R again to reload" reads naturally. Also works with Settings open | no |
 
-- Count/Subdivision/Groove/Mode changes while playing queue exactly as taps do (pending transitions,
-  `useActivePattern`); Stop's reset of Count/Subdivision or Groove comes from the same Play/Stop handler.
+- **The Sound and Visual sheets' settings have no keys of their own** (2026-10-12; until then `D`, `C`,
+  `S`, `G`, `W`, `V` and `F` each cycled one, with toasts for Click Sound, Show Count & Subdiv and Flash
+  Downbeat). `S` / `V` open the sheet, which uses Settings' keyboard navigation (useSettingsKeyboardNav):
+  focus lands on the first control, ↑/↓ move between rows, ←/→ along a chip row (or open Click Sound's
+  list), Enter picks, Esc closes. Every setting stays reachable, a step or two further away. The
+  animation keeps its direct keys, as the keyboard version of the swipe. Changes made while playing queue
+  on the beat exactly as taps do (the sheets call the same setters).
 - Any shortcut other than `T` ends a tap session, like any other control (`useTapSession`'s
   `endSession`).
 - Only the Click Sound and Theme get a toast (above the Sound pill, 1.5s): everything else a
@@ -185,7 +185,7 @@ reproduce this.
   until 2026-10-11: the header is just the logo now, and the button showed even in a phone-emulating
   DevTools once a key had been pressed.)
 - **Tooltips:** a `title` naming the keys on each main-screen control -- "Play / Stop (Space)", "BPM −1
-  (J, -, ↓)", "Tap tempo (T)", "Count (C, Shift+C)", "Settings (,)", "Volume ([, ])", the animation
+  (J, -, ↓)", "Tap tempo (T)", "Sound (S)", "Settings (,)", "Volume ([, ])", the animation
   arrows... Built with `useShortcutTitle(label, ...ids)`, whose key names come from the registry
   (`keysFor`), so they can't drift. Absent (no `title` at all) when hints are off.
 - **When they show** (`hintsActive` in `MainScreen`): Keyboard Shortcuts on (a Show Hints toggle
@@ -229,10 +229,10 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
 - Space starts and stops playback from a fresh load (real keyboard), including right after the Play
   button was clicked with the mouse (no double toggle).
 - `T` taps; holding `T` doesn't add taps; any other shortcut ends the tap session.
-- `K` / `↑` held ramps BPM by 1s and clamps at 240; `Shift+K` held steps MM marks at the OS repeat rate.
+- `K` / `↑` held ramps BPM by 1s and clamps at 240; `M` held steps MM marks at the OS repeat rate.
 - A digit opens the Keypad showing that digit once; `1 2 0 Enter` sets 120; `3 5 Enter` shakes it.
-- `W` cycles the Click Sound with the toast (Click mode only); `A` / `→` switch animations; `Z` cycles
-  Theme with its toast.
+- `S` opens the Sound sheet with focus on its first control; `↓` `→` `Enter` changes Count; `Esc`
+  closes. `V` likewise for Visual. `A` / `→` switch animations; `Z` cycles Theme with its toast.
 - On a Mac in a wide window the desktop keyboard panel shows, and hovering a control names its keys;
   Keyboard Shortcuts off removes both; on a phone neither ever appears.
 - Cmd+R / Ctrl+R still reload; typing in the App Names textarea never triggers shortcuts.
@@ -253,3 +253,5 @@ anything on an iPad with a keyboard (including the hints appearing there via `ke
 4. vim `h/j/k/l` in Settings; Click Sound moved to `W`.
 5. MM-mark skipping switched from a 600ms throttle to the OS key-repeat rate.
 6. After real-keyboard testing: `Z` / `Shift+Z` Theme cycle; hints ("?" button, tooltips, Show Hints).
+7. 2026-10-12: MM marks moved to `M` / `Shift+M`; the Sound and Visual sheets' per-setting keys
+   (`D`, `C`, `S`, `G`, `W`, `V`, `F`) replaced by `S` / `V` opening the sheets.

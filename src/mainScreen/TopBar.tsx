@@ -23,7 +23,7 @@ interface TopBarProps {
 // where a keyboard was likely, until 2026-10-11: ? itself, the desktop
 // keyboard panel and Settings > Keyboard Shortcuts cover it.)
 export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings }: TopBarProps) {
-  const visualTitle = useShortcutTitle('Visual', 'animNext', 'beatCounter', 'flashNext');
+  const visualTitle = useShortcutTitle('Visual', 'visualSheet');
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   return (
     <div className="top-bar">

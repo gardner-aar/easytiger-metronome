@@ -42,7 +42,7 @@ export function BpmSoundRow({
   debugOverlay = false,
 }: BpmSoundRowProps) {
   const bpmTitle = useShortcutTitle('Type a BPM', 'keypadDigit', 'keypadOpen');
-  const soundTitle = useShortcutTitle('Sound', 'soundMode', 'countNext', 'subNext', 'kitNext');
+  const soundTitle = useShortcutTitle('Sound', 'soundSheet');
   return (
     <div className="bpm-row">
       <span className="bpm-row__caption" aria-hidden="true">
