@@ -15,7 +15,7 @@
      thickness in its 24-unit viewBox. */
   --ml-chevron-size: 1.2em;
   --ml-chevron-stroke: 3.25;
-  /* Their leading icon (waveform, popcorn). The icon and chevron columns are both
+  /* Their leading icon (waveform, video camera). The icon and chevron columns are both
      this wide, so the text stays centered in the pill. */
   --ml-pill-icon-size: 1.25em;
   /* BPM/Sound row. The Sound pill's height is the BPM digits' plus this. */

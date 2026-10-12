@@ -156,24 +156,15 @@ export function WaveformIcon({ className }: IconProps) {
   );
 }
 
-// The Visual pill's leading icon (2026-10-11; an eye before it the same day):
-// a popcorn bucket, as in watching the animation. Drawn after the user's
-// reference image -- a bumpy outlined top, an outlined rim, and a filled
-// bucket with a stripe cut out of it.
-export function PopcornIcon({ className }: IconProps) {
+// The Visual pill's leading icon (2026-10-11; an eye, then a popcorn bucket,
+// before it the same day): a minimal video camera, after the user's reference
+// image -- an outlined body and lens, hollow so the pill's fill shows through.
+export function VideoCameraIcon({ className }: IconProps) {
   return (
     <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
-        <path
-          d="M6.7 10A1.7 1.7 0 0 1 7.3 6.8A1.9 1.9 0 0 1 9.7 4.7A2.3 2.3 0 0 1 14.3 4.7A1.9 1.9 0 0 1 16.7 6.8A1.7 1.7 0 0 1 17.3 10"
-          strokeWidth={1.6}
-        />
-        <path d="M11 8.6a1.6 1.6 0 0 1 2.6 -0.6" strokeWidth={1.3} />
-        <rect x={5.6} y={10} width={12.8} height={2.2} rx={1} strokeWidth={1.5} />
-      </g>
       <path
         fillRule="evenodd"
-        d="M6.4 12.2H17.6L16.6 20.9a1 1 0 0 1 -1 0.9H8.4a1 1 0 0 1 -1 -0.9ZM10.9 12.6H13.1L12.8 20.2H11.2Z"
+        d="M2 4.8H16.4V6.7L22 5.1V18.9L16.4 17.3V19.2H2ZM4.6 7.5V16.5H13.8V14L19.3 15.3V8.7L13.8 10V7.5Z"
         fill="currentColor"
       />
     </svg>
