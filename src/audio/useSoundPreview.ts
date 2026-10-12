@@ -9,14 +9,18 @@ import { error as logError } from '../debug/log';
 
 export type SoundPreviewTarget = { kind: 'kit'; key: ClickKitKey } | { kind: 'groove'; key: DrumGrooveKey };
 
+// Grooves that drag at PREVIEW_BPM preview faster (2026-10-12, picked by the user).
+const GROOVE_PREVIEW_BPM: Partial<Record<DrumGrooveKey, number>> = { jazzSwing: 120, waltz: 120 };
+
 export function sameTarget(a: SoundPreviewTarget | null, b: SoundPreviewTarget): boolean {
   return a !== null && a.kind === b.kind && a.key === b.key;
 }
 
 // The Sound sheet's looping preview (2026-10-12): a Click Sound in the fixed
-// preview pattern (clickPreview.ts's PREVIEW_PATTERN), or a Drum Groove, both
-// at PREVIEW_BPM -- never the app's BPM -- playing until `toggle` is called
-// again with the same target (stop), another target (switch), or `stop`.
+// preview pattern (clickPreview.ts's PREVIEW_PATTERN), or a Drum Groove, at
+// PREVIEW_BPM (or the groove's GROOVE_PREVIEW_BPM) -- never the app's BPM --
+// playing until `toggle` is called again with the same target (stop), another
+// target (switch), or `stop`.
 // `active` false stops it: the sheet closing by any route, the metronome
 // starting. The page being hidden stops it too.
 //
@@ -68,7 +72,8 @@ export function useSoundPreview(volume: number, clickRoleGainsDb: ClickRoleGains
         if (requestIdRef.current !== requestId) return;
       }
       const { volume: v, clickRoleGainsDb: gains } = latestRef.current;
-      const scheduler = new MetronomeScheduler(ctx, PREVIEW_BPM, v);
+      const bpm = target.kind === 'groove' ? (GROOVE_PREVIEW_BPM[target.key] ?? PREVIEW_BPM) : PREVIEW_BPM;
+      const scheduler = new MetronomeScheduler(ctx, bpm, v);
       scheduler.setClickRoleGainsDb(gains);
       if (target.kind === 'kit') {
         scheduler.setClickKit(target.key);
