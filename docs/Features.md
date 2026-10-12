@@ -56,7 +56,7 @@ Same as Pop/Rock but Swing on, so the hi-hat plays long-short (2:1).
 Count 4, Subdivision 2, Swing on.
 Ride = the "spang-spang-a-lang" pattern: 1, 2&, 3, 4&
 Snare = counts 2 and 4, at 75% of the Pop/Rock snare
-Kick = count 1 only, at 60%
+No kick (count 1 at 60% until 2026-10-12)
 
 #### March
 Count 2, Subdivision 2, Swing off.
@@ -68,7 +68,7 @@ Kick = every beat
 Count 3, Subdivision off, Swing off.
 HiHat = every count
 Snare = counts 2 and 3
-Kick = every count
+Kick = count 1 only (every count until 2026-10-12)
 
 ## Sheets
 Settings, the Visual and Sound sheets and the BPM Keypad are bottom sheets (`Sheet.tsx`): they slide up from the bottom and can be swiped down, or closed by tapping the dimmed area above them. In phone landscape they're a side panel over the dial column; on the desktop card they open inside the card (see Layout above).

@@ -32,6 +32,7 @@ function backbeatHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] {
 }
 
 // "Spang-spang-a-lang": ride hits on 1, the "&" of 2, 3, and the "&" of 4.
+// No kick (its 60% kick on 1 was removed 2026-10-12).
 function jazzSwingHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] {
   const hits: DrumHit[] = [];
   const isRideBeat =
@@ -41,7 +42,6 @@ function jazzSwingHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] 
   if (subIndex === 0) {
     const countPosition = beatIndexInMeasure + 1;
     if (countPosition === 2 || countPosition === 4) hits.push({ instrument: 'snare', velocity: 0.75 });
-    if (countPosition === 1) hits.push({ instrument: 'kick', velocity: 0.6 });
   }
   return hits;
 }
@@ -53,12 +53,11 @@ function marchHits(_beatIndexInMeasure: number, subIndex: number): DrumHit[] {
   return hits;
 }
 
+// Kick on 1 only, snare on 2 and 3 (the kick was on every count until 2026-10-12).
 function waltzHits(beatIndexInMeasure: number): DrumHit[] {
-  const hits: DrumHit[] = [
-    { instrument: 'hihat', velocity: 1 },
-    { instrument: 'kick', velocity: 1 },
-  ];
+  const hits: DrumHit[] = [{ instrument: 'hihat', velocity: 1 }];
   const countPosition = beatIndexInMeasure + 1;
+  if (countPosition === 1) hits.push({ instrument: 'kick', velocity: 1 });
   if (countPosition === 2 || countPosition === 3) hits.push({ instrument: 'snare', velocity: 1 });
   return hits;
 }
