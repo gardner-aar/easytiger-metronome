@@ -133,7 +133,7 @@ export function SoundSheet({
             onSelect={selectSub}
             pendingValue={pending.subdivisionLabel}
           />
-          <p className="picker-note">S = swing feel (long:short, 2:1)</p>
+          <p className="picker-note">S = Swing rhythm (long-short long-short ...)</p>
           <ul className="settings-list">
             <li>
               <button type="button" className="settings-row" onClick={() => setPage('soundKit')}>
