@@ -13,36 +13,22 @@ interface TopBarProps {
   // the Visual pill is drawn in it, since that's what it changes.
   animHue: HueTheme | undefined;
   onOpenSettings: () => void;
-  // Where a keyboard is likely: a "?" in the top-left corner opening the
-  // shortcut list, beside the logo.
-  showHelp: boolean;
-  onOpenHelp: () => void;
-  helpTitle?: string;
 }
 
 // The top row (2026-09-30, the "big buttons" wireframe; it replaced the app
 // name header): the Visual pill in the middle, the Settings gear centered in
 // the space to its right, and the EasyTiger logo in the space to its left
 // (2026-10-11; kept free until then). (A "Visual" caption sat above the pill
-// until 2026-10-01.)
-export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, showHelp, onOpenHelp, helpTitle }: TopBarProps) {
+// until 2026-10-01. A "?" button for the shortcut list sat beside the logo
+// where a keyboard was likely, until 2026-10-11: ? itself, the desktop
+// keyboard panel and Settings > Keyboard Shortcuts cover it.)
+export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings }: TopBarProps) {
   const visualTitle = useShortcutTitle('Visual', 'animNext', 'beatCounter', 'flashNext');
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   return (
     <div className="top-bar">
       <div className="top-bar__corner top-bar__corner--left">
         <TigerLogo className="top-bar__logo" title="EasyTiger" />
-        {showHelp && (
-          <button
-            type="button"
-            className="round-btn top-bar__help"
-            onClick={onOpenHelp}
-            title={helpTitle}
-            aria-label="Keyboard shortcuts"
-          >
-            ?
-          </button>
-        )}
       </div>
       <div className="top-bar__center" data-anim-hue={animHue}>
         <button

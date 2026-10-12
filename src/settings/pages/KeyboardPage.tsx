@@ -24,8 +24,8 @@ export function KeyboardPage({
       </p>
       <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
       <p className="settings-hint">
-        Once a mouse, trackpad or keyboard has been used, hovering over a button names its keys, and a reminder
-        to press ? shows beside the app on a wide screen, or as a &ldquo;?&rdquo; button next to the logo.
+        Once a mouse, trackpad or keyboard has been used, hovering over a button names its keys, and on a wide
+        screen a reminder to press ? shows beside the app.
       </p>
       <ul className="settings-list">
         <NavRow label="View Shortcuts" onClick={onOpenShortcutHelp} />

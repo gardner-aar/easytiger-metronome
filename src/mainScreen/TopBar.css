@@ -29,13 +29,8 @@
   justify-content: center;
 }
 
-/* The logo and, where a keyboard is likely, the "?" beside it. */
-.top-bar__corner--left {
-  gap: 8px;
-}
-
 /* The EasyTiger logo (TigerLogo.tsx): currentColor, so it follows the Color
-   and Dark mode like the "?" next to it. */
+   and Dark mode. */
 .top-bar__logo {
   flex-shrink: 0;
   width: 36px;
@@ -43,22 +38,13 @@
   color: var(--accent-text);
 }
 
-.top-bar__gear,
-.top-bar__help {
+.top-bar__gear {
   --round-btn-size: 42px;
 }
 
 .top-bar__gear-icon {
   width: 30px;
   height: 30px;
-}
-
-.top-bar__help {
-  font-family: inherit;
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1;
-  color: var(--accent-text);
 }
 
 .top-bar__center {

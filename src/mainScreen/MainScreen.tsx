@@ -17,7 +17,7 @@ import { adjacentMMTick, clampBpm } from '../bpm/constants';
 import { COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import { useKeyboardShortcuts } from '../keyboard/useKeyboardShortcuts';
 import { ShortcutHelp } from '../keyboard/ShortcutHelp';
-import { keysFor, type ShortcutId, type ShortcutScope } from '../keyboard/shortcuts';
+import { type ShortcutId, type ShortcutScope } from '../keyboard/shortcuts';
 import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
@@ -639,12 +639,10 @@ export function MainScreen() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [keyboardSeen]);
   const hintsActive = keyboardShortcuts && (finePointer || keyboardSeen);
-  // On a roomy desktop the shortcuts get a panel beside the card instead of
-  // the top row's "?" button (DesktopKeyboardPanel.tsx).
+  // On a roomy desktop the shortcuts get a panel beside the card
+  // (DesktopKeyboardPanel.tsx).
   const desktopPanelRoom = useMediaQuery(DESKTOP_PANEL_QUERY);
   const keyboardPanel = hintsActive && desktopPanelRoom;
-  const hintTitle = (label: string, ...ids: ShortcutId[]) =>
-    hintsActive ? `${label} (${keysFor(...ids)})` : undefined;
 
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
@@ -697,16 +695,12 @@ export function MainScreen() {
     <ShortcutHintsContext value={hintsActive}>
     <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
-          pill, the gear, and the logo's corner -- with a "?" beside it where a
-          keyboard is likely, unless the desktop keyboard panel says it. */}
+          pill, the gear, and the logo's corner. */}
       <TopBar
         visualParts={visualParts}
         onOpenVisual={() => setVisualSheetOpen(true)}
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
-        showHelp={hintsActive && !keyboardPanel}
-        onOpenHelp={() => setShortcutHelpOpen(true)}
-        helpTitle={hintTitle('Keyboard shortcuts', 'help')}
       />
 
       <div
