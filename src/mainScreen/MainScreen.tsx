@@ -605,7 +605,7 @@ export function MainScreen() {
   // 2026-10-06 to 10-09), and with both off it would be a lone dot. Drums
   // always have a Count.
   const beatCounterNA = karaokeShowsCount
-    ? 'N/A because Bounce shows count already'
+    ? 'N/A because Bounce shows count & subdiv already'
     : liveCount === null && liveSubdivision === null
       ? 'N/A because Count and Subdivision are off'
       : null;
