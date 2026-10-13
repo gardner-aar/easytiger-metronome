@@ -92,7 +92,7 @@ const SYNTH1_BEAT: ClickSoundPreset = { frequency: 800, gain: 0.5, duration: 0.0
 // Same sound as the app's original "Normal" click.
 const SYNTH1: SynthKit = {
   kind: 'synth',
-  label: 'Syn1',
+  label: 'Synth 1',
   presets: {
     accent: accentVariant(SYNTH1_BEAT),
     beat: SYNTH1_BEAT,
@@ -121,7 +121,7 @@ const SYNTH2_BEAT: ClickSoundPreset = {
 
 const SYNTH2: SynthKit = {
   kind: 'synth',
-  label: 'Syn2',
+  label: 'Synth 2',
   presets: {
     accent: accentVariant(SYNTH2_BEAT),
     beat: SYNTH2_BEAT,
@@ -134,14 +134,14 @@ const SYNTH2: SynthKit = {
 // as sounding equally loud.
 const WOOD: SampleKit = {
   kind: 'sample',
-  label: 'Wood',
+  label: 'Woodblock',
   files: { accent: woodAccentUrl, beat: woodBeatUrl, sub: woodSubUrl },
   trimDb: 0,
 };
 
 const METAL: SampleKit = {
   kind: 'sample',
-  label: 'Metal',
+  label: 'Cowbell',
   files: { accent: metalAccentUrl, beat: metalBeatUrl, sub: metalSubUrl },
   trimDb: 0,
 };
