@@ -30,11 +30,3 @@ export function formatCountSub(pattern: CountSubPattern): string {
   const sub = pattern.subdivision === null ? 'off' : `${pattern.subdivision}${swung ? 'S' : ''}`;
   return `Count ${pattern.count ?? 'off'} | Sub ${sub}`;
 }
-
-// "4 | 2S": a Drum Groove's own Count and Sub, after its name in the Sound
-// pill and the Groove list (2026-10-12). A bare "Off", as on the sheet's chips.
-export function formatCountSubValues(pattern: CountSubPattern): string {
-  const swung = pattern.swing && (pattern.subdivision === 2 || pattern.subdivision === 4);
-  const sub = pattern.subdivision === null ? 'Off' : `${pattern.subdivision}${swung ? 'S' : ''}`;
-  return `${pattern.count ?? 'Off'} | ${sub}`;
-}
