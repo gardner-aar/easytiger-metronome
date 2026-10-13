@@ -64,7 +64,7 @@ function waltzHits(beatIndexInMeasure: number): DrumHit[] {
 
 export const DRUM_GROOVES: Record<DrumGrooveKey, DrumGroove> = {
   popRock: { key: 'popRock', label: 'Pop/Rock', count: 4, subdivision: 2, swing: false, hits: backbeatHits },
-  slowBlues: { key: 'slowBlues', label: 'Blues/Triplets', count: 4, subdivision: 3, swing: false, hits: backbeatHits },
+  slowBlues: { key: 'slowBlues', label: 'Blues', count: 4, subdivision: 3, swing: false, hits: backbeatHits },
   shuffle: { key: 'shuffle', label: 'Shuffle', count: 4, subdivision: 2, swing: true, hits: backbeatHits },
   jazzSwing: { key: 'jazzSwing', label: 'Jazz Swing', count: 4, subdivision: 2, swing: true, hits: jazzSwingHits },
   march: { key: 'march', label: 'March', count: 2, subdivision: 2, swing: false, hits: marchHits },

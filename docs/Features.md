@@ -46,7 +46,7 @@ HiHat = every subdivision (2 per beat)
 Snare = counts 2 and 4 (backbeat)
 Kick = counts 1 and 3
 
-#### Blues/Triplets (key `slowBlues`; the docs used to call it Slow Blues)
+#### Blues (key `slowBlues`; "Blues/Triplets" until 2026-10-12, and the docs used to call it Slow Blues)
 Same as Pop/Rock except Subdivision 3 (the hi-hat plays triplets).
 
 #### Shuffle
