@@ -51,7 +51,7 @@ import { useQueueLog } from './useQueueLog';
 import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
-import { DesktopKeyboardPanel } from '../keyboard/DesktopKeyboardPanel';
+import { DesktopPanel } from '../pwa/DesktopPanel';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
 import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
@@ -559,10 +559,10 @@ export function MainScreen() {
     return () => window.removeEventListener('keydown', onKeyDown, true);
   }, [keyboardSeen]);
   const hintsActive = keyboardShortcuts && (finePointer || keyboardSeen);
-  // On a roomy desktop the shortcuts get a panel beside the card
-  // (DesktopKeyboardPanel.tsx).
+  // On a roomy desktop a panel beside the card says what the app is for,
+  // hands it to a phone and, with hints on, points to the shortcuts
+  // (DesktopPanel.tsx).
   const desktopPanelRoom = useMediaQuery(DESKTOP_PANEL_QUERY);
-  const keyboardPanel = hintsActive && desktopPanelRoom;
 
   // What's currently *selected* -- in 'drums' mode the Click Config
   // Sheet's count/subdivision/swing aren't in effect, the selected
@@ -837,7 +837,9 @@ export function MainScreen() {
       />
 
       <ShortcutHelp isOpen={isShortcutHelpOpen} onClose={() => setShortcutHelpOpen(false)} />
-      {keyboardPanel && <DesktopKeyboardPanel onOpenHelp={() => setShortcutHelpOpen(true)} />}
+      {desktopPanelRoom && (
+        <DesktopPanel showKeys={hintsActive} onOpenHelp={() => setShortcutHelpOpen(true)} />
+      )}
 
       <InstallBanner
         shownCount={installBannerShown}

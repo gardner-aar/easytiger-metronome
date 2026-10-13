@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 
-// The desktop panels beside the app's card -- install on the left
-// (DesktopInstallPanel.tsx), keyboard on the right (DesktopKeyboardPanel.tsx).
-// Wide enough for the 480px card plus a ~280px column either side; the CSS
-// files repeat this query.
+// The desktop panel beside the app's card (DesktopPanel.tsx), in the left
+// gutter. Wide enough for the 480px card plus a ~280px column either side;
+// DesktopPanel.css repeats this query.
 export const DESKTOP_PANEL_QUERY =
   '(hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px)';
 

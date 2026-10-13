@@ -177,9 +177,9 @@ reproduce this.
 
 ## Hints
 
-- **Desktop keyboard panel** (`DesktopKeyboardPanel.tsx`, 2026-10-11): where the desktop panels fit
-  (`DESKTOP_PANEL_QUERY`, `src/pwa/desktopPanels.ts`), the right-hand column has a short blurb and a
-  large "Press ?" whose keycap opens the list. Elsewhere there's no on-screen pointer to the list:
+- **Desktop panel** (`src/pwa/DesktopPanel.tsx`; 2026-10-11 as its own right-hand column, merged into
+  the left one 2026-10-12): where it fits (`DESKTOP_PANEL_QUERY`, `src/pwa/desktopPanels.ts`), its
+  last section is "Also great on computers" with "> press ? to see them all", which opens the list. Elsewhere there's no on-screen pointer to the list:
   `?` itself, and Settings > Keyboard Shortcuts > View Shortcuts. (A "?" button in the top row's
   left corner did this from 2026-09-30 -- a "? Shortcuts" chip in the app name header before that --
   until 2026-10-11: the header is just the logo now, and the button showed even in a phone-emulating

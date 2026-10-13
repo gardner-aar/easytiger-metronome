@@ -1,0 +1,124 @@
+/* The desktop panel (DesktopPanel.tsx): fixed in the left gutter of the
+   --surround, so it never touches the card's layout or the viewport-height
+   chain (desktop-only anyway: a fine pointer). The component only mounts
+   under DESKTOP_PANEL_QUERY; this repeats it as a guard. A left-aligned
+   column, centered in the gutter both ways. Sizes and spacing from the
+   user's mockup (2026-10-12). Colors are index.css's --surround-text /
+   --surround-qr, toned down in Dark. */
+.desktop-panel {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px) {
+  .desktop-panel {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: calc((100vw - 480px) / 2);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 24px;
+    color: var(--surround-text);
+    overflow-y: auto;
+  }
+}
+
+.desktop-panel__column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 40px;
+  width: 220px;
+}
+
+.desktop-panel__logo {
+  width: 96px;
+  height: 96px;
+  /* The path's viewBox has a little air round the tiger; this lines its
+     ears up over the name rather than its box. */
+  margin: 0 0 -28px 18px;
+  color: var(--accent-text);
+}
+
+/* The app name in Bree Serif (index.css's @font-face, a subset of just these
+   letters). Secondary, to sit back a little: on --surround it's 3.9-4.5:1 in
+   Light and ~5.8:1 in Dark across every Color (measured 2026-10-12 for the
+   old wordmark; large text needs 3:1). */
+.desktop-panel__name {
+  margin: 0;
+  font-family: 'Bree Serif', Georgia, serif;
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 44px;
+  color: var(--text-secondary);
+}
+
+.desktop-panel__section {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.desktop-panel__title {
+  margin: 0 0 2px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.desktop-panel__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 17px;
+}
+
+/* Always dark modules on a light tile, in both themes: phone cameras read
+   a light-on-dark code unreliably, so this is a scanning requirement. The
+   tile is --surround-qr: in Light a soft off-white tinted toward the
+   surround rather than pure white (2026-10-12, so it doesn't outshine the
+   app), in Dark a mid grey; both are over 7:1 to the #111 modules. */
+.desktop-panel__qr-tile {
+  width: 146px;
+  margin: 28px 0 0 17px;
+  border-radius: 12px;
+  background: var(--surround-qr);
+  color: #111;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.14);
+}
+
+.desktop-panel__qr {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Text-styled buttons: the install prompt and the shortcut list. */
+.desktop-panel__link,
+.desktop-panel__keys {
+  border: none;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.desktop-panel__link {
+  margin: 14px 0 0 17px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.desktop-panel__keys {
+  font-weight: 700;
+  text-underline-offset: 3px;
+}
+
+.desktop-panel__keys:hover {
+  text-decoration: underline;
+}

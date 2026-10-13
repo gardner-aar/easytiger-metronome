@@ -24,22 +24,22 @@
     U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* Offside, for the app name under the desktop card (.desktop-wordmark) only:
-   subset to the letters of "EasyTiger Metronome" (~1.8KB; Google Fonts'
-   css2?family=Offside&text=... endpoint, with a Chrome UA, saved locally).
-   A browser downloads a webfont only when visible text uses it, and the
-   wordmark is display: none except beside the desktop card, so phones never
-   fetch it -- and it's left out of the service worker's precache for the
-   same reason (vite.config.ts), cached on first use instead. ?no-inline:
-   Vite would otherwise base64 it into this CSS, which every device loads.
-   swap: the first desktop visit can show the fallback for a moment. SIL Open
-   Font License (fonts/offside-OFL.txt). Add any new letter to the subset. */
+/* Bree Serif, for the app name in the desktop panel (DesktopPanel.css) only:
+   subset to the letters of "EasyTiger Metronome" (~1.7KB; Google Fonts'
+   css2?family=Bree+Serif&text=... endpoint, with a Chrome UA, saved
+   locally). A browser downloads a webfont only when visible text uses it,
+   and the panel only mounts beside the desktop card, so phones never fetch
+   it -- and it's left out of the service worker's precache for the same
+   reason (vite.config.ts), cached on first use instead. ?no-inline: Vite
+   would otherwise base64 it into this CSS, which every device loads. swap:
+   the first desktop visit can show the fallback for a moment. SIL Open Font
+   License (fonts/bree-serif-OFL.txt). Add any new letter to the subset. */
 @font-face {
-  font-family: 'Offside';
+  font-family: 'Bree Serif';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('./fonts/offside-wordmark.woff2?no-inline') format('woff2');
+  src: url('./fonts/bree-serif-wordmark.woff2?no-inline') format('woff2');
 }
 
 /* Tokens DERIVED from the generated palette (not authored per Color/theme).
@@ -157,17 +157,19 @@
    someone picked Dark. Derived from each Color's own tokens, so it follows
    all 30 without palette authoring. Same selector pattern as the generated
    palette: System = no data-theme, Light/Dark = explicit. */
-/* --surround-text / --surround-qr: the desktop side panels' text and QR
-   tile (DesktopInstallPanel.css, DesktopKeyboardPanel.css). In Dark they're
-   toned down (2026-10-12): near-white text and a pure white tile on the
-   near-black surround pulled the eye away from the app. --text-secondary
-   is ~5.8:1 on the Dark surround in every Color. The tile stays light
-   under dark modules (a scanning requirement), just grey: ~7:1 against the
-   #111 modules, which phone cameras read as reliably as white. */
+/* --surround-text / --surround-qr: the desktop panel's text and QR tile
+   (DesktopPanel.css). In Dark they're toned down (2026-10-12): near-white
+   text and a pure white tile on the near-black surround pulled the eye away
+   from the app. --text-secondary is ~5.8:1 on the Dark surround in every
+   Color. The tile stays light under dark modules (a scanning requirement),
+   just dimmer: in Dark a grey, ~7:1 against the #111 modules, and in Light
+   an off-white with a little of the surround mixed in (also 2026-10-12, so
+   it doesn't outshine the app's card), well over 10:1. Phone cameras read
+   both as reliably as white. */
 :root {
   --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
   --surround-text: var(--text-primary);
-  --surround-qr: #fff;
+  --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
 }
 
 @media (prefers-color-scheme: dark) {
@@ -181,7 +183,7 @@
 :root[data-theme='light'] {
   --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
   --surround-text: var(--text-primary);
-  --surround-qr: #fff;
+  --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
 }
 
 :root[data-theme='dark'] {
@@ -265,36 +267,6 @@ body {
   #root {
     display: grid;
     place-items: center;
-  }
-}
-
-/* With the side panels (DesktopInstallPanel.css's query), the app name sits
-   in the page's top-left corner (App.tsx, src/brand/Wordmark.tsx), clear of
-   the card and of the install panel, which is centered in the left gutter.
-   Fixed, so it's outside the #root grid and the card's layout. Hidden
-   everywhere else. */
-.desktop-wordmark {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px) {
-  .desktop-wordmark {
-    display: block;
-    position: fixed;
-    top: 24px;
-    left: 32px;
-    font-family: 'Offside', system-ui, sans-serif;
-    font-size: 26px;
-    line-height: 32px;
-    /* Offside has one weight; a stroke in the text color thickens it
-       without the browser's smeary synthetic bold (1.4px picked by eye,
-       2026-10-12). */
-    -webkit-text-stroke: 1.4px currentColor;
-    pointer-events: none;
-    /* Secondary, to sit back a little: on --surround it's 3.9-4.5:1 in
-       Light and ~5.8:1 in Dark across every Color (measured 2026-10-12;
-       large text needs 3:1). */
-    color: var(--text-secondary);
   }
 }
 
