@@ -611,7 +611,14 @@ export function MainScreen() {
       : null;
   const beatCounterAvailable = beatCounterNA === null;
   const pendingSound = soundPending(pendingTransition);
-  const visualParts = visualPillParts(animationKey, beatCounter, beatCounterAvailable, downbeatFlash, liveCount);
+  const visualParts = visualPillParts(
+    animationKey,
+    beatCounter,
+    beatCounterAvailable,
+    downbeatFlash,
+    liveCount,
+    liveSubdivision,
+  );
   const soundParts = soundPillParts(soundMode, clickConfig, drumGrooveKey);
 
   return (

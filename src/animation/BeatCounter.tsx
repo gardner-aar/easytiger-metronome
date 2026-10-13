@@ -10,7 +10,8 @@ import './BeatCounter.css';
 // subdivision click ("1 . . 2 . . 3 . ."). Rendered by MainScreen above
 // whichever animation is showing, so every animation gets it -- except with
 // Count and Sub both off, where it would be a lone dot (MainScreen hides it).
-// The Visual sheet calls it Show Count & Subdiv.
+// The Visual sheet calls it Show Count # and Subdivision Dots (Show Count &
+// Subdiv until 2026-10-12); the Visual pill says #Dots, # or Dots.
 //
 // Everything starts dark; each click lights as it sounds and stays lit to the
 // end of the bar, and the downbeat drops back to just "1" lit. (A "Start All

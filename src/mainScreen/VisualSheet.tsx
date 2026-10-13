@@ -19,7 +19,7 @@ interface VisualSheetProps {
   beatCounterNA: string | null;
   downbeatFlash: DownbeatFlash;
   // False with Count off: there's no beat 1, so nothing flashes. Greyed and
-  // explained like Show Count & Subdiv, still changeable. Live: Count can change with
+  // explained like Show Count # and Subdivision Dots, still changeable. Live: Count can change with
   // the sheet open (keyboard).
   flashAvailable: boolean;
   onDownbeatFlashChange: (style: DownbeatFlash) => void;
@@ -57,9 +57,9 @@ export function VisualSheet({
       <ChipRow label="Animation" chips={animationChips} selected={animationKey} onSelect={onAnimationKeyChange} />
       <p className="picker-note">You can also swipe the animation left or right.</p>
 
-      <h3 className="settings-section-title">Show Count &amp; Subdiv</h3>
+      <h3 className="settings-section-title">Show Count # and Subdivision Dots</h3>
       <ChipRow
-        label="Show Count & Subdiv"
+        label="Show Count # and Subdivision Dots"
         chips={beatCountChips}
         selected={beatCounter}
         onSelect={onBeatCounterChange}

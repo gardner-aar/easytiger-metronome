@@ -3,6 +3,7 @@ import { AnimationFramesIcon, ChevronRightIcon, GearIcon } from '../components/i
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import type { HueTheme } from '../settings/theme';
 import { PillParts } from './PillParts';
+import { visualPillAriaLabel } from './pillLabels';
 import './TopBar.css';
 
 interface TopBarProps {
@@ -36,7 +37,7 @@ export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings }: T
           className="visual-pill"
           onClick={onOpenVisual}
           title={visualTitle}
-          aria-label={`Visual: ${visualParts.join(', ')}`}
+          aria-label={visualPillAriaLabel(visualParts)}
           aria-haspopup="dialog"
         >
           <AnimationFramesIcon className="pill-icon" />

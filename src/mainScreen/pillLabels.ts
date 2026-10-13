@@ -9,22 +9,31 @@ import type { AnimationKey } from '../persistence/appState';
 // sum up their sheet's settings as short parts joined by a small dot, leaving
 // out whatever is off. Pure, so the wording is easy to check.
 
-// "Pendulum · Count · Flash". Count only where the Beat Counter actually
+// "Pendulum · #Dots · Flash". The Beat Counter's part only where it actually
 // shows (never on Bounce, which shows the bar itself, or with Count and Sub
-// both off -- MainScreen's beatCounterNA); "Dots" with Count off, where it's
-// just the Sub's dots (2026-10-09). Flash only with a
-// Count: with Count off there's no beat 1, so nothing flashes.
+// both off -- MainScreen's beatCounterNA), and saying what it shows
+// (2026-10-12): "#" for the Count's numbers, "Dots" for the Sub's dots --
+// "#Dots" with both, "#" with Sub off, "Dots" with Count off (just the Sub's
+// dots, the beat's own click a dot too). Flash only with a Count: with Count
+// off there's no beat 1, so nothing flashes.
 export function visualPillParts(
   animationKey: AnimationKey,
   beatCounter: boolean,
   beatCounterAvailable: boolean,
   downbeatFlash: DownbeatFlash,
   count: CountValue,
+  subdivision: SubdivisionValue,
 ): string[] {
   const parts = [animationLabel(animationKey)];
-  if (beatCounter && beatCounterAvailable) parts.push(count === null ? 'Dots' : 'Count');
+  if (beatCounter && beatCounterAvailable) parts.push(`${count === null ? '' : '#'}${subdivision === null ? '' : 'Dots'}`);
   if (downbeatFlash !== 'off' && count !== null) parts.push('Flash');
   return parts;
+}
+
+// The same for a screen reader, with "#" spelled out ("Count and Dots").
+export function visualPillAriaLabel(parts: readonly string[]): string {
+  const spoken = parts.map((p) => (p === '#Dots' ? 'Count and Dots' : p === '#' ? 'Count' : p));
+  return `Visual: ${spoken.join(', ')}`;
 }
 
 // Click mode: "Count 4 | Sub 2S" (2026-10-11), both always shown, "off" when
