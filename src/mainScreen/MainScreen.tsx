@@ -118,16 +118,12 @@ export function MainScreen() {
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [tapEmaAlpha, setTapEmaAlpha] = useState(persisted.tapEmaAlpha);
-  const [noStartRadius, setNoStartRadius] = useState(persisted.noStartRadius);
-  const [dialOuterStartRadius, setDialOuterStartRadius] = useState(persisted.dialOuterStartRadius);
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [installBannerShown, setInstallBannerShown] = useState(persisted.installBannerShown);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
   const [volumeDebugOverlay, setVolumeDebugOverlay] = useState(persisted.volumeDebugOverlay);
-  const [karaokeLook, setKaraokeLook] = useState(persisted.karaokeLook);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
@@ -262,16 +258,12 @@ export function MainScreen() {
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
-      tapEmaAlpha,
-      noStartRadius,
-      dialOuterStartRadius,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
       installBannerShown,
       dialDebugOverlay,
       queueDebugOverlay,
       volumeDebugOverlay,
-      karaokeLook,
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
@@ -291,16 +283,12 @@ export function MainScreen() {
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
-      tapEmaAlpha,
-      noStartRadius,
-      dialOuterStartRadius,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
       installBannerShown,
       dialDebugOverlay,
       queueDebugOverlay,
       volumeDebugOverlay,
-      karaokeLook,
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
@@ -340,17 +328,13 @@ export function MainScreen() {
   }
 
   function handleRestoreAdvancedDefaults() {
-    setTapEmaAlpha(ADVANCED_DEFAULTS.tapEmaAlpha);
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
-    setNoStartRadius(ADVANCED_DEFAULTS.noStartRadius);
-    setDialOuterStartRadius(ADVANCED_DEFAULTS.dialOuterStartRadius);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
     setVolumeDebugOverlay(ADVANCED_DEFAULTS.volumeDebugOverlay);
-    setKaraokeLook(ADVANCED_DEFAULTS.karaokeLook);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setDarken(ADVANCED_DEFAULTS.darken);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
@@ -450,7 +434,6 @@ export function MainScreen() {
     endSession: endTapSession,
     tapButtonRef,
   } = useTapSession({
-    emaAlpha: tapEmaAlpha,
     volume,
     setBpm,
   });
@@ -668,7 +651,6 @@ export function MainScreen() {
               count={gatedPattern.count}
               subdivision={gatedPattern.subdivision}
               swing={gatedPattern.swing}
-              look={karaokeLook}
             />
           ) : (
             <PendulumAnimation
@@ -705,8 +687,6 @@ export function MainScreen() {
         tapSession={tapSession}
         onTap={tap}
         tapButtonRef={tapButtonRef}
-        noStartRadius={noStartRadius}
-        outerStartRadius={dialOuterStartRadius}
         snapToastsShown={dialSnapToastsShown}
         onSnapToastsShownChange={setDialSnapToastsShown}
         doubleTapHintsShown={dialDoubleTapHintsShown}
@@ -815,20 +795,12 @@ export function MainScreen() {
             onAnimationColorChange={setAnimationColor}
             colorVividness={colorVividness}
             onColorVividnessChange={setColorVividness}
-            tapEmaAlpha={tapEmaAlpha}
-            onTapEmaAlphaChange={setTapEmaAlpha}
-            noStartRadius={noStartRadius}
-            onNoStartRadiusChange={setNoStartRadius}
-            dialOuterStartRadius={dialOuterStartRadius}
-            onDialOuterStartRadiusChange={setDialOuterStartRadius}
             dialDebugOverlay={dialDebugOverlay}
             onDialDebugOverlayChange={setDialDebugOverlay}
             queueDebugOverlay={queueDebugOverlay}
             onQueueDebugOverlayChange={setQueueDebugOverlay}
             volumeDebugOverlay={volumeDebugOverlay}
             onVolumeDebugOverlayChange={setVolumeDebugOverlay}
-            karaokeLook={karaokeLook}
-            onKaraokeLookChange={setKaraokeLook}
             persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
             isPlaying={isPlaying}

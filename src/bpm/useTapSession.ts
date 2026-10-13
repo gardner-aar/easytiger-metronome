@@ -3,7 +3,7 @@ import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from './constants';
-import { TAP_TIMEOUT_MS, TapSession } from './tapTempo';
+import { TAP_EMA_ALPHA, TAP_TIMEOUT_MS, TapSession } from './tapTempo';
 
 export interface TapSessionState {
   active: boolean;
@@ -27,8 +27,6 @@ const IDLE: TapSessionState = {
 };
 
 interface Options {
-  // Settings > Advanced > Tap Tempo > EMA Alpha.
-  emaAlpha: number;
   volume: number;
   setBpm: (bpm: number) => void;
 }
@@ -40,17 +38,16 @@ interface Options {
 // it before their own handlers run. A session that set the BPM keeps it; there
 // is no undo. Owned by MainScreen (like useHoldToSkipMM) because it needs
 // setBpm and the keyboard's T shortcut, and the dial only renders it.
-export function useTapSession({ emaAlpha, volume, setBpm }: Options) {
+export function useTapSession({ volume, setBpm }: Options) {
   const tapButtonRef = useRef<HTMLButtonElement | null>(null);
   const sessionRef = useRef<TapSession | null>(null);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [state, setState] = useState<TapSessionState>(IDLE);
 
-  // Read at tap time, so tap() stays stable and a session always uses the
-  // settings it started with.
-  const latest = useRef({ emaAlpha, volume, setBpm });
+  // Read at tap time, so tap() stays stable.
+  const latest = useRef({ volume, setBpm });
   useEffect(() => {
-    latest.current = { emaAlpha, volume, setBpm };
+    latest.current = { volume, setBpm };
   });
 
   const end = useCallback((reason: 'timeout' | 'control') => {
@@ -70,7 +67,7 @@ export function useTapSession({ emaAlpha, volume, setBpm }: Options) {
   // pointer or key event's e.timeStamp, which isn't delayed by whatever ran
   // before this handler.
   const tap = useCallback((at?: number) => {
-    const { emaAlpha: alpha, volume: vol, setBpm: set } = latest.current;
+    const { volume: vol, setBpm: set } = latest.current;
     const ctx = getAudioContext();
     if (ctx.state !== 'running') info('[tap] tap while AudioContext not running, state=', ctx.state);
     playTapClick(ctx, vol);
@@ -78,7 +75,7 @@ export function useTapSession({ emaAlpha, volume, setBpm }: Options) {
     let session = sessionRef.current;
     if (!session) {
       session = new TapSession({
-        emaAlpha: alpha,
+        emaAlpha: TAP_EMA_ALPHA,
         minBpm: MIN_BPM,
         maxBpm: MAX_BPM,
       });

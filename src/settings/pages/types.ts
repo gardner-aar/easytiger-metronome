@@ -7,9 +7,6 @@ export type SettingsPage =
   | 'install'
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
-  | 'advDial'
-  | 'advTap'
-  | 'advAnimations'
   | 'advAudio'
   | 'advDebug'
   | 'advBackup'

@@ -4,7 +4,7 @@ import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
 import { BeatProgress, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
-import type { KaraokeLook } from './karaokeLook';
+import { KARAOKE_LOOK, type KaraokeLook } from './karaokeLook';
 import './animCommon.css';
 import './KaraokeAnimation.css';
 
@@ -197,7 +197,7 @@ export function karaokeLayout(
   const items: Item[] = [];
   const beatStart: number[] = [];
   const beats = count ?? 1;
-  // Spacing (Settings: Karaoke Item Gap = gap, the space between neighbouring
+  // Spacing (KARAOKE_LOOK's itemGap = gap, the space between neighbouring
   // items' edges). The syllables are evenly spaced, one step apart -- the
   // widest syllable this Sub has, plus the gap -- so short ones ("le li")
   // pack tighter than long ones ("(e) & (a)"); the box sits one gap before
@@ -325,15 +325,14 @@ interface KaraokeAnimationProps {
   count: CountValue;
   subdivision: SubdivisionValue;
   swing: boolean;
-  look: KaraokeLook;
 }
 
 // Reads the audio clock directly every frame (CLAUDE.md's animation-sync
 // rule); React renders only the layout, and the loop writes the ball, the
 // squash and the items' lighting straight to the DOM.
-export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, swing, look }: KaraokeAnimationProps) {
+export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, swing }: KaraokeAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
-  const layout = karaokeLayout(view, count, subdivision, swing, look);
+  const layout = karaokeLayout(view, count, subdivision, swing, KARAOKE_LOOK);
 
   // What the frame loop (keyed only on getScheduler) needs, through a ref.
   const live = useRef({ isPlaying, layout, count });

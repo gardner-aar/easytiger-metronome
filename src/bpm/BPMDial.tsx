@@ -33,6 +33,18 @@ const SIZE = 320;
 // 60 vs 1.2 at 160+, DIAL_TICK_SPACING). BPMDial.css's negative margins are tuned
 // against the ring's blank space at this size; re-tune them if it changes.
 const DIAL_CUTOUT_FRACTION = 0.09;
+
+// Both in the dial's 320-unit viewBox, from on-device testing; Settings >
+// Advanced > BPM Dial sliders until locked 2026-10-12 (saved values ignored).
+// A double-tap's second tap can't set the BPM within NO_START_RADIUS of center
+// (a likely near-miss on Play/Stop) -- see onPointerDown; a plain touch or drag
+// starts anywhere. Just past the 92px Play button's ring (46 + 6), well short
+// of the M.M. tick labels (~90); it was 70 when Tap sat in the center.
+const NO_START_RADIUS = 58;
+// A touch can only START a drag (or tap) within OUTER_START_RADIUS of center.
+// It exceeds the SVG's own 160-unit half-width; see INTERACTIVE_SELECTOR for
+// why that's safe. The original was 140 (just past the ring's edge).
+const OUTER_START_RADIUS = 178;
 const CENTER = SIZE / 2;
 const TRACK_RADIUS = 128;
 const TICK_OUTER_RADIUS = 122;
@@ -74,13 +86,12 @@ const HISTORY_MAX_AGE_MS = 500;
 
 // The dial's pointer handlers sit on the whole dial cluster (the BPM/Play/-/+
 // row above the ring plus the ring itself), not just the ring's SVG, so the
-// area a touch can start a drag in (outerStartRadius, Settings > Advanced >
-// BPM Dial; the yellow dotted circle in Debug Drag Overlay) can be
-// bigger than the SVG. That makes "which control owns this touch" an explicit
+// area a touch can start a drag in (OUTER_START_RADIUS; the yellow dotted
+// circle in Debug Drag Overlay) can be bigger than the SVG. That makes "which control owns this touch" an explicit
 // rule instead of a stacking accident: a touch that lands on any of these
 // (Play/Stop, the -/+ rocker, the BPM number that opens the keypad, Tap, at
 // either size) belongs to that control and never starts a drag, however large
-// the circle is. outerStartRadius only gates the *start* of a drag (see
+// the circle is. OUTER_START_RADIUS only gates the *start* of a drag (see
 // onPointerDown); an already-started drag is free to stray past it, since the
 // angle stays perfectly stable out there (unlike near the center).
 const INTERACTIVE_SELECTOR = 'button, a, input, select, textarea, [role="button"], [role="slider"]';
@@ -126,11 +137,11 @@ export interface DialDebugInfo {
   angleDeg: number;
   liveBpm: number;
   historyLength: number;
-  // True while the pointer sits within noStartRadius -- gates whether a
+  // True while the pointer sits within NO_START_RADIUS -- gates whether a
   // 'down' event starts a drag at all, but is purely informational for
   // move/up/cancel (an already-started drag keeps tracking through it).
   inNoStartZone: boolean;
-  // True past outerStartRadius -- informational for move/up/cancel (an
+  // True past OUTER_START_RADIUS -- informational for move/up/cancel (an
   // already-started drag keeps tracking out there), but gates whether a
   // 'down' event actually started a drag at all.
   beyondRing: boolean;
@@ -210,14 +221,6 @@ interface BPMDialProps {
   // `at`: the press's own event timestamp (performance.now()'s clock).
   onTap: (at: number) => void;
   tapButtonRef?: RefObject<HTMLButtonElement | null>;
-  // A double-tap's second tap can't set the BPM within this radius of center
-  // (a likely near-miss on Play/Stop) -- see onPointerDown. A plain touch or
-  // drag starts anywhere.
-  noStartRadius: number;
-  // A touch can only START a drag (or tap) within this radius of center, in
-  // the dial's 320-unit viewBox. Can exceed the SVG's own 160-unit half-width;
-  // see INTERACTIVE_SELECTOR above for why that's safe.
-  outerStartRadius: number;
   // Rendered inside the same gesture surface, whose controls take priority
   // over a drag that starts under them (INTERACTIVE_SELECTOR): the BPM/Sound
   // row above the ring (BpmSoundRow), Play/Stop in the ring's center, - and +
@@ -257,8 +260,6 @@ export function BPMDial({
   tapSession,
   onTap,
   tapButtonRef,
-  noStartRadius,
-  outerStartRadius,
   topRow,
   center,
   cornerTopLeft,
@@ -376,13 +377,13 @@ export function BPMDial({
         angleDeg: v.angleDeg,
         liveBpm: value,
         historyLength: historyRef.current.length,
-        inNoStartZone: v.radius <= noStartRadius,
+        inNoStartZone: v.radius <= NO_START_RADIUS,
         beyondRing,
         release,
         ...extra,
       });
     },
-    [debugOverlay, onDebugInfoChange, noStartRadius],
+    [debugOverlay, onDebugInfoChange],
   );
 
   const pushHistory = useCallback((entry: HistoryEntry) => {
@@ -456,7 +457,7 @@ export function BPMDial({
       // A control under the finger owns the touch (see INTERACTIVE_SELECTOR).
       if (isInteractiveTarget(e.target)) return;
       const v = pointerVector(e);
-      const beyondRing = v.radius > outerStartRadius;
+      const beyondRing = v.radius > OUTER_START_RADIUS;
 
       // Only the first finger steers; a second finger or a palm can't take
       // the gesture over. A touchdown changes NOTHING (relative drag, see
@@ -484,7 +485,7 @@ export function BPMDial({
       // old direct-drag mode's feel. Kept out of the center's no-start zone
       // so a near-miss on Play/Stop can't set the tempo.
       const doubleTap =
-        v.radius >= noStartRadius && isSecondTap(lastTapRef.current, now, v.x, v.y);
+        v.radius >= NO_START_RADIUS && isSecondTap(lastTapRef.current, now, v.x, v.y);
       // A new touch closes the cue window and dismisses the toast.
       clearHintTimers();
       setHintToast(false);
@@ -528,8 +529,6 @@ export function BPMDial({
       liveValueFromVector,
       onChange,
       reportDebug,
-      noStartRadius,
-      outerStartRadius,
       bpm,
       anchors,
       clearHintTimers,
@@ -546,14 +545,13 @@ export function BPMDial({
       pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
       if (snapValueRef.current !== null && value !== snapValueRef.current) hideSnapToast();
       onChange(value);
-      reportDebug('move', v, value, v.radius > outerStartRadius, undefined, {
+      reportDebug('move', v, value, v.radius > OUTER_START_RADIUS, undefined, {
         thumbAngle: g.rel.thumbAngle,
         travel: g.rel.travel,
       });
     },
     [
       hideSnapToast,
-      outerStartRadius,
       pointerVector,
       relativeValue,
       pushHistory,
@@ -590,7 +588,7 @@ export function BPMDial({
           toastTimerRef.current = window.setTimeout(() => setHintToast(false), DOUBLE_TAP_HINT_TOAST_MS);
         }, DOUBLE_TAP_GAP_MS);
       }
-      reportDebug('up', v, committedValue, v.radius > outerStartRadius, release, {
+      reportDebug('up', v, committedValue, v.radius > OUTER_START_RADIUS, release, {
         thumbAngle: g.rel.thumbAngle,
         travel: g.rel.travel,
         touch: g.doubleTap ? 'double-tap' : isTap ? 'tap' : 'drag',
@@ -599,7 +597,6 @@ export function BPMDial({
       setDragging(false);
     },
     [
-      outerStartRadius,
       pointerVector,
       relativeValue,
       resolveRelease,
@@ -611,12 +608,12 @@ export function BPMDial({
   const onPointerCancel = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       const v = pointerVector(e);
-      reportDebug('cancel', v, bpm, v.radius > outerStartRadius);
+      reportDebug('cancel', v, bpm, v.radius > OUTER_START_RADIUS);
       gestureRef.current = null;
       lastTapRef.current = null;
       setDragging(false);
     },
-    [pointerVector, reportDebug, bpm, outerStartRadius],
+    [pointerVector, reportDebug, bpm],
   );
 
   // The arc's touched (dark) color while a finger is actually down -- real-
@@ -747,7 +744,7 @@ export function BPMDial({
             />
 
             {/* Settings > Advanced > Debug Drag Overlay: shades where a touch can
-                START a dial gesture -- a circle of outerStartRadius around the
+                START a dial gesture -- a circle of OUTER_START_RADIUS around the
                 center (the SVG is allowed to overflow while this is on, so a
                 radius past its own square still shows). The pointer handlers
                 live on the whole dial cluster, but a touch outside this circle,
@@ -755,18 +752,17 @@ export function BPMDial({
                 anything. Inside the two boundary circles drawn below (the center
                 no-start zone and the outer edge) it can. pointer-events: none so
                 it never affects the actual drag, only shows it. */}
-            {debugOverlay && <circle cx={CENTER} cy={CENTER} r={outerStartRadius} className="bpm-dial__debug-hit-area" />}
+            {debugOverlay && <circle cx={CENTER} cy={CENTER} r={OUTER_START_RADIUS} className="bpm-dial__debug-hit-area" />}
 
-            {/* Boundary of noStartRadius (Settings > Advanced > No-Start
-                Radius) -- a touchdown inside this circle never starts a tap
-                or a drag; a drag already in progress is completely
+            {/* Boundary of NO_START_RADIUS -- a touchdown inside this
+                circle never starts a tap or a drag; a drag already in progress is completely
                 unaffected passing through it. Drawn on top of the hit-area
                 shading so the boundary itself is visible for tuning. */}
             {debugOverlay && (
               <circle
                 cx={CENTER}
                 cy={CENTER}
-                r={noStartRadius}
+                r={NO_START_RADIUS}
                 className="bpm-dial__debug-no-start"
               />
             )}
@@ -778,12 +774,12 @@ export function BPMDial({
               <circle cx={CENTER} cy={CENTER} r={RELATIVE_MIN_RADIUS} className="bpm-dial__debug-min-radius" />
             )}
 
-            {/* Boundary of outerStartRadius -- a touchdown outside this circle
+            {/* Boundary of OUTER_START_RADIUS -- a touchdown outside this circle
                 never starts a drag (likely a mis-tap near the Tap/-/+ row
                 rather than a grab at the ring), but unlike the no-start zone,
                 an already-started drag is free to stray past it. */}
             {debugOverlay && (
-              <circle cx={CENTER} cy={CENTER} r={outerStartRadius} className="bpm-dial__debug-outer-bound" />
+              <circle cx={CENTER} cy={CENTER} r={OUTER_START_RADIUS} className="bpm-dial__debug-outer-bound" />
             )}
           </svg>
 

@@ -1,23 +1,19 @@
 import { useState } from 'react';
 import type { ClickKitKey, ClickRole, ClickRoleGainsDb } from '../audio/clickKits';
-import type { KaraokeLook } from '../animation/karaokeLook';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import type { PersistedAppState } from '../persistence/appState';
 import type { ColorName, Vividness } from './explorerPalettes';
 import type { Theme } from './theme';
 import { AdvancedMenu } from './pages/AdvancedMenu';
-import { AnimationsPage } from './pages/AnimationsPage';
 import { AudioPage } from './pages/AudioPage';
 import { BackupPage } from './pages/BackupPage';
 import { ColorPage } from './pages/ColorPage';
 import { DebugPage } from './pages/DebugPage';
-import { DialPage } from './pages/DialPage';
 import { InfoLogsPage } from './pages/InfoLogsPage';
 import { InstallPage } from './pages/InstallPage';
 import { KeyboardPage } from './pages/KeyboardPage';
 import { RestoreDefaultsPage } from './pages/RestoreDefaultsPage';
 import { RootPage } from './pages/RootPage';
-import { TapTempoPage } from './pages/TapTempoPage';
 import { ThemePage } from './pages/ThemePage';
 import type { SettingsPage } from './pages/types';
 import './SettingsSheet.css';
@@ -29,9 +25,6 @@ const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
   keyboard: 'root',
   install: 'root',
   advanced: 'root',
-  advDial: 'advanced',
-  advTap: 'advanced',
-  advAnimations: 'advanced',
   advAudio: 'advanced',
   advDebug: 'advanced',
   advBackup: 'advanced',
@@ -59,20 +52,12 @@ interface SettingsSheetProps {
   onAnimationColorChange: (color: ColorName) => void;
   colorVividness: Vividness;
   onColorVividnessChange: (vividness: Vividness) => void;
-  tapEmaAlpha: number;
-  onTapEmaAlphaChange: (alpha: number) => void;
-  noStartRadius: number;
-  onNoStartRadiusChange: (radius: number) => void;
-  dialOuterStartRadius: number;
-  onDialOuterStartRadiusChange: (radius: number) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
   volumeDebugOverlay: boolean;
   onVolumeDebugOverlayChange: (enabled: boolean) => void;
   onQueueDebugOverlayChange: (enabled: boolean) => void;
-  karaokeLook: KaraokeLook;
-  onKaraokeLookChange: (look: KaraokeLook) => void;
   persistedState: PersistedAppState;
   clickRoleGainsDb: ClickRoleGainsDb;
   onClickRoleGainDbChange: (role: ClickRole, db: number) => void;
@@ -145,22 +130,6 @@ export function SettingsSheet(props: SettingsSheetProps) {
       return <InstallPage {...nav} />;
     case 'advanced':
       return <AdvancedMenu {...nav} onOpen={setPage} />;
-    case 'advDial':
-      return (
-        <DialPage
-          {...nav}
-          noStartRadius={props.noStartRadius}
-          onNoStartRadiusChange={props.onNoStartRadiusChange}
-          dialOuterStartRadius={props.dialOuterStartRadius}
-          onDialOuterStartRadiusChange={props.onDialOuterStartRadiusChange}
-        />
-      );
-    case 'advTap':
-      return <TapTempoPage {...nav} tapEmaAlpha={props.tapEmaAlpha} onTapEmaAlphaChange={props.onTapEmaAlphaChange} />;
-    case 'advAnimations':
-      return (
-        <AnimationsPage {...nav} karaokeLook={props.karaokeLook} onKaraokeLookChange={props.onKaraokeLookChange} />
-      );
     case 'advAudio':
       return (
         <AudioPage

@@ -8,8 +8,13 @@ export const TAP_MIN_TAPS = 4;
 // Advanced > Tap Tempo > Timeout).
 export const TAP_TIMEOUT_MS = 1600;
 
+// The weight of each new gap in the session's exponential moving average: low
+// is steadier, high follows each new tap more. Locked 2026-10-12 (was Settings
+// > Advanced > Tap Tempo > EMA Alpha).
+export const TAP_EMA_ALPHA = 0.2;
+
 export interface TapSessionOptions {
-  // The weight of each new gap (Settings > Advanced > Tap Tempo > EMA Alpha).
+  // The weight of each new gap (TAP_EMA_ALPHA in the app).
   emaAlpha: number;
   minBpm: number;
   maxBpm: number;

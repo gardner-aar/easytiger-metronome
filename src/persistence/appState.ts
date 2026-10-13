@@ -18,7 +18,6 @@ import type { SoundMode, CountValue } from '../audio/scheduler';
 import { legacyColor, type Theme } from '../settings/theme';
 import { isColorName, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
-import { DEFAULT_KARAOKE_LOOK, normalizeKaraokeLook, type KaraokeLook } from '../animation/karaokeLook';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -52,23 +51,20 @@ export interface PersistedAppState {
   // whole area; saved values are ignored.)
   animTapToastsShown: number;
   downbeatFlash: DownbeatFlash;
-  // Settings > Advanced > Tap Tempo > EMA Alpha (see tapTempo.ts /
-  // useTapSession.ts): the weight of each new gap. (tapAlgorithm,
-  // tapAverageGaps -- the Average algorithm, removed -- and tapMinTaps /
-  // tapTimeoutMs, now constants in tapTempo.ts, went 2026-10-06;
-  // tapActiveSize 2026-09-30. Saved values are ignored.)
-  tapEmaAlpha: number;
+  // (tapEmaAlpha, Settings > Advanced > Tap Tempo > EMA Alpha, was locked
+  // 2026-10-12 as TAP_EMA_ALPHA in tapTempo.ts. tapAlgorithm, tapAverageGaps
+  // -- the Average algorithm, removed -- and tapMinTaps / tapTimeoutMs, now
+  // constants in tapTempo.ts, went 2026-10-06; tapActiveSize 2026-09-30.
+  // Saved values are ignored.)
   // (dialTickSpacing, dialDoubleTapGapMs, dialDoubleTapHints,
   // dialDoubleTapSnapMM and dialDragGain were locked 2026-10-06 -- constants
   // in dialGeometry.ts / relativeDrag.ts, the tip and the snap always on. Saved
   // values are ignored.)
   // (dialCutoutPercent was removed 2026-09-25: the cutout is fixed at 9%,
   // DIAL_CUTOUT_FRACTION in bpm/BPMDial.tsx. A saved value is ignored.)
-  noStartRadius: number;
-  // The outer edge of where a touch can START a dial gesture (the yellow
-  // dotted circle in Debug Drag Overlay), in the dial's 320-unit viewBox
-  // (center 160,160; the ring's own edge is ~133). See BPMDial.tsx.
-  dialOuterStartRadius: number;
+  // (noStartRadius and dialOuterStartRadius, Settings > Advanced > BPM Dial,
+  // were locked 2026-10-12 as NO_START_RADIUS / OUTER_START_RADIUS in
+  // BPMDial.tsx. Saved values are ignored.)
   // Dragging is always relative and double-tap always sets the BPM (locked
   // in 2026-09-25: the old dialDragMode / dialDoubleTapSet toggles are gone;
   // a saved value for either is just ignored). See bpm/relativeDrag.ts.
@@ -95,8 +91,8 @@ export interface PersistedAppState {
   // (animFrameLook -- the Animation Box, its border, Light Mode Background and
   // inner shadow -- was removed 2026-09-28: the animation area never has a
   // box. A saved value is ignored.)
-  // Settings > Advanced > Animations > Karaoke (karaokeLook.ts).
-  karaokeLook: KaraokeLook;
+  // (karaokeLook, Settings > Advanced > Animations > Bounce, was locked
+  // 2026-10-12 as KARAOKE_LOOK in karaokeLook.ts. A saved value is ignored.)
   // (animRowLook, the Animation Row's look test, was removed 2026-09-30 with
   // the row; the Animation Switcher before it, animSwitcher, 2026-09-29. Saved
   // values are ignored.)
@@ -154,17 +150,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   beatCounter: true,
   animTapToastsShown: 0,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
-  tapEmaAlpha: 0.2,
-  // A double-tap's second tap can't set the BPM within this radius of
-  // center (a likely near-miss on Play/Stop, in the center since 2026-09-30);
-  // a plain touch or drag starts anywhere -- see BPMDial.tsx's onPointerDown.
-  // Just past the default 92px Play button's ring (46 + 6) and well short of
-  // the MM tick labels (~90). Was 70 when Tap (48px) sat in the center.
-  noStartRadius: 58,
-  // From on-device testing (2026-09-21): a touch anywhere near the dial can
-  // steer it. The original, shipped size was 140 (just past the ring's edge,
-  // TRACK_RADIUS 128 + 12), which is also the slider's minimum.
-  dialOuterStartRadius: 178,
   dialSnapToastsShown: 0,
   dialDoubleTapHintsShown: 0,
   installBannerShown: 0,
@@ -174,18 +159,11 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   // dev-only aid, same rationale as dialDebugOverlay.
   queueDebugOverlay: false,
   volumeDebugOverlay: false,
-  karaokeLook: DEFAULT_KARAOKE_LOOK,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
   keyboardShortcuts: true,
   keyboardSeen: false,
 };
-
-export const NO_START_RADIUS_MIN = 0;
-export const NO_START_RADIUS_MAX = 100;
-
-export const DIAL_OUTER_START_RADIUS_MIN = 140;
-export const DIAL_OUTER_START_RADIUS_MAX = 220;
 
 
 // Settings > Color's three values. Saved state from before 2026-10-04 has
@@ -220,9 +198,6 @@ function normalizeColors(p: Record<string, unknown>): Pick<PersistedAppState, 'm
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
 // theme, etc, which that button intentionally leaves untouched).
 export const ADVANCED_DEFAULTS = {
-  tapEmaAlpha: DEFAULT_APP_STATE.tapEmaAlpha,
-  noStartRadius: DEFAULT_APP_STATE.noStartRadius,
-  dialOuterStartRadius: DEFAULT_APP_STATE.dialOuterStartRadius,
   dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   installBannerShown: DEFAULT_APP_STATE.installBannerShown,
@@ -230,7 +205,6 @@ export const ADVANCED_DEFAULTS = {
   queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
   volumeDebugOverlay: DEFAULT_APP_STATE.volumeDebugOverlay,
   animTapToastsShown: DEFAULT_APP_STATE.animTapToastsShown,
-  karaokeLook: DEFAULT_APP_STATE.karaokeLook,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   darken: DEFAULT_APP_STATE.darken,
 } as const;
@@ -254,25 +228,6 @@ function isValidBpm(v: unknown): v is number {
 
 function isValidVolume(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1;
-}
-
-export const TAP_EMA_ALPHA_RANGE = { min: 0.05, max: 0.9, step: 0.05 };
-
-function inRange(v: unknown, r: { min: number; max: number }): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max;
-}
-
-function isValidNoStartRadius(v: unknown): v is number {
-  return typeof v === 'number' && Number.isFinite(v) && v >= NO_START_RADIUS_MIN && v <= NO_START_RADIUS_MAX;
-}
-
-function isValidOuterStartRadius(v: unknown): v is number {
-  return (
-    typeof v === 'number' &&
-    Number.isFinite(v) &&
-    v >= DIAL_OUTER_START_RADIUS_MIN &&
-    v <= DIAL_OUTER_START_RADIUS_MAX
-  );
 }
 
 // How many times Start/Stop by tapping the animation shows its toast.
@@ -377,11 +332,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       : DEFAULT_APP_STATE.drumGrooveKey,
     theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
     ...normalizeColors(p),
-    tapEmaAlpha: inRange(p.tapEmaAlpha, TAP_EMA_ALPHA_RANGE) ? p.tapEmaAlpha : DEFAULT_APP_STATE.tapEmaAlpha,
-    noStartRadius: isValidNoStartRadius(p.noStartRadius) ? p.noStartRadius : DEFAULT_APP_STATE.noStartRadius,
-    dialOuterStartRadius: isValidOuterStartRadius(p.dialOuterStartRadius)
-      ? p.dialOuterStartRadius
-      : DEFAULT_APP_STATE.dialOuterStartRadius,
     dialSnapToastsShown: isValidSnapToastsShown(p.dialSnapToastsShown)
       ? p.dialSnapToastsShown
       : DEFAULT_APP_STATE.dialSnapToastsShown,
@@ -393,7 +343,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
     volumeDebugOverlay:
       typeof p.volumeDebugOverlay === 'boolean' ? p.volumeDebugOverlay : DEFAULT_APP_STATE.volumeDebugOverlay,
-    karaokeLook: normalizeKaraokeLook(p.karaokeLook),
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,

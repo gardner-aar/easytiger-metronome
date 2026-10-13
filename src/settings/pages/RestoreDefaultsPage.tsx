@@ -12,9 +12,8 @@ export function RestoreDefaultsPage({
   return (
     <SettingsPageShell title="Restore Defaults" advanced onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
       <p className="settings-hint">
-        Resets every Advanced setting to its default: the dial's touch radii, Tap Tempo's EMA Alpha, the Bounce
-        animation's spacing, the click levels, Darken and the debug switches. Your BPM, volume, Sound and Visual
-        choices, Keyboard Shortcuts, Theme and Color aren't changed.
+        Resets every Advanced setting to its default: the click levels, Darken, the debug switches and the tip
+        counters. Your BPM, volume, Sound and Visual choices, Keyboard Shortcuts, Theme and Color aren't changed.
       </p>
       <div className="settings-restore">
         <button
