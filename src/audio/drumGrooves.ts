@@ -31,12 +31,12 @@ function backbeatHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] {
   return hits;
 }
 
-// "Spang-spang-a-lang": ride hits on 1, the "&" of 2, 3, and the "&" of 4.
-// No kick (its 60% kick on 1 was removed 2026-10-12).
+// "Spang-spang-a-lang": ride hits on every count plus the "&" of 2 and 4
+// (counts 2 and 4 were added 2026-10-12, with the snare). No kick (its 60%
+// kick on 1 was removed the same day).
 function jazzSwingHits(beatIndexInMeasure: number, subIndex: number): DrumHit[] {
   const hits: DrumHit[] = [];
-  const isRideBeat =
-    (beatIndexInMeasure % 2 === 0 && subIndex === 0) || (beatIndexInMeasure % 2 === 1 && subIndex === 1);
+  const isRideBeat = subIndex === 0 || beatIndexInMeasure % 2 === 1;
   if (isRideBeat) hits.push({ instrument: 'ride', velocity: 1 });
 
   if (subIndex === 0) {

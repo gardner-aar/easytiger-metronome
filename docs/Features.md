@@ -54,7 +54,7 @@ Same as Pop/Rock but Swing on, so the hi-hat plays long-short (2:1).
 
 #### Jazz Swing
 Count 4, Subdivision 2, Swing on.
-Ride = the "spang-spang-a-lang" pattern: 1, 2&, 3, 4&
+Ride = the "spang-spang-a-lang" pattern: 1, 2, 2&, 3, 4, 4& (2 and 4, with the snare, added 2026-10-12)
 Snare = counts 2 and 4, at 75% of the Pop/Rock snare
 No kick (count 1 at 60% until 2026-10-12)
 
