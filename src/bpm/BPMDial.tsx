@@ -167,7 +167,7 @@ export interface DialDebugInfo {
   touch?: 'tap' | 'double-tap' | 'drag';
 }
 
-// How long the "Double-tap MM snap On" toast stays, and how far (SVG units)
+// How long the "Snapped to MM" toast stays, and how far (SVG units)
 // its center is kept from the ring box's sides.
 const SNAP_TOAST_MS = 1500;
 const SNAP_TOAST_EDGE = 62;
@@ -236,7 +236,7 @@ interface BPMDialProps {
   // a touch set the BPM to that angle, is gone): a touchdown changes nothing
   // and the thumb turns by the finger's movement -- see relativeDrag.ts. A
   // double-tap jumps to the M.M. tick nearest the tapped angle, with a
-  // "Double-tap MM snap On" toast above the touch.
+  // "Snapped to MM" toast above the touch.
   //
   // The double-tap tip: if fewer than DOUBLE_TAP_HINT_MAX have been shown, a
   // "Double-tap snaps to MM" toast shows when a single tap's double-tap window
@@ -295,7 +295,7 @@ export function BPMDial({
     onHintsShownChangeRef.current = onDoubleTapHintsShownChange;
   }, [doubleTapHintsShown, onDoubleTapHintsShownChange]);
 
-  // The "Double-tap MM snap On" toast: where to show it
+  // The "Snapped to MM" toast: where to show it
   // (SVG units, from the dial's center) and the value it's for -- dragging on to a
   // different BPM dismisses it, as does the next touch.
   const [snapToast, setSnapToast] = useState<{ id: number; x: number; y: number } | null>(null);
@@ -783,7 +783,7 @@ export function BPMDial({
             )}
           </svg>
 
-          {/* "Double-tap MM snap On", just above where the
+          {/* "Snapped to MM", just above where the
               double-tap landed, clear of the finger. Pulled in from the sides
               so it can't hang off the screen next to 40 or 240. */}
           {snapToast && (
@@ -796,9 +796,7 @@ export function BPMDial({
                 top: `${(snapToast.y / SIZE) * 100}%`,
               }}
             >
-              Double-tap
-              <br />
-              MM snap On
+              Snapped to MM
             </div>
           )}
 

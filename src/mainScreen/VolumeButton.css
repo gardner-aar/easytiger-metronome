@@ -116,3 +116,23 @@
   width: 100%;
   height: 182px;
 }
+
+/* The volume keys' toast (VolumeButton.tsx keyToast), in the dial toasts'
+   look (BPMDial.css .bpm-dial__tap-toast). Right-aligned with the speaker,
+   which sits in the dial's bottom-right corner, so it can't run off the
+   screen's edge. */
+.volume-popup__key-toast {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  right: 0;
+  white-space: nowrap;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  padding: 6px 12px;
+  border-radius: 14px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}

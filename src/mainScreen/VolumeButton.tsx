@@ -16,6 +16,8 @@ import './VolumeButton.css';
 interface VolumeButtonProps {
   volume: number;
   onVolumeChange: (volume: number) => void;
+  // A count MainScreen bumps on each [ / ] key press: shows the level toast.
+  keyPresses?: number;
   debugOverlay?: boolean;
   // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
   volumeDebug?: boolean;
@@ -30,6 +32,9 @@ const VOLUME_STEP = 0.02;
 // opened): this volume.
 const UNMUTE_FALLBACK = 0.5;
 
+// How long the volume keys' toast stays after the last press.
+const KEY_TOAST_MS = 1200;
+
 // A second press of the speaker within this long of the first is a
 // double-tap: mute / un-mute.
 const SPEAKER_DOUBLE_TAP_MS = 500;
@@ -40,6 +45,7 @@ const SPEAKER_DOUBLE_TAP_MS = 500;
 export function VolumeButton({
   volume,
   onVolumeChange,
+  keyPresses = 0,
   debugOverlay = false,
   volumeDebug = false,
 }: VolumeButtonProps) {
@@ -51,6 +57,7 @@ export function VolumeButton({
       onVolumeChange={onVolumeChange}
       step={VOLUME_STEP}
       title={volumeTitle}
+      keyPresses={keyPresses}
       debugOverlay={debugOverlay}
       volumeDebug={volumeDebug}
     >
@@ -68,6 +75,7 @@ interface VolumePopupProps {
   onVolumeChange: (volume: number) => void;
   step: number;
   title: string | undefined;
+  keyPresses: number;
   debugOverlay: boolean;
   volumeDebug: boolean;
   children: ReactNode;
@@ -77,8 +85,28 @@ interface VolumePopupProps {
 // it. It stays open until a tap lands anywhere outside the button and panel
 // (or the speaker is pressed again, or Esc). That tap isn't swallowed -- it
 // still does whatever it landed on, so e.g. Play works in one tap.
-function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volumeDebug, children }: VolumePopupProps) {
+function VolumePopup({
+  volume,
+  onVolumeChange,
+  step,
+  title,
+  keyPresses,
+  debugOverlay,
+  volumeDebug,
+  children,
+}: VolumePopupProps) {
   const [open, setOpen] = useState(false);
+  // The [ / ] keys change the volume with the pop-up closed, so a small toast
+  // above the speaker shows the new level (2026-10-12; before, nothing on
+  // screen moved). Every press restarts its timer. Skipped while the pop-up
+  // is open, whose own label already shows it.
+  const [keyToast, setKeyToast] = useState(false);
+  useEffect(() => {
+    if (keyPresses === 0) return;
+    setKeyToast(true);
+    const id = window.setTimeout(() => setKeyToast(false), KEY_TOAST_MS);
+    return () => window.clearTimeout(id);
+  }, [keyPresses]);
   // Double-tapping the slider mutes, remembering the volume it had; another
   // double-tap (while at 0) goes back to it. Kept here, not in the slider,
   // which unmounts whenever the panel closes -- so it lasts while the app is
@@ -236,6 +264,11 @@ function VolumePopup({ volume, onVolumeChange, step, title, debugOverlay, volume
           onCopy={onDebugCopy}
           onReset={onDebugReset}
         />
+      )}
+      {keyToast && !open && (
+        <div className="volume-popup__key-toast" role="status">
+          {muted ? 'Muted' : `Volume ${Math.round(volume * 100)}%`}
+        </div>
       )}
       {open && (
         <div className="volume-popup__panel" ref={panelRef}>

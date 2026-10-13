@@ -327,9 +327,9 @@
   z-index: 2;
 }
 
-/* "Double-tap MM snap On" (BPMDial.tsx snapToast), on two lines: anchored
-   at the double-tap's touch point (left/top set inline) and lifted clear of
-   the fingertip. */
+/* "Snapped to MM" (BPMDial.tsx snapToast; "Double-tap / MM snap On" on two
+   lines until 2026-10-12): anchored at the double-tap's touch point
+   (left/top set inline) and lifted clear of the fingertip. */
 .bpm-dial__snap-toast {
   bottom: auto;
   text-align: center;

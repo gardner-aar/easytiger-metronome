@@ -60,7 +60,7 @@ export function DebugPage({
         {tipsRestored && <span className="settings-restore__status">Tips will show again</span>}
       </div>
       <p className="settings-hint">
-        Shows the one-time tips again -- "Double-tap snaps to MM", "Double-tap MM snap On", the animation tap's
+        Shows the one-time tips again -- "Double-tap snaps to MM", "Snapped to MM", the animation tap's
         "Started"/"Stopped" and the phone browser's install banner -- without changing any other setting.
       </p>
 

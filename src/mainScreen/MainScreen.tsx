@@ -108,6 +108,8 @@ export function MainScreen() {
   const [bpm, setBpm] = useState(persisted.bpm);
   const [animationKey, setAnimationKey] = useState<AnimationKey>(persisted.animationKey);
   const [volume, setVolume] = useState(persisted.volume);
+  // Bumped by each [ / ] press, so VolumeButton shows the new level.
+  const [volumeKeyPresses, setVolumeKeyPresses] = useState(0);
   const [soundMode, setSoundMode] = useState<SoundMode>(persisted.soundMode);
   const [clickConfig, setClickConfig] = useState(persisted.clickConfig);
   const [drumGrooveKey, setDrumGrooveKey] = useState<DrumGrooveKey>(persisted.drumGrooveKey);
@@ -511,6 +513,7 @@ export function MainScreen() {
       case 'volumeDown': {
         const step = id === 'volumeUp' ? VOLUME_KEY_STEP : -VOLUME_KEY_STEP;
         setVolume((v) => Math.round(Math.min(1, Math.max(0, v + step)) * 100) / 100);
+        setVolumeKeyPresses((n) => n + 1);
         break;
       }
       case 'animNext':
@@ -730,6 +733,7 @@ export function MainScreen() {
           <VolumeButton
             volume={volume}
             onVolumeChange={setVolume}
+            keyPresses={volumeKeyPresses}
             debugOverlay={dialDebugOverlay}
             volumeDebug={volumeDebugOverlay}
           />

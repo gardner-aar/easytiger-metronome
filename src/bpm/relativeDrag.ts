@@ -45,7 +45,7 @@ export const DOUBLE_TAP_MAX_DIST_PX = 30;
 export const DOUBLE_TAP_HINT_MAX = 3;
 export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
 
-// The "Double-tap MM snap On" toast (Double-Tap Snaps to M.M.) retires the
+// The "Snapped to MM" toast (Double-Tap Snaps to M.M.) retires the
 // same way: it shows on the first this-many snaps, then never again until
 // Restore Defaults. It's feedback on what just happened, so once it's
 // expected it's just noise -- and a "Got it" button would put a tap target

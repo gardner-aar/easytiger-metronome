@@ -50,7 +50,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `M` / `Shift+M` | Next / previous MM mark (2026-10-12; `Shift+J`/`Shift+K`, `_`/`+` and `Shift+↓`/`Shift+↑` before) | yes |
 | | `0`-`9` (incl. numpad) | Open BPM Keypad with that digit typed | no |
 | | `B` | Open BPM Keypad empty | no |
-| Sound & View | `]` / `[` | Volume up / down, 5% steps (a focused volume slider's own arrows stay 1%) | yes |
+| Sound & View | `]` / `[` | Volume up / down, 5% steps, with a "Volume N%" toast above the speaker (a focused volume slider's own arrows stay 1%) | yes |
 | | `S` | Open the Sound sheet: Click / Drums, Count, Subdivision, Click Sound, Groove -- picked with the sheet's own keys (below) | no |
 | | `V` | Open the Visual sheet: Animation, Show Count & Subdiv, Flash Downbeat | no |
 | | `A` / `Shift+A` | Next / previous animation (same as a swipe; `→`/`←` and `L`/`H` until 2026-10-12) | no |
