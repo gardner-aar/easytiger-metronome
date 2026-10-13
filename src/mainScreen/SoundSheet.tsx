@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from '../audio/clickKits';
-import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
+import { DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode } from '../audio/scheduler';
 import { sameTarget, useSoundPreview } from '../audio/useSoundPreview';
 import { CLICK_KIT_OPTIONS, COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
@@ -9,6 +9,8 @@ import { CheckIcon, ChevronRightIcon } from '../components/icons';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { SettingsPageShell } from '../settings/settingsParts';
 import { ChipRow, type Chip } from './ChipRow';
+import { drumGroovePillParts, spokenPart } from './pillLabels';
+import { PillParts } from './PillParts';
 import { PreviewPlayingIcon } from './PreviewPlayingIcon';
 import type { SoundPending } from './soundPending';
 
@@ -164,21 +166,27 @@ export function SoundSheet({
         <>
           <h3 className="settings-section-title">Groove</h3>
           <ul className="settings-list">
-            {DRUM_GROOVE_ORDER.map((key) => (
-              <li key={key}>
-                <button
-                  type="button"
-                  className={pending.grooveKey === key ? 'settings-row pending-pulse' : 'settings-row'}
-                  onClick={() => selectGroove(key)}
-                >
-                  <span className="settings-row__label-with-icon">
-                    {DRUM_GROOVES[key].label}
-                    {sameTarget(preview.playing, { kind: 'groove', key }) && <PreviewPlayingIcon />}
-                  </span>
-                  {drumGrooveKey === key && <CheckIcon className="settings-row__check" />}
-                </button>
-              </li>
-            ))}
+            {DRUM_GROOVE_ORDER.map((key) => {
+              // "Pop/Rock · 4 | 2", as the Sound pill shows it.
+              const parts = drumGroovePillParts(key);
+              const previewing = sameTarget(preview.playing, { kind: 'groove', key });
+              return (
+                <li key={key}>
+                  <button
+                    type="button"
+                    className={pending.grooveKey === key ? 'settings-row pending-pulse' : 'settings-row'}
+                    onClick={() => selectGroove(key)}
+                    aria-label={`${parts.map(spokenPart).join(', ')}${previewing ? ', playing' : ''}`}
+                  >
+                    <span className="settings-row__label-with-icon">
+                      <PillParts parts={parts} className="settings-row__groove" />
+                      {previewing && <PreviewPlayingIcon />}
+                    </span>
+                    {drumGrooveKey === key && <CheckIcon className="settings-row__check" />}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </>
       )}

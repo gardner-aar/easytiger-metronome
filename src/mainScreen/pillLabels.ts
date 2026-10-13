@@ -2,7 +2,7 @@ import { animationLabel } from '../animation/animationList';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode, SubdivisionValue } from '../audio/scheduler';
-import { formatCountSub } from '../clickConfig/types';
+import { formatCountSub, formatCountSubValues } from '../clickConfig/types';
 import type { AnimationKey } from '../persistence/appState';
 
 // The main screen's two pill buttons (TopBar's Visual, BpmSoundRow's Sound)
@@ -30,18 +30,34 @@ export function visualPillParts(
 // Click mode: "Count 4 | Sub 2S" (2026-10-11), both always shown, "off" when
 // off ("–" was tried the same day), swing as the Sound sheet's chips write it
 // ("2S"). No Click Sound: it didn't fit beside them ("Wo..." at 390px).
-// Drums: just the groove's name, likewise without the mode ("Drums" went the
-// same day), which leaves room for the longer names.
+// Drums: the groove's name and its own Count and Sub, "Pop/Rock · 4 | 2"
+// (2026-10-12; the name alone before that), without the mode ("Drums" went
+// 2026-10-11).
 export function soundPillParts(
   soundMode: SoundMode,
   pattern: { count: CountValue; subdivision: SubdivisionValue; swing: boolean },
   drumGrooveKey: DrumGrooveKey,
 ): string[] {
-  if (soundMode === 'drums') return [DRUM_GROOVES[drumGrooveKey].label];
+  if (soundMode === 'drums') return drumGroovePillParts(drumGrooveKey);
   return [formatCountSub(pattern)];
 }
 
-// The same for a screen reader: a comma, and "swing" spelled out.
+// A groove's name and its Count | Sub, for the pill and the Sound sheet's
+// Groove list.
+export function drumGroovePillParts(key: DrumGrooveKey): string[] {
+  const groove = DRUM_GROOVES[key];
+  return [groove.label, formatCountSubValues(groove)];
+}
+
+// The same for a screen reader: commas, the groove's bare values named, and
+// "swing" spelled out.
 export function soundPillAriaLabel(parts: readonly string[]): string {
-  return `Sound: ${parts.map((p) => p.replace(' | ', ', ').replace(/Sub (\d)s$/, 'Sub $1 swing')).join(', ')}`;
+  return `Sound: ${parts.map(spokenPart).join(', ')}`;
+}
+
+export function spokenPart(part: string): string {
+  return part
+    .replace(/^(\w+) \| (\w+)$/, 'Count $1 | Sub $2')
+    .replace(' | ', ', ')
+    .replace(/Sub (\d)S$/, 'Sub $1 swing');
 }
