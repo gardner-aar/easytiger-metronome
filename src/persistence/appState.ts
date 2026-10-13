@@ -69,7 +69,7 @@ export interface PersistedAppState {
   // in 2026-09-25: the old dialDragMode / dialDoubleTapSet toggles are gone;
   // a saved value for either is just ignored). See bpm/relativeDrag.ts.
   // How many "Double-tap MM snap On" toasts have been shown (SNAP_TOAST_MAX
-  // retires it), and "Double-tap sets BPM" tips (DOUBLE_TAP_HINT_MAX).
+  // retires it), and "Double-tap snaps to MM" tips (DOUBLE_TAP_HINT_MAX).
   dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
   // How many times the phone browser's "Install on your Home Screen" banner

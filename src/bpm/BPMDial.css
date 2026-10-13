@@ -306,7 +306,7 @@
 
 /* A toast floating above the Tap button, centered on it, so it never shifts
    the dial's own layout while appearing/disappearing -- only the
-   "Double-tap sets BPM" hint and the tap session's countdown use it. */
+   "Double-tap snaps to MM" hint and the tap session's countdown use it. */
 .bpm-dial__tap-toast {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -346,7 +346,7 @@
   }
 }
 
-/* "Double-tap sets BPM" / "3 more to set BPM": on two short lines, so it
+/* "Double-tap snaps to MM" / "3 more to set BPM": on two short lines, so it
    covers as little of the ring as it can. */
 .bpm-dial__hint-toast {
   white-space: normal;

@@ -239,7 +239,7 @@ interface BPMDialProps {
   // "Double-tap MM snap On" toast above the touch.
   //
   // The double-tap tip: if fewer than DOUBLE_TAP_HINT_MAX have been shown, a
-  // "Double-tap sets BPM" toast shows when a single tap's double-tap window
+  // "Double-tap snaps to MM" toast shows when a single tap's double-tap window
   // (DOUBLE_TAP_GAP_MS) closes with no second tap. A successful double-tap
   // retires it for good. (The tip and the snap were Settings toggles, and the
   // window and a drag gain sliders, until 2026-10-06; all always on / fixed
@@ -802,12 +802,12 @@ export function BPMDial({
             </div>
           )}
 
-          {/* The center: Play/Stop, with the "Double-tap sets BPM" tip above it
+          {/* The center: Play/Stop, with the "Double-tap snaps to MM" tip above it
               (the tip's toast used to sit on Tap, which was in the center). */}
           <div className="bpm-dial__center">
             {!tapSession.active && hintToast && (
               <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
-                Double-tap sets BPM
+                Double-tap snaps to MM
               </div>
             )}
             {center}

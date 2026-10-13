@@ -40,7 +40,7 @@ export const TAP_MAX_MS = 250;
 export const DOUBLE_TAP_GAP_MS = 450;
 export const DOUBLE_TAP_MAX_DIST_PX = 30;
 
-// The "Double-tap sets BPM" toast: how many single taps show it before it
+// The "Double-tap snaps to MM" toast: how many single taps show it before it
 // retires (a successful double-tap retires it at once), and how long it stays.
 export const DOUBLE_TAP_HINT_MAX = 3;
 export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
