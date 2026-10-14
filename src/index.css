@@ -230,6 +230,11 @@ html {
   height: var(--app-height);
   overflow: hidden;
   overscroll-behavior: none;
+  /* iOS Safari's text autosizing: in landscape it enlarged some text (the
+     Sound sheet's Count/Subdivision headings, Swing's label) and kept it
+     enlarged after rotating back (2026-10-14). The app sets its own sizes. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 
 body {
