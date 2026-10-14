@@ -52,6 +52,7 @@ import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } 
 import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
+import { useScreenWakeLock } from '../pwa/screenWakeLock';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
 import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
@@ -130,6 +131,7 @@ export function MainScreen() {
   const [darken, setDarken] = useState(persisted.darken);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
   const [keyboardSeen, setKeyboardSeen] = useState(persisted.keyboardSeen);
+  const [stayAwakeMinutes, setStayAwakeMinutes] = useState(persisted.stayAwakeMinutes);
   const finePointer = useFinePointer();
   // Ephemeral, not persisted -- just the latest live reading while debugging.
   const [dialDebugInfo, setDialDebugInfo] = useState<DialDebugInfo | null>(null);
@@ -183,6 +185,9 @@ export function MainScreen() {
     setGroove,
     getScheduler,
   } = useMetronomeEngine(bpm, volume);
+
+  // Screen stays on while playing and stayAwakeMinutes after Stop.
+  useScreenWakeLock(isPlaying, stayAwakeMinutes);
 
   useEffect(() => {
     setEngineBpm(bpm);
@@ -269,6 +274,7 @@ export function MainScreen() {
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
+      stayAwakeMinutes,
       keyboardSeen,
     }),
     [
@@ -294,6 +300,7 @@ export function MainScreen() {
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
+      stayAwakeMinutes,
       keyboardSeen,
     ],
   );
@@ -806,6 +813,8 @@ export function MainScreen() {
             onAnimationColorChange={setAnimationColor}
             colorVividness={colorVividness}
             onColorVividnessChange={setColorVividness}
+            stayAwakeMinutes={stayAwakeMinutes}
+            onStayAwakeMinutesChange={setStayAwakeMinutes}
             dialDebugOverlay={dialDebugOverlay}
             onDialDebugOverlayChange={setDialDebugOverlay}
             queueDebugOverlay={queueDebugOverlay}

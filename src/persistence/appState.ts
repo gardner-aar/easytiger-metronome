@@ -18,6 +18,7 @@ import type { SoundMode, CountValue } from '../audio/scheduler';
 import { legacyColor, type Theme } from '../settings/theme';
 import { isColorName, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
+import { DEFAULT_STAY_AWAKE_MINUTES, isStayAwakeMinutes, type StayAwakeMinutes } from '../pwa/screenWakeLock';
 
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
@@ -118,6 +119,10 @@ export interface PersistedAppState {
   // Settings > Keyboard Shortcuts (docs/keyboard-shortcuts-spec.md). A main
   // setting, like Theme, so Restore Defaults leaves it alone.
   keyboardShortcuts: boolean;
+  // Settings > Stay Awake After Stop: minutes the screen wake lock is held
+  // after Stop, 0 for the phone's own Auto-Lock (src/pwa/screenWakeLock.ts).
+  // A main setting, like Theme.
+  stayAwakeMinutes: StayAwakeMinutes;
   // Shortcut hints (the "?" button or desktop panel, key names in tooltips)
   // show where a keyboard is likely -- keyboardSeen is set by the first real
   // keypress outside a text field. (Their Show Hints toggle, keyboardHints,
@@ -162,6 +167,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
   keyboardShortcuts: true,
+  stayAwakeMinutes: DEFAULT_STAY_AWAKE_MINUTES,
   keyboardSeen: false,
 };
 
@@ -365,6 +371,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,
+    stayAwakeMinutes: isStayAwakeMinutes(p.stayAwakeMinutes) ? p.stayAwakeMinutes : DEFAULT_APP_STATE.stayAwakeMinutes,
     keyboardSeen: typeof p.keyboardSeen === 'boolean' ? p.keyboardSeen : DEFAULT_APP_STATE.keyboardSeen,
   };
   return result;

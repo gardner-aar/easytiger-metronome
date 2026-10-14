@@ -3,6 +3,7 @@ export type SettingsPage =
   | 'root'
   | 'theme'
   | 'color'
+  | 'stayAwake'
   | 'keyboard'
   | 'install'
   | 'advanced'

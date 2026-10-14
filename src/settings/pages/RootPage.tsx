@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { checkForUpdate } from '../../pwa/checkForUpdate';
 import { isStandalone } from '../../pwa/installContext';
+import { stayAwakeSummary, type StayAwakeMinutes } from '../../pwa/screenWakeLock';
 import { useShortcutTitle } from '../../keyboard/shortcutHints';
 import { NavRow, SettingsPageShell } from '../settingsParts';
 import { colorLabel, type ColorName, type Vividness } from '../explorerPalettes';
@@ -28,6 +29,7 @@ interface RootPageProps {
   mainColor: ColorName;
   animationColor: ColorName;
   colorVividness: Vividness;
+  stayAwakeMinutes: StayAwakeMinutes;
   keyboardShortcuts: boolean;
 }
 
@@ -40,6 +42,7 @@ export function RootPage({
   mainColor,
   animationColor,
   colorVividness,
+  stayAwakeMinutes,
   keyboardShortcuts,
 }: RootPageProps) {
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
@@ -76,6 +79,11 @@ export function RootPage({
           label="Color"
           value={colorSummary(mainColor, animationColor, colorVividness)}
           onClick={() => onOpen('color')}
+        />
+        <NavRow
+          label="Stay Awake After Stop"
+          value={stayAwakeSummary(stayAwakeMinutes)}
+          onClick={() => onOpen('stayAwake')}
         />
         <NavRow
           label="Keyboard Shortcuts"

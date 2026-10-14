@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { ClickKitKey, ClickRole, ClickRoleGainsDb } from '../audio/clickKits';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import type { PersistedAppState } from '../persistence/appState';
+import type { StayAwakeMinutes } from '../pwa/screenWakeLock';
 import type { ColorName, Vividness } from './explorerPalettes';
 import type { Theme } from './theme';
 import { AdvancedMenu } from './pages/AdvancedMenu';
@@ -14,6 +15,7 @@ import { InstallPage } from './pages/InstallPage';
 import { KeyboardPage } from './pages/KeyboardPage';
 import { RestoreDefaultsPage } from './pages/RestoreDefaultsPage';
 import { RootPage } from './pages/RootPage';
+import { StayAwakePage } from './pages/StayAwakePage';
 import { ThemePage } from './pages/ThemePage';
 import type { SettingsPage } from './pages/types';
 import './SettingsSheet.css';
@@ -22,6 +24,7 @@ import './SettingsSheet.css';
 const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
   theme: 'root',
   color: 'root',
+  stayAwake: 'root',
   keyboard: 'root',
   install: 'root',
   advanced: 'root',
@@ -52,6 +55,8 @@ interface SettingsSheetProps {
   onAnimationColorChange: (color: ColorName) => void;
   colorVividness: Vividness;
   onColorVividnessChange: (vividness: Vividness) => void;
+  stayAwakeMinutes: StayAwakeMinutes;
+  onStayAwakeMinutesChange: (minutes: StayAwakeMinutes) => void;
   dialDebugOverlay: boolean;
   onDialDebugOverlayChange: (enabled: boolean) => void;
   queueDebugOverlay: boolean;
@@ -92,6 +97,7 @@ export function SettingsSheet(props: SettingsSheetProps) {
         mainColor={props.mainColor}
         animationColor={props.animationColor}
         colorVividness={props.colorVividness}
+        stayAwakeMinutes={props.stayAwakeMinutes}
         keyboardShortcuts={props.keyboardShortcuts}
       />
     );
@@ -115,6 +121,14 @@ export function SettingsSheet(props: SettingsSheetProps) {
           onAnimationColorChange={props.onAnimationColorChange}
           colorVividness={props.colorVividness}
           onColorVividnessChange={props.onColorVividnessChange}
+        />
+      );
+    case 'stayAwake':
+      return (
+        <StayAwakePage
+          {...nav}
+          stayAwakeMinutes={props.stayAwakeMinutes}
+          onStayAwakeMinutesChange={props.onStayAwakeMinutesChange}
         />
       );
     case 'keyboard':
