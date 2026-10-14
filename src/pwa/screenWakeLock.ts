@@ -18,14 +18,14 @@ import { info } from '../debug/log';
 //   doesn't prove it worked there. Those phones get plain Auto-Lock (no
 //   video workaround -- decided 2026-10-13).
 
-export type StayAwakeMinutes = 0 | 1 | 5 | 10 | 15 | 30;
+// (A 1-minute choice for device testing, 2026-10-13, was removed 2026-10-14;
+// a saved 1 loads as the default.)
+export type StayAwakeMinutes = 0 | 5 | 10 | 15 | 30;
 
 export const DEFAULT_STAY_AWAKE_MINUTES: StayAwakeMinutes = 5;
 
 // 0: the phone's own setting takes over right at Stop.
 export const STAY_AWAKE_OPTIONS: { minutes: StayAwakeMinutes; label: string }[] = [
-  // For device testing (2026-10-13); remove once the wake lock is confirmed.
-  { minutes: 1, label: '1 Minute' },
   { minutes: 5, label: '5 Minutes' },
   { minutes: 10, label: '10 Minutes' },
   { minutes: 15, label: '15 Minutes' },
