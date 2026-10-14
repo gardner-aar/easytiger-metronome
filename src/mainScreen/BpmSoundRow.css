@@ -178,6 +178,29 @@
   height: var(--ml-pill-icon-size);
 }
 
+/* Phone landscape (the shared query -- see MainScreen.css): the pill is too
+   narrow for "Count 4 | Sub 2S" on one line, so Count goes over Sub
+   (2026-10-14). A groove's name (one part) stays one line. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .sound-pill__text:has(.pill-bar) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    font-size: var(--ml-sound-pill-text-stacked);
+    line-height: 1.15;
+  }
+
+  .sound-pill__text .pill-bar {
+    display: none;
+  }
+
+  .sound-pill__text .pill-part {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
 /* The small dot between a pill's parts (PillParts.tsx). */
 .pill-dot {
   display: inline-block;

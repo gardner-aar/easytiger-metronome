@@ -21,6 +21,8 @@
   /* BPM/Sound row. The Sound pill's height is the BPM digits' plus this. */
   --ml-sound-pill-adjust: 8px;
   --ml-sound-pill-text: 16px;
+  /* Phone landscape: Count over Sub, two lines (BpmSoundRow.css). */
+  --ml-sound-pill-text-stacked: 14px;
   --ml-caption-gap: 4px;
   --ml-caption-size: 13px;
   --bpm-number-weight: 800;

@@ -81,7 +81,7 @@ export function BpmSoundRow({
         >
           <QueuedFill active={soundPending} getScheduler={getScheduler} />
           <WaveformIcon className="pill-icon" />
-          <PillParts parts={soundParts} className="sound-pill__text" />
+          <PillParts parts={soundParts} className="sound-pill__text" separator="bar" />
           <ChevronRightIcon className="sound-pill__chevron" />
         </button>
         {toast && (
