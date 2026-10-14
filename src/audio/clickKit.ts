@@ -3,6 +3,7 @@ import { scheduleClick, type CancelableSound } from './clickSound';
 import {
   CLICK_KITS,
   DERIVED_ROLES,
+  FALLBACK_SYNTH_KEY,
   FALLBACK_SYNTH_KIT,
   type ClickKitKey,
   type ClickRole,
@@ -10,6 +11,7 @@ import {
 } from './clickKits';
 import { getOutputBus } from './outputBus';
 import { getKitBuffers, type KitBuffers } from './sampleBank';
+import { getSynthBuffer } from './synthBank';
 
 // Which of a Click-Kit's three roles a slice plays. `countPosition` is the
 // 0-indexed Count position, or null when Count is off (in which case there's
@@ -53,9 +55,25 @@ export function scheduleKitClick(
       warnedFallback.add(kitKey);
       info(`[clickKit] ${kitKey} not loaded, playing ${FALLBACK_SYNTH_KIT.label} instead`);
     }
-    return scheduleClick(audioContext, time, FALLBACK_SYNTH_KIT.presets[role], masterGain);
+    return scheduleSynth(audioContext, time, FALLBACK_SYNTH_KEY, role, masterGain);
   }
-  return scheduleClick(audioContext, time, kit.presets[role], masterGain);
+  return scheduleSynth(audioContext, time, kitKey, role, masterGain);
+}
+
+// A synth kit plays its pre-rendered click (synthBank.ts -- why it's not
+// synthesized per click), or the live synth until that's ready.
+function scheduleSynth(
+  audioContext: AudioContext,
+  time: number,
+  kitKey: ClickKitKey,
+  role: ClickRole,
+  masterGain: number,
+): CancelableSound {
+  const buffer = getSynthBuffer(audioContext, kitKey, role);
+  if (buffer) return scheduleBuffer(audioContext, time, buffer, 1, masterGain);
+  const kit = CLICK_KITS[kitKey];
+  const preset = kit.kind === 'synth' ? kit.presets[role] : FALLBACK_SYNTH_KIT.presets[role];
+  return scheduleClick(audioContext, time, preset, masterGain);
 }
 
 function scheduleSample(
@@ -70,13 +88,30 @@ function scheduleSample(
   // missing one is the `beat` sample re-pitched and re-leveled.
   const authored = buffers[role];
   const derived = authored ? DERIVED_ROLES.beat : DERIVED_ROLES[role];
+  return scheduleBuffer(
+    audioContext,
+    time,
+    authored ?? buffers.beat,
+    derived.rate,
+    masterGain * dbToGain(trimDb) * derived.gain,
+  );
+}
 
+// One buffer at a constant gain: how every sample click, and every rendered
+// synth click, plays.
+function scheduleBuffer(
+  audioContext: AudioContext,
+  time: number,
+  buffer: AudioBuffer,
+  rate: number,
+  level: number,
+): CancelableSound {
   const source = audioContext.createBufferSource();
-  source.buffer = authored ?? buffers.beat;
-  source.playbackRate.value = derived.rate;
+  source.buffer = buffer;
+  source.playbackRate.value = rate;
 
   const gain = audioContext.createGain();
-  gain.gain.value = masterGain * dbToGain(trimDb) * derived.gain;
+  gain.gain.value = level;
 
   source.connect(gain);
   gain.connect(getOutputBus(audioContext));

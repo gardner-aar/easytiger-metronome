@@ -53,6 +53,7 @@ import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
+import { renderSynthKits } from '../audio/synthBank';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
 import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
@@ -219,7 +220,8 @@ export function MainScreen() {
   }, [darken]);
 
   // Fetch + decode the sample Click-Kits once, shortly after mount, the
-  // persisted kit first (see sampleBank.ts). Deliberately not awaited by
+  // persisted kit first (see sampleBank.ts), and pre-render the synth kits
+  // (synthBank.ts, an OfflineAudioContext -- no gesture needed either). Deliberately not awaited by
   // anything on the Play path: until a kit's buffers are ready the scheduler
   // plays the fallback synth instead (scheduleKitClick), so a slow or failed
   // load can never delay or break the click. The AudioContext already exists
@@ -231,6 +233,7 @@ export function MainScreen() {
   // effect run costs nothing.
   useEffect(() => {
     const timer = setTimeout(() => {
+      void renderSynthKits(getAudioContext());
       void preloadClickKits(getAudioContext(), persisted.clickConfig.clickKit);
     }, 0);
     return () => clearTimeout(timer);

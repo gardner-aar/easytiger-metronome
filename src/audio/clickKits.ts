@@ -159,3 +159,4 @@ export const CLICK_KITS: Record<ClickKitKey, ClickKit> = {
 // (still loading, failed to fetch/decode). Never silence: a metronome that
 // doesn't click is worse than one that clicks in the wrong voice.
 export const FALLBACK_SYNTH_KIT: SynthKit = SYNTH1;
+export const FALLBACK_SYNTH_KEY: ClickKitKey = 'synth1';
