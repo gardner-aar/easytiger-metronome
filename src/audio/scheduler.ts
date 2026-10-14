@@ -620,18 +620,33 @@ export class MetronomeScheduler {
     const isBeatStart = this.subIndex === 0;
     const countPosition = count !== null ? this.beatPosition : null;
 
+    // Volume 0 sounds nothing at all: the synth and drum envelopes ramp
+    // exponentially, so their level can't go below a 0.0001 (-80dB) floor,
+    // which was audible with the phone turned all the way up (2026-10-13).
+    const audible = !silent && this.volume > 0;
+    // Sounds start on a whole sample frame (at most half a frame, ~10us, off
+    // the grid; nextNoteTime itself stays exact, so the tempo can't drift).
+    // A real iPhone recording (2026-10-13, Synth 2, 126 BPM Sub 2) had 2 beats
+    // in every 7 ~4dB louder with a slower decay. 22857.14 frames a beat at
+    // 48kHz repeats its sub-frame offset every 7 beats, so most likely Safari
+    // renders the envelope differently by where between two frames a click
+    // starts (Chrome's offline render is flat -- not confirmed in WebKit). On
+    // a whole frame every click starts the same way.
+    const rate = this.audioContext.sampleRate;
+    const soundTime = Math.round(this.nextNoteTime * rate) / rate;
+
     const cancels: Array<() => void> = [];
-    if (silent) {
+    if (!audible) {
       // Nothing to sound, so nothing to commit or cancel.
     } else if (isDrums) {
       for (const hit of groove.hits(countPosition ?? 0, this.subIndex)) {
-        const sound = scheduleDrumHit(this.audioContext, this.nextNoteTime, hit.instrument, this.volume, hit.velocity);
+        const sound = scheduleDrumHit(this.audioContext, soundTime, hit.instrument, this.volume, hit.velocity);
         cancels.push(() => sound.cancel());
       }
     } else {
       const sound = scheduleKitClick(
         this.audioContext,
-        this.nextNoteTime,
+        soundTime,
         this.clickKit,
         clickRole(isBeatStart, countPosition),
         this.volume,
@@ -640,8 +655,10 @@ export class MetronomeScheduler {
       cancels.push(() => sound.cancel());
     }
 
-    if (!silent) {
+    if (audible) {
       this.committed.push({
+        // The grid time, not soundTime: tryApplyEarly matches committed
+        // slices against grid times.
         time: this.nextNoteTime,
         cancel: () => cancels.forEach((cancel) => cancel()),
       });

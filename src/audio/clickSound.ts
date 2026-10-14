@@ -220,7 +220,8 @@ export function playTapClick(audioContext: AudioContext, masterGain: number): vo
   const source = audioContext.createBufferSource();
   source.buffer = tapClickBuffer(audioContext);
   const gain = audioContext.createGain();
-  gain.gain.value = Math.max(TAP_CLICK_PRESET.gain * masterGain, 0.0001);
+  // No floor (unlike scheduleClick's exponential envelope): volume 0 is silent.
+  gain.gain.value = TAP_CLICK_PRESET.gain * masterGain;
   source.connect(gain);
   // Straight to the destination, not the shared output chain: the Filter is a
   // listener preference for the metronome's own sound, and this ping has to
