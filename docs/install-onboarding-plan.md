@@ -1,0 +1,87 @@
+# Install / onboarding plan (brainstorm, 2026-10-15)
+
+Status: ideas only, nothing implemented. Came from a tester (technical, first PWA install) on 2026-10-14:
+(1) the written install steps were dense/overwhelming; (2) the Safari tab and the installed app look almost
+identical, and he ended up back in the Safari tab thinking it was the installed app.
+
+Current code: `src/pwa/InstallBanner.tsx`, `src/pwa/installContext.ts`, `src/settings/pages/InstallPage.tsx`,
+`src/pwa/DesktopPanel.tsx`; docs/Features.md "Install help".
+
+## Model: places + handoffs
+
+| Place | Its one job | Handoff out |
+|---|---|---|
+| Desktop | Get it onto the phone | QR -> phone browser |
+| Phone browser | Lobby: try it, then install | Share sheet -> Home Screen (Safari's UI, not ours) |
+| Installed | The real app | Returning later: Home Screen icon or app switcher (where the tester got lost) |
+| Detours | In-app browsers, Chrome on iOS | -> open in Safari |
+
+Two iOS facts drive everything:
+- Safari can't know when the install is done (no `appinstalled`, no `beforeinstallprompt` on iOS).
+- The installed app has separate storage from Safari, so the Safari copy can't learn it was installed and settings
+  don't carry over.
+
+So the app can't follow the user through the install; each place has to look clearly like what it is and show one
+obvious next action.
+
+## Pain point 1: dense instructions
+
+Common iOS PWA patterns (Pinterest, X Lite, Starbucks, the `pwa-install` library):
+1. Pictures, not prose: a small bottom card with the real Safari buttons, as a short looping clip or 2-3 screenshots,
+   one line each ("Tap ⋯ -> Share -> Add to Home Screen").
+2. One action at a time, in a bottom sheet near Safari's toolbar. No arrow pointing at the button: iOS 26 has three
+   toolbar layouts (Compact, Bottom, Top), so it would often point at the wrong place.
+3. Hide the caveats behind a "Trouble?" link ("Not there? Scroll down", the older-iPhone variant, other browsers). Move
+   "Good to know" out of the install flow, and turn the useful items into things the app does itself (below).
+4. Show the real icon in the last step: "Find this tiger, **EasyTiger**, on your Home Screen."
+
+Recommendation: replace the banner's "How" with a compact install sheet: 3 large picture-steps with ~5 words each, plus
+the icon, and a big **"I've added it"** button. This means dropping the earlier "no screenshots for beta" decision.
+Screenshots go stale with each iOS release; retake them each year.
+
+## Pain point 2: browser vs. installed look the same
+
+Make the browser version look visibly different; the installed one stays clean, like a native app.
+1. **A slim, permanent "In Safari" strip in browser mode only** (e.g. "Browser version · Get the app", inverse colors),
+   which opens the install sheet. Costs one line of height (already lost to `100svh`). Unlike the current banner it
+   never goes away after 3 sessions: its job is telling the user where they are, not prompting them.
+2. **A screen after the install:** "I've added it" saves a flag in Safari's storage. From then on the Safari copy opens
+   to a full page: "EasyTiger is on your Home Screen -- open it there" with the icon, and a small "Use in browser
+   anyway" link. Also say "you can close this Safari tab" in the last install step. This is the one that would have
+   prevented the tester's confusion.
+3. **A welcome on the installed app's first launch:** "✓ You're in the app. Works offline. Open it from your Home Screen
+   from now on." Easy, since the installed app's storage starts empty.
+
+Do all three.
+
+## Other issues to plan for
+
+1. **The silent switch mutes the click.** Safari 17+ has `navigator.audioSession.type = 'playback'`, which makes Web
+   Audio play even on silent. Not used anywhere in `src` (checked 2026-10-15). Probably the highest-value item: a
+   teacher who hears no sound assumes it's broken. Feature-detect it (not on iOS 16.4), keep the hint as a fallback,
+   test on a device.
+2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
+   or pass settings in the URL. The URL route depends on whether iOS installs from the current URL or from the
+   manifest's `start_url: '/'` -- needs a device test. For now, drop it from the up-front reading.
+3. **Offline readiness, shown instead of explained.** Replace "Open it once with internet on" with a small
+   "✓ Ready offline" once the service worker has finished caching, or "Finishing setup… stay online" until then.
+4. **Desktop -> phone.** Let the QR carry `?via=desktop` so the phone opens straight to the install sheet ("Welcome! One
+   more step").
+5. **Teacher -> student** is probably the main way new users arrive. A "Share with a student" QR in the installed app:
+   the student scans the teacher's phone and lands on the install sheet.
+6. **In-app browsers** (links from Gmail, Slack, Instagram): make it a full-screen block, not a banner, since they can't
+   install from there at all. Links from Messages open in Safari, which is fine.
+7. **The current banner disappears too readily** (closes on playback, after 3 sessions, on dismiss). Item 1 of pain
+   point 2 fixes this.
+8. **Wake lock** silently does nothing when installed on iOS before 18.4. One line on the first-launch welcome, for
+   those devices only.
+9. **iOS 16.x** Safari's share-sheet layout differs from iOS 26 (Share sits directly in the toolbar). The pictures need
+   two versions, picked by iOS version. Untested on any real device.
+
+## Suggested order
+
+1. Audio session (silent switch).
+2. Permanent browser strip, post-install screen, first-launch welcome.
+3. Picture-based install sheet.
+4. QR `?via=desktop` and the student-share QR.
+5. Settings carry-over (after the `start_url` device test).
