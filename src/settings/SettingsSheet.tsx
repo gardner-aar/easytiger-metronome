@@ -7,6 +7,7 @@ import type { ColorName, Vividness } from './explorerPalettes';
 import type { Theme } from './theme';
 import { AdvancedMenu } from './pages/AdvancedMenu';
 import { AudioPage } from './pages/AudioPage';
+import { AudioSessionPage } from './pages/AudioSessionPage';
 import { BackupPage } from './pages/BackupPage';
 import { ColorPage } from './pages/ColorPage';
 import { DebugPage } from './pages/DebugPage';
@@ -29,6 +30,7 @@ const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
   install: 'root',
   advanced: 'root',
   advAudio: 'advanced',
+  advAudioSession: 'advanced',
   advDebug: 'advanced',
   advBackup: 'advanced',
   infoLogs: 'advDebug',
@@ -158,6 +160,8 @@ export function SettingsSheet(props: SettingsSheetProps) {
           clickKit={props.clickKit}
         />
       );
+    case 'advAudioSession':
+      return <AudioSessionPage {...nav} />;
     case 'advDebug':
       return (
         <DebugPage

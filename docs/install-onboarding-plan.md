@@ -60,6 +60,22 @@ Do all three.
    Audio play even on silent. Not used anywhere in `src` (checked 2026-10-15). Probably the highest-value item: a
    teacher who hears no sound assumes it's broken. Feature-detect it (not on iOS 16.4), keep the hint as a fallback,
    test on a device.
+   **But `'playback'` doesn't mix with other apps** (per the spec; iOS's Playback category without mix-with-others).
+   Starting Spotify would stop the clicks (AudioContext interrupted), starting the metronome would pause Spotify, and
+   even Tap Tempo's ping would probably pause the song a teacher is tapping along to in order to find its BPM. Today's
+   default (`'auto'`, roughly ambient) mixes but obeys the silent switch. The web API has no "ignore the switch *and*
+   mix" option, so this is a trade-off:
+
+   | | Silent switch on | Playing along with Spotify / YouTube |
+   |---|---|---|
+   | `auto` (today) | No sound | Works |
+   | `playback` | Works | Pauses the other app |
+
+   Options: a "Play with music apps" setting (pick the default by which case is more common); keep `auto` and rely on
+   a silent-switch hint; and/or switch the type at runtime before `resume()` (does a mid-session change take effect?).
+   Device test page: Settings > Advanced > Audio Session (`AudioSessionPage.tsx`, buttons for auto / ambient /
+   playback, not saved, logged as `[audioSession]`). To check in each mode: silent switch, Spotify then metronome,
+   metronome then Spotify (does our scheduler recover from `'interrupted'`?), Spotify + Tap Tempo.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
    or pass settings in the URL. The URL route depends on whether iOS installs from the current URL or from the
    manifest's `start_url: '/'` -- needs a device test. For now, drop it from the up-front reading.

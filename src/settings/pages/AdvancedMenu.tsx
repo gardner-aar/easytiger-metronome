@@ -6,6 +6,7 @@ import type { PageProps, SettingsPage } from './types';
 // Spacing and Fonts 2026-10-06.)
 const ADVANCED_GROUPS: readonly { page: SettingsPage; label: string }[] = [
   { page: 'advAudio', label: 'Audio' },
+  { page: 'advAudioSession', label: 'Audio Session' },
   { page: 'advDebug', label: 'Debug' },
   { page: 'advBackup', label: 'Backup & Restore' },
 ];

@@ -9,6 +9,7 @@ export type SettingsPage =
   | 'advanced'
   // Settings > Advanced's drill-down groups, then the pages under them.
   | 'advAudio'
+  | 'advAudioSession'
   | 'advDebug'
   | 'advBackup'
   | 'infoLogs'

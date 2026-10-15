@@ -1,0 +1,42 @@
+import { useState } from 'react';
+import { CheckIcon } from '../../components/icons';
+import {
+  AUDIO_SESSION_TYPES,
+  getAudioSessionType,
+  isAudioSessionSupported,
+  setAudioSessionType,
+} from '../../audio/audioSession';
+import { SettingsPageShell } from '../settingsParts';
+import type { PageProps } from './types';
+
+// Device test (2026-10-15): which navigator.audioSession.type lets the click
+// play through the silent switch, and which still mixes with Spotify? Not
+// saved -- a reload goes back to the browser's default. Each change is in Info
+// Logs ([audioSession]).
+export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
+  const supported = isAudioSessionSupported();
+  const [current, setCurrent] = useState(getAudioSessionType);
+
+  return (
+    <SettingsPageShell title="Audio Session" advanced onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
+      {supported ? (
+        <ul className="settings-list">
+          {AUDIO_SESSION_TYPES.map((type) => (
+            <li key={type}>
+              <button type="button" className="settings-row" onClick={() => setCurrent(setAudioSessionType(type))}>
+                <span>{type}</span>
+                {current === type && <CheckIcon className="settings-row__check" />}
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="settings-hint">This browser has no navigator.audioSession (Safari 17+ only).</p>
+      )}
+      <p className="settings-hint">
+        Test only, not saved. playback: plays with the silent switch on, but stops (or is stopped by) Spotify. auto /
+        ambient: mixes with other apps, silent switch mutes. Current type: {current ?? 'n/a'}.
+      </p>
+    </SettingsPageShell>
+  );
+}
