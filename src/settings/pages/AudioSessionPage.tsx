@@ -11,8 +11,8 @@ import type { PageProps } from './types';
 
 // Device test (2026-10-15): which navigator.audioSession.type lets the click
 // play through the silent switch, and which still mixes with Spotify? Not
-// saved -- a reload goes back to the browser's default. Each change is in Info
-// Logs ([audioSession]).
+// saved -- a reload goes back to the app's default (DEFAULT_AUDIO_SESSION_TYPE).
+// Each change is in Info Logs ([audioSession]).
 export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
   const supported = isAudioSessionSupported();
   const [current, setCurrent] = useState(getAudioSessionType);
@@ -34,8 +34,9 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
         <p className="settings-hint">This browser has no navigator.audioSession (Safari 17+ only).</p>
       )}
       <p className="settings-hint">
-        Test only, not saved. playback: plays with the silent switch on, but stops (or is stopped by) Spotify. auto /
-        ambient: mixes with other apps, silent switch mutes. Current type: {current ?? 'n/a'}.
+        Test only, not saved: a reload goes back to playback (the default). playback: plays with the silent switch on,
+        but stops (or is stopped by) Spotify. auto / ambient: mixes with other apps, silent switch mutes. Current type:{' '}
+        {current ?? 'n/a'}.
       </p>
     </SettingsPageShell>
   );

@@ -33,14 +33,11 @@ export function getAudioContext(): AudioContext {
       info('[audioEngine] AudioContext statechange ->', audioContext?.state);
     });
 
-    // iOS suspends the AudioContext when the tab/PWA is backgrounded; resume
-    // it as soon as the page is visible again so the next tap-to-play isn't
-    // fighting a suspended context (see docs/Implementation.md "warm up" note).
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && audioContext?.state === 'suspended') {
-        void audioContext.resume();
-      }
-    });
+    // No resume on returning to the page (removed 2026-10-15): the metronome
+    // stops when the page is hidden (useMetronomeEngine), so there's nothing to
+    // bring back, and under the 'playback' audio session a resume without a
+    // tap could pause another app's music just because the app came back on
+    // screen. Every control resumes from its own gesture.
   }
   return audioContext;
 }

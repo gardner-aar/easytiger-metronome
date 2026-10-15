@@ -79,8 +79,17 @@ Do all three.
    **Tested 2026-10-15 (iPhone, iOS 26.6.2): `playback` plays through Silent mode.** It also brings up a Now Playing
    entry in the Dynamic Island, whose Pause froze the click and animations while the Play button still showed Stop.
    Now `src/pwa/mediaSession.ts` wires those controls to play/stop (title "N BPM", app icon artwork), and
-   `useMetronomeEngine` stops for real if the context leaves `running` while playing with the page visible.
-   Untested on device.
+   `useMetronomeEngine` stops for real if the context leaves `running` while playing.
+   **Second device test, same day:** the tiger icon shows in the Notch, and tapping it shows the BPM. But with the app
+   in the background the clicks got very slow, then returned to the right tempo back in the app: iOS throttles a
+   hidden page's timers to about one a second, and the main-thread scheduler skips every click it wakes up too late
+   for. `auto` never showed this because iOS suspends the audio in the background there.
+   **Decided 2026-10-15: `playback` is the default (set at startup, `applyDefaultAudioSessionType` in `main.tsx`), and
+   the click plays only while the app is on screen.** Going hidden is a real Stop in every mode, the Notch's Play is
+   ignored while hidden, and audioEngine no longer resumes the context on return. Background playback and mixing are
+   left for a native version (an AudioWorklet scheduler would also fix the throttling). Untested on device. Still
+   to check: Spotify + Tap Tempo (does the ping pause the song?), and Settings > Install App's "No sound? Check the
+   silent switch" line, which is now only true on iOS 16.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
    or pass settings in the URL. The URL route depends on whether iOS installs from the current URL or from the
    manifest's `start_url: '/'` -- needs a device test. For now, drop it from the up-front reading.

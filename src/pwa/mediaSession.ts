@@ -3,7 +3,7 @@ import { error, info } from '../debug/log';
 
 // The iOS Now Playing controls (Dynamic Island / Notch, Lock Screen, Control
 // Center), via the Media Session API. They appear once the audio session is
-// 'playback' (Settings > Advanced > Audio Session, 2026-10-15). Without
+// 'playback' (the default since 2026-10-15, audioSession.ts). Without
 // handlers, their Pause suspended the AudioContext behind our back: the click
 // and the animations (which read the audio clock) froze while the Play button
 // still showed Stop. With these, Pause/Play/Stop call the same play/stop as
@@ -37,6 +37,11 @@ export function useMediaSession(isPlaying: boolean, bpm: number, play: () => Pro
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
     setHandler('play', () => {
+      // The click plays only while the app is on screen (useMetronomeEngine).
+      if (document.visibilityState === 'hidden') {
+        info('[mediaSession] play from the system controls ignored -- app not on screen');
+        return;
+      }
       info('[mediaSession] play from the system controls');
       playRef.current().catch((err: unknown) => error('[mediaSession] play() failed', err));
     });

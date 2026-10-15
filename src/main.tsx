@@ -1,5 +1,6 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import { applyDefaultAudioSessionType } from './audio/audioSession'
 import { error, info } from './debug/log'
 import { installRotationMonitor } from './debug/rotationMonitor'
 import { captureInstallPrompt, getInstallContext } from './pwa/installContext'
@@ -23,6 +24,9 @@ try {
 }
 
 installRotationMonitor()
+
+// Plays through the silent switch (audioSession.ts).
+applyDefaultAudioSessionType()
 
 // Before React mounts: Chrome's beforeinstallprompt can fire early and is
 // never repeated. The context line tells a beta tester's Info Logs apart:
