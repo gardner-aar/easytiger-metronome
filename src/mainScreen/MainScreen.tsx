@@ -52,6 +52,7 @@ import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } 
 import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
+import { useMediaSession } from '../pwa/mediaSession';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
 import { renderSynthKits } from '../audio/synthBank';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
@@ -189,6 +190,8 @@ export function MainScreen() {
 
   // Screen stays on while playing and stayAwakeMinutes after Stop.
   useScreenWakeLock(isPlaying, stayAwakeMinutes);
+  // The iOS Now Playing controls (Notch, Lock Screen) start/stop like Play.
+  useMediaSession(isPlaying, bpm, play, stop);
 
   useEffect(() => {
     setEngineBpm(bpm);

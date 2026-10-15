@@ -100,5 +100,34 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     };
   }, []);
 
+  // Safety net: if the AudioContext stops running while we're playing and the
+  // page is in view, something outside the app paused it (the iOS Now Playing
+  // controls' Pause when our Media Session handler isn't called, Siri, another
+  // app taking the audio). Its clock is frozen, so the click and the
+  // animations have stopped -- Stop for real so the Play button agrees. While
+  // the page is hidden it's left alone: audioEngine's visibilitychange resume
+  // picks it up again on return, as before. 'interrupted' is Safari's own
+  // state, not in TS's AudioContextState.
+  const isPlayingRef = useRef(false);
+  useEffect(() => {
+    isPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+  useEffect(() => {
+    const ctx = getAudioContext();
+    const onStateChange = () => {
+      const state = ctx.state as string;
+      if (state === 'running' || !isPlayingRef.current) return;
+      if (document.visibilityState !== 'visible') {
+        info(`[useMetronomeEngine] AudioContext ${state} while playing, page hidden -- left playing`);
+        return;
+      }
+      info(`[useMetronomeEngine] AudioContext ${state} while playing -- stopping so the UI matches`);
+      schedulerRef.current?.stop();
+      setIsPlaying(false);
+    };
+    ctx.addEventListener('statechange', onStateChange);
+    return () => ctx.removeEventListener('statechange', onStateChange);
+  }, []);
+
   return { isPlaying, play, stop, setBpm, setVolume, setPattern, setClickKit, setClickRoleGainsDb, setSoundMode, setGroove, getScheduler };
 }

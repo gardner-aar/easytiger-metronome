@@ -76,6 +76,11 @@ Do all three.
    Device test page: Settings > Advanced > Audio Session (`AudioSessionPage.tsx`, buttons for auto / ambient /
    playback, not saved, logged as `[audioSession]`). To check in each mode: silent switch, Spotify then metronome,
    metronome then Spotify (does our scheduler recover from `'interrupted'`?), Spotify + Tap Tempo.
+   **Tested 2026-10-15 (iPhone, iOS 26.6.2): `playback` plays through Silent mode.** It also brings up a Now Playing
+   entry in the Dynamic Island, whose Pause froze the click and animations while the Play button still showed Stop.
+   Now `src/pwa/mediaSession.ts` wires those controls to play/stop (title "N BPM", app icon artwork), and
+   `useMetronomeEngine` stops for real if the context leaves `running` while playing with the page visible.
+   Untested on device.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
    or pass settings in the URL. The URL route depends on whether iOS installs from the current URL or from the
    manifest's `start_url: '/'` -- needs a device test. For now, drop it from the up-front reading.
