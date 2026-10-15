@@ -4,7 +4,7 @@ import type { MetronomeScheduler } from '../audio/scheduler';
 import { MM_TICKS, nearestMMIndex } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
-import { BeatProgress, mostRecentBeat } from './animTiming';
+import { BeatProgress, mostRecentBeat, takeSkipStopTransition } from './animTiming';
 import './animCommon.css';
 import './PendulumAnimation.css';
 
@@ -229,6 +229,16 @@ export function PendulumAnimation({
       // rate all the way to the far side, which can feel like a long wait
       // at slow tempos for what was a very recent Stop press.
       if (wasPlaying && !playing) {
+        // A Stop made off screen (animTiming.ts): settle at once on the side
+        // the swing was nearer, with no finish or fall-back on return.
+        if (takeSkipStopTransition()) {
+          stopModeRef.current = 'none';
+          restSideRef.current = progress < 0.5 ? mainSideRef.current : mainSideRef.current === 1 ? -1 : 1;
+          lastBeatTimeRef.current = null;
+          applyAngle(restAngle());
+          rafId = requestAnimationFrame(frame);
+          return;
+        }
         if (progress < STOP_FALLBACK_THRESHOLD) {
           stopModeRef.current = 'fallback';
           fallbackStartProgressRef.current = progress;

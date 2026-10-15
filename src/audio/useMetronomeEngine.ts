@@ -3,6 +3,7 @@ import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
 import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
+import { setSkipStopTransition } from '../animation/animTiming';
 import { error, info } from '../debug/log';
 
 // Owns the scheduler as a ref, not React state — per CLAUDE.md, audio timing
@@ -41,6 +42,7 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
       info('[useMetronomeEngine] play() resolved with the page hidden -- not starting');
       return;
     }
+    setSkipStopTransition(false);
     getScheduler().start();
     setIsPlaying(true);
   }, [getScheduler]);
@@ -128,6 +130,8 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     const ctx = getAudioContext();
     const stopFromOutside = (reason: string) => {
       info(`[useMetronomeEngine] ${reason} while playing -- stopping`);
+      // Off screen: the animation snaps to rest rather than finishing on return.
+      if (document.visibilityState === 'hidden') setSkipStopTransition(true);
       schedulerRef.current?.stop();
       setIsPlaying(false);
     };

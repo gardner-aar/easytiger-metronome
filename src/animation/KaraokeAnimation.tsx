@@ -3,7 +3,7 @@ import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
-import { BeatProgress, mostRecentBeat, mostRecentSlice, subdivisionFractions } from './animTiming';
+import { BeatProgress, mostRecentBeat, mostRecentSlice, subdivisionFractions, takeSkipStopTransition } from './animTiming';
 import { KARAOKE_LOOK, type KaraokeLook } from './karaokeLook';
 import './animCommon.css';
 import './KaraokeAnimation.css';
@@ -425,9 +425,10 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       } else {
         if (wasPlaying && last) {
           // Stop: hop home to the first box -- mid-wrap, from whichever ball
-          // is on screen (past the right edge, that's the wrapped one).
+          // is on screen (past the right edge, that's the wrapped one). Not
+          // for a Stop made off screen: it's already home (animTiming.ts).
           const fromX = last.wrap && last.x > lay.viewRight ? last.x - lay.viewWidth : last.x;
-          stopHop = { fromX, fromY: last.y, start: now };
+          if (!takeSkipStopTransition()) stopHop = { fromX, fromY: last.y, start: now };
           progress.reset();
           last = null;
         }

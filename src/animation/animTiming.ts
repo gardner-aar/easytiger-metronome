@@ -7,6 +7,25 @@ import type { MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValu
 // waiting on the lookahead queue to reach the next beat (see CLAUDE.md's
 // animation-sync rule).
 
+// A Stop made while the app was off screen (useMetronomeEngine, 2026-10-15)
+// shouldn't play its stop transition on return: animation frames don't run
+// while hidden, so the Bounce hop / Pendulum finish would only start when the
+// app comes back, which reads as stale. useMetronomeEngine marks such a stop
+// and Play clears it; an animation's frame loop takes it on the stop's
+// falling edge and snaps to rest instead. Only one animation is mounted at a
+// time, so taking it clears it.
+let skipStopTransition = false;
+
+export function setSkipStopTransition(skip: boolean): void {
+  skipStopTransition = skip;
+}
+
+export function takeSkipStopTransition(): boolean {
+  const skip = skipStopTransition;
+  skipStopTransition = false;
+  return skip;
+}
+
 // The beat most recently on-or-before "now" -- i.e. whichever beat's click
 // most recently fired.
 export function mostRecentBeat(getScheduler: () => MetronomeScheduler, now: number): ScheduledBeat | null {
