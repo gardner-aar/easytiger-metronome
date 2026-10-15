@@ -8,10 +8,12 @@ import { error, info } from '../debug/log';
 // and the animations (which read the audio clock) froze while the Play button
 // still showed Stop. With these, Pause/Play/Stop call the same play/stop as
 // the Play button. The title shows the BPM and the artwork is the app icon.
-// Unverified on a device: whether iOS calls these for Web Audio-only playback
-// (it does for <audio>/<video>), whether Play from there counts as a gesture
-// for resume(), and whether the artwork replaces the compact Notch icon.
-// useMetronomeEngine's statechange safety net covers the cases these miss.
+// On a real iPhone (iOS 26.6.2, 2026-10-15) the metadata works (the tiger in
+// the Notch, the BPM when expanded), but iOS never called these handlers for
+// Web Audio-only playback: its Pause/Play suspend and resume the AudioContext
+// directly. useMetronomeEngine's statechange safety net turns that Pause into
+// a real Stop; a Play then only resumes an idle context (silence, the button
+// still shows Play). Kept for browsers that do call them.
 
 const ARTWORK: MediaImage[] = [
   { src: `${import.meta.env.BASE_URL}icon-192.png`, sizes: '192x192', type: 'image/png' },

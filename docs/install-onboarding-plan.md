@@ -87,7 +87,10 @@ Do all three.
    **Decided 2026-10-15: `playback` is the default (set at startup, `applyDefaultAudioSessionType` in `main.tsx`), and
    the click plays only while the app is on screen.** Going hidden is a real Stop in every mode, the Notch's Play is
    ignored while hidden, and audioEngine no longer resumes the context on return. Background playback and mixing are
-   left for a native version (an AudioWorklet scheduler would also fix the throttling). Untested on device. Still
+   left for a native version (an AudioWorklet scheduler would also fix the throttling). Device-tested the same day:
+   going hidden stops it; the Notch's Play/Pause in the background make no sound, but iOS never calls our Media
+   Session handlers -- Info Logs show only `[audioEngine] AudioContext statechange -> "suspended"` / `"running"`, so
+   iOS suspends/resumes the context itself. Still
    to check: Spotify + Tap Tempo (does the ping pause the song?), and Settings > Install App's "No sound? Check the
    silent switch" line, which is now only true on iOS 16.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
