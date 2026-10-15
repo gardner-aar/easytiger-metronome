@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { error as logError, info } from '../debug/log';
+import { SHOW_UPDATE_BANNER_EVENT } from './checkForUpdate';
 import { UPDATE_KEY_EVENT } from './updateKey';
 import './PwaUpdatePrompt.css';
 
@@ -144,6 +145,12 @@ export function PwaUpdatePrompt() {
     window.addEventListener(UPDATE_KEY_EVENT, onKey);
     return () => window.removeEventListener(UPDATE_KEY_EVENT, onKey);
   }, []);
+  // Settings > Check for Updates found a version already waiting (checkForUpdate.ts).
+  useEffect(() => {
+    const onShow = () => setNeedRefresh(true);
+    window.addEventListener(SHOW_UPDATE_BANNER_EVENT, onShow);
+    return () => window.removeEventListener(SHOW_UPDATE_BANNER_EVENT, onShow);
+  }, [setNeedRefresh]);
   useEffect(() => {
     if (!keyToast || keyToast === 'Checking for updates…') return;
     const timer = setTimeout(() => setKeyToast(null), KEY_TOAST_DURATION_MS);

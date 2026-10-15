@@ -13,7 +13,7 @@ import type { SettingsPage } from './types';
 // come back to a stale "Checked just now" days later.
 const UPDATE_CHECK_STATUS_DURATION_MS = 3000;
 
-type UpdateCheckStatus = 'idle' | 'checking' | 'checked' | 'error';
+type UpdateCheckStatus = 'idle' | 'checking' | 'found' | 'latest' | 'error';
 
 // Settings > Color's row value, in on-screen order (animation area first).
 function colorSummary(main: ColorName, anim: ColorName, vividness: Vividness): string {
@@ -49,7 +49,7 @@ export function RootPage({
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
 
   useEffect(() => {
-    if (updateCheckStatus !== 'checked' && updateCheckStatus !== 'error') return;
+    if (updateCheckStatus === 'idle' || updateCheckStatus === 'checking') return;
     const timer = setTimeout(() => setUpdateCheckStatus('idle'), UPDATE_CHECK_STATUS_DURATION_MS);
     return () => clearTimeout(timer);
   }, [updateCheckStatus]);
@@ -57,8 +57,8 @@ export function RootPage({
   async function handleCheckForUpdate() {
     setUpdateCheckStatus('checking');
     try {
-      await checkForUpdate();
-      setUpdateCheckStatus('checked');
+      const result = await checkForUpdate();
+      setUpdateCheckStatus(result === 'unavailable' ? 'error' : result);
     } catch {
       setUpdateCheckStatus('error');
     }
@@ -106,8 +106,11 @@ export function RootPage({
         >
           {updateCheckStatus === 'checking' ? 'Checking…' : 'Check for Updates'}
         </button>
-        {updateCheckStatus === 'checked' && (
-          <span className="settings-update__status">Checked -- new version will appear above if found</span>
+        {updateCheckStatus === 'found' && (
+          <span className="settings-update__status">New version found -- tap Reload above</span>
+        )}
+        {updateCheckStatus === 'latest' && (
+          <span className="settings-update__status">You're on the latest version</span>
         )}
         {updateCheckStatus === 'error' && <span className="settings-update__status">Couldn't check -- try again</span>}
       </div>
