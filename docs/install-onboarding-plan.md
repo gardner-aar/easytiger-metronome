@@ -110,6 +110,14 @@ Do all three.
    learns it's hidden). Try only if it bothers anyone. Still
    to check: Spotify + Tap Tempo (does the ping pause the song?), and Settings > Install App's "No sound? Check the
    silent switch" line, which is now only true on iOS 16.
+   **Hiding the Notch (in progress, 2026-10-15/16).** The Now Playing entry adds nothing (the click stops off screen,
+   so its Play is a dead button there) and shows even while the app is on screen. Device findings: with no metadata
+   at all (Settings > Advanced > Audio Session > Now Playing Info: Off, the default since `9da8b13`), iOS still shows
+   the tiger (its own entry, with the app icon) on a fresh launch's first Play, and a Stop never clears it. Switching
+   the type to ambient and back to playback by hand clears it (too quick a switch doesn't), and later Plays in
+   playback then left the Notch empty. Next test (`7afcde5`, Notch Reset: "1s after Play starts" / "On Stop", does
+   that switch by itself): does the tiger go and stay gone, and is there a click gap in Silent mode? If On Stop
+   works, prefer it; if only after-start works, do it once per launch. Then remove the test modes.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
    or pass settings in the URL. The URL route depends on whether iOS installs from the current URL or from the
    manifest's `start_url: '/'` -- needs a device test. For now, drop it from the up-front reading.
