@@ -96,7 +96,9 @@ Do all three.
    `'running'` (so `resumeAudioContext` returned early) but its clock had stopped once Spotify took the audio session,
    with no `statechange`. Fix: audioEngine suspends the context when the page goes hidden, so the next Play resumes it
    from the tap; and `resumeAudioContext` treats a "running" context whose output is >500ms stale
-   (`getOutputTimestamp`) as stalled and suspends + resumes it (logged as an error). Untested on device.
+   (`getOutputTimestamp`) as stalled and suspends + resumes it (logged as an error). The suspend-on-hidden fix is
+   confirmed on device (2026-10-15): Play after returning from Spotify clicks, and Spotify pauses, as expected with
+   `playback`. The stall check itself hasn't been seen to fire yet.
    **Stop animation on return (decided 2026-10-15, leave as is):** a Stop made off screen snaps Bounce/Pendulum to rest
    on the first frame back (`takeSkipStopTransition`, `animTiming.ts`), but returning shows the pre-switch pose for a
    moment first (the iOS app-switcher snapshot, then the page's last drawn frame) before the jump to rest. A possible
