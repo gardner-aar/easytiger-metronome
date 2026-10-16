@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { error, info } from '../debug/log';
 
 // The iOS Now Playing controls (Dynamic Island / Notch, Lock Screen, Control
@@ -14,11 +14,42 @@ import { error, info } from '../debug/log';
 // directly. useMetronomeEngine's statechange safety net turns that Pause into
 // a real Stop; a Play then only resumes an idle context (silence, the button
 // still shows Play). Kept for browsers that do call them.
+//
+// The Now Playing entry is useless here (the click stops off screen, so its
+// Play is a dead button there), and it shows even while the app is on screen.
+// iOS probably creates it for any 'playback' audio, metadata or not, so
+// Settings > Advanced > Audio Session has a test-only "Now Playing Info" mode
+// (2026-10-15, not saved) to find out what hides it:
+// - on: the metadata, playbackState and handlers above (the default);
+// - stopped: the same while playing, cleared on Stop (does the entry still
+//   linger after a stop?);
+// - off: never any metadata or handlers, playbackState 'none'.
 
 const ARTWORK: MediaImage[] = [
   { src: `${import.meta.env.BASE_URL}icon-192.png`, sizes: '192x192', type: 'image/png' },
   { src: `${import.meta.env.BASE_URL}icon-512.png`, sizes: '512x512', type: 'image/png' },
 ];
+
+export const NOW_PLAYING_MODES = ['on', 'stopped', 'off'] as const;
+export type NowPlayingMode = (typeof NOW_PLAYING_MODES)[number];
+
+let nowPlayingMode: NowPlayingMode = 'on';
+const modeListeners = new Set<() => void>();
+
+export function getNowPlayingMode(): NowPlayingMode {
+  return nowPlayingMode;
+}
+
+export function setNowPlayingMode(mode: NowPlayingMode): void {
+  info('[mediaSession] Now Playing mode ->', mode);
+  nowPlayingMode = mode;
+  modeListeners.forEach((listener) => listener());
+}
+
+function subscribeMode(listener: () => void): () => void {
+  modeListeners.add(listener);
+  return () => modeListeners.delete(listener);
+}
 
 function setHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null): void {
   try {
@@ -36,8 +67,10 @@ export function useMediaSession(isPlaying: boolean, bpm: number, play: () => Pro
     stopRef.current = stop;
   }, [play, stop]);
 
+  const mode = useSyncExternalStore(subscribeMode, getNowPlayingMode);
+
   useEffect(() => {
-    if (!('mediaSession' in navigator)) return;
+    if (!('mediaSession' in navigator) || mode === 'off') return;
     setHandler('play', () => {
       // The click plays only while the app is on screen (useMetronomeEngine).
       if (document.visibilityState === 'hidden') {
@@ -58,19 +91,19 @@ export function useMediaSession(isPlaying: boolean, bpm: number, play: () => Pro
       setHandler('pause', null);
       setHandler('stop', null);
     };
-  }, []);
+  }, [mode]);
+
+  const showInfo = mode === 'on' || (mode === 'stopped' && isPlaying);
 
   useEffect(() => {
     if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
-    navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${bpm} BPM`,
-      artist: 'EasyTiger Metronome',
-      artwork: ARTWORK,
-    });
-  }, [bpm]);
+    navigator.mediaSession.metadata = showInfo
+      ? new MediaMetadata({ title: `${bpm} BPM`, artist: 'EasyTiger Metronome', artwork: ARTWORK })
+      : null;
+  }, [bpm, showInfo]);
 
   useEffect(() => {
     if (!('mediaSession' in navigator)) return;
-    navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
-  }, [isPlaying]);
+    navigator.mediaSession.playbackState = showInfo ? (isPlaying ? 'playing' : 'paused') : 'none';
+  }, [isPlaying, showInfo]);
 }
