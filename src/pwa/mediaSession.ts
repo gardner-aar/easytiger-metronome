@@ -20,10 +20,14 @@ import { error, info } from '../debug/log';
 // iOS probably creates it for any 'playback' audio, metadata or not, so
 // Settings > Advanced > Audio Session has a test-only "Now Playing Info" mode
 // (2026-10-15, not saved) to find out what hides it:
-// - on: the metadata, playbackState and handlers above (the default);
+// - on: the metadata, playbackState and handlers above;
 // - stopped: the same while playing, cleared on Stop (does the entry still
 //   linger after a stop?);
-// - off: never any metadata or handlers, playbackState 'none'.
+// - off (the default since 2026-10-15): never any metadata or handlers,
+//   playbackState 'none'. On a real iPhone, switching to Off from On left the
+//   tiger up until a Stop, then the Notch stayed empty on every later Play --
+//   so iOS doesn't add an entry for 'playback' audio unless there's metadata.
+//   Next: confirm from a fresh launch, then remove the other modes.
 
 const ARTWORK: MediaImage[] = [
   { src: `${import.meta.env.BASE_URL}icon-192.png`, sizes: '192x192', type: 'image/png' },
@@ -33,7 +37,7 @@ const ARTWORK: MediaImage[] = [
 export const NOW_PLAYING_MODES = ['on', 'stopped', 'off'] as const;
 export type NowPlayingMode = (typeof NOW_PLAYING_MODES)[number];
 
-let nowPlayingMode: NowPlayingMode = 'on';
+let nowPlayingMode: NowPlayingMode = 'off';
 const modeListeners = new Set<() => void>();
 
 export function getNowPlayingMode(): NowPlayingMode {

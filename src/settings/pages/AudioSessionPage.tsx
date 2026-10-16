@@ -64,7 +64,7 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
         ))}
       </ul>
       <p className="settings-hint">
-        Test only, not saved: what the Notch / Lock Screen shows. Change it while stopped, then press Play. Each change
+        Test only, not saved: what the Notch / Lock Screen shows. A reload goes back to Off. Change it while stopped, then press Play. Each change
         is in Info Logs ([mediaSession]).
       </p>
     </SettingsPageShell>
