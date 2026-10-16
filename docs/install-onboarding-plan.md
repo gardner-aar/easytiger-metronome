@@ -99,6 +99,9 @@ Do all three.
    (`getOutputTimestamp`) as stalled and suspends + resumes it (logged as an error). The suspend-on-hidden fix is
    confirmed on device (2026-10-15): Play after returning from Spotify clicks, and Spotify pauses, as expected with
    `playback`. The stall check itself hasn't been seen to fire yet.
+   **Tap Tempo with music playing: deferred to a future version (2026-10-15).** On device, with Spotify playing, the
+   first Play or Tap takes ~1s (`resume() completed in 954.0ms`, vs ~100ms otherwise) and pauses Spotify. Ideas for
+   later: `ambient` just for Tap Tempo, or a "Play with music apps" setting.
    **Stop animation on return (decided 2026-10-15, leave as is):** a Stop made off screen snaps Bounce/Pendulum to rest
    on the first frame back (`takeSkipStopTransition`, `animTiming.ts`), but returning shows the pre-switch pose for a
    moment first (the iOS app-switcher snapshot, then the page's last drawn frame) before the jump to rest. A possible
