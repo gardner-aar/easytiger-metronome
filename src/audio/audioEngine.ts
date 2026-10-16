@@ -38,6 +38,18 @@ export function getAudioContext(): AudioContext {
     // bring back, and under the 'playback' audio session a resume without a
     // tap could pause another app's music just because the app came back on
     // screen. Every control resumes from its own gesture.
+    //
+    // Suspend on going hidden instead (2026-10-15). On a real iPhone, with
+    // Spotify started while we were in the background, the context still said
+    // 'running' on return but its clock had stopped (no statechange at all),
+    // so Play skipped resume() and nothing sounded or moved. Suspending gives
+    // up the audio session, and the next Play's resume() takes it back.
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden' && audioContext?.state === 'running') {
+        info('[audioEngine] page hidden -- suspending the AudioContext');
+        void audioContext.suspend();
+      }
+    });
   }
   return audioContext;
 }
@@ -85,9 +97,33 @@ export function getAudioContext(): AudioContext {
 // since that part of the fix is orthogonal and already proven necessary.
 let inFlightCount = 0;
 
+// How far behind the page clock the last rendered audio can be before a
+// 'running' context counts as stalled.
+const STALLED_OUTPUT_MS = 500;
+
+// A context that says 'running' but whose output stopped advancing (see the
+// visibilitychange suspend above: another app took the audio session and iOS
+// didn't tell us). getOutputTimestamp() isn't on every browser.
+// Returns how long it's been stalled, or null. A performanceTime of 0 means
+// nothing rendered yet (just resumed), not a stall.
+function stalledForMs(ctx: AudioContext): number | null {
+  if (typeof ctx.getOutputTimestamp !== 'function') return null;
+  const { performanceTime } = ctx.getOutputTimestamp();
+  if (!performanceTime) return null;
+  const behind = performance.now() - performanceTime;
+  return behind > STALLED_OUTPUT_MS ? behind : null;
+}
+
 export async function resumeAudioContext(): Promise<void> {
   const ctx = getAudioContext();
-  if (ctx.state === 'running') return;
+  if (ctx.state === 'running') {
+    const stalled = stalledForMs(ctx);
+    if (stalled === null) return;
+    // Suspend, then resume within this same gesture: queued in order, so the
+    // resume() below reactivates the session. Unverified on a device.
+    error(`[audioEngine] AudioContext running but stalled ${stalled.toFixed(0)}ms -- suspend + resume`);
+    void ctx.suspend();
+  }
 
   inFlightCount += 1;
   if (inFlightCount > 1) {

@@ -90,7 +90,19 @@ Do all three.
    left for a native version (an AudioWorklet scheduler would also fix the throttling). Device-tested the same day:
    going hidden stops it; the Notch's Play/Pause in the background make no sound, but iOS never calls our Media
    Session handlers -- Info Logs show only `[audioEngine] AudioContext statechange -> "suspended"` / `"running"`, so
-   iOS suspends/resumes the context itself. Still
+   iOS suspends/resumes the context itself.
+   **Bug found the same day (Spotify):** play, switch to Spotify and start a song, come back, press Play: the button
+   changed but there was no click and no animation, and Info Logs had nothing after the press. The context still said
+   `'running'` (so `resumeAudioContext` returned early) but its clock had stopped once Spotify took the audio session,
+   with no `statechange`. Fix: audioEngine suspends the context when the page goes hidden, so the next Play resumes it
+   from the tap; and `resumeAudioContext` treats a "running" context whose output is >500ms stale
+   (`getOutputTimestamp`) as stalled and suspends + resumes it (logged as an error). Untested on device.
+   **Stop animation on return (decided 2026-10-15, leave as is):** a Stop made off screen snaps Bounce/Pendulum to rest
+   on the first frame back (`takeSkipStopTransition`, `animTiming.ts`), but returning shows the pre-switch pose for a
+   moment first (the iOS app-switcher snapshot, then the page's last drawn frame) before the jump to rest. A possible
+   follow-up: have each animation write its rest pose straight to the DOM in the `visibilitychange` handler, not on the
+   next frame. That would likely shorten the freeze, probably not change the snapshot (taken before or as the page
+   learns it's hidden). Try only if it bothers anyone. Still
    to check: Spotify + Tap Tempo (does the ping pause the song?), and Settings > Install App's "No sound? Check the
    silent switch" line, which is now only true on iOS 16.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
