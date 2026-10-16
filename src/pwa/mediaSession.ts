@@ -1,4 +1,5 @@
 import { useEffect, useRef, useSyncExternalStore } from 'react';
+import { getAudioSessionType, setAudioSessionType } from '../audio/audioSession';
 import { error, info } from '../debug/log';
 
 // The iOS Now Playing controls (Dynamic Island / Notch, Lock Screen, Control
@@ -27,7 +28,14 @@ import { error, info } from '../debug/log';
 //   playbackState 'none'. On a real iPhone, switching to Off from On left the
 //   tiger up until a Stop, then the Notch stayed empty on every later Play --
 //   so iOS doesn't add an entry for 'playback' audio unless there's metadata.
-//   Next: confirm from a fresh launch, then remove the other modes.
+//   But from a fresh launch Off still showed the tiger (iOS makes its own
+//   entry, with the app icon), and a Stop never cleared it. Switching to
+//   'ambient' and back to 'playback' by hand did, if not done too quickly.
+//
+// So a second test-only choice, "Notch Reset", does that switch by itself:
+// 'ambient', then 'playback' again RESET_GAP_MS later, either RESET_AFTER_START_MS
+// after Play starts or on Stop. While it's 'ambient' the silent switch mutes
+// the click, so "after Play starts" can drop a click or two in Silent mode.
 
 const ARTWORK: MediaImage[] = [
   { src: `${import.meta.env.BASE_URL}icon-192.png`, sizes: '192x192', type: 'image/png' },
@@ -48,6 +56,36 @@ export function setNowPlayingMode(mode: NowPlayingMode): void {
   info('[mediaSession] Now Playing mode ->', mode);
   nowPlayingMode = mode;
   modeListeners.forEach((listener) => listener());
+}
+
+export const NOTCH_RESET_MODES = ['none', 'afterStart', 'onStop'] as const;
+export type NotchResetMode = (typeof NOTCH_RESET_MODES)[number];
+
+const RESET_AFTER_START_MS = 1000;
+const RESET_GAP_MS = 1000;
+
+let notchResetMode: NotchResetMode = 'none';
+
+export function getNotchResetMode(): NotchResetMode {
+  return notchResetMode;
+}
+
+export function setNotchResetMode(mode: NotchResetMode): void {
+  info('[mediaSession] Notch Reset mode ->', mode);
+  notchResetMode = mode;
+}
+
+// Returns a cancel function. Skipped unless the session is 'playback' (e.g.
+// not after a test switched it to ambient by hand).
+function resetNotch(reason: string): () => void {
+  if (getAudioSessionType() !== 'playback') return () => {};
+  info(`[mediaSession] Notch Reset (${reason}): ambient, then playback in ${RESET_GAP_MS}ms`);
+  setAudioSessionType('ambient');
+  const timer = setTimeout(() => setAudioSessionType('playback'), RESET_GAP_MS);
+  return () => {
+    clearTimeout(timer);
+    setAudioSessionType('playback');
+  };
 }
 
 function subscribeMode(listener: () => void): () => void {
@@ -96,6 +134,23 @@ export function useMediaSession(isPlaying: boolean, bpm: number, play: () => Pro
       setHandler('stop', null);
     };
   }, [mode]);
+
+  // Notch Reset (test only, see the top of the file). The cleanup puts
+  // 'playback' straight back if Play/Stop changes again mid-reset.
+  const wasPlayingRef = useRef(false);
+  useEffect(() => {
+    const wasPlaying = wasPlayingRef.current;
+    wasPlayingRef.current = isPlaying;
+    if (isPlaying && !wasPlaying && notchResetMode === 'afterStart') {
+      let cancelReset = () => {};
+      const timer = setTimeout(() => (cancelReset = resetNotch('after Play started')), RESET_AFTER_START_MS);
+      return () => {
+        clearTimeout(timer);
+        cancelReset();
+      };
+    }
+    if (!isPlaying && wasPlaying && notchResetMode === 'onStop') return resetNotch('Stop');
+  }, [isPlaying]);
 
   const showInfo = mode === 'on' || (mode === 'stopped' && isPlaying);
 
