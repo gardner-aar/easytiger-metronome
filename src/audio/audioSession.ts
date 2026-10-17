@@ -34,15 +34,57 @@ export function getAudioSessionState(): string | null {
   return getAudioSession()?.state ?? null;
 }
 
-// Debug (2026-10-16, the Dynamic Island investigation): every change of the
-// session's own state -- inactive / active / interrupted -- in Info Logs, the
-// closest thing we can read to what iOS thinks the app's audio is doing.
+// Debug (2026-10-16, the Dynamic Island investigation): every statechange
+// event in Info Logs, the closest thing we can read to what iOS thinks the
+// app's audio is doing. On iOS 18.7 the event fires but `state` is missing,
+// so each line also lists every attribute the session object really has.
+function describeSession(session: AudioSessionLike): string {
+  const parts: string[] = [];
+  for (const key in session) {
+    const value = (session as unknown as Record<string, unknown>)[key];
+    if (typeof value !== 'function' && value !== null) parts.push(`${key}=${String(value)}`);
+  }
+  return parts.join(' ') || '(no attributes)';
+}
+
 function logStateChanges(session: AudioSessionLike): void {
   if (typeof session.addEventListener !== 'function') return;
-  info(`[audioSession] state at startup: ${session.state ?? '?'}`);
-  session.addEventListener('statechange', () => {
-    info(`[audioSession] statechange -> ${session.state ?? '?'} (type=${session.type}, ${document.visibilityState})`);
+  info(`[audioSession] at startup: ${describeSession(session)}`);
+  session.addEventListener('statechange', (e) => {
+    info(`[audioSession] ${e.type} event: ${describeSession(session)} (${document.visibilityState})`);
   });
+}
+
+// Test only, not saved (2026-10-16, Settings > Advanced > Audio Session):
+// does an AudioContext that starts running under 'ambient', then switches to
+// 'playback', keep the Now Playing entry away? resumeAudioContext() calls
+// these around its resume(). Is the first click heard in Silent mode?
+let ambientResume = false;
+
+export function isAmbientResumeEnabled(): boolean {
+  return ambientResume;
+}
+
+export function setAmbientResumeEnabled(next: boolean): void {
+  info(`[audioSession] Resume under ambient -> ${next ? 'on' : 'off'}`);
+  ambientResume = next;
+}
+
+// Before a resume(): 'ambient' if the mode is on and the session is 'playback'.
+// Returns whether it switched (so the caller switches back).
+export function enterAmbientForResume(): boolean {
+  if (!ambientResume || getAudioSessionType() !== 'playback') return false;
+  info('[audioSession] Resume under ambient: ambient before resume()');
+  setAudioSessionType('ambient');
+  return true;
+}
+
+// Once the context is running: back to 'playback' (before the first click is
+// scheduled, so Silent mode doesn't mute it). Safe to call more than once.
+export function leaveAmbientAfterResume(why: string): void {
+  if (!ambientResume || getAudioSessionType() !== 'ambient') return;
+  info(`[audioSession] Resume under ambient: playback (${why})`);
+  setAudioSessionType('playback');
 }
 
 // Returns the type the browser reports after the change (it may refuse one).

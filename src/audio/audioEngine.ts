@@ -1,4 +1,5 @@
 import { error, info } from '../debug/log';
+import { enterAmbientForResume, leaveAmbientAfterResume } from './audioSession';
 import { getOutputBus } from './outputBus';
 
 declare global {
@@ -31,6 +32,9 @@ export function getAudioContext(): AudioContext {
     // `info` (always captured), not `debug`.
     audioContext.addEventListener('statechange', () => {
       info('[audioEngine] AudioContext statechange ->', audioContext?.state);
+      // Resume under ambient (test, audioSession.ts): also here, in case the
+      // resume() that started it never resolves (iOS, see below).
+      if (audioContext?.state === 'running') leaveAmbientAfterResume('context running');
     });
 
     // No resume on returning to the page (removed 2026-10-15): the metronome
@@ -134,8 +138,10 @@ export async function resumeAudioContext(): Promise<void> {
   // event -- exactly the resume() timing this bug report needs to be
   // captured even when Console Debug Logging was never turned on.
   info('[audioEngine] resume() requested, state=', ctx.state);
+  enterAmbientForResume();
   try {
     await ctx.resume();
+    leaveAmbientAfterResume('resume() completed');
     info(`[audioEngine] resume() completed in ${(performance.now() - start).toFixed(1)}ms`);
     // TS narrows ctx.state's type from the early-return guard above and
     // (incorrectly, since a real AudioContextState value can change
@@ -150,6 +156,7 @@ export async function resumeAudioContext(): Promise<void> {
       error('[audioEngine] resume() resolved but state is still', ctx.state);
     }
   } catch (err) {
+    leaveAmbientAfterResume('resume() rejected');
     error('[audioEngine] resume() rejected', err);
     throw err;
   } finally {

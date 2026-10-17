@@ -3,7 +3,9 @@ import { CheckIcon } from '../../components/icons';
 import {
   AUDIO_SESSION_TYPES,
   getAudioSessionType,
+  isAmbientResumeEnabled,
   isAudioSessionSupported,
+  setAmbientResumeEnabled,
   setAudioSessionType,
 } from '../../audio/audioSession';
 import {
@@ -41,6 +43,12 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
   const [current, setCurrent] = useState(getAudioSessionType);
   const [nowPlaying, setNowPlaying] = useState(getNowPlayingMode);
   const [notchReset, setNotchReset] = useState(getNotchResetMode);
+  const [ambientResume, setAmbientResume] = useState(isAmbientResumeEnabled);
+
+  function chooseAmbientResume(next: boolean) {
+    setAmbientResumeEnabled(next);
+    setAmbientResume(next);
+  }
 
   function chooseNotchReset(mode: NotchResetMode) {
     setNotchResetMode(mode);
@@ -72,6 +80,22 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
         Test only, not saved: a reload goes back to playback (the default). playback: plays with the silent switch on,
         but stops (or is stopped by) Spotify. auto / ambient: mixes with other apps, silent switch mutes. Current type:{' '}
         {current ?? 'n/a'}.
+      </p>
+
+      <h3 className="settings-section-title">Resume under ambient</h3>
+      <ul className="settings-list">
+        {[false, true].map((on) => (
+          <li key={String(on)}>
+            <button type="button" className="settings-row" onClick={() => chooseAmbientResume(on)}>
+              <span>{on ? 'On' : 'Off'}</span>
+              {ambientResume === on && <CheckIcon className="settings-row__check" />}
+            </button>
+          </li>
+        ))}
+      </ul>
+      <p className="settings-hint">
+        Test only, not saved (a reload goes back to Off): each resume of the audio starts under ambient, then switches
+        to playback once it's running. Does the tiger stay away, and is the first click heard in Silent mode?
       </p>
 
       <h3 className="settings-section-title">Now Playing Info</h3>
