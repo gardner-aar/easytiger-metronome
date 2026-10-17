@@ -9,6 +9,7 @@ import {
 import {
   getNotchResetMode,
   getNowPlayingMode,
+  MEDIA_SESSION_ENABLED,
   NOTCH_RESET_MODES,
   NOW_PLAYING_MODES,
   setNotchResetMode,
@@ -74,6 +75,8 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
       </p>
 
       <h3 className="settings-section-title">Now Playing Info</h3>
+      {MEDIA_SESSION_ENABLED ? (
+        <>
       <ul className="settings-list">
         {NOW_PLAYING_MODES.map((mode) => (
           <li key={mode}>
@@ -88,6 +91,10 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
         Test only, not saved: what the Notch / Lock Screen shows. A reload goes back to Off. Change it while stopped, then press Play. Each change
         is in Info Logs ([mediaSession]).
       </p>
+        </>
+      ) : (
+        <p className="settings-hint">Media Session turned off for debugging (MEDIA_SESSION_ENABLED in mediaSession.ts).</p>
+      )}
 
       <h3 className="settings-section-title">Notch Reset</h3>
       <ul className="settings-list">

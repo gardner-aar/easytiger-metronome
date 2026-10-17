@@ -37,6 +37,14 @@ import { error, info } from '../debug/log';
 // after Play starts or on Stop. While it's 'ambient' the silent switch mutes
 // the click, so "after Play starts" can drop a click or two in Silent mode.
 
+// TEMPORARY (2026-10-16): false = this app never touches navigator.mediaSession
+// at all -- no metadata, no playbackState (not even 'none'/null), no action
+// handlers -- to rule the Media Session API out while debugging why the tiger
+// shows in the Dynamic Island on some Plays and not others. Settings > Audio
+// Session hides its Now Playing Info choice while this is off. Notch Reset
+// below only switches the audio session, so it still works.
+export const MEDIA_SESSION_ENABLED = false;
+
 const ARTWORK: MediaImage[] = [
   { src: `${import.meta.env.BASE_URL}icon-192.png`, sizes: '192x192', type: 'image/png' },
   { src: `${import.meta.env.BASE_URL}icon-512.png`, sizes: '512x512', type: 'image/png' },
@@ -112,7 +120,7 @@ export function useMediaSession(isPlaying: boolean, bpm: number, play: () => Pro
   const mode = useSyncExternalStore(subscribeMode, getNowPlayingMode);
 
   useEffect(() => {
-    if (!('mediaSession' in navigator) || mode === 'off') return;
+    if (!MEDIA_SESSION_ENABLED || !('mediaSession' in navigator) || mode === 'off') return;
     setHandler('play', () => {
       // The click plays only while the app is on screen (useMetronomeEngine).
       if (document.visibilityState === 'hidden') {
@@ -155,14 +163,14 @@ export function useMediaSession(isPlaying: boolean, bpm: number, play: () => Pro
   const showInfo = mode === 'on' || (mode === 'stopped' && isPlaying);
 
   useEffect(() => {
-    if (!('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
+    if (!MEDIA_SESSION_ENABLED || !('mediaSession' in navigator) || typeof MediaMetadata === 'undefined') return;
     navigator.mediaSession.metadata = showInfo
       ? new MediaMetadata({ title: `${bpm} BPM`, artist: 'EasyTiger Metronome', artwork: ARTWORK })
       : null;
   }, [bpm, showInfo]);
 
   useEffect(() => {
-    if (!('mediaSession' in navigator)) return;
+    if (!MEDIA_SESSION_ENABLED || !('mediaSession' in navigator)) return;
     navigator.mediaSession.playbackState = showInfo ? (isPlaying ? 'playing' : 'paused') : 'none';
   }, [isPlaying, showInfo]);
 }

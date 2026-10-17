@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { info } from '../debug/log';
+import { debug, info } from '../debug/log';
 
 // Keeps the screen on while the metronome plays, and for a while after Stop
 // (Settings > Stay Awake After Stop), with the Screen Wake Lock API. Without
@@ -113,7 +113,7 @@ export function useScreenWakeLock(isPlaying: boolean, stayAwakeMinutes: StayAwak
     if (wasPlayingRef.current) {
       wasPlayingRef.current = false;
       stoppedAtRef.current = Date.now();
-      if (stayAwakeMinutes > 0) info(`[wakeLock] stopped -- staying awake ${stayAwakeMinutes} min`);
+      if (stayAwakeMinutes > 0) debug(`[wakeLock] stopped -- staying awake ${stayAwakeMinutes} min`);
     }
     const stoppedAt = stoppedAtRef.current;
     if (stoppedAt === null) return;

@@ -53,6 +53,7 @@ import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useMediaSession } from '../pwa/mediaSession';
+import { DebugMarkButtons } from './DebugMarkButtons';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
 import { renderSynthKits } from '../audio/synthBank';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
@@ -698,6 +699,8 @@ export function MainScreen() {
         )}
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
         {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
+        {/* TEMPORARY: Dynamic Island marks (DebugMarkButtons.tsx). */}
+        <DebugMarkButtons isPlaying={isPlaying} />
       </div>
 
       {/* BPMDial renders the .main-screen__dial-cluster surface itself (it owns
