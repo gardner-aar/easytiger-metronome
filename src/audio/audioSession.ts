@@ -13,7 +13,7 @@ import { info } from '../debug/log';
 export const AUDIO_SESSION_TYPES = ['auto', 'ambient', 'playback'] as const;
 export type AudioSessionType = (typeof AUDIO_SESSION_TYPES)[number];
 
-interface AudioSessionLike {
+interface AudioSessionLike extends Partial<EventTarget> {
   type: string;
   state?: string;
 }
@@ -28,6 +28,21 @@ export function isAudioSessionSupported(): boolean {
 
 export function getAudioSessionType(): string | null {
   return getAudioSession()?.type ?? null;
+}
+
+export function getAudioSessionState(): string | null {
+  return getAudioSession()?.state ?? null;
+}
+
+// Debug (2026-10-16, the Dynamic Island investigation): every change of the
+// session's own state -- inactive / active / interrupted -- in Info Logs, the
+// closest thing we can read to what iOS thinks the app's audio is doing.
+function logStateChanges(session: AudioSessionLike): void {
+  if (typeof session.addEventListener !== 'function') return;
+  info(`[audioSession] state at startup: ${session.state ?? '?'}`);
+  session.addEventListener('statechange', () => {
+    info(`[audioSession] statechange -> ${session.state ?? '?'} (type=${session.type}, ${document.visibilityState})`);
+  });
 }
 
 // Returns the type the browser reports after the change (it may refuse one).
@@ -50,5 +65,8 @@ export const DEFAULT_AUDIO_SESSION_TYPE: AudioSessionType = 'playback';
 
 // Called once at startup (main.tsx), before any sound. Needs no gesture.
 export function applyDefaultAudioSessionType(): void {
-  if (isAudioSessionSupported()) setAudioSessionType(DEFAULT_AUDIO_SESSION_TYPE);
+  const session = getAudioSession();
+  if (!session) return;
+  logStateChanges(session);
+  setAudioSessionType(DEFAULT_AUDIO_SESSION_TYPE);
 }

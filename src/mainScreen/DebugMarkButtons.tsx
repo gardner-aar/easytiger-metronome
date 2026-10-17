@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
-import { getAudioSessionType } from '../audio/audioSession';
+import { getAudioSessionState, getAudioSessionType } from '../audio/audioSession';
 import { info } from '../debug/log';
 import './DebugMarkButtons.css';
 
@@ -8,7 +8,7 @@ import './DebugMarkButtons.css';
 // does the tiger (Now Playing artwork) show on Play, and when does it go?
 // Tap a button the moment you see it; each tap writes one Info Log line with
 // the play state, audio session and AudioContext state, and how long since
-// the last Play/Stop, so it lines up with the [audioEngine] / [audioSession]
+// the last Play/Stop (plus the session's own state), so it lines up with the [audioEngine] / [audioSession]
 // lines around it. Remove with the investigation.
 
 type Mark = 'shown' | 'gone';
@@ -29,6 +29,7 @@ export function DebugMarkButtons({ isPlaying }: { isPlaying: boolean }) {
       playing: isPlaying,
       sinceLastPlayStopMs: sinceMs,
       session: getAudioSessionType(),
+      sessionState: getAudioSessionState(),
       ctx: getAudioContext().state,
     });
   }
