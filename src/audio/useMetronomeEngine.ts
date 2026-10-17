@@ -45,9 +45,13 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     setSkipStopTransition(false);
     getScheduler().start();
     setIsPlaying(true);
+    // Debug (2026-10-16, the Dynamic Island investigation): whether this Play
+    // had to resume the context seems to decide whether iOS shows Now Playing.
+    info(`[useMetronomeEngine] started (context was ${stateBefore})`);
   }, [getScheduler]);
 
   const stop = useCallback(() => {
+    info(`[useMetronomeEngine] stopped (context ${getAudioContext().state})`);
     getScheduler().stop();
     setIsPlaying(false);
   }, [getScheduler]);
