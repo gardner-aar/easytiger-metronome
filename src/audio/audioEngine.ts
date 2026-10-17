@@ -32,8 +32,13 @@ export function getAudioContext(): AudioContext {
     // `info` (always captured), not `debug`.
     audioContext.addEventListener('statechange', () => {
       info('[audioEngine] AudioContext statechange ->', audioContext?.state);
-      // Resume under ambient (test, audioSession.ts): also here, in case the
-      // resume() that started it never resolves (iOS, see below).
+      // Resume under ambient (test, audioSession.ts): back to 'playback' only
+      // on this event, not when resume()'s promise resolves. On a real iPhone
+      // (2026-10-17) the promise sometimes resolved before iOS had really
+      // activated the audio session (an [audioSession] statechange event
+      // came after it): switching there meant the session went active under
+      // 'playback', and the tiger showed. Every time this event came first
+      // (the session went active under 'ambient'), it didn't.
       if (audioContext?.state === 'running') leaveAmbientAfterResume('context running');
     });
 
@@ -141,7 +146,9 @@ export async function resumeAudioContext(): Promise<void> {
   enterAmbientForResume();
   try {
     await ctx.resume();
-    leaveAmbientAfterResume('resume() completed');
+    // Only a fallback (see the statechange listener above), in case that
+    // event never comes.
+    setTimeout(() => leaveAmbientAfterResume('fallback, 100ms after resume() completed'), 100);
     info(`[audioEngine] resume() completed in ${(performance.now() - start).toFixed(1)}ms`);
     // TS narrows ctx.state's type from the early-return guard above and
     // (incorrectly, since a real AudioContextState value can change
