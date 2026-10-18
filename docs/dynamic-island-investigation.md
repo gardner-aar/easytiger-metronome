@@ -74,6 +74,23 @@ One build, one in-app test round, no lock/switch:
   occasional stuck first `resume()` (CLAUDE.md "AudioContext autoplay unlock") on every Play, not just the first after
   launch/return. Tap Tempo's ping and the Sound sheet preview would also resume more often.
 
+### Open question: does looking at the phone keep the entry up? (2026-10-17)
+
+The user's impression: after Stop, the entry seems to go some seconds after they *stop looking* at the phone, not a
+fixed time after Stop. That would fit Face ID's Attention Aware Features (Settings > Face ID & Passcode), which Apple
+documents only for dimming, alert volume and Lock Screen notifications -- nothing about Now Playing. **A PWA can't read
+or affect it:** no web API exposes gaze or attention, and not even native apps can steer it. If it's real, it's
+iOS's and only explains noise in finding 3's 5-10s and maybe finding 6's ~15s.
+
+To test it without code, with the Session Lab's Since Stop running:
+
+- **Set Stay Awake After Stop to Phone first.** Its default 5 min holds a wake lock after Stop, which keeps the screen
+  from dimming whether or not you look, so attention's effect on dimming can't show.
+- Stop and keep looking (no touches -- the timer might count from the last touch instead); note when the entry goes.
+  Then Stop and look away at once, glancing back now and then. Two or three of each.
+- If they differ consistently, repeat both with Attention Aware Features off (turn it back on after). If the
+  difference goes away, the hunch is confirmed.
+
 ## Shipping it (once decided)
 
 Make the ambient switch the default (drop `isAmbientResumeEnabled`'s flag, keep `enterAmbientForResume` /
