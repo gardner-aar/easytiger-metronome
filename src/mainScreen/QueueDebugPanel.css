@@ -1,23 +1,13 @@
-/* Settings > Advanced > Queue Debug Overlay -- anchored to the top of the
-   Animation Area (not centered like .dial-debug-panel) so the two debug
-   overlays don't collide if both are ever on at once, and so this one's
-   multi-line log has room to grow downward without recentering itself. */
+/* The Debug Overlay's Queue page (QueueDebugPanel.tsx): in the page's flow
+   since 2026-10-17 (before, pinned over the top of the Animation Area). */
 .queue-debug-panel {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  right: 4px;
-  max-height: 80%;
-  overflow-y: auto;
-  background: rgba(0, 0, 0, 0.78);
+  background: rgba(0, 0, 0, 0.85);
   color: #fbbf24;
   font-family: ui-monospace, 'SF Mono', Menlo, monospace;
   font-size: 10px;
   line-height: 1.5;
   padding: 8px 10px;
   border-radius: 10px;
-  pointer-events: none;
-  z-index: 5;
 }
 
 .queue-debug-panel__row {

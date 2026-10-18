@@ -8,6 +8,7 @@ import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
+import { DOUBLE_TAP_HINT_MAX, SNAP_TOAST_MAX } from '../bpm/relativeDrag';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapSession } from '../bpm/useTapSession';
@@ -31,6 +32,7 @@ import { paletteKey, type ColorName, type Vividness } from '../settings/explorer
 import {
   ADVANCED_DEFAULTS,
   ANIM_TAP_TOAST_MAX,
+  INSTALL_BANNER_MAX,
   loadPersistedState,
   savePersistedState,
   type AnimationKey,
@@ -46,8 +48,13 @@ import { SoundSheet } from './SoundSheet';
 import { soundPillParts, visualPillParts } from './pillLabels';
 import { hasSoundPending, soundPending } from './soundPending';
 import { usePendingTransition } from './usePendingTransition';
-import { QueueDebugPanel } from './QueueDebugPanel';
 import { useQueueLog } from './useQueueLog';
+import { DebugOverlay } from '../debug/overlay/DebugOverlay';
+import { LogsPage } from '../debug/overlay/LogsPage';
+import { QueuePage } from '../debug/overlay/QueuePage';
+import { TipsPage, type TipCounter } from '../debug/overlay/TipsPage';
+import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
+import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
@@ -128,8 +135,8 @@ export function MainScreen() {
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [installBannerShown, setInstallBannerShown] = useState(persisted.installBannerShown);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
-  const [queueDebugOverlay, setQueueDebugOverlay] = useState(persisted.queueDebugOverlay);
-  const [volumeDebugOverlay, setVolumeDebugOverlay] = useState(persisted.volumeDebugOverlay);
+  // The Debug Overlay (src/debug/overlay/), toggled by double-tapping the logo.
+  const [isDebugOverlayOpen, setDebugOverlayOpen] = useState(false);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
   const [keyboardShortcuts, setKeyboardShortcuts] = useState(persisted.keyboardShortcuts);
@@ -276,8 +283,6 @@ export function MainScreen() {
       dialDoubleTapHintsShown,
       installBannerShown,
       dialDebugOverlay,
-      queueDebugOverlay,
-      volumeDebugOverlay,
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
@@ -302,8 +307,6 @@ export function MainScreen() {
       dialDoubleTapHintsShown,
       installBannerShown,
       dialDebugOverlay,
-      queueDebugOverlay,
-      volumeDebugOverlay,
       clickRoleGainsDb,
       darken,
       keyboardShortcuts,
@@ -349,14 +352,49 @@ export function MainScreen() {
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
-    setQueueDebugOverlay(ADVANCED_DEFAULTS.queueDebugOverlay);
-    setVolumeDebugOverlay(ADVANCED_DEFAULTS.volumeDebugOverlay);
+    setColorVividness(ADVANCED_DEFAULTS.colorVividness);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
     setDarken(ADVANCED_DEFAULTS.darken);
     // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
     // declaration above) -- reset directly for consistency with every other
     // Advanced toggle this button resets.
     handleConsoleLoggingEnabledChange(false);
+  }
+
+  // Every one-time tip, for the Debug Overlay's Tips page: a new tip adds its
+  // counter here and to handleResetTipCounters.
+  const tipCounters: TipCounter[] = [
+    {
+      name: 'Double-tap snaps to MM',
+      description: "Toast after a single tap on the dial, once the double-tap window closes. A real double-tap retires it.",
+      shown: dialDoubleTapHintsShown,
+      max: DOUBLE_TAP_HINT_MAX,
+    },
+    {
+      name: 'Snapped to MM',
+      description: 'Toast above the finger when a double-tap sets the BPM to the nearest M.M. tick.',
+      shown: dialSnapToastsShown,
+      max: SNAP_TOAST_MAX,
+    },
+    {
+      name: 'Started / Stopped',
+      description: '"Started · tap again to stop" when a tap on the animation area starts or stops the metronome.',
+      shown: animTapToastsShown,
+      max: ANIM_TAP_TOAST_MAX,
+    },
+    {
+      name: 'Install banner',
+      description: '"Add to your Home Screen" in a phone browser (not installed), once per session it\'s opened in.',
+      shown: installBannerShown,
+      max: INSTALL_BANNER_MAX,
+    },
+  ];
+
+  function handleResetTipCounters() {
+    setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
+    setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
+    setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
+    setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
   }
 
   function handleConsoleLoggingEnabledChange(next: boolean) {
@@ -553,6 +591,9 @@ export function MainScreen() {
       case 'appUpdate':
         requestUpdateKey();
         break;
+      case 'debugOverlay':
+        setDebugOverlayOpen((open) => !open);
+        break;
     }
   }
 
@@ -612,7 +653,7 @@ export function MainScreen() {
   // animation frame and the Top bar both see it.
   const screenRef = useRef<HTMLDivElement | null>(null);
   useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
-  const queueLog = useQueueLog(getScheduler, queueDebugOverlay);
+  const queueLog = useQueueLog(getScheduler, isDebugOverlayOpen);
 
   // The Beat Counter needs a Count or a Sub: with Count off it's just the
   // Sub's dots, restarting every beat (2026-10-09; hidden with Count off
@@ -645,6 +686,7 @@ export function MainScreen() {
         onOpenVisual={() => setVisualSheetOpen(true)}
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
+        onLogoDoubleTap={() => setDebugOverlayOpen((open) => !open)}
       />
 
       <div
@@ -698,9 +740,45 @@ export function MainScreen() {
           <span className="main-screen__flash-line" data-anim-hue={shownAnimationHue} />
         )}
         {dialDebugOverlay && <DialDebugPanel info={dialDebugInfo} />}
-        {queueDebugOverlay && <QueueDebugPanel log={queueLog} bpm={bpm} />}
-        {/* TEMPORARY: Dynamic Island marks (DebugMarkButtons.tsx). */}
-        <DebugMarkButtons isPlaying={isPlaying} />
+        {isDebugOverlayOpen && (
+          <DebugOverlay
+            onClose={() => setDebugOverlayOpen(false)}
+            pages={[
+              {
+                tab: 'Logs',
+                content: (
+                  <LogsPage
+                    consoleLoggingEnabled={consoleLoggingEnabled}
+                    onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
+                  />
+                ),
+              },
+              {
+                tab: 'Queue',
+                content: (
+                  <QueuePage
+                    queueLog={queueLog}
+                    bpm={bpm}
+                    dialDebugOverlay={dialDebugOverlay}
+                    onDialDebugOverlayChange={setDialDebugOverlay}
+                  />
+                ),
+              },
+              { tab: 'Backup', content: <BackupRestore current={persistedSnapshot} /> },
+              { tab: 'Tips', content: <TipsPage tips={tipCounters} onReset={handleResetTipCounters} /> },
+              {
+                tab: 'Session',
+                content: (
+                  <>
+                    {/* TEMPORARY: Dynamic Island marks (DebugMarkButtons.tsx). */}
+                    <DebugMarkButtons isPlaying={isPlaying} />
+                    <AudioSessionPage />
+                  </>
+                ),
+              },
+            ]}
+          />
+        )}
       </div>
 
       {/* BPMDial renders the .main-screen__dial-cluster surface itself (it owns
@@ -758,7 +836,6 @@ export function MainScreen() {
             onVolumeChange={setVolume}
             keyPresses={volumeKeyPresses}
             debugOverlay={dialDebugOverlay}
-            volumeDebug={volumeDebugOverlay}
           />
         }
       />
@@ -824,13 +901,6 @@ export function MainScreen() {
             onColorVividnessChange={setColorVividness}
             stayAwakeMinutes={stayAwakeMinutes}
             onStayAwakeMinutesChange={setStayAwakeMinutes}
-            dialDebugOverlay={dialDebugOverlay}
-            onDialDebugOverlayChange={setDialDebugOverlay}
-            queueDebugOverlay={queueDebugOverlay}
-            onQueueDebugOverlayChange={setQueueDebugOverlay}
-            volumeDebugOverlay={volumeDebugOverlay}
-            onVolumeDebugOverlayChange={setVolumeDebugOverlay}
-            persistedState={persistedSnapshot}
             clickRoleGainsDb={clickRoleGainsDb}
             isPlaying={isPlaying}
             volume={volume}
@@ -838,20 +908,11 @@ export function MainScreen() {
             darken={darken}
             onDarkenChange={setDarken}
             onClickRoleGainDbChange={(role, db) => setClickRoleGainsDb((gains) => ({ ...gains, [role]: db }))}
+            keyboardLikely={finePointer || keyboardSeen}
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
-            consoleLoggingEnabled={consoleLoggingEnabled}
-            onConsoleLoggingEnabledChange={handleConsoleLoggingEnabledChange}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-            // Every one-time tip's shown-count: a new tip adds its counter
-            // here (and to the list in Advanced > Debug's hint).
-            onRestoreTipCounters={() => {
-              setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-              setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
-              setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
-              setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
-            }}
           />
         )}
       </Sheet>

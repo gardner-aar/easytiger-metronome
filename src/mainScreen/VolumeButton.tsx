@@ -1,16 +1,9 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { SpeakerIcon, SpeakerMutedIcon } from '../components/icons';
 import { VolumeSlider } from '../components/VolumeSlider';
 import { lastInputWasKeyboard } from '../keyboard/inputModality';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
-import {
-  addVolumeDebugLine,
-  copyText,
-  VOLUME_DEBUG_MAX_LOG,
-  VolumeDebugPanel,
-  type VolumeDebugLine,
-} from './VolumeDebugPanel';
 import './VolumeButton.css';
 
 interface VolumeButtonProps {
@@ -19,8 +12,6 @@ interface VolumeButtonProps {
   // A count MainScreen bumps on each [ / ] key press: shows the level toast.
   keyPresses?: number;
   debugOverlay?: boolean;
-  // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
-  volumeDebug?: boolean;
 }
 
 // The slider's step: drags land on it and each arrow key moves by it. 1% felt
@@ -47,7 +38,6 @@ export function VolumeButton({
   onVolumeChange,
   keyPresses = 0,
   debugOverlay = false,
-  volumeDebug = false,
 }: VolumeButtonProps) {
   const volumeTitle = useShortcutTitle('Volume', 'volumeDown', 'volumeUp');
   const muted = volume === 0;
@@ -59,7 +49,6 @@ export function VolumeButton({
       title={volumeTitle}
       keyPresses={keyPresses}
       debugOverlay={debugOverlay}
-      volumeDebug={volumeDebug}
     >
       {muted ? (
         <SpeakerMutedIcon className="volume-popup__icon" />
@@ -77,7 +66,6 @@ interface VolumePopupProps {
   title: string | undefined;
   keyPresses: number;
   debugOverlay: boolean;
-  volumeDebug: boolean;
   children: ReactNode;
 }
 
@@ -92,7 +80,6 @@ function VolumePopup({
   title,
   keyPresses,
   debugOverlay,
-  volumeDebug,
   children,
 }: VolumePopupProps) {
   const [open, setOpen] = useState(false);
@@ -112,59 +99,17 @@ function VolumePopup({
   // which unmounts whenever the panel closes -- so it lasts while the app is
   // open, though not across a reload.
   const volumeBeforeMuteRef = useRef<number | null>(null);
-  const [debugLines, setDebugLines] = useState<VolumeDebugLine[]>([]);
-  // Every event, unfolded and oldest first, for the overlay's Copy.
-  const debugLogRef = useRef<string[]>([]);
-  const [debugLogCount, setDebugLogCount] = useState(0);
-  const [debugStatus, setDebugStatus] = useState<string | null>(null);
-  const onDebug = useCallback((kind: string, text: string) => {
-    setDebugLines((lines) => addVolumeDebugLine(lines, kind, text));
-    const log = debugLogRef.current;
-    log.push(`${performance.now().toFixed(0).padStart(8)} ${text}`);
-    if (log.length > VOLUME_DEBUG_MAX_LOG) log.splice(0, log.length - VOLUME_DEBUG_MAX_LOG);
-    setDebugLogCount(log.length);
-  }, []);
-  const onDebugCopy = useCallback(async () => {
-    const header = [
-      `EasyTiger volume debug log -- build ${__BUILD_SHA__}, ${new Date().toISOString()}`,
-      navigator.userAgent,
-      `step ${Math.round(step * 100)}%, ${window.innerWidth}x${window.innerHeight} @${window.devicePixelRatio}x`,
-      'ms-since-load  +gap event y along(px from bottom)/length ...',
-      '',
-    ];
-    const ok = await copyText([...header, ...debugLogRef.current].join('\n'));
-    setDebugStatus(ok ? `copied ${debugLogRef.current.length}` : 'copy failed');
-    setTimeout(() => setDebugStatus(null), 2000);
-  }, [step]);
-  // Debug: what the % label actually says after each volume change -- when
-  // React commits it, and on the next animation frame (painted by then) --
-  // to tell a value that didn't update from a label that didn't repaint.
-  const valueRef = useRef<HTMLSpanElement | null>(null);
-  useLayoutEffect(() => {
-    if (!volumeDebug || !open) return;
-    onDebug('render', `render ${Math.round(volume * 100)}% label "${valueRef.current?.textContent ?? '-'}"`);
-    const id = requestAnimationFrame(() => onDebug('frame', `frame label "${valueRef.current?.textContent ?? '-'}"`));
-    return () => cancelAnimationFrame(id);
-  }, [volume, volumeDebug, open, onDebug]);
-  const onDebugReset = useCallback(() => {
-    debugLogRef.current = [];
-    setDebugLogCount(0);
-    setDebugLines([]);
-    setDebugStatus(null);
-  }, []);
   const onDoubleTap = useCallback(
     (volumeBefore: number) => {
       if (volumeBefore > 0) {
         volumeBeforeMuteRef.current = volumeBefore;
         onVolumeChange(0);
-        if (volumeDebug) onDebug('mute', `MUTE (was ${Math.round(volumeBefore * 100)}%)`);
       } else {
         const back = volumeBeforeMuteRef.current ?? UNMUTE_FALLBACK;
         onVolumeChange(back);
-        if (volumeDebug) onDebug('mute', `UN-MUTE -> ${Math.round(back * 100)}%`);
       }
     },
-    [onVolumeChange, volumeDebug, onDebug],
+    [onVolumeChange],
   );
   // The speaker button: one tap opens or closes the pop-up, at once; a
   // double-tap mutes / un-mutes (same memory as the slider's double-tap) and
@@ -172,29 +117,18 @@ function VolumePopup({
   // flashes open for a moment, rather than making every single tap wait to
   // see whether a second is coming.
   const lastSpeakerTapRef = useRef<{ at: number; openBefore: boolean } | null>(null);
-  const onSpeakerClick = useCallback(
-    (e: ReactMouseEvent<HTMLButtonElement>) => {
-      const now = performance.now();
-      const last = lastSpeakerTapRef.current;
-      const gap = last ? now - last.at : null;
-      if (last && gap !== null && gap <= SPEAKER_DOUBLE_TAP_MS) {
-        lastSpeakerTapRef.current = null;
-        setOpen(last.openBefore);
-        if (volumeDebug) onDebug('speaker', `speaker click +${Math.round(gap)}ms: double-tap YES`);
-        onDoubleTap(volume);
-        return;
-      }
-      if (volumeDebug) {
-        onDebug(
-          'speaker',
-          `speaker click [${e.detail ? 'pointer' : 'key'}] ${gap === null ? 'first' : `+${Math.round(gap)}ms (>${SPEAKER_DOUBLE_TAP_MS})`}: toggle pop-up`,
-        );
-      }
-      lastSpeakerTapRef.current = { at: now, openBefore: open };
-      setOpen(!open);
-    },
-    [open, volume, volumeDebug, onDebug, onDoubleTap],
-  );
+  const onSpeakerClick = useCallback(() => {
+    const now = performance.now();
+    const last = lastSpeakerTapRef.current;
+    if (last && now - last.at <= SPEAKER_DOUBLE_TAP_MS) {
+      lastSpeakerTapRef.current = null;
+      setOpen(last.openBefore);
+      onDoubleTap(volume);
+      return;
+    }
+    lastSpeakerTapRef.current = { at: now, openBefore: open };
+    setOpen(!open);
+  }, [open, volume, onDoubleTap]);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const buttonRef = useRef<HTMLButtonElement | null>(null);
   const sliderRef = useRef<HTMLDivElement | null>(null);
@@ -214,10 +148,9 @@ function VolumePopup({
       const panel = panelRef.current;
       if (!panel) return;
       panel.dataset.repaint = panel.dataset.repaint === '1' ? '0' : '1';
-      if (volumeDebug) onDebug('repaint', `repaint nudge ${panel.dataset.repaint}`);
     });
     return () => cancelAnimationFrame(id);
-  }, [volume, open, volumeDebug, onDebug]);
+  }, [volume, open]);
 
   useEffect(() => {
     if (!open) return;
@@ -228,8 +161,6 @@ function VolumePopup({
     // could stop it.
     function onPointerDown(e: PointerEvent) {
       if (e.target instanceof Node && wrapRef.current?.contains(e.target)) return;
-      // The debug overlay's Copy / Reset (portaled outside) leave it open.
-      if (e.target instanceof Element && e.target.closest('.volume-debug-panel')) return;
       setOpen(false);
     }
     function onKeyDown(e: KeyboardEvent) {
@@ -256,15 +187,6 @@ function VolumePopup({
 
   return (
     <div className="volume-popup" ref={wrapRef}>
-      {volumeDebug && (
-        <VolumeDebugPanel
-          lines={debugLines}
-          logCount={debugLogCount}
-          status={debugStatus}
-          onCopy={onDebugCopy}
-          onReset={onDebugReset}
-        />
-      )}
       {keyToast && !open && (
         <div className="volume-popup__key-toast" role="status">
           {muted ? 'Muted' : `Volume ${Math.round(volume * 100)}%`}
@@ -272,7 +194,7 @@ function VolumePopup({
       )}
       {open && (
         <div className="volume-popup__panel" ref={panelRef}>
-          <span className="volume-popup__value" aria-hidden="true" ref={valueRef}>
+          <span className="volume-popup__value" aria-hidden="true">
             {Math.round(volume * 100)}%
           </span>
           <div className="volume-popup__slider">
@@ -282,7 +204,6 @@ function VolumePopup({
               orientation="vertical"
               step={step}
               onDoubleTap={onDoubleTap}
-              onDebug={volumeDebug ? onDebug : undefined}
               debugOverlay={debugOverlay}
               sliderRef={(el) => (sliderRef.current = el)}
             />

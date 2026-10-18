@@ -19,8 +19,6 @@ import {
   type NotchResetMode,
   type NowPlayingMode,
 } from '../../pwa/mediaSession';
-import { SettingsPageShell } from '../settingsParts';
-import type { PageProps } from './types';
 
 const NOW_PLAYING_LABELS: Record<NowPlayingMode, string> = {
   on: 'On (tiger + BPM)',
@@ -37,8 +35,9 @@ const NOTCH_RESET_LABELS: Record<NotchResetMode, string> = {
 // Device test (2026-10-15): which navigator.audioSession.type lets the click
 // play through the silent switch, and which still mixes with Spotify? Not
 // saved -- a reload goes back to the app's default (DEFAULT_AUDIO_SESSION_TYPE).
-// Each change is in Info Logs ([audioSession]).
-export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
+// Each change is in Info Logs ([audioSession]). A Debug Overlay page since
+// 2026-10-17 (Settings > Advanced > Audio Session before).
+export function AudioSessionPage() {
   const supported = isAudioSessionSupported();
   const [current, setCurrent] = useState(getAudioSessionType);
   const [nowPlaying, setNowPlaying] = useState(getNowPlayingMode);
@@ -61,7 +60,7 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
   }
 
   return (
-    <SettingsPageShell title="Audio Session" advanced onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
+    <>
       {supported ? (
         <ul className="settings-list">
           {AUDIO_SESSION_TYPES.map((type) => (
@@ -135,6 +134,6 @@ export function AudioSessionPage({ headerSlot, onBack, onDone }: PageProps) {
         Test only, not saved (a reload goes back to None): switches to ambient, then back to playback 1s later, by
         itself. While it's ambient, Silent mode mutes the click.
       </p>
-    </SettingsPageShell>
+    </>
   );
 }

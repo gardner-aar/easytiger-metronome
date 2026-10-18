@@ -1,0 +1,173 @@
+/* The Debug Overlay (DebugOverlay.tsx): covers the animation area, on the
+   page's own colors so the settings parts it reuses (LookToggle, the Audio
+   Session rows, Backup & Restore) look as they do in Settings. */
+.debug-overlay {
+  position: absolute;
+  inset: 4px 8px 6px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.18);
+  overflow: hidden;
+  /* The animation area under it is touch-action: none (for its swipe);
+     the overlay scrolls both ways. */
+  touch-action: pan-x pan-y;
+}
+
+.debug-overlay__bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 4px 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.debug-overlay__tabs {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.debug-overlay__tab {
+  flex: none;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 7px 9px;
+  cursor: pointer;
+}
+
+.debug-overlay__tab[aria-selected='true'] {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.debug-overlay__close {
+  flex: none;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.debug-overlay__close-icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* One page per screen width, snapped. */
+.debug-overlay__track {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.debug-overlay__track::-webkit-scrollbar,
+.debug-overlay__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.debug-overlay__page {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 10px 12px 14px;
+}
+
+.debug-overlay__log {
+  flex: 1 1 auto;
+  min-height: 120px;
+  width: 100%;
+  resize: none;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.debug-overlay__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.debug-overlay__btn {
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 16px;
+  cursor: pointer;
+}
+
+.debug-overlay__btn--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.debug-overlay__status {
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.debug-overlay__tips {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.debug-overlay__tip-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.debug-overlay__tip-count {
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-text);
+}
+
+.debug-overlay__tip-count[data-done] {
+  color: var(--text-secondary);
+}

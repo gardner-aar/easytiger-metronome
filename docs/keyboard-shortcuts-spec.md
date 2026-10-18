@@ -57,6 +57,7 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | App | `?` | Show / hide the shortcut list | no |
 | | `,` | Open Settings | no |
 | | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |
+| | `~` | Open / close the Debug Overlay (2026-10-17; developer only and temporary, like the logo double-tap; left out of the `?` list via the row's `hidden`) | no |
 | | `R` | Updates: while the "new version" banner is showing, Reload (same as its button -- the only time R reloads). If a new version is already waiting but its banner was dismissed, show the banner again. Otherwise check now (like Settings > Check for Updates) with a toast: "Checking for updates…", then "You're on the latest version" or the banner. One key rather than two: the cases never overlap, and "R to check, R again to reload" reads naturally. Also works with Settings open | no |
 
 - **The Sound and Visual sheets' settings have no keys of their own** (2026-10-12; until then `D`, `C`,

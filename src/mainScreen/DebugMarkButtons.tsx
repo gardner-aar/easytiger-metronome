@@ -10,7 +10,8 @@ import './DebugMarkButtons.css';
 // page. Each tap writes one Info Log line with the play state, audio session
 // and AudioContext state, and how long since the last Play/Stop, so it lines
 // up with the [audioEngine] / [audioSession] lines around it. Remove with the
-// investigation.
+// investigation. On the Debug Overlay's Session page since 2026-10-17 (over
+// the animation area's edges before).
 
 type Mark = 'shown' | 'gone' | 'lock' | 'switch';
 
@@ -56,15 +57,11 @@ export function DebugMarkButtons({ isPlaying }: { isPlaying: boolean }) {
   );
 
   return (
-    <>
-      <div className="debug-marks debug-marks--left">
-        {button('shown')}
-        {button('gone')}
-      </div>
-      <div className="debug-marks debug-marks--right">
-        {button('lock')}
-        {button('switch')}
-      </div>
-    </>
+    <div className="debug-marks">
+      {button('shown')}
+      {button('gone')}
+      {button('lock')}
+      {button('switch')}
+    </div>
   );
 }

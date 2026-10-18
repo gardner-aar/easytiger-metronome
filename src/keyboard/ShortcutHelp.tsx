@@ -45,7 +45,7 @@ export function ShortcutHelp({ isOpen, onClose }: ShortcutHelpProps) {
               <h3 className="shortcut-help__group-title">{group.title}</h3>
               {group.note && <p className="shortcut-help__note">{group.note}</p>}
               <dl className="shortcut-help__rows">
-                {group.rows.map((row) => (
+                {group.rows.filter((row) => !row.hidden).map((row) => (
                   <div key={row.label} className="shortcut-help__row">
                     <dt className="shortcut-help__keys">
                       {row.keySets.map((set, k) => (

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from 'react';
 import './VolumeSlider.css';
 
@@ -19,10 +19,6 @@ interface VolumeSliderProps {
   // A double-tap on the slider (VolumeButton.tsx: mute / un-mute). Gets the
   // volume from before the first tap, since that tap already moved it.
   onDoubleTap?: (volumeBefore: number) => void;
-  // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx):
-  // every raw event and decision, as it happens. `kind` lets the panel fold a
-  // run of the same event into one line.
-  onDebug?: (kind: string, text: string) => void;
 }
 
 // A double-tap: the second press lands within DOUBLE_TAP_MS of the first
@@ -62,7 +58,6 @@ export function VolumeSlider({
   sliderRef,
   step = 0.01,
   onDoubleTap,
-  onDebug,
 }: VolumeSliderProps) {
   const vertical = orientation === 'vertical';
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -109,37 +104,6 @@ export function VolumeSlider({
     [volume, measure, step],
   );
 
-  // Debug overlay: one line per event, with where it was and when.
-  const lastEventAtRef = useRef(0);
-  const debugLine = useCallback(
-    (kind: string, e: { clientX: number; clientY: number; timeStamp: number }, extra: string) => {
-      if (!onDebug) return;
-      const m = measure(e.clientX, e.clientY);
-      const dt = lastEventAtRef.current ? Math.round(e.timeStamp - lastEventAtRef.current) : 0;
-      lastEventAtRef.current = e.timeStamp;
-      const where = m ? `along ${m.along.toFixed(1)}/${m.length.toFixed(0)}` : 'no line';
-      onDebug(kind, `+${dt}ms ${kind} y${e.clientY.toFixed(0)} ${where} ${extra}`);
-    },
-    [onDebug, measure],
-  );
-
-  // The raw touch stream too (debug only), to compare with the pointer
-  // events it becomes: if pointer events stop while touches keep coming, the
-  // browser cancelled or re-targeted the pointer.
-  useEffect(() => {
-    const el = trackRef.current;
-    if (!el || !onDebug) return;
-    const onTouch = (e: TouchEvent) => {
-      const t = e.changedTouches[0];
-      if (t) debugLine(e.type, { clientX: t.clientX, clientY: t.clientY, timeStamp: e.timeStamp }, `touches ${e.touches.length}`);
-    };
-    const types = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
-    for (const t of types) el.addEventListener(t, onTouch, { passive: true });
-    return () => {
-      for (const t of types) el.removeEventListener(t, onTouch);
-    };
-  }, [onDebug, debugLine]);
-
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       try {
@@ -156,14 +120,6 @@ export function VolumeSlider({
       const dist = prev ? Math.hypot(e.clientX - prev.x, e.clientY - prev.y) : null;
       const isDouble =
         !!onDoubleTap && gap !== null && gap <= DOUBLE_TAP_MS && dist !== null && dist <= DOUBLE_TAP_SLOP_PX;
-      if (onDebug) {
-        const why = !prev
-          ? 'no earlier press'
-          : prev.upAt === 0
-            ? 'earlier press was not a tap'
-            : `gap ${Math.round(gap!)}ms (<=${DOUBLE_TAP_MS}) dist ${Math.round(dist!)}px (<=${DOUBLE_TAP_SLOP_PX})`;
-        debugLine('pointerdown', e, `[${e.pointerType}] dbl ${isDouble ? 'YES' : 'no'}: ${why}`);
-      }
       if (isDouble && prev) {
         tapRef.current = null;
         doubleTapPressRef.current = true;
@@ -175,7 +131,7 @@ export function VolumeSlider({
       setDragging(true);
       onChange(valueFromPointer(e));
     },
-    [onChange, valueFromPointer, onDoubleTap, volume, onDebug, debugLine],
+    [onChange, valueFromPointer, onDoubleTap, volume],
   );
 
   const onPointerMove = useCallback(
@@ -183,40 +139,26 @@ export function VolumeSlider({
       if (!draggingRef.current) return;
       const tap = tapRef.current;
       if (tap && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > DOUBLE_TAP_SLOP_PX) tap.moved = true;
-      const v = valueFromPointer(e);
-      if (onDebug) debugLine('pointermove', e, `-> ${Math.round(v * 100)}%`);
-      onChange(v);
+      onChange(valueFromPointer(e));
     },
-    [onChange, valueFromPointer, onDebug, debugLine],
+    [onChange, valueFromPointer],
   );
 
-  const endDrag = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
-      if (doubleTapPressRef.current) {
-        doubleTapPressRef.current = false;
-        if (onDebug) debugLine(e.type, e, '(end of the double-tap)');
-        return;
-      }
-      const tap = tapRef.current;
-      let note = '';
-      if (tap) {
-        const now = performance.now();
-        const held = Math.round(now - tap.downAt);
-        // Only a quick, still press can be a double-tap's first half.
-        if (!tap.moved && now - tap.downAt <= TAP_MAX_MS) {
-          tap.upAt = now;
-          note = `tap (held ${held}ms)`;
-        } else {
-          tapRef.current = null;
-          note = tap.moved ? 'not a tap: moved' : `not a tap: held ${held}ms (>${TAP_MAX_MS})`;
-        }
-      }
-      if (onDebug) debugLine(e.type, e, note);
-      draggingRef.current = false;
-      setDragging(false);
-    },
-    [onDebug, debugLine],
-  );
+  const endDrag = useCallback(() => {
+    if (doubleTapPressRef.current) {
+      doubleTapPressRef.current = false;
+      return;
+    }
+    const tap = tapRef.current;
+    if (tap) {
+      const now = performance.now();
+      // Only a quick, still press can be a double-tap's first half.
+      if (!tap.moved && now - tap.downAt <= TAP_MAX_MS) tap.upAt = now;
+      else tapRef.current = null;
+    }
+    draggingRef.current = false;
+    setDragging(false);
+  }, []);
 
   const onKeyDown = useCallback(
     (e: ReactKeyboardEvent<HTMLDivElement>) => {
@@ -256,7 +198,6 @@ export function VolumeSlider({
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
       onPointerCancel={endDrag}
-      onLostPointerCapture={onDebug ? (e) => debugLine('lostpointercapture', e, '') : undefined}
       onKeyDown={onKeyDown}
       tabIndex={0}
       role="slider"

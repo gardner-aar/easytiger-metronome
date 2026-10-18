@@ -5,8 +5,8 @@ import type { MetronomeScheduler, QueueLogEntry } from '../audio/scheduler';
 // just needs to be responsive enough for a human watching it live.
 const POLL_MS = 150;
 
-// Polls the scheduler's queue log for the Queue Debug Overlay (Settings >
-// Advanced > Queue Debug Overlay). Plain setInterval, not requestAnimationFrame:
+// Polls the scheduler's queue log for the Debug Overlay's Queue page, while
+// the overlay is open. Plain setInterval, not requestAnimationFrame:
 // this needs to keep updating even if the screen dims or the tab loses focus
 // mid-test on a phone, which rAF doesn't reliably do (see CLAUDE.md's rAF-
 // suppression notes) -- setTimeout/setInterval keep firing regardless.

@@ -46,7 +46,7 @@ that came within about 14s of the last sound.
 
 One build, one in-app test round, no lock/switch:
 
-- Add a test-only option (Settings > Advanced > Audio Session, not saved): **suspend the AudioContext ~1s after
+- Add a test-only option (the Debug Overlay's Session page (double-tap the logo; Settings > Advanced > Audio Session until 2026-10-17), not saved): **suspend the AudioContext ~1s after
   Stop** (after the last click's tail rings out -- never `stop()` a playing sample, CLAUDE.md). Then every in-app Play
   resumes, under ambient.
 - Test, Silent mode on, Resume under ambient on: Stop, wait ~5s / 10s / 20s / 30s, Play; two or three times each.
@@ -63,8 +63,8 @@ One build, one in-app test round, no lock/switch:
 Make the ambient switch the default (drop `isAmbientResumeEnabled`'s flag, keep `enterAmbientForResume` /
 `leaveAmbientAfterResume` around `resume()` and on the `statechange`), then remove the temporary debug code:
 
-- `src/mainScreen/DebugMarkButtons.tsx` / `.css` and their use in `MainScreen.tsx` (the Shown/Gone/Lock/Switch marks)
-- Settings > Advanced > Audio Session's test choices: Resume under ambient, Now Playing Info, Notch Reset (never
+- `src/mainScreen/DebugMarkButtons.tsx` / `.css` and their use in `MainScreen.tsx` (the Shown/Gone/Lock/Switch marks, on the Debug Overlay's Session page since 2026-10-17: double-tap the logo or press `~`)
+- The Debug Overlay's Session page's test choices: Resume under ambient, Now Playing Info, Notch Reset (never
   device-tested; superseded by this). Decide whether the page stays at all.
 - `src/pwa/mediaSession.ts`: currently disabled by `MEDIA_SESSION_ENABLED = false`. Probably delete it (and
   `useMediaSession` in `MainScreen.tsx`), since the metadata only made the unwanted entry prettier.

@@ -23,7 +23,8 @@ export type ShortcutId =
   | 'themePrev'
   | 'help'
   | 'settings'
-  | 'appUpdate';
+  | 'appUpdate'
+  | 'debugOverlay';
 
 // Which layer is on top. The topmost scope decides what a key does:
 // - main: nothing open, every shortcut.
@@ -53,6 +54,8 @@ export interface ShortcutRow {
   // Alternative key sets for the same action, one line each in the overlay;
   // within a set, bindings are shown "A / B" (e.g. down / up).
   keySets: readonly (readonly Binding[])[];
+  // Works, but left out of the `?` list (developer-only).
+  hidden?: boolean;
 }
 
 export interface ShortcutGroup {
@@ -219,6 +222,22 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         // is showing, so it can't swap the app out unexpectedly.
         label: 'Check for update / reload to the new version',
         keySets: [[{ id: 'appUpdate', keys: ['R'], match: plainLetter('r'), alsoIn: ['sheet'] }]],
+      },
+      {
+        // TEMPORARY, like the logo double-tap it pairs with: a two-key combo in
+        // the keyboard's corner, so it isn't hit by accident. The physical key
+        // too, for layouts where Shift+` isn't ~.
+        label: 'Debug Overlay',
+        hidden: true,
+        keySets: [
+          [
+            {
+              id: 'debugOverlay',
+              keys: ['~'],
+              match: (e) => e.key === '~' || (e.shiftKey && e.code === 'Backquote'),
+            },
+          ],
+        ],
       },
       {
         // Z for zzz: night mode.

@@ -19,7 +19,8 @@ function pct(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
 }
 
-// Settings > Advanced > Queue Debug Overlay: shows, in real time on-device,
+// The Debug Overlay's Queue page (Settings > Advanced > Queue Debug Overlay
+// until 2026-10-17): shows, in real time on-device,
 // exactly why a Count/Subdivision/Groove/Mode change lands on the beat it
 // does -- see scheduler.ts's QueueLogEntry and the SCHEDULE_AHEAD_SEC
 // comment. A request arriving inside the last SCHEDULE_AHEAD_SEC of a beat

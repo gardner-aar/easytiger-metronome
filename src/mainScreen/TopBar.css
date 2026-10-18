@@ -29,6 +29,15 @@
   justify-content: center;
 }
 
+/* TEMPORARY: double-tapping here opens the Debug Overlay (TopBar.tsx), so
+   no double-tap zoom or text selection. */
+.top-bar__logo-corner {
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 /* The EasyTiger logo (TigerLogo.tsx): currentColor, so it follows the Color
    and Dark mode. */
 .top-bar__logo {

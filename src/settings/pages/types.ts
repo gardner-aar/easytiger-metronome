@@ -1,19 +1,8 @@
 // Settings' pages (SettingsSheet.tsx routes between them).
-export type SettingsPage =
-  | 'root'
-  | 'theme'
-  | 'color'
-  | 'stayAwake'
-  | 'keyboard'
-  | 'install'
-  | 'advanced'
-  // Settings > Advanced's drill-down groups, then the pages under them.
-  | 'advAudio'
-  | 'advAudioSession'
-  | 'advDebug'
-  | 'advBackup'
-  | 'infoLogs'
-  | 'restoreDefaults';
+// (Theme, Color, Stay Awake and Keyboard Shortcuts are on the top page since
+// 2026-10-17; Advanced's Audio Session, Debug, Info Logs and Backup & Restore
+// moved to the Debug Overlay, src/debug/overlay/.)
+export type SettingsPage = 'root' | 'install' | 'advanced' | 'restoreDefaults';
 
 // What every page below the top one gets for its header (SettingsPageShell).
 export interface PageProps {

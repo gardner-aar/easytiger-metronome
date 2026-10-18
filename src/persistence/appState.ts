@@ -81,10 +81,11 @@ export interface PersistedAppState {
   // MainScreen.css; startStopLook before them. Saved values are ignored.)
   // (The thumb/arc look tests, dialLook, were settled 2026-09-25 -- see
   // bpm/dialLook.ts.)
+  // The Debug Overlay's BPM Gesture Overlay switch (fka Debug Drag Overlay).
   dialDebugOverlay: boolean;
-  queueDebugOverlay: boolean;
-  // Settings > Advanced > Debug > Volume Debug Overlay (VolumeDebugPanel.tsx).
-  volumeDebugOverlay: boolean;
+  // (queueDebugOverlay went 2026-10-17: the Queue log is a Debug Overlay page,
+  // shown while that's open. volumeDebugOverlay was removed the same day.
+  // Saved values are ignored.)
   // (volumePopup was removed 2026-09-28: the footer's speaker always opens
   // the pop-up slider, VolumeButton.tsx. A saved value is ignored.)
   // (pendulumArcWidth and pendulumStopFallbackThreshold were locked
@@ -159,11 +160,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHintsShown: 0,
   installBannerShown: 0,
   dialDebugOverlay: false,
-  // On-screen readout of the Count/Subdivision/Groove/Mode transition
-  // queue's request/apply timing (see scheduler.ts's QueueLogEntry) --
-  // dev-only aid, same rationale as dialDebugOverlay.
-  queueDebugOverlay: false,
-  volumeDebugOverlay: false,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
   keyboardShortcuts: true,
@@ -202,14 +198,14 @@ function normalizeColors(p: Record<string, unknown>): Pick<PersistedAppState, 'm
 
 // Advanced settings only -- the subset Settings > Advanced > Restore
 // Defaults resets, as opposed to the whole persisted app state (bpm, volume,
-// theme, etc, which that button intentionally leaves untouched).
+// theme, etc, which that button intentionally leaves untouched). Rich Colors
+// is here since it moved to Advanced > Appearance (2026-10-17).
 export const ADVANCED_DEFAULTS = {
+  colorVividness: DEFAULT_APP_STATE.colorVividness,
   dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   installBannerShown: DEFAULT_APP_STATE.installBannerShown,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
-  queueDebugOverlay: DEFAULT_APP_STATE.queueDebugOverlay,
-  volumeDebugOverlay: DEFAULT_APP_STATE.volumeDebugOverlay,
   animTapToastsShown: DEFAULT_APP_STATE.animTapToastsShown,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
   darken: DEFAULT_APP_STATE.darken,
@@ -345,10 +341,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.dialDoubleTapHintsShown
       : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
-    queueDebugOverlay:
-      typeof p.queueDebugOverlay === 'boolean' ? p.queueDebugOverlay : DEFAULT_APP_STATE.queueDebugOverlay,
-    volumeDebugOverlay:
-      typeof p.volumeDebugOverlay === 'boolean' ? p.volumeDebugOverlay : DEFAULT_APP_STATE.volumeDebugOverlay,
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
