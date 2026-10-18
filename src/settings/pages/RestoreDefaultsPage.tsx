@@ -12,8 +12,9 @@ export function RestoreDefaultsPage({
   return (
     <SettingsPageShell title="Restore Defaults" advanced onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
       <p className="settings-hint">
-        Resets every Advanced setting to its default: the click levels, Darken, Rich Colors, the debug switches and the
-        tip counters. Your BPM, volume, Sound and Visual choices, Keyboard Shortcuts, Theme and Colors aren't changed.
+        Resets the click levels, Treble Reduction, Color Intensity, the debug switches and the tip counters to their
+        defaults. Your BPM, volume, Sound and Visual choices, Stay Awake, Keyboard Shortcuts, Theme and Colors aren't
+        changed.
       </p>
       <div className="settings-restore">
         <button

@@ -74,8 +74,6 @@ export function SettingsSheet(props: SettingsSheetProps) {
         animationColor={props.animationColor}
         onAnimationColorChange={props.onAnimationColorChange}
         colorVividness={props.colorVividness}
-        stayAwakeMinutes={props.stayAwakeMinutes}
-        onStayAwakeMinutesChange={props.onStayAwakeMinutesChange}
         keyboardLikely={props.keyboardLikely}
         keyboardShortcuts={props.keyboardShortcuts}
         onKeyboardShortcutsChange={props.onKeyboardShortcutsChange}
@@ -107,6 +105,8 @@ export function SettingsSheet(props: SettingsSheetProps) {
           clickKit={props.clickKit}
           colorVividness={props.colorVividness}
           onColorVividnessChange={props.onColorVividnessChange}
+          stayAwakeMinutes={props.stayAwakeMinutes}
+          onStayAwakeMinutesChange={props.onStayAwakeMinutesChange}
         />
       );
     case 'restoreDefaults':

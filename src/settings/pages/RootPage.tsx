@@ -1,11 +1,10 @@
 import { useEffect, useState } from 'react';
 import { checkForUpdate } from '../../pwa/checkForUpdate';
 import { isStandalone } from '../../pwa/installContext';
-import { STAY_AWAKE_OPTIONS, type StayAwakeMinutes } from '../../pwa/screenWakeLock';
 import { useShortcutTitle } from '../../keyboard/shortcutHints';
 import { ChipRow, type Chip } from '../../mainScreen/ChipRow';
 import { ColorSwatches } from '../ColorSwatches';
-import { InfoHeading, LookToggle, NavRow, SettingsPageShell } from '../settingsParts';
+import { LookToggle, NavRow, SettingsPageShell } from '../settingsParts';
 import type { ColorName, Vividness } from '../explorerPalettes';
 import { THEME_OPTIONS, type Theme } from '../theme';
 import type { SettingsPage } from './types';
@@ -19,13 +18,6 @@ type UpdateCheckStatus = 'idle' | 'checking' | 'found' | 'latest' | 'error';
 
 const THEME_CHIPS: readonly Chip<Theme>[] = THEME_OPTIONS.map(({ key, label }) => ({ value: key, label }));
 
-// Short enough for one row of chips; the full label for screen readers.
-const STAY_AWAKE_CHIPS: readonly Chip<StayAwakeMinutes>[] = STAY_AWAKE_OPTIONS.map(({ minutes, label }) => ({
-  value: minutes,
-  label: minutes === 0 ? 'Phone' : `${minutes} min`,
-  ariaLabel: label,
-}));
-
 interface RootPageProps {
   headerSlot: HTMLDivElement | null;
   onDone: () => void;
@@ -36,10 +28,8 @@ interface RootPageProps {
   onMainColorChange: (color: ColorName) => void;
   animationColor: ColorName;
   onAnimationColorChange: (color: ColorName) => void;
-  // Soft/Rich, set in Advanced > Appearance; the swatches show it.
+  // Rich/Soft, set in Advanced > Color Intensity; the swatches show it.
   colorVividness: Vividness;
-  stayAwakeMinutes: StayAwakeMinutes;
-  onStayAwakeMinutesChange: (minutes: StayAwakeMinutes) => void;
   // A mouse/trackpad, or a real keypress seen at some point (MainScreen's
   // keyboardSeen): the Keyboard Shortcuts section only shows then.
   keyboardLikely: boolean;
@@ -62,8 +52,6 @@ export function RootPage({
   animationColor,
   onAnimationColorChange,
   colorVividness,
-  stayAwakeMinutes,
-  onStayAwakeMinutesChange,
   keyboardLikely,
   keyboardShortcuts,
   onKeyboardShortcutsChange,
@@ -110,17 +98,6 @@ export function RootPage({
       />
       <ColorSwatches title="Main Color" selected={mainColor} onPick={onMainColorChange} vividness={colorVividness} />
 
-      {/* The explanation behind an (i), not always on screen (2026-10-17). */}
-      <InfoHeading title="Stay Awake After Stop">
-        The screen stays on while the metronome plays. After Stop it stays on this long, then your phone's own
-        Auto-Lock (iPhone) or Screen timeout (Android) takes over. Phone hands it back right at Stop.
-      </InfoHeading>
-      <ChipRow
-        label="Stay Awake After Stop"
-        chips={STAY_AWAKE_CHIPS}
-        selected={stayAwakeMinutes}
-        onSelect={onStayAwakeMinutesChange}
-      />
 
       {/* Hidden on a plain phone or tablet, where it means nothing. Turning
           shortcuts off is still always possible for anyone they get in the way

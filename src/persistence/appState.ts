@@ -13,7 +13,7 @@ import {
   type ClickRoleGainsDb,
 } from '../audio/clickKits';
 import type { DrumGrooveKey } from '../audio/drumGrooves';
-import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN } from '../audio/outputBus';
+import { DARKEN_MAX, DARKEN_MIN, DEFAULT_DARKEN, nearestTrebleReduction } from '../audio/outputBus';
 import type { SoundMode, CountValue } from '../audio/scheduler';
 import { legacyColor, type Theme } from '../settings/theme';
 import { isColorName, type ColorName, type Vividness } from '../settings/explorerPalettes';
@@ -344,7 +344,7 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
-    darken: isValidDarken(p.darken) ? p.darken : DEFAULT_APP_STATE.darken,
+    darken: isValidDarken(p.darken) ? nearestTrebleReduction(p.darken) : DEFAULT_APP_STATE.darken,
     beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     animTapToastsShown:
       typeof p.animTapToastsShown === 'number' &&

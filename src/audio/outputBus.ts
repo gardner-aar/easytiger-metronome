@@ -22,13 +22,30 @@
 // The nodes are built once per AudioContext and their parameters are only ever
 // nudged, never rebuilt, so moving the slider costs one AudioParam update.
 
-// The slider's value: 0 = off (the sound exactly as authored), down to -3 =
-// the most darkening. Each unit is DB_PER_UNIT of high-frequency cut, so the
-// slider bottoms out at -3 * 4 = -12dB above the corner.
-export const DARKEN_MIN = -3;
+// The setting's value ("darken" in code and saved state; Settings > Advanced >
+// Treble Reduction on screen): 0 = off (the sound exactly as authored), down
+// to -4 = the most cut. Each unit is DB_PER_UNIT of high-frequency cut, so the
+// bottom is -4 * 4 = -16dB above the corner. A -3..0 slider until 2026-10-17;
+// now only TREBLE_REDUCTION_LEVELS (None / Some / More), and -4 is one step
+// past the old slider's end. Cut only, so it still can't raise a peak.
+export const DARKEN_MIN = -4;
 export const DARKEN_MAX = 0;
 export const DEFAULT_DARKEN = 0;
 const DB_PER_UNIT = 4;
+
+// Treble Reduction's choices, in on-screen order.
+export const TREBLE_REDUCTION_LEVELS: readonly { value: number; label: string }[] = [
+  { value: 0, label: 'None' },
+  { value: -2, label: 'Some' },
+  { value: -4, label: 'More' },
+];
+
+// A saved value from the old slider (any -3..0) to the nearest choice.
+export function nearestTrebleReduction(darken: number): number {
+  return TREBLE_REDUCTION_LEVELS.reduce((best, { value }) =>
+    Math.abs(value - darken) < Math.abs(best - darken) ? value : best,
+  TREBLE_REDUCTION_LEVELS[0].value);
+}
 
 // Where the shelf starts to take effect. Phone speakers reproduce this region
 // well, and it's where a click's "bite" lives, so a cut here reads as softer
