@@ -5,7 +5,7 @@ import { STAY_AWAKE_OPTIONS, type StayAwakeMinutes } from '../../pwa/screenWakeL
 import { useShortcutTitle } from '../../keyboard/shortcutHints';
 import { ChipRow, type Chip } from '../../mainScreen/ChipRow';
 import { ColorSwatches } from '../ColorSwatches';
-import { LookToggle, NavRow, SettingsPageShell } from '../settingsParts';
+import { InfoHeading, LookToggle, NavRow, SettingsPageShell } from '../settingsParts';
 import type { ColorName, Vividness } from '../explorerPalettes';
 import { THEME_OPTIONS, type Theme } from '../theme';
 import type { SettingsPage } from './types';
@@ -19,11 +19,10 @@ type UpdateCheckStatus = 'idle' | 'checking' | 'found' | 'latest' | 'error';
 
 const THEME_CHIPS: readonly Chip<Theme>[] = THEME_OPTIONS.map(({ key, label }) => ({ value: key, label }));
 
-// Bare numbers (the heading says minutes): "30 min" didn't fit five chips
-// across a 390px phone. The full label for screen readers.
+// Short enough for one row of chips; the full label for screen readers.
 const STAY_AWAKE_CHIPS: readonly Chip<StayAwakeMinutes>[] = STAY_AWAKE_OPTIONS.map(({ minutes, label }) => ({
   value: minutes,
-  label: minutes === 0 ? 'Phone' : String(minutes),
+  label: minutes === 0 ? 'Phone' : `${minutes} min`,
   ariaLabel: label,
 }));
 
@@ -98,31 +97,30 @@ export function RootPage({
         </ul>
       )}
 
-      <h3 className="settings-section-title">Appearance</h3>
       <div className="settings-swatches">
         <h3 className="settings-swatches__title">Theme</h3>
         <ChipRow label="Theme" chips={THEME_CHIPS} selected={theme} onSelect={onThemeChange} />
       </div>
       {/* In on-screen order: the animation area is above the main area. */}
       <ColorSwatches
-        title="Animation Colors"
+        title="Animation Color"
         selected={animationColor}
         onPick={onAnimationColorChange}
         vividness={colorVividness}
       />
-      <ColorSwatches title="Main Colors" selected={mainColor} onPick={onMainColorChange} vividness={colorVividness} />
+      <ColorSwatches title="Main Color" selected={mainColor} onPick={onMainColorChange} vividness={colorVividness} />
 
-      <h3 className="settings-section-title">Stay Awake After Stop (Minutes)</h3>
+      {/* The explanation behind an (i), not always on screen (2026-10-17). */}
+      <InfoHeading title="Stay Awake After Stop">
+        The screen stays on while the metronome plays. After Stop it stays on this long, then your phone's own
+        Auto-Lock (iPhone) or Screen timeout (Android) takes over. Phone hands it back right at Stop.
+      </InfoHeading>
       <ChipRow
         label="Stay Awake After Stop"
         chips={STAY_AWAKE_CHIPS}
         selected={stayAwakeMinutes}
         onSelect={onStayAwakeMinutesChange}
       />
-      <p className="settings-hint">
-        The screen stays on while the metronome plays. After Stop it stays on this long, then your phone's own
-        Auto-Lock (iPhone) or Screen timeout (Android) takes over. Phone hands it back right at Stop.
-      </p>
 
       {/* Hidden on a plain phone or tablet, where it means nothing. Turning
           shortcuts off is still always possible for anyone they get in the way

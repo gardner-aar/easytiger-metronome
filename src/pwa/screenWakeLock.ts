@@ -19,8 +19,9 @@ import { debug, info } from '../debug/log';
 //   video workaround -- decided 2026-10-13).
 
 // (A 1-minute choice for device testing, 2026-10-13, was removed 2026-10-14;
-// a saved 1 loads as the default.)
-export type StayAwakeMinutes = 0 | 5 | 10 | 15 | 30;
+// a saved 1 loads as the default. 30 was cut 2026-10-17, to keep the choices
+// few enough for one row of chips; a saved 30 loads as the default too.)
+export type StayAwakeMinutes = 0 | 5 | 10 | 15;
 
 export const DEFAULT_STAY_AWAKE_MINUTES: StayAwakeMinutes = 5;
 
@@ -29,17 +30,11 @@ export const STAY_AWAKE_OPTIONS: { minutes: StayAwakeMinutes; label: string }[] 
   { minutes: 5, label: '5 Minutes' },
   { minutes: 10, label: '10 Minutes' },
   { minutes: 15, label: '15 Minutes' },
-  { minutes: 30, label: '30 Minutes' },
   { minutes: 0, label: 'Phone Setting' },
 ];
 
 export function isStayAwakeMinutes(value: unknown): value is StayAwakeMinutes {
   return STAY_AWAKE_OPTIONS.some((o) => o.minutes === value);
-}
-
-// Settings' row value.
-export function stayAwakeSummary(minutes: StayAwakeMinutes): string {
-  return minutes === 0 ? 'Phone Setting' : `${minutes} min`;
 }
 
 // One lock for the whole page. `wanted` is what the app asked for; the

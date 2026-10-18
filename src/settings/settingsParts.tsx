@@ -1,6 +1,6 @@
-import { useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
-import { BackArrowIcon, CheckIcon, ChevronRightIcon } from '../components/icons';
+import { BackArrowIcon, CheckIcon, ChevronRightIcon, InfoIcon } from '../components/icons';
 import { SheetHeader } from '../sheet/SheetHeader';
 import { useTouchSliders } from './useTouchSliders';
 import './SettingsSheet.css';
@@ -69,6 +69,60 @@ export function LookToggle({
       >
         <span className="settings-toggle-knob" />
       </button>
+    </div>
+  );
+}
+
+// A section title with an (i) button that shows its explanation in a bubble
+// under it, instead of the text always taking up the page. Closed by a tap
+// anywhere else, the (i) again, or Esc.
+export function InfoHeading({ title, children }: { title: string; children: ReactNode }) {
+  const [open, setOpen] = useState(false);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const bubbleId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    // Capture phase: before the tap does whatever it landed on (which it
+    // still does -- e.g. a chip is picked and the bubble closes).
+    function onPointerDown(e: PointerEvent) {
+      if (e.target instanceof Node && wrapRef.current?.contains(e.target)) return;
+      setOpen(false);
+    }
+    // Ahead of Settings' own Esc (back / close), which this one replaces.
+    function onKeyDown(e: KeyboardEvent) {
+      if (e.key !== 'Escape') return;
+      e.stopImmediatePropagation();
+      setOpen(false);
+    }
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('keydown', onKeyDown, true);
+    };
+  }, [open]);
+
+  return (
+    <div className="settings-info" ref={wrapRef}>
+      <h3 className="settings-section-title settings-info__title">
+        {title}
+        <button
+          type="button"
+          className="settings-info__btn"
+          onClick={() => setOpen(!open)}
+          aria-label={`About ${title}`}
+          aria-expanded={open}
+          aria-controls={bubbleId}
+        >
+          <InfoIcon className="settings-info__icon" />
+        </button>
+      </h3>
+      {open && (
+        <p className="settings-info__bubble" id={bubbleId} role="note">
+          {children}
+        </p>
+      )}
     </div>
   );
 }

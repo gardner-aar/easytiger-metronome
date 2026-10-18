@@ -3,7 +3,9 @@
    Session rows, Backup & Restore) look as they do in Settings. */
 .debug-overlay {
   position: absolute;
-  inset: 4px 8px 6px;
+  /* top: set from the measured top row (DebugOverlay.tsx); the bottom is the
+     animation area's, just above the BPM row. */
+  inset: 0 8px 0;
   z-index: 20;
   display: flex;
   flex-direction: column;
@@ -22,8 +24,26 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 4px 4px 8px;
+  padding: 4px;
   border-bottom: 1px solid var(--border);
+}
+
+.debug-overlay__logo {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.debug-overlay__logo-icon {
+  width: 28px;
+  height: 28px;
+  color: var(--accent-text);
 }
 
 .debug-overlay__tabs {

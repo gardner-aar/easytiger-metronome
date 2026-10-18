@@ -87,13 +87,22 @@
   }
 }
 
+/* The grabber strip and the header under it: one swipe-down area
+   (Sheet.tsx's onHandlePointerDown), outside the scrolling content. */
+.sheet-overlay__grab-area {
+  flex-shrink: 0;
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet-overlay__grab-area button {
+  cursor: pointer;
+}
+
 .sheet-overlay__handle {
   display: flex;
   justify-content: center;
   padding: 10px 0 6px;
-  flex-shrink: 0;
-  touch-action: none;
-  cursor: grab;
 }
 
 .sheet-overlay__grabber {

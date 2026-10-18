@@ -1,10 +1,10 @@
-import { useRef } from 'react';
 import { TigerLogo } from '../brand/TigerLogo';
 import { AnimationFramesIcon, ChevronRightIcon, GearIcon } from '../components/icons';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import type { HueTheme } from '../settings/theme';
 import { PillParts } from './PillParts';
 import { visualPillAriaLabel } from './pillLabels';
+import { useDoubleTap } from './useDoubleTap';
 import './TopBar.css';
 
 interface TopBarProps {
@@ -20,9 +20,6 @@ interface TopBarProps {
   onLogoDoubleTap: () => void;
 }
 
-// The second tap must land this soon after the first one's release.
-const LOGO_DOUBLE_TAP_MS = 450;
-
 // The top row (2026-09-30, the "big buttons" wireframe; it replaced the app
 // name header): the Visual pill in the middle, the Settings gear centered in
 // the space to its right, and the EasyTiger logo in the space to its left
@@ -33,15 +30,7 @@ const LOGO_DOUBLE_TAP_MS = 450;
 export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, onLogoDoubleTap }: TopBarProps) {
   const visualTitle = useShortcutTitle('Visual', 'visualSheet');
   const settingsTitle = useShortcutTitle('Settings', 'settings');
-  const lastLogoTapRef = useRef(0);
-  function onLogoPointerUp(e: { timeStamp: number }) {
-    if (e.timeStamp - lastLogoTapRef.current <= LOGO_DOUBLE_TAP_MS) {
-      lastLogoTapRef.current = 0;
-      onLogoDoubleTap();
-    } else {
-      lastLogoTapRef.current = e.timeStamp;
-    }
-  }
+  const onLogoPointerUp = useDoubleTap(onLogoDoubleTap);
   return (
     <div className="top-bar">
       <div className="top-bar__corner top-bar__corner--left top-bar__logo-corner" onPointerUp={onLogoPointerUp}>

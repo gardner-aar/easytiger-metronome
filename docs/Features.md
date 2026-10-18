@@ -215,8 +215,8 @@ Theme and Color are main settings: Advanced > Restore Defaults doesn't change th
 A bottom sheet opened by the gear button in the top row's right corner (or `,`). Every change applies and saves immediately; the header's ✓ just closes it. (Click Sound and Animation moved to the Sound and Visual sheets 2026-09-30, and Button Layout -- Start/Stop left or right -- was removed, since Start/Stop is now in the dial's center.) Top-level rows:
 - **Install App** -- the install steps (see Install help); hidden when running from the Home Screen.
 One page, no sub-menus (2026-10-17: user testing found drilling down confusing; Theme, Color, Stay Awake and Keyboard Shortcuts were each a page before):
-- **Appearance** -- Theme (Light, Dark, System chips), then the Animation Colors and Main Colors swatch rows (see Themes).
-- **Stay Awake After Stop** (2026-10-13) -- 5 / 10 / 15 / 30 minutes or Phone (default 5). The screen always stays on while playing (Screen Wake Lock API, `src/pwa/screenWakeLock.ts`); after Stop it stays on this long, then the phone's own Auto-Lock takes over.
+- **Theme** (Light, Dark, System chips), then the **Animation Color** and **Main Color** swatch rows (see Themes). (Under an Appearance heading on 2026-10-17 only.)
+- **Stay Awake After Stop** (2026-10-13) -- 5 / 10 / 15 min or Phone (default 5; 30 was cut 2026-10-17 to keep the choices few). The screen always stays on while playing (Screen Wake Lock API, `src/pwa/screenWakeLock.ts`); after Stop it stays on this long, then the phone's own Auto-Lock takes over. That explanation is behind an (i) next to the heading (`InfoHeading`, settingsParts.tsx), not always on screen.
 - **Keyboard** -- Keyboard Shortcuts On/Off (default on) and View Shortcuts; only shown where a keyboard is likely (a mouse/trackpad, or a real keypress seen), since it means nothing on a plain phone. See Keyboard Shortcuts above.
 - **Advanced** -- one page (accent-colored header band with a small "ADVANCED" label): Audio (Click Level sliders, Darken) and Appearance (Rich Colors: Soft or Rich for both areas), and a Restore Defaults page, one level down as a double check. Until 2026-10-17 it was a menu of Audio, Audio Session, Debug and Backup & Restore pages; the developer tools moved to the Debug Overlay.
 - **Check for Updates** button and the build ID at the bottom.
@@ -224,7 +224,7 @@ One page, no sub-menus (2026-10-17: user testing found drilling down confusing; 
 Volume isn't in Settings -- it's the dial's volume button. There is no Tap Click on/off toggle: Tap Tempo's ping always plays.
 
 ## Debug Overlay (2026-10-17, developer only)
-Double-tap the logo (top-left), or press `~`, to open or close it (temporary triggers). It covers the animation area with swipeable pages, also reachable from tabs along its top, and reopens on the last page used:
+Double-tap the logo (top-left), or press `~`, to open or close it (temporary triggers). It runs from the top of the app down to the BPM row (the BPM and Sound pill stay visible), with swipeable pages, also reachable from tabs along its top, and reopens on the last page used:
 - **Logs** -- Info Logs, newest at the bottom; Share (a `.txt` file: AirDrop to a Mac, Save to Files), Copy, Clear, and Console Debug Logging.
 - **Queue** -- the Count/Sub/Groove change queue's timing, and the BPM Gesture Overlay switch (fka Debug Drag Overlay), which draws on the dial and stays on after closing.
 - **Backup** -- Backup & Restore.

@@ -1,10 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { lastInputWasKeyboard, tabbables } from '../keyboard/inputModality';
 import './Sheet.css';
 
 const DRAG_DISMISS_THRESHOLD_PX = 90;
 const TAP_MOVEMENT_THRESHOLD_PX = 6;
+// Controls in the header, which keep their own touches.
+const GRAB_EXCLUDED = 'button, a, input, select, textarea, [role="button"]';
 
 interface SheetProps {
   isOpen: boolean;
@@ -38,6 +40,9 @@ interface SheetProps {
 export function Sheet({ isOpen, onClose, children, panelClassName, backdrop, animHue }: SheetProps) {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const dragStartY = useRef<number | null>(null);
+  // Whether the touch began on the grabber strip itself, where a tap also
+  // closes (on the header, only a swipe does).
+  const dragFromHandle = useRef(false);
   // Exposed to children-as-a-function so a caller (SettingsPageShell) can
   // portal its own header markup here -- a real DOM sibling of
   // .sheet-overlay__content, not a child of it. A sticky child inside that
@@ -103,34 +108,63 @@ export function Sheet({ isOpen, onClose, children, panelClassName, backdrop, ani
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isOpen]);
 
-  const onHandlePointerDown = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    e.currentTarget.setPointerCapture(e.pointerId);
-    dragStartY.current = e.clientY;
-  }, []);
-
-  const onHandlePointerMove = useCallback((e: ReactPointerEvent<HTMLDivElement>) => {
-    if (dragStartY.current === null || !panelRef.current) return;
-    const dy = Math.max(0, e.clientY - dragStartY.current);
-    panelRef.current.style.transform = `translateY(${dy}px)`;
-  }, []);
-
-  const onHandlePointerUp = useCallback(
-    (e: ReactPointerEvent<HTMLDivElement>) => {
+  // The grab area is the grabber strip plus the header below it (2026-10-17:
+  // a tester expected to swipe the sheet down by anything that looks like its
+  // header, and was annoyed only the thin strip worked). Native listeners,
+  // not React props: the header is a portal (SheetHeader.tsx), and React
+  // bubbles a portal's events up its React parents (the sheet's content), not
+  // up the DOM into this area. Never from a header button: capturing the
+  // pointer there would swallow its click.
+  const grabRef = useRef<HTMLDivElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  });
+  useEffect(() => {
+    const area = grabRef.current;
+    if (!area) return;
+    function onDown(e: PointerEvent) {
+      if (e.target instanceof Element && e.target.closest(GRAB_EXCLUDED)) return;
+      try {
+        area!.setPointerCapture(e.pointerId);
+      } catch {
+        // Ignored -- the drag still tracks while the finger stays on it.
+      }
+      dragStartY.current = e.clientY;
+      dragFromHandle.current = e.target instanceof Element && !!e.target.closest('.sheet-overlay__handle');
+    }
+    function onMove(e: PointerEvent) {
+      if (dragStartY.current === null || !panelRef.current) return;
+      const dy = Math.max(0, e.clientY - dragStartY.current);
+      panelRef.current.style.transform = `translateY(${dy}px)`;
+    }
+    function onUp(e: PointerEvent) {
       if (dragStartY.current === null || !panelRef.current) return;
       const rawDy = e.clientY - dragStartY.current;
       const dy = Math.max(0, rawDy);
       dragStartY.current = null;
-      // A tap on the handle/header (negligible movement either way) closes
-      // the sheet directly, same as tapping the backdrop -- only an actual
-      // downward drag past the threshold counts as a swipe-to-dismiss.
-      if (Math.abs(rawDy) < TAP_MOVEMENT_THRESHOLD_PX || dy > DRAG_DISMISS_THRESHOLD_PX) {
-        onClose();
+      // A tap on the grabber strip (negligible movement either way) closes
+      // the sheet directly, same as tapping the backdrop; a tap on the header
+      // (its title) does nothing. A downward drag past the threshold from
+      // either is a swipe-to-dismiss.
+      const tap = Math.abs(rawDy) < TAP_MOVEMENT_THRESHOLD_PX;
+      if ((tap && dragFromHandle.current) || dy > DRAG_DISMISS_THRESHOLD_PX) {
+        onCloseRef.current();
       } else {
         panelRef.current.style.transform = '';
       }
-    },
-    [onClose],
-  );
+    }
+    area.addEventListener('pointerdown', onDown);
+    area.addEventListener('pointermove', onMove);
+    area.addEventListener('pointerup', onUp);
+    area.addEventListener('pointercancel', onUp);
+    return () => {
+      area.removeEventListener('pointerdown', onDown);
+      area.removeEventListener('pointermove', onMove);
+      area.removeEventListener('pointerup', onUp);
+      area.removeEventListener('pointercancel', onUp);
+    };
+  }, []);
 
   return (
     <div className={isOpen ? 'sheet-overlay sheet-overlay--open' : 'sheet-overlay'} aria-hidden={!isOpen} inert={!isOpen}>
@@ -158,16 +192,12 @@ export function Sheet({ isOpen, onClose, children, panelClassName, backdrop, ani
           className={panelClassName ? `sheet-overlay__panel ${panelClassName}` : 'sheet-overlay__panel'}
           data-anim-hue={animHue}
         >
-          <div
-            className="sheet-overlay__handle"
-            onPointerDown={onHandlePointerDown}
-            onPointerMove={onHandlePointerMove}
-            onPointerUp={onHandlePointerUp}
-            onPointerCancel={onHandlePointerUp}
-          >
-            <span className="sheet-overlay__grabber" />
+          <div ref={grabRef} className="sheet-overlay__grab-area">
+            <div className="sheet-overlay__handle">
+              <span className="sheet-overlay__grabber" />
+            </div>
+            <div ref={setHeaderSlot} className="sheet-overlay__header-slot" />
           </div>
-          <div ref={setHeaderSlot} className="sheet-overlay__header-slot" />
           <div className="sheet-overlay__content">
             {typeof children === 'function' ? children(headerSlot) : children}
           </div>

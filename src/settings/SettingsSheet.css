@@ -143,6 +143,71 @@
   opacity: 0.45;
 }
 
+/* InfoHeading (settingsParts.tsx): a section title with an (i), whose bubble
+   hangs below it over the page, in the page's inverse like a toast. */
+.settings-info {
+  position: relative;
+}
+
+.settings-info__title {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.settings-info__btn {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin: -8px 0;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--accent-text);
+  cursor: pointer;
+}
+
+/* A 44px touch area around the 28px button. */
+.settings-info__btn::after {
+  content: '';
+  position: absolute;
+  inset: -8px;
+}
+
+.settings-info__icon {
+  width: 18px;
+  height: 18px;
+}
+
+.settings-info__bubble {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  right: 0;
+  z-index: 3;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--inverse-bg);
+  color: var(--inverse-fg);
+  font-size: 13px;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  animation: settings-info-in 0.15s ease-out;
+}
+
+@keyframes settings-info-in {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
 .settings-hint {
   margin: 0;
   font-size: 12px;
