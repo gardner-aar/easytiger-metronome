@@ -44,11 +44,12 @@ const stop = (e: SyntheticEvent) => e.stopPropagation();
 // gesture code) or picked from the tabs. Opened and closed by double-tapping
 // the logo (TopBar.tsx) -- temporary, and deliberately not a Sheet: it's for
 // the developer, and it leaves the BPM row, the dial and Play usable while
-// it's up. Opens on the page it was left on. It runs from the top of the app
-// (over the top row, so its bar repeats the logo for the double-tap that
-// closes it) down to the BPM row: top is pulled up by however far the
-// animation area is from the top of .main-screen, measured, since the top
-// row's height comes from several tokens.
+// it's up. Opens on the page it was left on. It runs from the top of the
+// top row's logo (over the top row, so its bar repeats the logo for the
+// double-tap that closes it) down to the BPM row: top is pulled up to the
+// logo's top edge, measured, since the top row's height comes from several
+// tokens. Not the top of .main-screen: that includes the safe-area padding,
+// which put the tabs under the Dynamic Island.
 export function DebugOverlay({ pages, onClose }: DebugOverlayProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(() => loadPage(pages.length));
@@ -59,9 +60,10 @@ export function DebugOverlay({ pages, onClose }: DebugOverlayProps) {
     const root = rootRef.current;
     const area = root?.parentElement;
     const screen = root?.closest('.main-screen');
-    if (!root || !area || !screen) return;
+    const logo = screen?.querySelector('.top-bar__logo');
+    if (!root || !area || !screen || !logo) return;
     const fit = () => {
-      root.style.top = `${screen.getBoundingClientRect().top - area.getBoundingClientRect().top + 4}px`;
+      root.style.top = `${logo.getBoundingClientRect().top - area.getBoundingClientRect().top}px`;
     };
     fit();
     const observer = new ResizeObserver(fit);

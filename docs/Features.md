@@ -224,7 +224,7 @@ One page, no sub-menus (2026-10-17: user testing found drilling down confusing; 
 Volume isn't in Settings -- it's the dial's volume button. There is no Tap Click on/off toggle: Tap Tempo's ping always plays.
 
 ## Debug Overlay (2026-10-17, developer only)
-Double-tap the logo (top-left), or press `~`, to open or close it (temporary triggers). It runs from the top of the app down to the BPM row (the BPM and Sound pill stay visible), with swipeable pages, also reachable from tabs along its top, and reopens on the last page used:
+Double-tap the logo (top-left), or press `~`, to open or close it (temporary triggers). It runs from the top of the logo down to the BPM row (the BPM and Sound pill stay visible; never into the Dynamic Island), with swipeable pages, also reachable from tabs along its top, and reopens on the last page used:
 - **Logs** -- Info Logs, newest at the bottom; Share (a `.txt` file: AirDrop to a Mac, Save to Files), Copy, Clear, and Console Debug Logging.
 - **Queue** -- the Count/Sub/Groove change queue's timing, and the BPM Gesture Overlay switch (fka Debug Drag Overlay), which draws on the dial and stays on after closing.
 - **Backup** -- Backup & Restore.
