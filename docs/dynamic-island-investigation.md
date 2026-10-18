@@ -74,7 +74,11 @@ One build, one in-app test round, no lock/switch:
   occasional stuck first `resume()` (CLAUDE.md "AudioContext autoplay unlock") on every Play, not just the first after
   launch/return. Tap Tempo's ping and the Sound sheet preview would also resume more often.
 
-### Open question: does looking at the phone keep the entry up? (2026-10-17)
+### Closed: does looking at the phone keep the entry up? (2026-10-17)
+
+**Dropped the same evening:** the user's look / look-away tests showed no pattern, and it can't be controlled anyway.
+Any fix has to work whatever iOS does with attention -- judge results by whether the entry *appears* on a Play (which
+we can influence), not by how long it lingers after Stop. The original question and test, for the record:
 
 The user's impression: after Stop, the entry seems to go some seconds after they *stop looking* at the phone, not a
 fixed time after Stop. That would fit Face ID's Attention Aware Features (Settings > Face ID & Passcode), which Apple
