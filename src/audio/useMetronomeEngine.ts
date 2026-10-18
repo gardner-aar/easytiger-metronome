@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
+import { cancelSuspendAfterStop, noteMetronomeStopped } from '../debug/sessionLab';
 import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
 import { setSkipStopTransition } from '../animation/animTiming';
 import { error, info } from '../debug/log';
@@ -28,6 +29,7 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
   // occurrence diagnosable from Settings > Advanced > Info Logs without
   // needing DevTools open at the moment it happens.
   const play = useCallback(async () => {
+    cancelSuspendAfterStop();
     const stateBefore = getAudioContext().state;
     if (stateBefore !== 'running') {
       info('[useMetronomeEngine] play() pressed while AudioContext not running, state=', stateBefore);
@@ -54,6 +56,7 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     info(`[useMetronomeEngine] stopped (context ${getAudioContext().state})`);
     getScheduler().stop();
     setIsPlaying(false);
+    noteMetronomeStopped();
   }, [getScheduler]);
 
   const setBpm = useCallback(
@@ -138,6 +141,7 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
       if (document.visibilityState === 'hidden') setSkipStopTransition(true);
       schedulerRef.current?.stop();
       setIsPlaying(false);
+      noteMetronomeStopped();
     };
     const onStateChange = () => {
       const state = ctx.state as string;

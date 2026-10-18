@@ -60,7 +60,6 @@ import { InstallBanner } from '../pwa/InstallBanner';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useMediaSession } from '../pwa/mediaSession';
-import { DebugMarkButtons } from './DebugMarkButtons';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
 import { renderSynthKits } from '../audio/synthBank';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
@@ -768,13 +767,7 @@ export function MainScreen() {
               { tab: 'Tips', content: <TipsPage tips={tipCounters} onReset={handleResetTipCounters} /> },
               {
                 tab: 'Session',
-                content: (
-                  <>
-                    {/* TEMPORARY: Dynamic Island marks (DebugMarkButtons.tsx). */}
-                    <DebugMarkButtons isPlaying={isPlaying} />
-                    <AudioSessionPage />
-                  </>
-                ),
+                content: <AudioSessionPage isPlaying={isPlaying} />,
               },
             ]}
           />

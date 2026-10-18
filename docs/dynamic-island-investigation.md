@@ -42,15 +42,31 @@ that came within about 14s of the last sound.
 7. **`navigator.audioSession.state` is missing on iOS 18.7** (logs `?`), but `statechange` events do fire --
    sometimes on resume, sometimes on going hidden, not consistently. Not useful as a signal so far.
 
+## Session Lab (2026-10-17)
+
+The Debug Overlay's Session page (double-tap the logo or press `~`) is now an interactive lab, replacing the
+Shown/Gone/Lock/Switch mark buttons (removed):
+
+- **Live readouts**, polled every 100ms: the AudioContext's state (green running / amber suspended / red anything
+  else, e.g. Safari's `interrupted`), whether its clock is really ticking, the session type (and `state`, missing on
+  iOS 18.7), playing/stopped and page visibility, and **Since Stop** -- seconds since the metronome last stopped, amber
+  under 15s, green past it (finding 6).
+- **Buttons:** session type playback / ambient / auto (set at once); AudioContext Suspend / Resume (Resume runs in
+  the tap, so iOS allows it, and goes through `resumeAudioContext`, so Resume under ambient applies); Resume under
+  ambient Off/On; **Suspend 1.5s after Stop** Off/On (`src/debug/sessionLab.ts`, the "Next step" below); Notch Reset.
+- **Audio events:** the last 8 `[audioEngine]` / `[audioSession]` / `[useMetronomeEngine]` / `[sessionLab]` log lines,
+  newest first, with times.
+
+None of it is saved; a reload goes back to playback, everything off. Every button is in Info Logs.
+
 ## Next step (recommended)
 
 One build, one in-app test round, no lock/switch:
 
-- Add a test-only option (the Debug Overlay's Session page (double-tap the logo; Settings > Advanced > Audio Session until 2026-10-17), not saved): **suspend the AudioContext ~1s after
-  Stop** (after the last click's tail rings out -- never `stop()` a playing sample, CLAUDE.md). Then every in-app Play
-  resumes, under ambient.
-- Test, Silent mode on, Resume under ambient on: Stop, wait ~5s / 10s / 20s / 30s, Play; two or three times each.
-  Mark Shown/Gone; note any missed first click.
+- Done (Session Lab): **Suspend 1.5s after Stop** (after the last click's tail rings out -- never `stop()` a playing
+  sample, CLAUDE.md). Then every in-app Play resumes, under ambient.
+- Test, Silent mode on, Resume under ambient on, Suspend after Stop on: Stop, watch Since Stop, Play at ~5s / 10s /
+  20s / 30s; two or three times each. Note whether the entry shows, and any missed first click.
 - **If short waits show the entry and long ones don't:** the ~15s window is confirmed and is iOS's; we can't remove
   it. Then decide between shipping Resume under ambient as is (entry only on quick returns) or adding
   suspend-on-Stop too.
@@ -63,9 +79,10 @@ One build, one in-app test round, no lock/switch:
 Make the ambient switch the default (drop `isAmbientResumeEnabled`'s flag, keep `enterAmbientForResume` /
 `leaveAmbientAfterResume` around `resume()` and on the `statechange`), then remove the temporary debug code:
 
-- `src/mainScreen/DebugMarkButtons.tsx` / `.css` and their use in `MainScreen.tsx` (the Shown/Gone/Lock/Switch marks, on the Debug Overlay's Session page since 2026-10-17: double-tap the logo or press `~`)
-- The Debug Overlay's Session page's test choices: Resume under ambient, Now Playing Info, Notch Reset (never
-  device-tested; superseded by this). Decide whether the page stays at all.
+- The Session Lab (`src/debug/overlay/AudioSessionPage.tsx`, `src/debug/sessionLab.ts` and its two calls in
+  `useMetronomeEngine.ts`), unless Suspend after Stop ships -- then move that into `audioEngine.ts`. Notch Reset
+  (never device-tested; superseded) goes with it. (The mark buttons were removed 2026-10-17; the Now Playing Info
+  picker too, while `MEDIA_SESSION_ENABLED` is false.)
 - `src/pwa/mediaSession.ts`: currently disabled by `MEDIA_SESSION_ENABLED = false`. Probably delete it (and
   `useMediaSession` in `MainScreen.tsx`), since the metadata only made the unwanted entry prettier.
 - Maybe: the per-Play/Stop `[useMetronomeEngine] started/stopped` and `[audioSession] statechange event` info lines

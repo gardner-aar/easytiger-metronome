@@ -120,8 +120,18 @@
   padding: 10px 12px 14px;
 }
 
-.debug-overlay__log {
+/* Pages scroll; their parts keep their height. (A rounded list's overflow:
+   hidden let it shrink to nothing in the column: the Session page's lists
+   vanished, 2026-10-17.) The log is the one part that takes the rest. */
+.debug-overlay__page > * {
+  flex-shrink: 0;
+}
+
+.debug-overlay__page > .debug-overlay__log {
   flex: 1 1 auto;
+}
+
+.debug-overlay__log {
   min-height: 120px;
   width: 100%;
   resize: none;
@@ -189,5 +199,74 @@
 }
 
 .debug-overlay__tip-count[data-done] {
+  color: var(--text-secondary);
+}
+
+/* The Session Lab (AudioSessionPage.tsx). Status colors are fixed, not theme
+   tokens: it's a developer readout, like the other debug panels. */
+.session-lab__status {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 12px;
+}
+
+.session-lab__label {
+  color: var(--text-secondary);
+}
+
+.session-lab__value {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.session-lab__badge {
+  justify-self: start;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-weight: 700;
+  color: #000;
+  background: #f87171;
+}
+
+.session-lab__badge[data-state='running'] {
+  background: #4ade80;
+}
+
+.session-lab__badge[data-state='suspended'] {
+  background: #fbbf24;
+}
+
+.session-lab__since {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.session-lab__since[data-zone='inside'] {
+  color: #f59e0b;
+}
+
+.session-lab__since[data-zone='outside'] {
+  color: #22c55e;
+}
+
+.session-lab__events {
+  list-style: none;
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--surface);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 10px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.session-lab__event-time {
   color: var(--text-secondary);
 }

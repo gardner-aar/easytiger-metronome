@@ -229,7 +229,7 @@ Double-tap the logo (top-left), or press `~`, to open or close it (temporary tri
 - **Queue** -- the Count/Sub/Groove change queue's timing, and the BPM Gesture Overlay switch (fka Debug Drag Overlay), which draws on the dial and stays on after closing.
 - **Backup** -- Backup & Restore.
 - **Tips** -- each one-time tip, what it is, and how many times it has shown, with Reset Tip Counters.
-- **Session** -- the Dynamic Island investigation's mark buttons (Shown / Gone / Lock / Switch) and Audio Session tests.
+- **Session** -- the Dynamic Island investigation's Session Lab: live audio state, session type and suspend/resume buttons, the test toggles, and recent audio events.
 
 The Volume Debug Overlay was removed the same day (its bug was resolved).
 
