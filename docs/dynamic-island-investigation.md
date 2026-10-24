@@ -16,7 +16,17 @@ first click was heard in Silent mode every time (user, two test rounds). The ent
 first Play (3 of 3 tests) or on a Play that came 19s or more after the app's last sound. It still appeared on Plays
 that came within about 14s of the last sound.
 
-**Not yet decided:** whether to ship it as the default as is, or first run the test below.
+**Decided 2026-10-24: Resume under ambient is on by default; Suspend after Stop is not shipped.** A Play while the
+context is already running needs nothing (finding 2), so every in-app Play after the first stays instant and shows no
+entry; only the first sound after launch or after returning to the app resumes, under `ambient`. Accepted: the entry
+can still show on a return within ~15s of the last sound (finding 6). The switch back to `playback` still waits for
+the context's `statechange`, so `play()` logs `[audioSession] first click scheduled while still ambient` if the
+scheduler starts before it (the first click could then be muted in Silent mode; never heard missing so far). The
+Session Lab stays for one more device round (its toggle now starts On), then the cleanup below.
+
+Device check for this build, Silent mode on: first Play after a fresh launch; Play after a lock / app switch, under
+15s and over 20s; Tap Tempo as the first touch after launch; with Spotify playing, does Play still pause it? And look
+for the new log line.
 
 ## Findings
 
@@ -97,7 +107,7 @@ To test it without code, with the Session Lab's Since Stop running:
 
 ## Shipping it (once decided)
 
-Make the ambient switch the default (drop `isAmbientResumeEnabled`'s flag, keep `enterAmbientForResume` /
+Done 2026-10-24: the ambient switch is the default (flag on). After the device check: drop `isAmbientResumeEnabled`'s flag (and its check in `useMetronomeEngine`'s log line), keep `enterAmbientForResume` /
 `leaveAmbientAfterResume` around `resume()` and on the `statechange`), then remove the temporary debug code:
 
 - The Session Lab (`src/debug/overlay/AudioSessionPage.tsx`, `src/debug/sessionLab.ts` and its two calls in

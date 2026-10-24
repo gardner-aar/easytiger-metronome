@@ -55,11 +55,13 @@ function logStateChanges(session: AudioSessionLike): void {
   });
 }
 
-// Test only, not saved (2026-10-16, Settings > Advanced > Audio Session):
-// does an AudioContext that starts running under 'ambient', then switches to
-// 'playback', keep the Now Playing entry away? resumeAudioContext() calls
-// these around its resume(). Is the first click heard in Silent mode?
-let ambientResume = false;
+// Resume under ambient (on by default since 2026-10-24): an AudioContext that
+// starts running under 'ambient', then switches to 'playback', keeps iOS's Now
+// Playing entry (Dynamic Island) away, and the first click still sounds in
+// Silent mode. resumeAudioContext() calls these around its resume(). The
+// Debug Overlay's Session page can turn it off for comparison (not saved).
+// docs/dynamic-island-investigation.md.
+let ambientResume = true;
 
 export function isAmbientResumeEnabled(): boolean {
   return ambientResume;
