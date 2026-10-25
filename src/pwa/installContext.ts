@@ -27,6 +27,19 @@ export function isIOS(ua = navigator.userAgent): boolean {
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
 }
 
+// Safari's major version from its "Version/26.0" token -- the reliable one,
+// since Safari 26 freezes the "OS 18_6" part of an iPhone's user agent. null
+// when there's no token (another browser, an app's web view).
+export function safariMajorVersion(ua = navigator.userAgent): number | null {
+  const m = /Version\/(\d+)/.exec(ua);
+  return m ? Number(m[1]) : null;
+}
+
+// An iPad (iPadOS Safari reports a Mac, so isIOS's touch-point test).
+export function isIPad(ua = navigator.userAgent): boolean {
+  return /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+}
+
 // Apps that open links in their own web view, which can't add to the Home
 // Screen: Instagram, Facebook/Messenger, the Google app, LINE, LinkedIn,
 // Snapchat, TikTok, and Android's generic WebView marker ("; wv)").

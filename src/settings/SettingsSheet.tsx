@@ -54,6 +54,8 @@ interface SettingsSheetProps {
   onRestoreAdvancedDefaults: () => void;
   // Add to Home Screen's "I've added it".
   onMarkAdded: () => void;
+  // Add to Home Screen's "See the steps with pictures" (iOS Safari only).
+  onOpenPictureSteps?: () => void;
 }
 
 // Settings: one page at a time (src/settings/pages/), each getting only what
@@ -91,7 +93,7 @@ export function SettingsSheet(props: SettingsSheetProps) {
   const nav = { headerSlot, onDone: onClose, onBack: openedHere ? undefined : () => setPage(PARENT[page]) };
   switch (page) {
     case 'install':
-      return <InstallPage {...nav} onMarkAdded={props.onMarkAdded} />;
+      return <InstallPage {...nav} onMarkAdded={props.onMarkAdded} onOpenPictureSteps={props.onOpenPictureSteps} />;
     case 'advanced':
       return (
         <AdvancedPage

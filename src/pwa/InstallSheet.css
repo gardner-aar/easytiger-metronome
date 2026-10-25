@@ -1,0 +1,178 @@
+/* InstallSheet.tsx and its pictures (installPictures.tsx). The pictures use
+   theme tokens only, so they follow Light/Dark and the Color; the ring on the
+   button to tap is the accent. */
+
+.install-sheet__lead {
+  margin: 0 0 4px;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.install-sheet__steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.install-sheet__step {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.install-picture {
+  flex-shrink: 0;
+  width: 160px;
+  height: 100px;
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.install-sheet__caption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  font-size: 16px;
+  line-height: 1.35;
+  color: var(--text-primary);
+}
+
+.install-sheet__num {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.install-sheet__sub {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.install-sheet__trouble {
+  margin-top: 4px;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--text-primary);
+}
+
+.install-sheet__trouble summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent-text);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.install-sheet__trouble ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.install-sheet__link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The pictures' parts. */
+.ip-card {
+  fill: var(--bg);
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.ip-field {
+  fill: var(--border);
+}
+
+.ip-pill {
+  fill: var(--surface);
+}
+
+.ip-line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.ip-glyph {
+  fill: none;
+  stroke: var(--text-primary);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ip-dots {
+  fill: var(--text-primary);
+}
+
+.ip-text {
+  fill: var(--text-primary);
+  font-size: 11px;
+  font-weight: 500;
+}
+
+.ip-text--bold {
+  font-weight: 700;
+}
+
+.ip-text--muted {
+  fill: var(--text-secondary);
+}
+
+.ip-text--accent {
+  fill: var(--accent-text);
+  font-weight: 700;
+}
+
+.ip-text--list {
+  font-size: 10px;
+}
+
+.ip-text--small {
+  font-size: 9.5px;
+}
+
+.ip-text--tiny {
+  font-size: 8px;
+}
+
+.ip-switch {
+  fill: var(--accent);
+}
+
+/* iOS draws a switch's knob white in both themes. */
+.ip-switch-knob {
+  fill: #fff;
+}
+
+.ip-ring {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+}

@@ -136,13 +136,15 @@ interface InstallPageProps extends PageProps {
   // "I've added it": the website from then on opens to the post-install
   // screen (MainScreen.tsx, PostInstallScreen.tsx).
   onMarkAdded: () => void;
+  // The picture-step sheet (InstallSheet.tsx), iOS Safari only.
+  onOpenPictureSteps?: () => void;
 }
 
 // Settings > Add to Home Screen (docs/Features.md "Install help"; "Install
 // App" until 2026-10-25 -- "install" and "app" sound like the App Store to
 // someone non-technical). Hidden from the Settings list once the app runs from
 // the Home Screen. Opens with what adding it means, before any steps.
-export function InstallPage({ headerSlot, onBack, onDone, onMarkAdded }: InstallPageProps) {
+export function InstallPage({ headerSlot, onBack, onDone, onMarkAdded, onOpenPictureSteps }: InstallPageProps) {
   const context = getInstallContext();
   const canPrompt = useCanPromptInstall();
   const installedNow = useInstalledThisSession();
@@ -195,6 +197,11 @@ export function InstallPage({ headerSlot, onBack, onDone, onMarkAdded }: Install
       {here && (
         <>
           <h3 className="settings-section-title">{HERE_TITLE[here]}</h3>
+          {here === 'ios-safari' && onOpenPictureSteps && (
+            <button type="button" className="settings-update__btn install-pictures-btn" onClick={onOpenPictureSteps}>
+              See the steps with pictures
+            </button>
+          )}
           {here === 'ios-safari' && <IosSafariSteps />}
           {here === 'ios-other-browser' && (
             <>
