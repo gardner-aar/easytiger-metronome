@@ -68,7 +68,7 @@
   text-align: center;
 }
 
-/* iOS Safari: opens the picture-step card (InstallCard.tsx). */
+/* iOS Safari: opens the picture-step guide (InstallGuide.tsx). */
 .install-pictures-btn {
   align-self: flex-start;
   margin-bottom: 4px;

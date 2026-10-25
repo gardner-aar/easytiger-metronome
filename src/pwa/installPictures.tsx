@@ -1,13 +1,13 @@
 import { useId, type ReactNode } from 'react';
 
-// The install card's pictures (InstallCard.tsx): drawn close-ups of
+// The install guide's pictures (InstallGuide.tsx): drawn close-ups of
 // Safari's own buttons, with a ring on the one to tap. Drawn, not
 // screenshots: they follow the theme and Color, need no asset files, and
 // only the shape of a button has to stay right across iOS releases (a
 // screenshot goes stale with each one). Each is a close-up of the button,
 // never a whole screen with an arrow: iOS 26 has three toolbar layouts, so
 // "where on the screen" would often be wrong. Colors are classes in
-// InstallCard.css (theme tokens). The iOS 26 ones were matched to a real
+// InstallGuide.css (theme tokens). The iOS 26 ones were matched to a real
 // iPhone's screenshots (iOS 26.2, 2026-10-25).
 
 // The 24-unit glyphs from components/icons.tsx, as plain path data.
@@ -17,11 +17,7 @@ const ADD_D = 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 
 const BACK_D = 'M15 5l-7 7 7 7';
 const FORWARD_D = 'M9 5l7 7-7 7';
 const BOOK_D = 'M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5';
-const COPY_D =
-  'M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5';
-const BOOKMARK_D = 'M7 3h10v18l-5-4-5 4z';
-const GLASSES_D = 'M3 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M14 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M10 13h4';
-const CHEVRON_DOWN_D = 'M6 9l6 6 6-6';
+const SCROLL_D = 'M12 4v15M6.5 13.5L12 19l5.5-5.5';
 const STAR_D = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z';
 const TABS_D = 'M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2M6 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z';
 
@@ -104,72 +100,54 @@ export function ShareButtonPicture() {
   );
 }
 
-// iOS 26's share sheet: its last row is round buttons -- Copy, Add to
-// Bookmarks, Add to Reading List, and View More (a chevron) at the end, each
-// labelled underneath (only View More's label is drawn here). View More expands the sheet to the whole screen, with
-// a grouped list whose icons are on the left; Add to Home Screen is in it.
-export function ViewMorePicture() {
-  const buttons = [
-    { d: COPY_D, label: 'Copy' },
-    { d: BOOKMARK_D, label: 'Bookmarks' },
-    { d: GLASSES_D, label: 'Reading List' },
-    { d: CHEVRON_DOWN_D, label: 'View More' },
-  ];
+// The share sheet's list of actions, scrolled down to Add to Home Screen.
+// iOS 26 groups them with the icons on the left (matched to an iOS 26.2
+// screenshot), and no View More is needed: scrolling the sheet gets there
+// too. iOS 16-18 has one long list with the icons on the right.
+export function ScrollToAddPicture({ iconsLeft }: { iconsLeft: boolean }) {
+  const rows = iconsLeft
+    ? [
+        { label: 'Add Bookmark to…', d: BOOK_D },
+        { label: 'Add to Favorites', d: STAR_D },
+        { label: 'Add to Home Screen', d: ADD_D },
+      ]
+    : [
+        { label: 'Copy', d: null },
+        { label: 'Add to Reading List', d: null },
+        { label: 'Add to Home Screen', d: ADD_D },
+        { label: 'Markup', d: null },
+      ];
+  const rowH = iconsLeft ? 24 : 21;
+  const top = iconsLeft ? 14 : 8;
   return (
-    <Picture label="The share sheet's round buttons ending in View More, then Add to Home Screen in the list it opens">
+    <Picture label="The share sheet's list, scrolled down to Add to Home Screen">
       <rect className="ip-card" x={4} y={4} width={152} height={92} rx={12} />
-      {buttons.map((b, i) => {
-        const cx = 26 + i * 36;
-        return (
-          <g key={b.label}>
-            <circle className="ip-field" cx={cx} cy={21} r={11} />
-            <Glyph d={b.d} cx={cx} cy={21} size={12} />
-            {/* Only View More's label: all four don't fit side by side. */}
-            {i === 3 && (
-              <text className="ip-text ip-text--tiny ip-text--bold" x={cx} y={42} textAnchor="middle">
-                {b.label}
-              </text>
-            )}
-          </g>
-        );
-      })}
-      <circle className="ip-ring" cx={134} cy={21} r={14} />
-
-      <rect className="ip-pill" x={10} y={52} width={140} height={39} rx={8} />
-      <Glyph d={STAR_D} cx={21} cy={62} size={10} />
-      <text className="ip-text ip-text--list ip-text--muted" x={31} y={65.5}>
-        Add to Favorites
-      </text>
-      <line className="ip-line" x1={31} y1={71.5} x2={146} y2={71.5} />
-      <Glyph d={ADD_D} cx={21} cy={81.5} size={11} />
-      <text className="ip-text ip-text--list" x={31} y={85}>
-        Add to Home Screen
-      </text>
-      <rect className="ip-ring" x={8} y={72} width={144} height={20} rx={7} />
-    </Picture>
-  );
-}
-
-// iOS 16-18's share sheet: one long list, Add to Home Screen part way down.
-export function ScrollToAddPicture() {
-  const rows = ['Copy', 'Add to Reading List', 'Add to Home Screen', 'Markup'];
-  return (
-    <Picture label="The share sheet's list, with Add to Home Screen part way down">
-      <rect className="ip-card" x={4} y={4} width={152} height={92} rx={12} />
+      {iconsLeft && <rect className="ip-pill" x={8} y={top - 4} width={130} height={rowH * 3 + 8} rx={9} />}
       {rows.map((row, i) => {
-        const y = 8 + i * 21;
-        const target = row === 'Add to Home Screen';
+        const y = top + i * rowH;
+        const target = row.label === 'Add to Home Screen';
+        const textX = iconsLeft ? 32 : 16;
         return (
-          <g key={row}>
-            {i > 0 && <line className="ip-line" x1={12} y1={y} x2={148} y2={y} />}
-            <text className={target ? 'ip-text' : 'ip-text ip-text--muted'} x={16} y={y + 14}>
-              {row}
+          <g key={row.label}>
+            {i > 0 && <line className="ip-line" x1={iconsLeft ? 32 : 12} y1={y} x2={iconsLeft ? 134 : 148} y2={y} />}
+            {row.d && <Glyph d={row.d} cx={iconsLeft ? 20 : 138} cy={y + rowH / 2} size={iconsLeft ? 12 : 14} />}
+            <text
+              className={target ? 'ip-text ip-text--list ip-text--bold' : 'ip-text ip-text--list ip-text--muted'}
+              x={textX}
+              y={y + rowH / 2 + 3.5}
+            >
+              {row.label}
             </text>
-            {target && <Glyph d={ADD_D} cx={138} cy={y + 10.5} size={14} />}
           </g>
         );
       })}
-      <rect className="ip-ring" x={8} y={50} width={144} height={21} rx={7} />
+      {iconsLeft ? (
+        <rect className="ip-ring" x={6} y={top + rowH * 2 - 1} width={134} height={rowH + 2} rx={8} />
+      ) : (
+        <rect className="ip-ring" x={8} y={50} width={144} height={21} rx={7} />
+      )}
+      {/* "Scroll down": an arrow beside the list. */}
+      {iconsLeft && <Glyph d={SCROLL_D} cx={148} cy={50} size={13} />}
     </Picture>
   );
 }
