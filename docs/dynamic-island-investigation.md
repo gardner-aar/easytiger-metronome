@@ -52,6 +52,29 @@ for the new log line.
 7. **`navigator.audioSession.state` is missing on iOS 18.7** (logs `?`), but `statechange` events do fire --
    sometimes on resume, sometimes on going hidden, not consistently. Not useful as a signal so far.
 
+## iPhone system log (Console.app, 2026-10-24)
+
+First look at iOS's side, from a USB-connected Console.app capture (test04: fresh launch, Play, one click, Stop, a
+few Tap Tempo taps; the entry showed, then went ~5s later). The captures stay local in `temp/` (git-ignored).
+
+- **WebKit decides, in the page's own WebContent process:** the entry appeared at the exact line
+  `MediaSessionManageriOS::updateNowPlayingInfo ... isPlaying = true, duration = NaN ... registered = false` (then
+  `hasActiveNowPlayingSessionChanged 1`). ~20ms later audiomxd: `Now Playing App changed from com.spotify.client to
+  com.apple.WebKit.GPU`, and mediaremoted `CanBeNowPlaying changed to true`. So the Dynamic Island just follows WebKit;
+  the place to look is what makes WebKit call `updateNowPlayingInfo` with a playing session.
+- **It ends exactly 5s after the last sound.** Every sound (each ping) logs `updateAudibleMediaAssertions: Taking
+  MediaPlayback assertion`, then on its end `Starting timer to clear audible activity in 5 seconds`. 4.95s after the
+  last ping: `updateNowPlayingInfo clearing now playing info` and iOS hands Now Playing back to Spotify. This is
+  finding 3's 5-10s, and it means a type change after Stop (the Ambient-1s test) can't end it sooner unless it makes
+  WebKit re-evaluate.
+- **Not every sound triggers it:** taps 1 and 2 were audible (assertion taken/released) with no `updateNowPlayingInfo`
+  at all; tap 3 triggered it. Between them: `NavigationState ... page load completed` (3s after launch) -- a lead,
+  not a cause. Another lead: tap 3 came ~2.7s after the context started running, tap 2 ~1.9s.
+- The audio session's category was `MediaPlayback` throughout (audiomxd), as expected under `playback`.
+
+**Live oracle for testing:** in Console.app, search for `updateNowPlayingInfo` -- each line is WebKit showing
+(`isPlaying = true`) or clearing the entry, so a test needn't rely on watching the Dynamic Island.
+
 ## Session Lab (2026-10-17)
 
 The Debug Overlay's Session page (double-tap the logo or press `~`) is now an interactive lab, replacing the

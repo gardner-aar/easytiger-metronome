@@ -31,3 +31,6 @@ color-sheets
 
 # Source backups (npm run archive)
 archives
+
+# Device log captures (Console.app), local only
+temp/
