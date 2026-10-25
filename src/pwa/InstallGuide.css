@@ -143,13 +143,6 @@
   line-height: 1.45;
 }
 
-.install-guide__tip {
-  margin: 8px 0 0;
-  font-size: 13px;
-  line-height: 1.4;
-  color: var(--text-secondary);
-}
-
 /* The steps as a timeline: a numbered circle per step, joined by a vertical
    line down to the next, so each step reads as its own block. */
 .install-guide__steps {

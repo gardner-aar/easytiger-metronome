@@ -212,9 +212,6 @@ export function InstallGuide({ onClose, onMarkAdded, onMoreHelp }: InstallGuideP
               <p className="install-guide__lead">
                 Gives EasyTiger its own icon, like an app. No App Store, nothing to buy. Works without internet.
               </p>
-              <p className="install-guide__tip">
-                Safari's menus cover the bottom of the screen. Scroll the step you're on to the top to keep it in view.
-              </p>
             </div>
 
             <ol className="install-guide__steps">
