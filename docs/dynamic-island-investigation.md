@@ -72,28 +72,29 @@ few Tap Tempo taps; the entry showed, then went ~5s later). The captures stay lo
   not a cause. Another lead: tap 3 came ~2.7s after the context started running, tap 2 ~1.9s.
 - The audio session's category was `MediaPlayback` throughout (audiomxd), as expected under `playback`.
 
-**test05 (no entry: fresh launch, Play ~12s, Stop, Play ~3s, Stop) -- the activation category is a race.**
-WebKit picks the native category only when the AudioContext's media session starts playing
-(`MediaSessionManageriOS::updateSessionState(0) setting category = ...`, at `resume()`), from the audioSession type
-at that instant -- with Resume under ambient that's always `AmbientSound`. audiomxd then activates the session
-(`cmsSetIsActive ... going active`) about 12ms later, and the captures show **both outcomes for the same code**:
+**test05/test06 (no entry), corrected 2026-10-24 -- what the type does, and when WebKit decides.**
 
-| Run | WebKit set | audiomxd went active as | Entry |
-|---|---|---|---|
-| test05 (22:29:42) | AmbientSound | `[AmbientSound] [Mixable] [System Audio]` | never |
-| test04 (21:56:43) | AmbientSound | `[MediaPlayback] [NonMixable] [System Music]` | yes, at tap 3 |
-
-Earlier runs in the same capture split the same way. The switch back to `playback` (on `statechange`) changes
-nothing native: no `updateSessionState` follows it, and test05 stayed `AmbientSound` for the whole activation (both
-Plays). So:
-
-- **Activated as Ambient:** no entry (iOS never considers a Mixable/Ambient session), but by the same token the click
-  should obey the Silent switch and mix with other apps. **Unverified: every capture so far had `Ringer switch state:
-  Device is not silenced`.** If true, Resume under ambient trades goal 1 for goal 2 whenever it "works".
-- **Activated as MediaPlayback:** plays through Silent mode; the entry can show later, when WebKit calls
-  `updateNowPlayingInfo` (tap 3 in test04; not yet known what triggers it).
-
-That would explain why the results never formed a pattern: which way the race went was invisible from the app.
+- **Every `audioSession.type` change reaches iOS within ~2-90ms, even while the context is running:** WebKit logs
+  `AudioSession::setCategoryOverride`, then audiomxd `cmsSetAudioCategory ... set audioCategory to 'MediaPlayback'`
+  (or `'AmbientSound'`). (An earlier note here said the switch back to `playback` changed nothing -- wrong; the search
+  missed the `set audioCategory` line.)
+- **test06 had Silent mode on** (`Ringer switch state: Device is silenced`). The session went active as
+  `[AmbientSound] [Mixable]` and audiomxd **muted** it (`cmsUpdateMuteStatus ... being muted`, `"Silent mute"`) at
+  42.684; the switch to `playback` (JS 42.746) became `MediaPlayback` at 42.801 and **unmuted** it at 42.807. The
+  first click was scheduled for ~42.796 -- right at that edge, so it may be cut or lost.
+- **Whether the session first activates as Ambient is a race:** in test04 the ambient override never reached audiomxd
+  before activation, so it went active as `[MediaPlayback] [NonMixable] [System Music]`.
+- **WebKit's rule (`AudioContext.cpp`, `isNowPlayingEligible`):** an AudioContext is eligible when its destination is
+  connected, it wasn't suspended by script, and `navigator.audioSession.type` is `playback` (or `play-and-record`)
+  **at the moment WebKit evaluates**. `MediaSessionManagerCocoa` evaluates (`updateNowPlayingInfo`) on events --
+  session admission/state changes, `clientCharacteristicsChanged`, `sessionCanProduceAudioChanged` -- then every 5s
+  while a session is shown; with no eligible session it clears at once. Resume under ambient works because the
+  resume-time evaluation sees `ambient`; the entry can still appear at any *later* evaluation while the type is
+  `playback` (test04's tap 3, and several earlier runs after an Ambient start). Which later events trigger one is
+  still unknown (not every sound: continuous Play and test06's ~25 taps triggered none).
+- **No type both ignores the Silent switch and is ineligible:** only `playback`/`play-and-record` give
+  `MediaPlayback`/`PlayAndRecord` (which ignore the ringer), and those are exactly the eligible ones. So in a PWA,
+  goal 2 can only be met *mostly* (by keeping evaluations from landing under `playback`), never guaranteed.
 
 **Live oracle for testing:** search Console.app for `going active` -- each line names the category the session
 really activated with (`[AmbientSound]` or `[MediaPlayback]`), and the line also says `Ringer switch state`. Also: in Console.app, search for `updateNowPlayingInfo` -- each line is WebKit showing
