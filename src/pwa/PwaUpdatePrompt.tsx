@@ -5,7 +5,6 @@ import { SHOW_UPDATE_BANNER_EVENT } from './checkForUpdate';
 import { UPDATE_KEY_EVENT } from './updateKey';
 import './PwaUpdatePrompt.css';
 
-const OFFLINE_TOAST_DURATION_MS = 4000;
 const RELOAD_POLL_INTERVAL_MS = 100;
 const RELOAD_MAX_WAIT_MS = 5000;
 // Floor between visibility-triggered update checks. A teacher flipping
@@ -38,7 +37,7 @@ export function PwaUpdatePrompt() {
 
   const {
     needRefresh: [needRefresh, setNeedRefresh],
-    offlineReady: [offlineReady, setOfflineReady],
+    offlineReady: [offlineReady],
     updateServiceWorker,
   } = useRegisterSW({
     onRegisteredSW(swScriptUrl, registration) {
@@ -54,12 +53,12 @@ export function PwaUpdatePrompt() {
     info('[PWA] needRefresh ->', needRefresh);
   }, [needRefresh]);
 
+  // Logged only: the "Ready to work offline" toast went 2026-10-25. The Home
+  // Screen version's first-launch welcome (WelcomeCard.tsx) says it in words,
+  // and on the website it meant nothing to someone non-technical.
   useEffect(() => {
     info('[PWA] offlineReady ->', offlineReady);
-    if (!offlineReady) return;
-    const timer = setTimeout(() => setOfflineReady(false), OFFLINE_TOAST_DURATION_MS);
-    return () => clearTimeout(timer);
-  }, [offlineReady, setOfflineReady]);
+  }, [offlineReady]);
 
   // A cold relaunch always re-registers and checks for a new SW, but a
   // teacher who just backgrounds the installed app (home button / app
@@ -184,10 +183,6 @@ export function PwaUpdatePrompt() {
         {keyToast}
       </div>
     );
-  }
-
-  if (offlineReady) {
-    return <div className="pwa-toast">Ready to work offline</div>;
   }
 
   return null;
