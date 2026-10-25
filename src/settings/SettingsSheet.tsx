@@ -27,7 +27,7 @@ interface SettingsSheetProps {
   headerSlot: HTMLDivElement | null;
   // Whether the Sheet is actually open (for its keyboard navigation).
   isOpen: boolean;
-  // The page it opens on (the install banner's How opens Install App).
+  // The page it opens on (the amber strip opens Add to Home Screen).
   // MainScreen remounts the sheet with a new key to apply a new one.
   initialPage?: SettingsPage;
   theme: Theme;
@@ -52,6 +52,8 @@ interface SettingsSheetProps {
   onKeyboardShortcutsChange: (on: boolean) => void;
   onOpenShortcutHelp: () => void;
   onRestoreAdvancedDefaults: () => void;
+  // Add to Home Screen's "I've added it".
+  onMarkAdded: () => void;
 }
 
 // Settings: one page at a time (src/settings/pages/), each getting only what
@@ -82,14 +84,14 @@ export function SettingsSheet(props: SettingsSheetProps) {
     );
   }
 
-  // Opened straight on a page (the install banner's How): that page has no
+  // Opened straight on a page (the amber strip): that page has no
   // Back -- the person never came from Settings' menu, so Back would lead
   // somewhere they weren't. Done (and Esc) closes it instead.
   const openedHere = page === props.initialPage;
   const nav = { headerSlot, onDone: onClose, onBack: openedHere ? undefined : () => setPage(PARENT[page]) };
   switch (page) {
     case 'install':
-      return <InstallPage {...nav} />;
+      return <InstallPage {...nav} onMarkAdded={props.onMarkAdded} />;
     case 'advanced':
       return (
         <AdvancedPage

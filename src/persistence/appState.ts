@@ -73,9 +73,18 @@ export interface PersistedAppState {
   // retires it), and "Double-tap snaps to MM" tips (DOUBLE_TAP_HINT_MAX).
   dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
-  // How many times the phone browser's "Install on your Home Screen" banner
-  // has shown (INSTALL_BANNER_MAX retires it; InstallBanner.tsx).
-  installBannerShown: number;
+  // (installBannerShown, the phone browser's 3-session install banner, was
+  // removed 2026-10-25 for the permanent amber strip, BrowserStrip.tsx. A
+  // saved value is ignored.)
+  // When "I've added it" was tapped on the website (or Android reported the
+  // install), in ms -- from then on the website opens to the post-install
+  // screen (PostInstallScreen.tsx). null until then. Only the website's own
+  // storage ever has it: the installed app's storage is separate on iOS.
+  installMarkedAt: number | null;
+  // Whether the installed app's first-launch welcome (WelcomeCard.tsx) has
+  // been seen. Saved state from before it existed counts as seen (see
+  // normalizePersistedState), so only a fresh install shows it.
+  welcomeShown: boolean;
   // (mainLayoutLook and stepperLook -- Settings > Advanced > Main Layout and
   // Spacing -- were locked 2026-10-06 as the custom properties at the top of
   // MainScreen.css; startStopLook before them. Saved values are ignored.)
@@ -158,7 +167,8 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   dialSnapToastsShown: 0,
   dialDoubleTapHintsShown: 0,
-  installBannerShown: 0,
+  installMarkedAt: null,
+  welcomeShown: false,
   dialDebugOverlay: false,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
@@ -204,7 +214,6 @@ export const ADVANCED_DEFAULTS = {
   colorVividness: DEFAULT_APP_STATE.colorVividness,
   dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
   dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
-  installBannerShown: DEFAULT_APP_STATE.installBannerShown,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   animTapToastsShown: DEFAULT_APP_STATE.animTapToastsShown,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
@@ -234,9 +243,6 @@ function isValidVolume(v: unknown): v is number {
 
 // How many times Start/Stop by tapping the animation shows its toast.
 export const ANIM_TAP_TOAST_MAX = 4;
-
-// How many browser sessions on a phone show the install banner.
-export const INSTALL_BANNER_MAX = 3;
 
 function isValidSnapToastsShown(v: unknown): v is number {
   return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= SNAP_TOAST_MAX;
@@ -353,13 +359,14 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       p.animTapToastsShown <= ANIM_TAP_TOAST_MAX
         ? p.animTapToastsShown
         : DEFAULT_APP_STATE.animTapToastsShown,
-    installBannerShown:
-      typeof p.installBannerShown === 'number' &&
-      Number.isInteger(p.installBannerShown) &&
-      p.installBannerShown >= 0 &&
-      p.installBannerShown <= INSTALL_BANNER_MAX
-        ? p.installBannerShown
-        : DEFAULT_APP_STATE.installBannerShown,
+    installMarkedAt:
+      typeof p.installMarkedAt === 'number' && Number.isFinite(p.installMarkedAt) && p.installMarkedAt > 0
+        ? p.installMarkedAt
+        : DEFAULT_APP_STATE.installMarkedAt,
+    // Missing from saved state means it was saved before the welcome existed:
+    // someone already using the app, who shouldn't get a "welcome" now. Only
+    // empty storage (loadPersistedState's DEFAULT_APP_STATE) starts at false.
+    welcomeShown: typeof p.welcomeShown === 'boolean' ? p.welcomeShown : true,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,

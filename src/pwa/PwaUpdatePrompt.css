@@ -81,16 +81,3 @@
     top: calc((var(--app-height) - var(--card-height)) / 2 + 12px);
   }
 }
-
-/* The install banner (InstallBanner.tsx): the same look, just under the
-   update banner if both are up. */
-.pwa-banner--install {
-  z-index: 99;
-}
-
-.pwa-banner__sub {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-  opacity: 0.8;
-}

@@ -32,7 +32,6 @@ import { paletteKey, type ColorName, type Vividness } from '../settings/explorer
 import {
   ADVANCED_DEFAULTS,
   ANIM_TAP_TOAST_MAX,
-  INSTALL_BANNER_MAX,
   loadPersistedState,
   savePersistedState,
   type AnimationKey,
@@ -55,8 +54,11 @@ import { QueuePage } from '../debug/overlay/QueuePage';
 import { TipsPage, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
-import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
-import { InstallBanner } from '../pwa/InstallBanner';
+import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { BrowserStrip } from '../pwa/BrowserStrip';
+import { PostInstallScreen } from '../pwa/PostInstallScreen';
+import { WelcomeCard } from '../pwa/WelcomeCard';
+import { getInstallContext, isPhoneBrowser, useInstalledThisSession } from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
@@ -131,7 +133,18 @@ export function MainScreen() {
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
-  const [installBannerShown, setInstallBannerShown] = useState(persisted.installBannerShown);
+  const [installMarkedAt, setInstallMarkedAt] = useState(persisted.installMarkedAt);
+  const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
+  // Where it's open (installContext.ts). A phone or tablet browser gets the
+  // amber frame and strip (BrowserStrip.tsx) and, once "I've added it" was
+  // tapped, the post-install screen on every visit until "Use the website
+  // anyway" (this visit only, so not persisted).
+  const [installContext] = useState(getInstallContext);
+  const phoneBrowser = isPhoneBrowser(installContext);
+  const [postInstallDismissed, setPostInstallDismissed] = useState(false);
+  // The Home Screen version's first launch on a phone or tablet (a desktop
+  // window has no Home Screen to point at).
+  const [touchDevice] = useState(() => !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
   // The Debug Overlay (src/debug/overlay/), toggled by double-tapping the logo.
   const [isDebugOverlayOpen, setDebugOverlayOpen] = useState(false);
@@ -277,7 +290,8 @@ export function MainScreen() {
       downbeatFlash,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
-      installBannerShown,
+      installMarkedAt,
+      welcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
       darken,
@@ -301,7 +315,8 @@ export function MainScreen() {
       downbeatFlash,
       dialSnapToastsShown,
       dialDoubleTapHintsShown,
-      installBannerShown,
+      installMarkedAt,
+      welcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
       darken,
@@ -346,7 +361,6 @@ export function MainScreen() {
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-    setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setColorVividness(ADVANCED_DEFAULTS.colorVividness);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
@@ -379,10 +393,17 @@ export function MainScreen() {
       max: ANIM_TAP_TOAST_MAX,
     },
     {
-      name: 'Install banner',
-      description: '"Add to your Home Screen" in a phone browser (not installed), once per session it\'s opened in.',
-      shown: installBannerShown,
-      max: INSTALL_BANNER_MAX,
+      name: 'Added to Home Screen',
+      description:
+        "The website's \"I've added it\" (or Android's install). Set, every visit to the website opens to the post-install screen.",
+      shown: installMarkedAt === null ? 0 : 1,
+      max: 1,
+    },
+    {
+      name: 'Welcome',
+      description: "\"You're all set\": the Home Screen version's first launch on a phone or tablet.",
+      shown: welcomeShown ? 1 : 0,
+      max: 1,
     },
   ];
 
@@ -390,12 +411,43 @@ export function MainScreen() {
     setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
-    setInstallBannerShown(ADVANCED_DEFAULTS.installBannerShown);
+    setInstallMarkedAt(null);
+    setWelcomeShown(false);
   }
 
   function handleConsoleLoggingEnabledChange(next: boolean) {
     setConsoleLoggingEnabled(next);
     setConsoleLoggingEnabledState(next);
+  }
+
+  // The website's amber frame (index.css) hangs off <html>: it spans #root,
+  // the full width on an iPad.
+  useEffect(() => {
+    if (!phoneBrowser) return;
+    document.documentElement.dataset.browserMark = '';
+    return () => {
+      delete document.documentElement.dataset.browserMark;
+    };
+  }, [phoneBrowser]);
+
+  // Android reports the install (appinstalled), so it needs no "I've added it".
+  const installedNow = useInstalledThisSession();
+  useEffect(() => {
+    if (installedNow) setInstallMarkedAt((at) => at ?? Date.now());
+  }, [installedNow]);
+
+  const showPostInstall = phoneBrowser && installMarkedAt !== null && !postInstallDismissed;
+  // It covers Play/Stop, so a metronome left running stops.
+  useEffect(() => {
+    if (showPostInstall && isPlaying) stop();
+  }, [showPostInstall, isPlaying, stop]);
+  const showWelcome = installContext === 'installed' && touchDevice && !welcomeShown;
+
+  function handleMarkAdded() {
+    info('[install] marked added');
+    setInstallMarkedAt(Date.now());
+    setPostInstallDismissed(false);
+    setSettingsSheetOpen(false);
   }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -675,6 +727,14 @@ export function MainScreen() {
   return (
     <ShortcutHintsContext value={hintsActive}>
     <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
+      {phoneBrowser && (
+        <BrowserStrip
+          context={installContext}
+          marked={installMarkedAt !== null}
+          onOpenSteps={() => openSettings('install')}
+          onShowAdded={() => setPostInstallDismissed(false)}
+        />
+      )}
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
           pill, the gear, and the logo's corner. */}
       <TopBar
@@ -903,6 +963,7 @@ export function MainScreen() {
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
+            onMarkAdded={handleMarkAdded}
           />
         )}
       </Sheet>
@@ -921,12 +982,21 @@ export function MainScreen() {
         <DesktopPanel showKeys={hintsActive} onOpenHelp={() => setShortcutHelpOpen(true)} />
       )}
 
-      <InstallBanner
-        shownCount={installBannerShown}
-        onShownCountChange={setInstallBannerShown}
-        suppressed={isPlaying || isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isKeypadOpen}
-        onHow={() => openSettings('install')}
-      />
+      {showPostInstall && (
+        <PostInstallScreen
+          context={installContext}
+          onUseWebsite={() => {
+            info('[install] post-install screen: use the website anyway');
+            setPostInstallDismissed(true);
+          }}
+          onShowStepsAgain={() => {
+            info('[install] post-install screen: show the steps again');
+            setInstallMarkedAt(null);
+            openSettings('install');
+          }}
+        />
+      )}
+      {showWelcome && <WelcomeCard onDone={() => setWelcomeShown(true)} />}
 
       <BrowserLandscapeNotice isPlaying={isPlaying} onStop={() => void handlePlayStop()} />
     </div>

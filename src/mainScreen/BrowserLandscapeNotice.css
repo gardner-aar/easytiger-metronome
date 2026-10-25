@@ -57,15 +57,3 @@
   width: 22px;
   height: 22px;
 }
-
-.browser-landscape__nowrap {
-  white-space: nowrap;
-}
-
-/* The gear as drawn in the top row, sitting on the text line. */
-.browser-landscape__gear {
-  width: 18px;
-  height: 18px;
-  vertical-align: -3px;
-  color: var(--accent-text);
-}

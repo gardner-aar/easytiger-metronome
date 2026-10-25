@@ -32,7 +32,27 @@ export function isIOS(ua = navigator.userAgent): boolean {
 // Snapchat, TikTok, and Android's generic WebView marker ("; wv)").
 const IN_APP_BROWSER = /Instagram|FBAN|FBAV|FB_IAB|GSA\/|Line\/|LinkedInApp|Snapchat|musical_ly|BytedanceWebview|; wv\)/;
 
+const CONTEXTS: readonly InstallContext[] = [
+  'installed',
+  'ios-safari',
+  'ios-other-browser',
+  'in-app-browser',
+  'android',
+  'desktop',
+  'other',
+];
+
+// DEV only: `?installContext=ios-safari` (or any other context) pretends to be
+// there, since a desktop browser can't fake an iPhone or the installed app.
+function devOverride(): InstallContext | null {
+  if (!import.meta.env.DEV) return null;
+  const v = new URLSearchParams(window.location.search).get('installContext');
+  return CONTEXTS.includes(v as InstallContext) ? (v as InstallContext) : null;
+}
+
 export function getInstallContext(): InstallContext {
+  const dev = devOverride();
+  if (dev) return dev;
   if (isStandalone()) return 'installed';
   const ua = navigator.userAgent;
   if (IN_APP_BROWSER.test(ua)) return 'in-app-browser';
@@ -46,6 +66,15 @@ export function getInstallContext(): InstallContext {
   if (/Android/.test(ua)) return 'android';
   if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) return 'desktop';
   return 'other';
+}
+
+// A phone or tablet's browser, where the website shows the amber frame and
+// strip (BrowserStrip.tsx) and the post-install screen. Not desktop: there the
+// card and its side panel already look like a website.
+export function isPhoneBrowser(context: InstallContext): boolean {
+  return (
+    context === 'ios-safari' || context === 'ios-other-browser' || context === 'in-app-browser' || context === 'android'
+  );
 }
 
 // Chrome/Edge/Samsung's install prompt (not in the DOM lib's types).

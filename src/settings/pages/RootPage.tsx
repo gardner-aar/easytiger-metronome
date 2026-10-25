@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { checkForUpdate } from '../../pwa/checkForUpdate';
-import { isStandalone } from '../../pwa/installContext';
+import { getInstallContext } from '../../pwa/installContext';
 import { useShortcutTitle } from '../../keyboard/shortcutHints';
 import { ChipRow, type Chip } from '../../mainScreen/ChipRow';
 import { ColorSwatches } from '../ColorSwatches';
@@ -40,7 +40,7 @@ interface RootPageProps {
 
 // Settings' one page (2026-10-17): every everyday setting right here, no
 // sub-menus -- user testing found drilling down confusing, and there are few
-// enough to fit. Only Advanced (and Install App's instructions) open a page.
+// enough to fit. Only Advanced (and Add to Home Screen's instructions) open a page.
 export function RootPage({
   headerSlot,
   onDone,
@@ -79,9 +79,9 @@ export function RootPage({
   return (
     <SettingsPageShell title="Settings" onDone={onDone} headerSlot={headerSlot}>
       {/* Not once it runs from the Home Screen: nothing left to do there. */}
-      {!isStandalone() && (
+      {getInstallContext() !== 'installed' && (
         <ul className="settings-list">
-          <NavRow label="Install App" value="Home Screen" onClick={() => onOpen('install')} />
+          <NavRow label="Add to Home Screen" value="How" onClick={() => onOpen('install')} />
         </ul>
       )}
 

@@ -1,4 +1,4 @@
-import { GearIcon, StopIcon } from '../components/icons';
+import { StopIcon } from '../components/icons';
 import './BrowserLandscapeNotice.css';
 
 interface BrowserLandscapeNoticeProps {
@@ -18,11 +18,8 @@ export function BrowserLandscapeNotice({ isPlaying, onStop }: BrowserLandscapeNo
     <div className="browser-landscape" role="status">
       <p className="browser-landscape__title">Turn your phone upright</p>
       <p className="browser-landscape__text">
-        Landscape works in the installed app. To install it, tap{' '}
-        <span className="browser-landscape__nowrap">
-          <GearIcon className="browser-landscape__gear" /> Settings
-        </span>{' '}
-        in the app's top right corner, then <span className="browser-landscape__nowrap">Install App</span>.
+        Landscape works once EasyTiger is on your Home Screen. Turn your phone upright and tap the amber strip at the
+        top to see how.
       </p>
       {isPlaying && (
         <button type="button" className="browser-landscape__stop" onClick={onStop}>

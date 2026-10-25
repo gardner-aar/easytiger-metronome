@@ -1,6 +1,7 @@
 # Install / onboarding plan (brainstorm, 2026-10-15)
 
-Status: ideas only, nothing implemented. Came from a tester (technical, first PWA install) on 2026-10-14:
+Status (2026-10-25): step 1 (audio session) done; step 2 (amber strip and frame, post-install screen, first-launch welcome) built, awaiting a device check -- see docs/Features.md "Install help". Steps 3-5 not started.
+Originally ideas only. Came from a tester (technical, first PWA install) on 2026-10-14:
 (1) the written install steps were dense/overwhelming; (2) the Safari tab and the installed app look almost
 identical, and he ended up back in the Safari tab thinking it was the installed app.
 
@@ -133,8 +134,8 @@ Do all three.
 
 ## Suggested order
 
-1. Audio session (silent switch).
-2. Permanent browser strip, post-install screen, first-launch welcome.
+1. Audio session (silent switch). **Done.**
+2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip is amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version).
 3. Picture-based install sheet.
 4. QR `?via=desktop` and the student-share QR.
 5. Settings carry-over (after the `start_url` device test).

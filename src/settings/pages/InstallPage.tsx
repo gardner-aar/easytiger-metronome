@@ -51,7 +51,7 @@ function IosSafariSteps() {
       <li>
         If you see <b>Open as Web App</b>, leave it on. Tap <b>Add</b>.
       </li>
-      <li>Open the metronome from its new Home Screen icon.</li>
+      <li>Open the metronome from its new Home Screen icon. You can close this Safari tab.</li>
     </ol>
   );
 }
@@ -132,9 +132,17 @@ const HERE_TITLE: Record<Exclude<InstallContext, 'installed'>, string> = {
   other: 'On this device',
 };
 
-// Settings > Install App (docs/Features.md "Install help"). Hidden from the
-// Settings list once the app runs from the Home Screen.
-export function InstallPage({ headerSlot, onBack, onDone }: PageProps) {
+interface InstallPageProps extends PageProps {
+  // "I've added it": the website from then on opens to the post-install
+  // screen (MainScreen.tsx, PostInstallScreen.tsx).
+  onMarkAdded: () => void;
+}
+
+// Settings > Add to Home Screen (docs/Features.md "Install help"; "Install
+// App" until 2026-10-25 -- "install" and "app" sound like the App Store to
+// someone non-technical). Hidden from the Settings list once the app runs from
+// the Home Screen. Opens with what adding it means, before any steps.
+export function InstallPage({ headerSlot, onBack, onDone, onMarkAdded }: InstallPageProps) {
   const context = getInstallContext();
   const canPrompt = useCanPromptInstall();
   const installedNow = useInstalledThisSession();
@@ -145,6 +153,9 @@ export function InstallPage({ headerSlot, onBack, onDone }: PageProps) {
   }
 
   const here = context === 'installed' ? null : context;
+  // Where adding to the Home Screen happens by hand (with Chrome's own dialog,
+  // Android reports the install itself: appinstalled).
+  const markable = here === 'ios-safari' || here === 'ios-other-browser' || (here === 'android' && !canPrompt);
   // Every other platform's steps too, for helping a student with a different phone.
   const others: { title: string; body: ReactNode }[] = [];
   if (here !== 'ios-safari' && here !== 'ios-other-browser') {
@@ -153,11 +164,23 @@ export function InstallPage({ headerSlot, onBack, onDone }: PageProps) {
   if (here !== 'android') others.push({ title: 'Android', body: <AndroidSteps /> });
 
   return (
-    <SettingsPageShell title="Install App" onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
-      <p className="settings-hint install-lead">
-        Add the metronome to your Home Screen: it opens full screen like any app, and works with no internet
-        connection.
-      </p>
+    <SettingsPageShell title="Add to Home Screen" onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
+      {context !== 'desktop' && (
+        <>
+          <h3 className="settings-section-title">What does this mean?</h3>
+          <p className="settings-hint install-lead">
+            Right now EasyTiger is a website open in your browser. Adding it to your Home Screen gives it its own
+            icon, like an app -- no App Store, nothing to buy or sign up for. It opens full screen, works without
+            internet, and turns sideways on a music stand.
+          </p>
+        </>
+      )}
+      {context === 'desktop' && (
+        <p className="settings-hint install-lead">
+          EasyTiger is made for a phone or tablet: added to its Home Screen, it opens full screen like any app and
+          works without internet.
+        </p>
+      )}
 
       {installedNow && <p className="install-done">Installed -- open it from your Home Screen or app list.</p>}
 
@@ -191,6 +214,15 @@ export function InstallPage({ headerSlot, onBack, onDone }: PageProps) {
         </>
       )}
 
+      {markable && (
+        <div className="install-mark">
+          <button type="button" className="settings-update__btn install-now" onClick={onMarkAdded}>
+            I've added it
+          </button>
+          <p className="settings-hint">Tap this once the tiger icon is on your Home Screen.</p>
+        </div>
+      )}
+
       {others.map((o) => (
         <Fragment key={o.title}>
           <h3 className="settings-section-title">{o.title}</h3>
@@ -204,11 +236,11 @@ export function InstallPage({ headerSlot, onBack, onDone }: PageProps) {
           <b>Open it once with the internet on</b> after installing, so it can save itself for offline use.
         </li>
         <li>
-          <b>Your settings may not come along</b> from the browser to the Home Screen app. To copy them, use Settings
-          &gt; Advanced &gt; Backup &amp; Restore.
+          <b>Your settings start fresh</b> on the Home Screen: it keeps its own, separate from the website's.
         </li>
         <li>
-          <b>No sound on an iPhone?</b> Check that it isn't on silent (the Ring/Silent switch or Action button).
+          <b>No sound on an older iPhone (iOS 16)?</b> Check that it isn't on silent (the Ring/Silent switch). Newer
+          iPhones play it either way.
         </li>
         <li>
           <b>Updates</b> show up as a &ldquo;new version&rdquo; banner. It never changes in the middle of a lesson.
