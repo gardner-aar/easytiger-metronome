@@ -3,8 +3,10 @@ import { getAudioContext, resumeAudioContext } from '../../audio/audioEngine';
 import {
   getAudioSessionState,
   getAudioSessionType,
+  isAmbientAfterSoundEnabled,
   isAmbientResumeEnabled,
   isAudioSessionSupported,
+  setAmbientAfterSoundEnabled,
   setAmbientResumeEnabled,
   setAudioSessionType,
   type AudioSessionType,
@@ -105,6 +107,7 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
   const supported = isAudioSessionSupported();
   const [ambientResume, setAmbientResume] = useState(isAmbientResumeEnabled);
   const [suspendAfterStop, setSuspendAfterStop] = useState(isSuspendAfterStopEnabled);
+  const [ambientAfterSound, setAmbientAfterSound] = useState(isAmbientAfterSoundEnabled);
   const [notchReset, setNotchReset] = useState(getNotchResetMode);
   const events = useLogBuffer(true)
     .filter((entry) => EVENT_PREFIX.test(entry.message))
@@ -189,6 +192,19 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
           onSelect={(on) => {
             setSuspendAfterStopEnabled(on);
             setSuspendAfterStop(on);
+          }}
+        />
+      </div>
+
+      <div className="settings-swatches">
+        <h3 className="settings-swatches__title">Ambient 1s after Stop / last tap</h3>
+        <ChipRow
+          label="Ambient after sound"
+          chips={ON_OFF}
+          selected={ambientAfterSound}
+          onSelect={(on) => {
+            setAmbientAfterSoundEnabled(on);
+            setAmbientAfterSound(on);
           }}
         />
       </div>

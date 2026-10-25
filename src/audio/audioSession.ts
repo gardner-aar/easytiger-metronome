@@ -72,21 +72,79 @@ export function setAmbientResumeEnabled(next: boolean): void {
   ambientResume = next;
 }
 
-// Before a resume(): 'ambient' if the mode is on and the session is 'playback'.
-// Returns whether it switched (so the caller switches back).
+// True from enterAmbientForResume() until leaveAmbientAfterResume(): the
+// session is 'ambient' on purpose and switches itself back.
+let ambientResumePending = false;
+
+// Before a resume(): 'ambient' if the mode is on. Returns whether it did (so
+// the caller switches back).
 export function enterAmbientForResume(): boolean {
-  if (!ambientResume || getAudioSessionType() !== 'playback') return false;
-  info('[audioSession] Resume under ambient: ambient before resume()');
-  setAudioSessionType('ambient');
+  if (!ambientResume || !isAudioSessionSupported()) return false;
+  cancelAmbientAfterSound();
+  ambientResumePending = true;
+  if (getAudioSessionType() !== 'ambient') {
+    info('[audioSession] Resume under ambient: ambient before resume()');
+    setAudioSessionType('ambient');
+  }
   return true;
 }
 
 // Once the context is running: back to 'playback' (before the first click is
 // scheduled, so Silent mode doesn't mute it). Safe to call more than once.
 export function leaveAmbientAfterResume(why: string): void {
-  if (!ambientResume || getAudioSessionType() !== 'ambient') return;
+  if (!ambientResumePending) return;
+  ambientResumePending = false;
   info(`[audioSession] Resume under ambient: playback (${why})`);
   setAudioSessionType('playback');
+}
+
+// Before any sound (2026-10-24): 'playback', or Silent mode mutes it -- after
+// "Ambient 1s after sound" below, or a type picked on the Session page (which
+// this overrides on the next sound). Left alone while a resume under ambient
+// is switching back by itself.
+export function ensurePlaybackForSound(why: string): void {
+  cancelAmbientAfterSound();
+  if (ambientResumePending) return;
+  const type = getAudioSessionType();
+  if (type === null || type === 'playback') return;
+  info(`[audioSession] ${type} -> playback before sound (${why})`);
+  setAudioSessionType('playback');
+}
+
+// Test only, not saved (2026-10-24, the Session page): does switching to
+// 'ambient' shortly after the last sound (Stop, or Tap Tempo's last ping)
+// take the Now Playing entry away? ensurePlaybackForSound() switches back.
+const AMBIENT_AFTER_SOUND_MS = 1000;
+let ambientAfterSound = false;
+let ambientTimer: number | null = null;
+
+export function isAmbientAfterSoundEnabled(): boolean {
+  return ambientAfterSound;
+}
+
+export function setAmbientAfterSoundEnabled(next: boolean): void {
+  info(`[audioSession] Ambient 1s after sound -> ${next ? 'on' : 'off'}`);
+  ambientAfterSound = next;
+  if (!next) cancelAmbientAfterSound();
+}
+
+// After the last sound: Stop (sessionLab's noteMetronomeStopped) and each Tap
+// Tempo ping (restarted by the next one, so it fires once the taps pause).
+export function scheduleAmbientAfterSound(): void {
+  if (!ambientAfterSound) return;
+  cancelAmbientAfterSound();
+  ambientTimer = window.setTimeout(() => {
+    ambientTimer = null;
+    if (getAudioSessionType() !== 'playback') return;
+    info(`[audioSession] ambient ${AMBIENT_AFTER_SOUND_MS}ms after the last sound`);
+    setAudioSessionType('ambient');
+  }, AMBIENT_AFTER_SOUND_MS);
+}
+
+function cancelAmbientAfterSound(): void {
+  if (ambientTimer === null) return;
+  window.clearTimeout(ambientTimer);
+  ambientTimer = null;
 }
 
 // Returns the type the browser reports after the change (it may refuse one).

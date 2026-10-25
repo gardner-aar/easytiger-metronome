@@ -1,4 +1,5 @@
 import { getAudioContext } from '../audio/audioEngine';
+import { scheduleAmbientAfterSound } from '../audio/audioSession';
 import { info } from './log';
 
 // TEMPORARY (2026-10-17): the Dynamic Island investigation's Session Lab
@@ -35,6 +36,7 @@ export function setSuspendAfterStopEnabled(next: boolean): void {
 // useMetronomeEngine's stop().
 export function noteMetronomeStopped(): void {
   lastStopAt = performance.now();
+  scheduleAmbientAfterSound();
   if (!suspendAfterStop) return;
   cancelSuspendAfterStop();
   suspendTimer = window.setTimeout(() => {
