@@ -59,6 +59,11 @@
   line-height: 1.45;
 }
 
+.welcome-card__text--small {
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
 .welcome-card__status {
   color: var(--text-secondary);
 }

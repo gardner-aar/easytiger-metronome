@@ -1,13 +1,14 @@
 import { useId, type ReactNode } from 'react';
 
-// The install sheet's pictures (InstallSheet.tsx): drawn close-ups of
+// The install card's pictures (InstallCard.tsx): drawn close-ups of
 // Safari's own buttons, with a ring on the one to tap. Drawn, not
 // screenshots: they follow the theme and Color, need no asset files, and
 // only the shape of a button has to stay right across iOS releases (a
 // screenshot goes stale with each one). Each is a close-up of the button,
 // never a whole screen with an arrow: iOS 26 has three toolbar layouts, so
 // "where on the screen" would often be wrong. Colors are classes in
-// InstallSheet.css (theme tokens).
+// InstallCard.css (theme tokens). The iOS 26 ones were matched to a real
+// iPhone's screenshots (iOS 26.2, 2026-10-25).
 
 // The 24-unit glyphs from components/icons.tsx, as plain path data.
 const SHARE_D =
@@ -16,6 +17,12 @@ const ADD_D = 'M7 4h10a3 3 0 0 1 3 3v10a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 
 const BACK_D = 'M15 5l-7 7 7 7';
 const FORWARD_D = 'M9 5l7 7-7 7';
 const BOOK_D = 'M4 5.5C6.5 4.5 9.5 4.5 12 6c2.5-1.5 5.5-1.5 8-.5V19c-2.5-1-5.5-1-8 .5-2.5-1.5-5.5-1.5-8-.5zM12 6v13.5';
+const COPY_D =
+  'M9 9h9a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2zM5 15h-.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5';
+const BOOKMARK_D = 'M7 3h10v18l-5-4-5 4z';
+const GLASSES_D = 'M3 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M14 13a3.5 3.5 0 1 0 7 0a3.5 3.5 0 1 0-7 0M10 13h4';
+const CHEVRON_DOWN_D = 'M6 9l6 6 6-6';
+const STAR_D = 'M12 3.5l2.6 5.3 5.9.9-4.25 4.1 1 5.8L12 16.9l-5.25 2.7 1-5.8L3.5 9.7l5.9-.9z';
 const TABS_D = 'M8 8V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2M6 8h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2z';
 
 // A glyph centered on (cx, cy), drawn `size` units across.
@@ -97,27 +104,48 @@ export function ShareButtonPicture() {
   );
 }
 
-// iOS 26's share sheet: a row of round buttons, View More under it, then
-// Add to Home Screen in the list it opens.
+// iOS 26's share sheet: its last row is round buttons -- Copy, Add to
+// Bookmarks, Add to Reading List, and View More (a chevron) at the end, each
+// labelled underneath (only View More's label is drawn here). View More expands the sheet to the whole screen, with
+// a grouped list whose icons are on the left; Add to Home Screen is in it.
 export function ViewMorePicture() {
+  const buttons = [
+    { d: COPY_D, label: 'Copy' },
+    { d: BOOKMARK_D, label: 'Bookmarks' },
+    { d: GLASSES_D, label: 'Reading List' },
+    { d: CHEVRON_DOWN_D, label: 'View More' },
+  ];
   return (
-    <Picture label="The share sheet: View More under the round buttons, then Add to Home Screen">
+    <Picture label="The share sheet's round buttons ending in View More, then Add to Home Screen in the list it opens">
       <rect className="ip-card" x={4} y={4} width={152} height={92} rx={12} />
-      {[30, 63, 96, 129].map((cx) => (
-        <circle key={cx} className="ip-field" cx={cx} cy={20} r={9} />
-      ))}
-      <rect className="ip-pill" x={50} y={36} width={60} height={16} rx={8} />
-      <text className="ip-text ip-text--small" x={80} y={47.5} textAnchor="middle">
-        View More
-      </text>
-      <rect className="ip-ring" x={47} y={33} width={66} height={22} rx={11} />
+      {buttons.map((b, i) => {
+        const cx = 26 + i * 36;
+        return (
+          <g key={b.label}>
+            <circle className="ip-field" cx={cx} cy={21} r={11} />
+            <Glyph d={b.d} cx={cx} cy={21} size={12} />
+            {/* Only View More's label: all four don't fit side by side. */}
+            {i === 3 && (
+              <text className="ip-text ip-text--tiny ip-text--bold" x={cx} y={42} textAnchor="middle">
+                {b.label}
+              </text>
+            )}
+          </g>
+        );
+      })}
+      <circle className="ip-ring" cx={134} cy={21} r={14} />
 
-      <rect className="ip-pill" x={12} y={66} width={136} height={22} rx={7} />
-      <text className="ip-text ip-text--list" x={18} y={80.5}>
+      <rect className="ip-pill" x={10} y={52} width={140} height={39} rx={8} />
+      <Glyph d={STAR_D} cx={21} cy={62} size={10} />
+      <text className="ip-text ip-text--list ip-text--muted" x={31} y={65.5}>
+        Add to Favorites
+      </text>
+      <line className="ip-line" x1={31} y1={71.5} x2={146} y2={71.5} />
+      <Glyph d={ADD_D} cx={21} cy={81.5} size={11} />
+      <text className="ip-text ip-text--list" x={31} y={85}>
         Add to Home Screen
       </text>
-      <Glyph d={ADD_D} cx={138} cy={77} size={13} />
-      <rect className="ip-ring" x={9} y={63} width={142} height={28} rx={9} />
+      <rect className="ip-ring" x={8} y={72} width={144} height={20} rx={7} />
     </Picture>
   );
 }

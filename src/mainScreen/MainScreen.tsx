@@ -56,7 +56,7 @@ import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { BrowserStrip } from '../pwa/BrowserStrip';
-import { InstallSheet } from '../pwa/InstallSheet';
+import { InstallCard } from '../pwa/InstallCard';
 import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
 import { getInstallContext, isPhoneBrowser, useInstalledThisSession } from '../pwa/installContext';
@@ -187,8 +187,8 @@ export function MainScreen() {
   // A digit key opens the keypad with that digit already typed.
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  // The picture-step install sheet (InstallSheet.tsx), iOS Safari only.
-  const [isInstallSheetOpen, setInstallSheetOpen] = useState(false);
+  // The picture-step install card (InstallCard.tsx), iOS Safari only.
+  const [isInstallCardOpen, setInstallCardOpen] = useState(false);
 
   // Settings > Color. data-anim-hue on the animation area; left unset when
   // it's the same Color as the page's, so it simply follows it.
@@ -451,13 +451,13 @@ export function MainScreen() {
     setInstallMarkedAt(Date.now());
     setPostInstallDismissed(false);
     setSettingsSheetOpen(false);
-    setInstallSheetOpen(false);
+    setInstallCardOpen(false);
   }
 
   // The strip's "Add to Home Screen": iOS Safari gets the picture steps, every
   // other browser Settings' written ones.
   function openInstallSteps() {
-    if (installContext === 'ios-safari') setInstallSheetOpen(true);
+    if (installContext === 'ios-safari') setInstallCardOpen(true);
     else openSettings('install');
   }
 
@@ -572,7 +572,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallSheetOpen
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallCardOpen
         ? 'sheet'
         : 'main';
 
@@ -979,25 +979,10 @@ export function MainScreen() {
               installContext === 'ios-safari'
                 ? () => {
                     setSettingsSheetOpen(false);
-                    setInstallSheetOpen(true);
+                    setInstallCardOpen(true);
                   }
                 : undefined
             }
-          />
-        )}
-      </Sheet>
-
-      <Sheet isOpen={isInstallSheetOpen} onClose={() => setInstallSheetOpen(false)}>
-        {(headerSlot) => (
-          <InstallSheet
-            isOpen={isInstallSheetOpen}
-            headerSlot={headerSlot}
-            onClose={() => setInstallSheetOpen(false)}
-            onMarkAdded={handleMarkAdded}
-            onMoreHelp={() => {
-              setInstallSheetOpen(false);
-              openSettings('install');
-            }}
           />
         )}
       </Sheet>
@@ -1027,6 +1012,16 @@ export function MainScreen() {
             info('[install] post-install screen: show the steps again');
             setInstallMarkedAt(null);
             openInstallSteps();
+          }}
+        />
+      )}
+      {isInstallCardOpen && (
+        <InstallCard
+          onClose={() => setInstallCardOpen(false)}
+          onMarkAdded={handleMarkAdded}
+          onMoreHelp={() => {
+            setInstallCardOpen(false);
+            openSettings('install');
           }}
         />
       )}

@@ -136,6 +136,6 @@ Do all three.
 
 1. Audio session (silent switch). **Done.**
 2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip is amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version).
-3. Picture-based install sheet. **Built 2026-10-25** (`InstallSheet.tsx`): drawn close-ups of Safari's buttons instead of screenshots (theme-aware, no assets, less to go stale), two sets picked by Safari's version ("Other issues" 9), caveats behind Trouble?.
+3. Picture-based install sheet. **Built 2026-10-25** (`InstallCard.tsx`): a card at the top, one step at a time, drawn close-ups of Safari's buttons matched to iOS 26.2 screenshots (theme-aware, no assets, less to go stale), two sets picked by Safari's version ("Other issues" 9), caveats behind Trouble?, and "Did it work?" on returning to Safari to cut down duplicate Home Screen copies.
 4. QR `?via=desktop` and the student-share QR.
 5. Settings carry-over (after the `start_url` device test).

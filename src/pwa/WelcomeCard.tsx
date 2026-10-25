@@ -46,7 +46,8 @@ interface WelcomeCardProps {
 // storage starts empty on iOS, so this shows once per install. Says it worked,
 // where to open it from now on, and when it's ready offline -- the installed
 // app downloads its own copy on first launch, so "works offline" isn't true
-// the moment it opens.
+// the moment it opens. Every new Home Screen copy shows this (each has its own
+// storage), so it's also where a second, accidental copy learns about itself.
 export function WelcomeCard({ onDone }: WelcomeCardProps) {
   const offlineReady = useOfflineReady();
   const [wakeLockNote] = useState(() => wakeLockIsBroken());
@@ -70,6 +71,9 @@ export function WelcomeCard({ onDone }: WelcomeCardProps) {
             {offlineReady ? 'Works without internet now.' : 'Getting ready to work offline… keep the internet on for a moment.'}
           </p>
         )}
+        <p className="welcome-card__text welcome-card__text--small">
+          See two tigers on your Home Screen? Press and hold the extra one to delete it.
+        </p>
         {wakeLockNote && (
           <p className="welcome-card__note">
             On this iPhone the screen can lock while the metronome plays, which stops it. To prevent that, set a longer

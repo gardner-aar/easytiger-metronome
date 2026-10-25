@@ -136,7 +136,7 @@ interface InstallPageProps extends PageProps {
   // "I've added it": the website from then on opens to the post-install
   // screen (MainScreen.tsx, PostInstallScreen.tsx).
   onMarkAdded: () => void;
-  // The picture-step sheet (InstallSheet.tsx), iOS Safari only.
+  // The picture-step card (InstallCard.tsx), iOS Safari only.
   onOpenPictureSteps?: () => void;
 }
 
