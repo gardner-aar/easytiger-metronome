@@ -2,6 +2,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode 
 import { CloseIcon, MoreIcon, ShareIcon } from '../components/icons';
 import { info } from '../debug/log';
 import { isIPad, safariMajorVersion } from './installContext';
+import { MarkAdded } from './MarkAdded';
 import {
   AddDialogPicture,
   HomeScreenPicture,
@@ -234,11 +235,7 @@ export function InstallGuide({ onClose, onMarkAdded, onMoreHelp }: InstallGuideP
               ))}
             </ol>
 
-            <div className="install-mark">
-              <button type="button" className="settings-update__btn install-now" onClick={onMarkAdded}>
-                I've added it
-              </button>
-            </div>
+            <MarkAdded onMarkAdded={onMarkAdded} />
 
             <section className="install-guide__trouble">
               <h3 className="install-guide__trouble-title">Trouble?</h3>

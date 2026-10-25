@@ -398,7 +398,7 @@ export function MainScreen() {
     {
       name: 'Added to Home Screen',
       description:
-        "The website's \"I've added it\" (or Android's install). Set, every visit to the website opens to the post-install screen.",
+        "The website's \"Yes, it's there\" after the install steps (or Android's install). Set, every visit to the website opens to the post-install screen.",
       shown: installMarkedAt === null ? 0 : 1,
       max: 1,
     },

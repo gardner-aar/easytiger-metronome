@@ -58,14 +58,38 @@
   color: var(--accent-text);
 }
 
-/* "I've added it", after this device's steps. */
+/* MarkAdded.tsx: "Is the tiger on your Home Screen?" after the steps, boxed
+   so it reads as its own thing, not part of the last step. */
 .install-mark {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: 12px;
+  padding: 18px 16px 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface);
   text-align: center;
+}
+
+.install-mark__question {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--text-primary);
+}
+
+.install-mark__hint {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.install-mark .install-now {
+  margin-top: 4px;
 }
 
 /* iOS Safari: opens the picture-step guide (InstallGuide.tsx). */

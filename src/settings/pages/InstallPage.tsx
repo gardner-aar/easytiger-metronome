@@ -8,6 +8,7 @@ import {
   useInstalledThisSession,
   type InstallContext,
 } from '../../pwa/installContext';
+import { MarkAdded } from '../../pwa/MarkAdded';
 import { SettingsPageShell } from '../settingsParts';
 import type { PageProps } from './types';
 import './InstallPage.css';
@@ -133,7 +134,7 @@ const HERE_TITLE: Record<Exclude<InstallContext, 'installed'>, string> = {
 };
 
 interface InstallPageProps extends PageProps {
-  // "I've added it": the website from then on opens to the post-install
+  // "Yes, it's there" (MarkAdded.tsx): the website from then on opens to the post-install
   // screen (MainScreen.tsx, PostInstallScreen.tsx).
   onMarkAdded: () => void;
   // The picture-step guide (InstallGuide.tsx), iOS Safari only.
@@ -222,12 +223,7 @@ export function InstallPage({ headerSlot, onBack, onDone, onMarkAdded, onOpenPic
       )}
 
       {markable && (
-        <div className="install-mark">
-          <button type="button" className="settings-update__btn install-now" onClick={onMarkAdded}>
-            I've added it
-          </button>
-          <p className="settings-hint">Tap this once the tiger icon is on your Home Screen.</p>
-        </div>
+        <MarkAdded onMarkAdded={onMarkAdded} />
       )}
 
       {others.map((o) => (
