@@ -55,32 +55,24 @@ function logStateChanges(session: AudioSessionLike): void {
   });
 }
 
-// Resume under ambient (on by default since 2026-10-24): an AudioContext that
-// starts running under 'ambient', then switches to 'playback', keeps iOS's Now
-// Playing entry (Dynamic Island) away, and the first click still sounds in
-// Silent mode. resumeAudioContext() calls these around its resume(). The
-// Debug Overlay's Session page can turn it off for comparison (not saved).
-// docs/dynamic-island-investigation.md.
-let ambientResume = true;
-
-export function isAmbientResumeEnabled(): boolean {
-  return ambientResume;
-}
-
-export function setAmbientResumeEnabled(next: boolean): void {
-  info(`[audioSession] Resume under ambient -> ${next ? 'on' : 'off'}`);
-  ambientResume = next;
-}
+// Resume under ambient (2026-10-24): every resume() of a suspended context
+// switches to 'ambient' first and back to 'playback' once it's running
+// (resumeAudioContext() calls these). WebKit only lets an AudioContext be
+// iOS's Now Playing app (the Dynamic Island entry) while the type is
+// 'playback', and it checks on events, the start of playback among them; that
+// check then sees 'ambient'. iOS mutes the session in Silent mode until the
+// switch back lands (~60ms on an iPhone), hence the first click's longer lead
+// below. It can't keep the entry away every time: a later check while the
+// type is 'playback' can still show it, and no type both plays through Silent
+// mode and is ineligible. docs/dynamic-island-investigation.md.
 
 // True from enterAmbientForResume() until leaveAmbientAfterResume(): the
 // session is 'ambient' on purpose and switches itself back.
 let ambientResumePending = false;
 
-// Before a resume(): 'ambient' if the mode is on. Returns whether it did (so
-// the caller switches back).
+// Before a resume(). Returns whether it switched (so the caller switches back).
 export function enterAmbientForResume(): boolean {
-  if (!ambientResume || !isAudioSessionSupported()) return false;
-  cancelAmbientAfterSound();
+  if (!isAudioSessionSupported()) return false;
   ambientResumePending = true;
   if (getAudioSessionType() !== 'ambient') {
     info('[audioSession] Resume under ambient: ambient before resume()');
@@ -89,8 +81,8 @@ export function enterAmbientForResume(): boolean {
   return true;
 }
 
-// Once the context is running: back to 'playback' (before the first click is
-// scheduled, so Silent mode doesn't mute it). Safe to call more than once.
+// Once the context is running: back to 'playback', so Silent mode doesn't mute
+// the click. Safe to call more than once.
 export function leaveAmbientAfterResume(why: string): void {
   if (!ambientResumePending) return;
   ambientResumePending = false;
@@ -98,12 +90,14 @@ export function leaveAmbientAfterResume(why: string): void {
   setAudioSessionType('playback');
 }
 
-// Before any sound (2026-10-24): 'playback', or Silent mode mutes it -- after
-// "Ambient 1s after sound" below, or a type picked on the Session page (which
-// this overrides on the next sound). Left alone while a resume under ambient
-// is switching back by itself.
+export function isAmbientResumePending(): boolean {
+  return ambientResumePending;
+}
+
+// Before any sound: 'playback', or Silent mode mutes it (e.g. after a type
+// picked on the Debug Overlay's Session page). Left alone while a resume under
+// ambient is switching back by itself.
 export function ensurePlaybackForSound(why: string): void {
-  cancelAmbientAfterSound();
   if (ambientResumePending) return;
   const type = getAudioSessionType();
   if (type === null || type === 'playback') return;
@@ -111,40 +105,35 @@ export function ensurePlaybackForSound(why: string): void {
   setAudioSessionType('playback');
 }
 
-// Test only, not saved (2026-10-24, the Session page): does switching to
-// 'ambient' shortly after the last sound (Stop, or Tap Tempo's last ping)
-// take the Now Playing entry away? ensurePlaybackForSound() switches back.
-const AMBIENT_AFTER_SOUND_MS = 1000;
-let ambientAfterSound = false;
-let ambientTimer: number | null = null;
+// How far ahead the first click goes after a Play that had to resume (so
+// under ambient). In test06 (Silent mode on) iOS unmuted the session ~61ms
+// after the switch back to 'playback', and the scheduler's usual 50ms lead put
+// the first click right at that edge. TEMPORARY tuning knob (the Debug
+// Overlay's Session page, saved in localStorage) until a safe value is found
+// on devices; then make it a constant.
+export const FIRST_CLICK_LEAD_RANGE = { min: 50, max: 300, step: 10 } as const;
+const DEFAULT_FIRST_CLICK_LEAD_MS = 120;
+const FIRST_CLICK_LEAD_KEY = 'easytiger.debug.firstClickLeadMs';
 
-export function isAmbientAfterSoundEnabled(): boolean {
-  return ambientAfterSound;
+export function getFirstClickLeadMs(): number {
+  try {
+    const saved = Number(localStorage.getItem(FIRST_CLICK_LEAD_KEY));
+    const { min, max } = FIRST_CLICK_LEAD_RANGE;
+    if (saved >= min && saved <= max) return saved;
+  } catch {
+    // Storage unavailable: the default.
+  }
+  return DEFAULT_FIRST_CLICK_LEAD_MS;
 }
 
-export function setAmbientAfterSoundEnabled(next: boolean): void {
-  info(`[audioSession] Ambient 1s after sound -> ${next ? 'on' : 'off'}`);
-  ambientAfterSound = next;
-  if (!next) cancelAmbientAfterSound();
-}
-
-// After the last sound: Stop (sessionLab's noteMetronomeStopped) and each Tap
-// Tempo ping (restarted by the next one, so it fires once the taps pause).
-export function scheduleAmbientAfterSound(): void {
-  if (!ambientAfterSound) return;
-  cancelAmbientAfterSound();
-  ambientTimer = window.setTimeout(() => {
-    ambientTimer = null;
-    if (getAudioSessionType() !== 'playback') return;
-    info(`[audioSession] ambient ${AMBIENT_AFTER_SOUND_MS}ms after the last sound`);
-    setAudioSessionType('ambient');
-  }, AMBIENT_AFTER_SOUND_MS);
-}
-
-function cancelAmbientAfterSound(): void {
-  if (ambientTimer === null) return;
-  window.clearTimeout(ambientTimer);
-  ambientTimer = null;
+// Not logged here (a slider drag calls it per step); play()'s "started" line
+// says which lead it used.
+export function setFirstClickLeadMs(ms: number): void {
+  try {
+    localStorage.setItem(FIRST_CLICK_LEAD_KEY, String(ms));
+  } catch {
+    // Not saved; fine for a debug knob.
+  }
 }
 
 // Returns the type the browser reports after the change (it may refuse one).

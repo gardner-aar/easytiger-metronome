@@ -242,18 +242,8 @@
   background: #fbbf24;
 }
 
-.session-lab__since {
-  font-size: 16px;
-  font-weight: 700;
-}
 
-.session-lab__since[data-zone='inside'] {
-  color: #f59e0b;
-}
 
-.session-lab__since[data-zone='outside'] {
-  color: #22c55e;
-}
 
 .session-lab__events {
   list-style: none;

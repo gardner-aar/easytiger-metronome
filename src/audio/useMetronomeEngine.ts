@@ -2,8 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
-import { ensurePlaybackForSound, getAudioSessionType, isAmbientResumeEnabled } from './audioSession';
-import { cancelSuspendAfterStop, noteMetronomeStopped } from '../debug/sessionLab';
+import { ensurePlaybackForSound, getAudioSessionType, getFirstClickLeadMs, isAmbientResumePending } from './audioSession';
 import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
 import { setSkipStopTransition } from '../animation/animTiming';
 import { error, info } from '../debug/log';
@@ -30,7 +29,6 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
   // occurrence diagnosable from Settings > Advanced > Info Logs without
   // needing DevTools open at the moment it happens.
   const play = useCallback(async () => {
-    cancelSuspendAfterStop();
     const stateBefore = getAudioContext().state;
     if (stateBefore !== 'running') {
       info('[useMetronomeEngine] play() pressed while AudioContext not running, state=', stateBefore);
@@ -47,25 +45,26 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
     }
     ensurePlaybackForSound('play');
     // Resume under ambient switches back to 'playback' on the context's
-    // statechange, which can come after resume() resolved. If it hasn't yet,
-    // the first click (50ms ahead) might be muted in Silent mode. Not waited
-    // for, since that would delay every first click; logged to see if it happens.
-    if (getAudioSessionType() === 'ambient' && isAmbientResumeEnabled()) {
+    // statechange, which can come after resume() resolved; logged if it hasn't.
+    if (getAudioSessionType() === 'ambient' && isAmbientResumePending()) {
       info('[audioSession] first click scheduled while still ambient');
     }
+    // After a resume (under ambient), the first click waits until iOS has
+    // unmuted the session in Silent mode (audioSession.ts).
+    const leadMs = stateBefore !== 'running' ? getFirstClickLeadMs() : null;
     setSkipStopTransition(false);
-    getScheduler().start();
+    if (leadMs !== null) getScheduler().start(leadMs / 1000);
+    else getScheduler().start();
     setIsPlaying(true);
     // Debug (2026-10-16, the Dynamic Island investigation): whether this Play
     // had to resume the context seems to decide whether iOS shows Now Playing.
-    info(`[useMetronomeEngine] started (context was ${stateBefore})`);
+    info(`[useMetronomeEngine] started (context was ${stateBefore}${leadMs !== null ? `, first click +${leadMs}ms` : ''})`);
   }, [getScheduler]);
 
   const stop = useCallback(() => {
     info(`[useMetronomeEngine] stopped (context ${getAudioContext().state})`);
     getScheduler().stop();
     setIsPlaying(false);
-    noteMetronomeStopped();
   }, [getScheduler]);
 
   const setBpm = useCallback(
@@ -133,8 +132,8 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
   // native version.)
   //
   // Safety net: the AudioContext leaving 'running' while we're playing means
-  // something outside the app paused it (the Now Playing controls' Pause when
-  // our Media Session handler isn't called, Siri, a phone call, another app
+  // something outside the app paused it (the Now Playing controls' Pause,
+  // which suspends the context directly, Siri, a phone call, another app
   // taking the audio). Its clock is frozen, so the click and the animations
   // have stopped -- Stop for real so the Play button agrees. 'interrupted' is
   // Safari's own state, not in TS's AudioContextState.
@@ -150,7 +149,6 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
       if (document.visibilityState === 'hidden') setSkipStopTransition(true);
       schedulerRef.current?.stop();
       setIsPlaying(false);
-      noteMetronomeStopped();
     };
     const onStateChange = () => {
       const state = ctx.state as string;

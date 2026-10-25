@@ -1,34 +1,51 @@
-# Dynamic Island / Now Playing investigation (2026-10-15 to 10-17)
+# Dynamic Island / Now Playing investigation (2026-10-15 to 10-24)
 
 **Goal, in order:** (1) the click must sound with the phone's Silent mode on -- that's why the audio session is
 `playback` (`audioSession.ts`); (2) ideally, no Now Playing entry (the tiger, or a generic icon, in the Dynamic
 Island / Notch) at all. The entry is useless: the click stops off screen, so its Play is a dead button, and it shows
 even while the app is on screen. Background: `docs/install-onboarding-plan.md`, "Other issues" item 1.
 
-All device tests: the user's iPhone, iOS 18.7 (Safari 26.6.1 UA), installed to the Home Screen. Logs are in the
-conversation history, not the repo; the numbers below are read from them.
+All device tests: the user's iPhone, iOS 18.7 (Safari 26.6.1 UA), installed to the Home Screen. App logs are in the
+conversation history; iPhone system logs (Console.app) in `temp/` (git-ignored, local only).
 
-## Where it stands (2026-10-17)
+## Conclusion (2026-10-24)
 
-**Resume under ambient works for goal 1 and mostly for goal 2.** With it on, each resume of a suspended AudioContext
-switches the session to `ambient` first, then back to `playback` on the context's `statechange` to `running`. The
-first click was heard in Silent mode every time (user, two test rounds). The entry never appeared on a fresh launch's
-first Play (3 of 3 tests) or on a Play that came 19s or more after the app's last sound. It still appeared on Plays
-that came within about 14s of the last sound.
+**Goal 2 can be met most of the time in a PWA, never guaranteed -- it's WebKit's rule, not something more testing
+will get around.** WebKit lets an AudioContext be iOS's Now Playing app only while `navigator.audioSession.type` is
+`playback` (or `play-and-record`), and those are the only types whose iOS category (`MediaPlayback` /
+`PlayAndRecord`) plays through the Silent switch. See "WebKit's rule" below, with source citations.
 
-**Decided 2026-10-24: Resume under ambient is on by default; Suspend after Stop is not shipped.** A Play while the
-context is already running needs nothing (finding 2), so every in-app Play after the first stays instant and shows no
-entry; only the first sound after launch or after returning to the app resumes, under `ambient`. Accepted: the entry
-can still show on a return within ~15s of the last sound (finding 6). The switch back to `playback` still waits for
-the context's `statechange`, so `play()` logs `[audioSession] first click scheduled while still ambient` if the
-scheduler starts before it (the first click could then be muted in Silent mode; never heard missing so far). The
-Session Lab stays for one more device round (its toggle now starts On), then the cleanup below.
+**Shipped:**
 
-Device check for this build, Silent mode on: first Play after a fresh launch; Play after a lock / app switch, under
-15s and over 20s; Tap Tempo as the first touch after launch; with Spotify playing, does Play still pause it? And look
-for the new log line.
+- **Resume under ambient, always on** (`enterAmbientForResume` / `leaveAmbientAfterResume`, `audioSession.ts`,
+  called by `resumeAudioContext`): `ambient` just before `resume()`, back to `playback` on the context's `statechange`
+  to `running`. WebKit evaluates Now Playing when playback starts, and sees `ambient` then. Later evaluations while
+  `playback` can still show the entry (test04: a later Tap Tempo tap), so it's "mostly".
+- **No suspend after Stop:** a Play on a running context needs no resume, so it starts in 50ms and starts no new
+  evaluation of its own.
+- **The first click after a resume waits longer** (`getFirstClickLeadMs`, default 120ms, vs the scheduler's usual
+  50ms `START_LEAD_SEC`): in Silent mode iOS mutes the session while it's `ambient` and unmutes it ~60ms after the
+  switch back (test06), which is where a 50ms first click lands. TEMPORARY knob: the Debug Overlay's Session page
+  has a slider (50-300ms, saved in `localStorage` so it survives the app kills a fresh-launch test needs); once a
+  safe value is found on devices, make it a constant and remove the slider. The `started` Info Log line says which
+  lead a Play used. User heard the first click in test06 at 50ms, so 120ms is margin, not a known minimum.
+- **Every sound sets `playback` first** (`ensurePlaybackForSound`: Play, Tap's ping, the two previews), so a type
+  picked by hand on the Session page can't leave the next sound muted.
+- **Removed:** `src/pwa/mediaSession.ts` (the metadata only made the unwanted entry prettier, finding 1; iOS's
+  Play/Pause on the entry suspend/resume the context directly, which `useMetronomeEngine`'s `statechange` stop
+  covers) and the Session Lab's experiment switches (`src/debug/sessionLab.ts`: Suspend after Stop, Ambient 1s after
+  sound, Tap ping through output chain, Notch Reset, the Resume under ambient toggle). The Session page keeps the live
+  readouts, the type chips, Suspend/Resume, the new slider and the audio events.
+
+**Known gaps:** Tap Tempo's first ping after a resume plays while the session is still `ambient` (it's queued on the
+touch, before the resume), so in Silent mode that one ping is likely muted -- the BPM is still measured. The Sound
+sheet / Treble Reduction previews start 50ms after their resume and may clip their first click the same way. Neither
+is device-checked.
 
 ## Findings
+
+From the 2026-10-15 to 10-17 rounds (app logs only). Finding 6's ~15s window is a timing pattern, not a rule; WebKit's
+event-driven evaluations (below) are the better explanation.
 
 1. **Media Session isn't the cause.** With `MEDIA_SESSION_ENABLED = false` (the app never touches
    `navigator.mediaSession`), iOS still makes its own entry (a generic icon) for `playback` audio. So the old
@@ -100,74 +117,44 @@ few Tap Tempo taps; the entry showed, then went ~5s later). The captures stay lo
 really activated with (`[AmbientSound]` or `[MediaPlayback]`), and the line also says `Ringer switch state`. Also: in Console.app, search for `updateNowPlayingInfo` -- each line is WebKit showing
 (`isPlaying = true`) or clearing the entry, so a test needn't rely on watching the Dynamic Island.
 
-## Session Lab (2026-10-17)
+## WebKit's rule, with sources
 
-The Debug Overlay's Session page (double-tap the logo or press `~`) is now an interactive lab, replacing the
-Shown/Gone/Lock/Switch mark buttons (removed):
+Read 2026-10-24 from WebKit `main` (code may differ in the Safari on a given iPhone; the device logs agree with it):
 
-- **Live readouts**, polled every 100ms: the AudioContext's state (green running / amber suspended / red anything
-  else, e.g. Safari's `interrupted`), whether its clock is really ticking, the session type (and `state`, missing on
-  iOS 18.7), playing/stopped and page visibility, and **Since Stop** -- seconds since the metronome last stopped, amber
-  under 15s, green past it (finding 6).
-- **Buttons:** session type playback / ambient / auto (set at once); AudioContext Suspend / Resume (Resume runs in
-  the tap, so iOS allows it, and goes through `resumeAudioContext`, so Resume under ambient applies); Resume under
-  ambient Off/On; **Suspend 1.5s after Stop** Off/On (`src/debug/sessionLab.ts`, the "Next step" below); Notch Reset.
-- **Audio events:** the last 8 `[audioEngine]` / `[audioSession]` / `[useMetronomeEngine]` / `[sessionLab]` log lines,
-  newest first, with times.
+- **[`AudioContext.cpp`](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/Modules/webaudio/AudioContext.cpp)**,
+  `isNowPlayingEligible()`: false if the destination isn't connected or the context was suspended by script
+  (`m_wasSuspendedByScript`) or the page's media is suspended; otherwise `hasPlayBackAudioSession(document)`, which is
+  true only for `DOMAudioSessionType::Playback` or `PlayAndRecord`. The type is read live, at each evaluation.
+- **[`MediaSessionManagerCocoa.mm`](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/platform/audio/cocoa/MediaSessionManagerCocoa.mm)**:
+  `updateNowPlayingInfo()` runs from `scheduleSessionStatusUpdate()` (on session admission, `clientCharacteristicsChanged`,
+  `sessionCanProduceAudioChanged`, `removeSession`, ...) and from a repeating `m_nowPlayingUpdateTimer` (5s default)
+  while a session is shown; with no eligible session it clears the entry at once. In `updateSessionState()`, a
+  WebAudio-only page gets `AmbientSound` unless `categoryOverride()` is set -- the override is what
+  `audioSession.type` sets (`AudioSession::setCategoryOverride` in the device logs).
+- **[W3C Media Session issue #378](https://github.com/w3c/mediasession/issues/378)** ("When should a Web Audio only
+  page become the active media session?"): describes Safari as activating Now Playing for Web Audio when the type is
+  `playback`/`play-and-record` and the context is running, ignoring `playbackState` and action handlers; a commenter
+  (jernoble) notes that on iOS only an app whose `AVAudioSession` is `MediaPlayback` can be the Now Playing app -- a
+  platform requirement.
+- **[WebKit commit for bug 270090](https://www.mail-archive.com/webkit-changes@lists.webkit.org/msg211074.html)**:
+  AudioContext deliberately made usable "as media playback with AudioSession API", including Now Playing updates
+  like `<video>`/`<audio>` -- intended behavior, not a side effect.
+- **[WebKit commit for bug 279288](https://www.mail-archive.com/webkit-changes@lists.webkit.org/msg219085.html)**,
+  "Support Now Playing presentation suppression": a way to hide it, but for apps embedding `WKWebView` -- a native
+  wrapper could, a PWA can't.
+- **[WebKit bug 237322](https://bugs.webkit.org/show_bug.cgi?id=237322)**: the default type is ambient (muted by the
+  Silent switch); `playback` fixes that since iOS 17.
+- **[W3C Audio Session draft, 2024-11](https://www.w3.org/TR/2024/WD-audio-session-20241113)**: a type change is
+  applied through a queued task and also to an already-active session -- matches test06 (the switch back reached
+  iOS ~55ms later while running).
 
-None of it is saved; a reload goes back to playback, everything off. Every button is in Info Logs.
+## How to test with the iPhone's system log
 
-## Next step (recommended)
-
-One build, one in-app test round, no lock/switch:
-
-- Done (Session Lab): **Suspend 1.5s after Stop** (after the last click's tail rings out -- never `stop()` a playing
-  sample, CLAUDE.md). Then every in-app Play resumes, under ambient.
-- Test, Silent mode on, Resume under ambient on, Suspend after Stop on: Stop, watch Since Stop, Play at ~5s / 10s /
-  20s / 30s; two or three times each. Note whether the entry shows, and any missed first click.
-- **If short waits show the entry and long ones don't:** the ~15s window is confirmed and is iOS's; we can't remove
-  it. Then decide between shipping Resume under ambient as is (entry only on quick returns) or adding
-  suspend-on-Stop too.
-- **Costs of suspend-on-Stop** to weigh: every Play resumes, so ~80-100ms more touch-to-sound on Play, and iOS's
-  occasional stuck first `resume()` (CLAUDE.md "AudioContext autoplay unlock") on every Play, not just the first after
-  launch/return. Tap Tempo's ping and the Sound sheet preview would also resume more often.
-
-### Closed: does looking at the phone keep the entry up? (2026-10-17)
-
-**Dropped the same evening:** the user's look / look-away tests showed no pattern, and it can't be controlled anyway.
-Any fix has to work whatever iOS does with attention -- judge results by whether the entry *appears* on a Play (which
-we can influence), not by how long it lingers after Stop. The original question and test, for the record:
-
-The user's impression: after Stop, the entry seems to go some seconds after they *stop looking* at the phone, not a
-fixed time after Stop. That would fit Face ID's Attention Aware Features (Settings > Face ID & Passcode), which Apple
-documents only for dimming, alert volume and Lock Screen notifications -- nothing about Now Playing. **A PWA can't read
-or affect it:** no web API exposes gaze or attention, and not even native apps can steer it. If it's real, it's
-iOS's and only explains noise in finding 3's 5-10s and maybe finding 6's ~15s.
-
-To test it without code, with the Session Lab's Since Stop running:
-
-- **Set Stay Awake After Stop to Phone first.** Its default 5 min holds a wake lock after Stop, which keeps the screen
-  from dimming whether or not you look, so attention's effect on dimming can't show.
-- Stop and keep looking (no touches -- the timer might count from the last touch instead); note when the entry goes.
-  Then Stop and look away at once, glancing back now and then. Two or three of each.
-- If they differ consistently, repeat both with Attention Aware Features off (turn it back on after). If the
-  difference goes away, the hunch is confirmed.
-
-## Shipping it (once decided)
-
-Done 2026-10-24: the ambient switch is the default (flag on). After the device check: drop `isAmbientResumeEnabled`'s flag (and its check in `useMetronomeEngine`'s log line), keep `enterAmbientForResume` /
-`leaveAmbientAfterResume` around `resume()` and on the `statechange`), then remove the temporary debug code:
-
-- The Session Lab (`src/debug/overlay/AudioSessionPage.tsx`, `src/debug/sessionLab.ts` and its two calls in
-  `useMetronomeEngine.ts`), unless Suspend after Stop ships -- then move that into `audioEngine.ts`. Notch Reset
-  (never device-tested; superseded) goes with it. (The mark buttons were removed 2026-10-17; the Now Playing Info
-  picker too, while `MEDIA_SESSION_ENABLED` is false.)
-- `src/pwa/mediaSession.ts`: currently disabled by `MEDIA_SESSION_ENABLED = false`. Probably delete it (and
-  `useMediaSession` in `MainScreen.tsx`), since the metadata only made the unwanted entry prettier.
-- Maybe: the per-Play/Stop `[useMetronomeEngine] started/stopped` and `[audioSession] statechange event` info lines
-  (cheap, but noisy).
-
-Then update CLAUDE.md's audio session paragraph and the plan doc.
+Connect the iPhone, open Console.app, select the phone, Start (restart Console to clear it). Useful searches:
+`updateNowPlayingInfo` (WebKit showing, `isPlaying = true`, or clearing the entry), `going active` (the category the
+session really activated with, and `Ringer switch state`), `set audioCategory to` (each type change reaching iOS),
+`cmsUpdateMuteStatus` (Silent-mode mute/unmute). Or, after a run: `sudo log collect --device --last 3m --output
+temp/<name>.logarchive`.
 
 ## Commits
 

@@ -78,8 +78,8 @@ Do all three.
    metronome then Spotify (does our scheduler recover from `'interrupted'`?), Spotify + Tap Tempo.
    **Tested 2026-10-15 (iPhone, iOS 26.6.2): `playback` plays through Silent mode.** It also brings up a Now Playing
    entry in the Dynamic Island, whose Pause froze the click and animations while the Play button still showed Stop.
-   Now `src/pwa/mediaSession.ts` wires those controls to play/stop (title "N BPM", app icon artwork), and
-   `useMetronomeEngine` stops for real if the context leaves `running` while playing.
+   Then `src/pwa/mediaSession.ts` wired those controls to play/stop (title "N BPM", app icon artwork; removed
+   2026-10-24), and `useMetronomeEngine` stops for real if the context leaves `running` while playing.
    **Second device test, same day:** the tiger icon shows in the Notch, and tapping it shows the BPM. But with the app
    in the background the clicks got very slow, then returned to the right tempo back in the app: iOS throttles a
    hidden page's timers to about one a second, and the main-thread scheduler skips every click it wakes up too late
@@ -110,9 +110,9 @@ Do all three.
    learns it's hidden). Try only if it bothers anyone. Still
    to check: Spotify + Tap Tempo (does the ping pause the song?), and Settings > Install App's "No sound? Check the
    silent switch" line, which is now only true on iOS 16.
-   **Hiding the Notch (in progress, 2026-10-15 to 10-17):** see `docs/dynamic-island-investigation.md` -- findings,
-   the test-only "Resume under ambient" (clicks in Silent mode, no Now Playing entry except on quick returns), the
-   recommended next test, and the debug code to remove when it ships.
+   **Hiding the Notch (concluded 2026-10-24):** Resume under ambient shipped; it keeps the entry away most of the
+   time but can't guarantee it -- WebKit only makes Web Audio Now Playing-eligible under the same `playback` type that
+   plays through Silent mode. Details, source citations and Console.app recipes: `docs/dynamic-island-investigation.md`.
 2. **Settings don't carry over** (separate storage). Options: accept it and make the defaults good; a handoff code;
    or pass settings in the URL. The URL route depends on whether iOS installs from the current URL or from the
    manifest's `start_url: '/'` -- needs a device test. For now, drop it from the up-front reading.

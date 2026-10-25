@@ -34,8 +34,12 @@ export const SCHEDULE_AHEAD_SEC = 0.1;
 // the gap; skipping keeps the grid, so the next click heard lands exactly
 // where it would have. Small, since a flam is audible from ~10-20ms. The
 // first slice after start() can never be skipped: start() schedules it
-// synchronously, 50ms in the future.
+// synchronously, START_LEAD_SEC (or the caller's lead) in the future.
 const LATE_TOLERANCE_SEC = 0.005;
+
+// Small head start so the first click has a moment to actually get scheduled
+// before its start time arrives.
+const START_LEAD_SEC = 0.05;
 
 export type SoundMode = 'click' | 'drums';
 
@@ -500,7 +504,9 @@ export class MetronomeScheduler {
     return this.recentSlices;
   }
 
-  start(): void {
+  // `leadSec`: how far ahead the first click goes (useMetronomeEngine's play()
+  // passes a longer one after a resume under ambient, see audioSession.ts).
+  start(leadSec = START_LEAD_SEC): void {
     if (this.playing) return;
     this.playing = true;
     this.beatPosition = 0;
@@ -512,9 +518,7 @@ export class MetronomeScheduler {
     this.committed.length = 0;
     this.lastTransitionContext = null;
     this.lastTickWall = null;
-    // Small head start so the first click has a moment to actually get
-    // scheduled before its start time arrives.
-    this.nextNoteTime = this.audioContext.currentTime + 0.05;
+    this.nextNoteTime = this.audioContext.currentTime + leadSec;
     this.tick();
   }
 

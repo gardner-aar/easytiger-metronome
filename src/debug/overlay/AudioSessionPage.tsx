@@ -1,51 +1,33 @@
 import { useEffect, useRef, useState } from 'react';
 import { getAudioContext, resumeAudioContext } from '../../audio/audioEngine';
 import {
+  FIRST_CLICK_LEAD_RANGE,
   getAudioSessionState,
   getAudioSessionType,
-  isAmbientAfterSoundEnabled,
-  isAmbientResumeEnabled,
+  getFirstClickLeadMs,
   isAudioSessionSupported,
-  setAmbientAfterSoundEnabled,
-  setAmbientResumeEnabled,
   setAudioSessionType,
+  setFirstClickLeadMs,
   type AudioSessionType,
 } from '../../audio/audioSession';
 import { ChipRow, type Chip } from '../../mainScreen/ChipRow';
 import { useLogBuffer } from '../../mainScreen/useLogBuffer';
-import {
-  getNotchResetMode,
-  NOTCH_RESET_MODES,
-  setNotchResetMode,
-  type NotchResetMode,
-} from '../../pwa/mediaSession';
+import { LookSlider } from '../../settings/settingsParts';
 import { error } from '../log';
-import {
-  getLastStopAt,
-  isSuspendAfterStopEnabled,
-  isTapViaOutputBusEnabled,
-  setSuspendAfterStopEnabled,
-  setTapViaOutputBusEnabled,
-} from '../sessionLab';
 
-// The Session Lab (2026-10-17, the Dynamic Island investigation; replaced the
-// Shown/Gone/Lock/Switch mark buttons): live readouts of what the audio is
-// doing, buttons to change it by hand, and the recent audio events, so the
-// Now Playing entry can be watched against them. Every button writes an Info
-// Log line. Nothing here is saved -- a reload goes back to the defaults.
-// (Settings > Advanced > Audio Session until 2026-10-17.)
+// The Session page (the Session Lab of the Dynamic Island investigation,
+// 2026-10-17; its experiment switches removed 2026-10-24): live readouts of
+// what the audio is doing, buttons to change it by hand, the first click's
+// lead after a resume (a tuning knob, saved), and the recent audio events.
+// Every button writes an Info Log line. docs/dynamic-island-investigation.md.
 
 // Fast enough to see a state flip as it happens; the page is only mounted
 // while the Debug Overlay is open.
 const POLL_MS = 100;
 
 // The log prefixes shown in the event list.
-const EVENT_PREFIX = /^\[(audioEngine|audioSession|useMetronomeEngine|sessionLab)\]/;
+const EVENT_PREFIX = /^\[(audioEngine|audioSession|useMetronomeEngine)\]/;
 const EVENT_ROWS = 8;
-
-// The ~15s window (findings 6): under it the entry has come back on Play,
-// past ~19s it hasn't.
-const WINDOW_SEC = 15;
 
 const SESSION_CHIPS: readonly Chip<AudioSessionType>[] = [
   { value: 'playback', label: 'playback' },
@@ -53,36 +35,23 @@ const SESSION_CHIPS: readonly Chip<AudioSessionType>[] = [
   { value: 'auto', label: 'auto' },
 ];
 
-const ON_OFF: readonly Chip<boolean>[] = [
-  { value: false, label: 'Off' },
-  { value: true, label: 'On' },
-];
-
-const NOTCH_RESET_CHIPS: readonly Chip<NotchResetMode>[] = NOTCH_RESET_MODES.map((mode) => ({
-  value: mode,
-  label: { none: 'None', afterStart: '1s after Play', onStop: 'On Stop' }[mode],
-}));
-
 interface Snapshot {
   ctxState: string;
   clock: number;
   ticking: boolean;
   sessionType: string | null;
   sessionState: string | null;
-  sinceStopSec: number | null;
   visibility: string;
 }
 
 function takeSnapshot(prevClock: number): Snapshot {
   const ctx = getAudioContext();
-  const stopAt = getLastStopAt();
   return {
     ctxState: ctx.state,
     clock: ctx.currentTime,
     ticking: ctx.currentTime !== prevClock,
     sessionType: getAudioSessionType(),
     sessionState: getAudioSessionState(),
-    sinceStopSec: stopAt === null ? null : (performance.now() - stopAt) / 1000,
     visibility: document.visibilityState,
   };
 }
@@ -111,18 +80,11 @@ function clockTime(at: number): string {
 export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
   const snap = useSnapshot();
   const supported = isAudioSessionSupported();
-  const [ambientResume, setAmbientResume] = useState(isAmbientResumeEnabled);
-  const [suspendAfterStop, setSuspendAfterStop] = useState(isSuspendAfterStopEnabled);
-  const [ambientAfterSound, setAmbientAfterSound] = useState(isAmbientAfterSoundEnabled);
-  const [tapViaOutputBus, setTapViaOutputBus] = useState(isTapViaOutputBusEnabled);
-  const [notchReset, setNotchReset] = useState(getNotchResetMode);
+  const [leadMs, setLeadMs] = useState(getFirstClickLeadMs);
   const events = useLogBuffer(true)
     .filter((entry) => EVENT_PREFIX.test(entry.message))
     .slice(-EVENT_ROWS)
     .reverse();
-
-  const since = snap.sinceStopSec;
-  const sinceZone = since === null ? 'none' : since < WINDOW_SEC ? 'inside' : 'outside';
 
   return (
     <>
@@ -142,11 +104,6 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
         <span className="session-lab__label">Metronome</span>
         <span className="session-lab__value">
           {isPlaying ? '▶ playing' : '■ stopped'} · {snap.visibility}
-        </span>
-        <span className="session-lab__label">Since Stop</span>
-        <span className="session-lab__value session-lab__since" data-zone={sinceZone}>
-          {since === null ? '--' : `${since.toFixed(1)}s`}
-          {since !== null && (sinceZone === 'inside' ? ` (< ${WINDOW_SEC}s)` : ` (≥ ${WINDOW_SEC}s)`)}
         </span>
       </div>
 
@@ -170,64 +127,25 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
           <button
             type="button"
             className="debug-overlay__btn"
-            onClick={() => resumeAudioContext().catch((err) => error('[sessionLab] Resume failed', err))}
+            onClick={() => resumeAudioContext().catch((err) => error('[audioSession] Resume failed', err))}
           >
             Resume
           </button>
         </div>
       </div>
 
-      <div className="settings-swatches">
-        <h3 className="settings-swatches__title">Resume under ambient</h3>
-        <ChipRow
-          label="Resume under ambient"
-          chips={ON_OFF}
-          selected={ambientResume}
-          onSelect={(on) => {
-            setAmbientResumeEnabled(on);
-            setAmbientResume(on);
-          }}
-        />
-      </div>
-
-      <div className="settings-swatches">
-        <h3 className="settings-swatches__title">Suspend 1.5s after Stop</h3>
-        <ChipRow
-          label="Suspend after Stop"
-          chips={ON_OFF}
-          selected={suspendAfterStop}
-          onSelect={(on) => {
-            setSuspendAfterStopEnabled(on);
-            setSuspendAfterStop(on);
-          }}
-        />
-      </div>
-
-      <div className="settings-swatches">
-        <h3 className="settings-swatches__title">Ambient 1s after Stop / last tap</h3>
-        <ChipRow
-          label="Ambient after sound"
-          chips={ON_OFF}
-          selected={ambientAfterSound}
-          onSelect={(on) => {
-            setAmbientAfterSoundEnabled(on);
-            setAmbientAfterSound(on);
-          }}
-        />
-      </div>
-
-      <div className="settings-swatches">
-        <h3 className="settings-swatches__title">Tap ping through output chain</h3>
-        <ChipRow
-          label="Tap ping through output chain"
-          chips={ON_OFF}
-          selected={tapViaOutputBus}
-          onSelect={(on) => {
-            setTapViaOutputBusEnabled(on);
-            setTapViaOutputBus(on);
-          }}
-        />
-      </div>
+      {/* Saved, so it holds across the kills a fresh-launch test needs. */}
+      <LookSlider
+        label="First click after a resume"
+        value={leadMs}
+        display={`${leadMs}ms`}
+        range={FIRST_CLICK_LEAD_RANGE}
+        scale={['50ms (usual)', '300ms']}
+        onChange={(ms) => {
+          setFirstClickLeadMs(ms);
+          setLeadMs(ms);
+        }}
+      />
 
       <div className="settings-swatches">
         <h3 className="settings-swatches__title">Audio events (newest first)</h3>
@@ -241,19 +159,6 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
             </li>
           ))}
         </ol>
-      </div>
-
-      <div className="settings-swatches">
-        <h3 className="settings-swatches__title">Notch Reset</h3>
-        <ChipRow
-          label="Notch Reset"
-          chips={NOTCH_RESET_CHIPS}
-          selected={notchReset}
-          onSelect={(mode) => {
-            setNotchResetMode(mode);
-            setNotchReset(mode);
-          }}
-        />
       </div>
     </>
   );
