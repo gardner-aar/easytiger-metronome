@@ -127,10 +127,7 @@ export async function resumeAudioContext(): Promise<void> {
   const ctx = getAudioContext();
   if (ctx.state === 'running') {
     const stalled = stalledForMs(ctx);
-    if (stalled === null) {
-      ensurePlaybackForSound('context running');
-      return;
-    }
+    if (stalled === null) return;
     // Suspend, then resume within this same gesture: queued in order, so the
     // resume() below reactivates the session. Unverified on a device.
     error(`[audioEngine] AudioContext running but stalled ${stalled.toFixed(0)}ms -- suspend + resume`);
@@ -146,6 +143,9 @@ export async function resumeAudioContext(): Promise<void> {
   // event -- exactly the resume() timing this bug report needs to be
   // captured even when Console Debug Logging was never turned on.
   info('[audioEngine] resume() requested, state=', ctx.state);
+  // No ensurePlaybackForSound() on the running path above: Play/Stop's
+  // companion click calls this on every Stop too, and would undo the Session
+  // Lab's ambient-after-Stop. The sound makers call it themselves.
   if (!enterAmbientForResume()) ensurePlaybackForSound('before resume()');
   try {
     await ctx.resume();

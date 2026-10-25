@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
-import { getAudioSessionType, isAmbientResumeEnabled } from './audioSession';
+import { ensurePlaybackForSound, getAudioSessionType, isAmbientResumeEnabled } from './audioSession';
 import { cancelSuspendAfterStop, noteMetronomeStopped } from '../debug/sessionLab';
 import { MetronomeScheduler, type ClickPattern, type SoundMode } from './scheduler';
 import { setSkipStopTransition } from '../animation/animTiming';
@@ -45,6 +45,7 @@ export function useMetronomeEngine(initialBpm: number, initialVolume = 1) {
       info('[useMetronomeEngine] play() resolved with the page hidden -- not starting');
       return;
     }
+    ensurePlaybackForSound('play');
     // Resume under ambient switches back to 'playback' on the context's
     // statechange, which can come after resume() resolved. If it hasn't yet,
     // the first click (50ms ahead) might be muted in Silent mode. Not waited

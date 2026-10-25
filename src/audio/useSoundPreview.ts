@@ -3,6 +3,7 @@ import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import { PREVIEW_BPM, PREVIEW_PATTERN } from './clickPreview';
 import type { DrumGrooveKey } from './drumGrooves';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
+import { ensurePlaybackForSound } from './audioSession';
 import { whenKitReady } from './sampleBank';
 import { MetronomeScheduler } from './scheduler';
 import { error as logError } from '../debug/log';
@@ -66,6 +67,7 @@ export function useSoundPreview(volume: number, clickRoleGainsDb: ClickRoleGains
         return;
       }
       if (requestIdRef.current !== requestId) return;
+      ensurePlaybackForSound('sound preview');
       const ctx = getAudioContext();
       if (target.kind === 'kit') {
         await whenKitReady(ctx, target.key);

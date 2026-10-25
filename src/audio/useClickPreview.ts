@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from './clickKits';
 import { getAudioContext, resumeAudioContext } from './audioEngine';
+import { ensurePlaybackForSound } from './audioSession';
 import { playClickPreview } from './clickPreview';
 import { whenKitReady } from './sampleBank';
 import { error as logError } from '../debug/log';
@@ -45,6 +46,7 @@ export function useClickPreview(volume: number, clickRoleGainsDb: ClickRoleGains
         return;
       }
       if (requestIdRef.current !== requestId) return; // superseded while awaiting
+      ensurePlaybackForSound('click preview');
       // A sample kit is normally long since decoded (MainScreen preloads the
       // kits at startup); this only waits if it isn't yet. If it can't load,
       // the preview plays the fallback synth (scheduleKitClick).
