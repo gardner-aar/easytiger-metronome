@@ -72,7 +72,31 @@ few Tap Tempo taps; the entry showed, then went ~5s later). The captures stay lo
   not a cause. Another lead: tap 3 came ~2.7s after the context started running, tap 2 ~1.9s.
 - The audio session's category was `MediaPlayback` throughout (audiomxd), as expected under `playback`.
 
-**Live oracle for testing:** in Console.app, search for `updateNowPlayingInfo` -- each line is WebKit showing
+**test05 (no entry: fresh launch, Play ~12s, Stop, Play ~3s, Stop) -- the activation category is a race.**
+WebKit picks the native category only when the AudioContext's media session starts playing
+(`MediaSessionManageriOS::updateSessionState(0) setting category = ...`, at `resume()`), from the audioSession type
+at that instant -- with Resume under ambient that's always `AmbientSound`. audiomxd then activates the session
+(`cmsSetIsActive ... going active`) about 12ms later, and the captures show **both outcomes for the same code**:
+
+| Run | WebKit set | audiomxd went active as | Entry |
+|---|---|---|---|
+| test05 (22:29:42) | AmbientSound | `[AmbientSound] [Mixable] [System Audio]` | never |
+| test04 (21:56:43) | AmbientSound | `[MediaPlayback] [NonMixable] [System Music]` | yes, at tap 3 |
+
+Earlier runs in the same capture split the same way. The switch back to `playback` (on `statechange`) changes
+nothing native: no `updateSessionState` follows it, and test05 stayed `AmbientSound` for the whole activation (both
+Plays). So:
+
+- **Activated as Ambient:** no entry (iOS never considers a Mixable/Ambient session), but by the same token the click
+  should obey the Silent switch and mix with other apps. **Unverified: every capture so far had `Ringer switch state:
+  Device is not silenced`.** If true, Resume under ambient trades goal 1 for goal 2 whenever it "works".
+- **Activated as MediaPlayback:** plays through Silent mode; the entry can show later, when WebKit calls
+  `updateNowPlayingInfo` (tap 3 in test04; not yet known what triggers it).
+
+That would explain why the results never formed a pattern: which way the race went was invisible from the app.
+
+**Live oracle for testing:** search Console.app for `going active` -- each line names the category the session
+really activated with (`[AmbientSound]` or `[MediaPlayback]`), and the line also says `Ringer switch state`. Also: in Console.app, search for `updateNowPlayingInfo` -- each line is WebKit showing
 (`isPlaying = true`) or clearing the entry, so a test needn't rely on watching the Dynamic Island.
 
 ## Session Lab (2026-10-17)
