@@ -6,6 +6,21 @@ import { info } from './log';
 // (the Debug Overlay's Session page). Not saved: a reload goes back to off.
 // docs/dynamic-island-investigation.md, "Next step".
 
+// Tap ping through output chain (2026-10-24): does Tap Tempo's ping bring
+// up the Now Playing entry more often because it goes straight to the
+// destination, while the metronome's clicks go through outputBus.ts? On, the
+// ping takes the clicks' path (so Treble Reduction applies to it too).
+let tapViaOutputBus = false;
+
+export function isTapViaOutputBusEnabled(): boolean {
+  return tapViaOutputBus;
+}
+
+export function setTapViaOutputBusEnabled(next: boolean): void {
+  info(`[sessionLab] Tap ping through output chain -> ${next ? 'on' : 'off'}`);
+  tapViaOutputBus = next;
+}
+
 // When the metronome last stopped (performance.now()), for the page's
 // "since Stop" counter: the entry seemed to come back only on a Play within
 // ~15s of the last sound.

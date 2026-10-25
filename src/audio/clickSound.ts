@@ -216,7 +216,12 @@ function tapClickBuffer(audioContext: BaseAudioContext): AudioBuffer {
 // jumped in at full level, an audible pop on roughly 1 tap in 5-10 on an
 // iPhone. A buffer always plays from its first sample, envelope intact,
 // whenever it actually starts.
-export function playTapClick(audioContext: AudioContext, masterGain: number): void {
+// `destination`: the Session Lab's "Tap ping through output chain" test only.
+export function playTapClick(
+  audioContext: AudioContext,
+  masterGain: number,
+  destination: AudioNode = audioContext.destination,
+): void {
   const source = audioContext.createBufferSource();
   source.buffer = tapClickBuffer(audioContext);
   const gain = audioContext.createGain();
@@ -226,6 +231,6 @@ export function playTapClick(audioContext: AudioContext, masterGain: number): vo
   // Straight to the destination, not the shared output chain: the Filter is a
   // listener preference for the metronome's own sound, and this ping has to
   // stay piercing regardless (see TAP_CLICK_PRESET).
-  gain.connect(audioContext.destination);
+  gain.connect(destination);
   source.start();
 }

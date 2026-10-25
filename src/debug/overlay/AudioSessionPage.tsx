@@ -20,7 +20,13 @@ import {
   type NotchResetMode,
 } from '../../pwa/mediaSession';
 import { error } from '../log';
-import { getLastStopAt, isSuspendAfterStopEnabled, setSuspendAfterStopEnabled } from '../sessionLab';
+import {
+  getLastStopAt,
+  isSuspendAfterStopEnabled,
+  isTapViaOutputBusEnabled,
+  setSuspendAfterStopEnabled,
+  setTapViaOutputBusEnabled,
+} from '../sessionLab';
 
 // The Session Lab (2026-10-17, the Dynamic Island investigation; replaced the
 // Shown/Gone/Lock/Switch mark buttons): live readouts of what the audio is
@@ -108,6 +114,7 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
   const [ambientResume, setAmbientResume] = useState(isAmbientResumeEnabled);
   const [suspendAfterStop, setSuspendAfterStop] = useState(isSuspendAfterStopEnabled);
   const [ambientAfterSound, setAmbientAfterSound] = useState(isAmbientAfterSoundEnabled);
+  const [tapViaOutputBus, setTapViaOutputBus] = useState(isTapViaOutputBusEnabled);
   const [notchReset, setNotchReset] = useState(getNotchResetMode);
   const events = useLogBuffer(true)
     .filter((entry) => EVENT_PREFIX.test(entry.message))
@@ -205,6 +212,19 @@ export function AudioSessionPage({ isPlaying }: { isPlaying: boolean }) {
           onSelect={(on) => {
             setAmbientAfterSoundEnabled(on);
             setAmbientAfterSound(on);
+          }}
+        />
+      </div>
+
+      <div className="settings-swatches">
+        <h3 className="settings-swatches__title">Tap ping through output chain</h3>
+        <ChipRow
+          label="Tap ping through output chain"
+          chips={ON_OFF}
+          selected={tapViaOutputBus}
+          onSelect={(on) => {
+            setTapViaOutputBusEnabled(on);
+            setTapViaOutputBus(on);
           }}
         />
       </div>

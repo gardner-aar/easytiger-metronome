@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import { playTapClick } from '../audio/clickSound';
+import { getOutputBus } from '../audio/outputBus';
+import { isTapViaOutputBusEnabled } from '../debug/sessionLab';
 import { ensurePlaybackForSound, scheduleAmbientAfterSound } from '../audio/audioSession';
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from './constants';
@@ -72,7 +74,7 @@ export function useTapSession({ volume, setBpm }: Options) {
     const ctx = getAudioContext();
     if (ctx.state !== 'running') info('[tap] tap while AudioContext not running, state=', ctx.state);
     ensurePlaybackForSound('tap');
-    playTapClick(ctx, vol);
+    playTapClick(ctx, vol, isTapViaOutputBusEnabled() ? getOutputBus(ctx) : undefined);
     scheduleAmbientAfterSound();
 
     let session = sessionRef.current;
