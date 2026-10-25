@@ -1,0 +1,22 @@
+# Main screen: viewport sizing and layout
+
+## Full-screen viewport sizing
+
+This has regressed twice (see `git log` for `9a7c073`, `1a0a587`, and the `index.css`/`MainScreen.css` history from 2026-08-31) -- most recently when a fix for the rubber-band bug used `position: fixed` on `body` and reintroduced the gap bug. If you touch viewport sizing, re-read the comment above the `html`/`body` rules in `src/index.css` and the top of `.main-screen` in `MainScreen.css` first, and keep every level of the chain in sync.
+
+`html`, `body`, `#root`, and `.main-screen` must all size to the viewport using the **same static, computed-once unit**: every level reads one variable, `--app-height` (`index.css`), which is `100lvh` (the installed app is always `display: standalone`, so there's never a real toolbar to accordion in/out), switched to `100svh` under `@media (display-mode: browser)`. Use `var(--app-height)`, never a bare `100lvh`/`100svh`, for anything sized to the viewport.
+
+- **Never use `100dvh`, or `position: fixed` / `inset: 0` for full-screen sizing anywhere in this chain.** Both track the *live* visual viewport, which hits a known iOS WebKit bug: on first paint (or when pinned via fixed positioning) it can report the small/toolbar-visible reading and only self-correct after a touch or scroll -- leaving a white gap at the bottom of the screen (with the closed Sheet's box-shadow bleeding through it) until then.
+- **Never let levels of the chain use *different* static units** (e.g. `body` on `svh` while a child is on `lvh`). That mismatch caused a separate bug: a BPM dial drag with any vertical component nudged the whole page into a bounce-and-settle rubber-band scroll on iOS Safari, because the shorter element didn't fully contain the taller one and left real scrollable overflow.
+- **Why `svh` in a browser tab:** in a Safari tab the toolbar never collapses (the app never scrolls), so `lvh` put the dial's bottom, Tap and volume under the address bar. Installed, the media query doesn't match. Not yet confirmed on a real iPhone (iOS 26's floating Compact bar, and Safari 16.4).
+- **`html` keeps `-webkit-text-size-adjust: 100%`.** Without it iOS Safari's text autosizing enlarged some text on rotating to landscape (the Sound sheet's Count/Subdivision headings, Swing's label) and left it enlarged after rotating back.
+
+## Layouts (docs/Features.md "Layout")
+
+- **Phone landscape** (`(orientation: landscape) and (max-height: 500px)`) keeps `--app-height` at every level and only rearranges `.main-screen` into grid columns. Phone landscape in a *browser tab* doesn't get the landscape layout at all: `BrowserLandscapeNotice.tsx` covers the app with a "turn upright" notice (and Stops while playing).
+- **The desktop card** (`(hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px)`) is the one deliberate exception to the chain: `.main-screen` is shorter than the viewport (`--card-height`) and `#root` centers it. It's safe only because that query never matches a touch device -- don't loosen it to anything an iPhone/iPad can match. The card's `contain: layout paint` makes it the containing block for the sheets' `position: fixed`, which puts the sheets inside the card's own overflow box, so the card is `overflow: clip`, never `hidden`: a `hidden` box can still be scrolled by script, and Settings' keyboard `scrollIntoView` scrolled the whole card up (the parked Keypad sheet showed under it, and stayed after Esc).
+- **Both media queries are repeated** across several CSS files, in `PHONE_LANDSCAPE_QUERY` (`layout.ts`), and as a wider copy (`min-width: 1040px`) in `src/pwa/desktopPanels.ts` with `DesktopPanel.css`. Change them together.
+
+## Locked size and spacing tokens
+
+The main screen's sizes and spacing are the `:root` block at the top of `MainScreen.css` (`--ml-*`, `--play-size`, `--step-*`, `--tap-active-*`, `--bpm-number-*`, `--bpm-dial-font-size`, `--bpm-row-dial-offset`, `--dial-bottom-space`), locked 2026-10-06 from what were Settings > Advanced tuning sliders; the `var()`s that read them have no fallbacks. Change a look there, not with a new setting, unless it's meant for users. Also locked as constants (saved values ignored): the Pendulum's swing and stop fall-back (`PendulumAnimation.tsx`), Bounce's Item Gap / Wrap-Around Distance (`karaokeLook.ts`), the volume step (`VolumeButton.tsx`), and the animation tap (always on, the whole area).
