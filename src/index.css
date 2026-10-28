@@ -275,50 +275,6 @@ body {
   }
 }
 
-/* The website's amber frame (2026-10-25, docs/install-onboarding-plan.md):
-   in a phone or tablet browser (never installed, never desktop), so the
-   website can't be mistaken for the Home Screen version. One fixed color for
-   every Color and theme, on purpose outside the palettes (none of the 5 hues
-   is amber), with near-black text (~10:1). MainScreen.tsx sets
-   data-browser-mark on <html>; the strip itself is BrowserStrip.tsx, the
-   first row of .main-screen. The frame is decoration on #root, never part of
-   the viewport-height chain: absolute inside #root (which is --app-height),
-   not position: fixed, so it can't hit the iOS live-viewport bug. On an iPad
-   .main-screen is a 480px column, so ::before carries the strip's color
-   across the full width behind it. z-index 45: over the app (and the
-   post-install screen), under the sheets (50). */
-:root {
-  --browser-mark: #f5b014;
-  --on-browser-mark: #1f1a0a;
-  --browser-strip-height: 30px;
-  --browser-frame-width: 3px;
-}
-
-:root[data-browser-mark] #root {
-  position: relative;
-}
-
-:root[data-browser-mark] #root::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: var(--browser-strip-height);
-  background: var(--browser-mark);
-  pointer-events: none;
-}
-
-:root[data-browser-mark] #root::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: var(--browser-frame-width) solid var(--browser-mark);
-  border-top: none;
-  pointer-events: none;
-  z-index: 45;
-}
-
 button {
   /* Removes the ~300ms tap delay some mobile browsers add while waiting to
      see if a tap is the start of a double-tap-to-zoom gesture. */

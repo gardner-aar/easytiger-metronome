@@ -34,7 +34,6 @@
   place-items: center;
   width: 36px;
   height: 36px;
-  touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;

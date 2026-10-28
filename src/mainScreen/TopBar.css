@@ -29,13 +29,76 @@
   justify-content: center;
 }
 
-/* TEMPORARY: double-tapping here opens the Debug Overlay (TopBar.tsx), so
-   no double-tap zoom or text selection. */
+/* The logo, with the website's "Website version" label hanging under it
+   (absolute, so the row's pill and gear stay lined up with the logo). */
 .top-bar__logo-corner {
-  touch-action: manipulation;
+  position: relative;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
+}
+
+/* Room below the row for the label, so it never sits over the animation
+   (the Beat Counter strip runs across the top of it). */
+.top-bar[data-website-label] {
+  padding-bottom: calc(var(--ml-top-row-space) + 28px);
+}
+
+/* "Website version (i)" (TopBar.tsx): gentle, in the accent -- something to
+   do when you're ready, not a warning. Its padding makes the tap target
+   bigger than the words. */
+.website-label {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 3px 8px 5px;
+  border: none;
+  border-radius: 10px;
+  background: none;
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.website-label:active {
+  background: var(--accent-muted);
+}
+
+.website-label__icon {
+  width: 13px;
+  height: 13px;
+  margin-left: 3px;
+  vertical-align: -2px;
+}
+
+/* The welcome card just shrank into it (BrowserWelcome.tsx). */
+.website-label[data-landed] {
+  animation: website-label-land 600ms ease-out;
+}
+
+@keyframes website-label-land {
+  0% {
+    background: var(--accent-muted);
+    transform: translateX(-50%) scale(1.15);
+  }
+  100% {
+    background: transparent;
+    transform: translateX(-50%) scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .website-label[data-landed] {
+    animation: none;
+  }
 }
 
 /* The EasyTiger logo (TigerLogo.tsx): currentColor, so it follows the Color
@@ -49,6 +112,9 @@
 
 .top-bar__gear {
   --round-btn-size: 42px;
+  /* Its hidden drag to the animation area's corner (useCornerSwipe.ts)
+     mustn't be taken for a scroll. */
+  touch-action: none;
 }
 
 .top-bar__gear-icon {

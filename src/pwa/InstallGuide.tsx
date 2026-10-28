@@ -105,7 +105,8 @@ interface InstallGuideProps {
 }
 
 // The install guide (2026-10-25, docs/install-onboarding-plan.md step 3): iOS
-// Safari's steps on one screen that scrolls, opened by the amber strip. Not
+// Safari's steps on one screen that scrolls, opened by the website welcome's
+// "See Home Screen Steps" (BrowserWelcome.tsx) and Settings. Not
 // one step per swipe page: a swipe (any touch on the page) closes Safari's
 // ⋯ menu, so paging between steps while following them didn't work on an
 // iPhone. Instead the person scrolls whichever step they're on to the top --

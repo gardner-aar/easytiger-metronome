@@ -14,8 +14,7 @@ interface PostInstallScreenProps {
 // app really was added, nor can its storage see the Home Screen version's,
 // so every later visit to the website opens here, pointing back to the icon.
 // This is what would have kept the tester from using the Safari tab as if it
-// were the app. Covers the main screen below the strip (the amber frame stays
-// on top, z-index 45), under any sheet.
+// were the app. Covers the whole main screen, under any sheet.
 export function PostInstallScreen({ context, onUseWebsite, onShowStepsAgain }: PostInstallScreenProps) {
   const tab = context === 'ios-safari' ? 'this Safari tab' : 'this tab';
   return (

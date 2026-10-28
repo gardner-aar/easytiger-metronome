@@ -224,7 +224,7 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
         keySets: [[{ id: 'appUpdate', keys: ['R'], match: plainLetter('r'), alsoIn: ['sheet'] }]],
       },
       {
-        // TEMPORARY, like the logo double-tap it pairs with: a two-key combo in
+        // TEMPORARY, like the gear corner swipe it pairs with: a two-key combo in
         // the keyboard's corner, so it isn't hit by accident. The physical key
         // too, for layouts where Shift+` isn't ~.
         label: 'Debug Overlay',

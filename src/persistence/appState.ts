@@ -74,8 +74,8 @@ export interface PersistedAppState {
   dialSnapToastsShown: number;
   dialDoubleTapHintsShown: number;
   // (installBannerShown, the phone browser's 3-session install banner, was
-  // removed 2026-10-25 for the permanent amber strip, BrowserStrip.tsx. A
-  // saved value is ignored.)
+  // removed 2026-10-25 for the amber strip, itself replaced 2026-10-27 by the
+  // website welcome below. A saved value is ignored.)
   // When "I've added it" was tapped on the website (or Android reported the
   // install), in ms -- from then on the website opens to the post-install
   // screen (PostInstallScreen.tsx). null until then. Only the website's own
@@ -85,6 +85,11 @@ export interface PersistedAppState {
   // been seen. Saved state from before it existed counts as seen (see
   // normalizePersistedState), so only a fresh install shows it.
   welcomeShown: boolean;
+  // Whether the website's welcome (BrowserWelcome.tsx) has shown by itself on
+  // a first visit. Only the website's storage ever sets it. Safari can clear
+  // a website's storage after 7 days of use without a visit, which shows it
+  // again -- along with settings that started over too.
+  browserWelcomeShown: boolean;
   // (mainLayoutLook and stepperLook -- Settings > Advanced > Main Layout and
   // Spacing -- were locked 2026-10-06 as the custom properties at the top of
   // MainScreen.css; startStopLook before them. Saved values are ignored.)
@@ -169,6 +174,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   dialDoubleTapHintsShown: 0,
   installMarkedAt: null,
   welcomeShown: false,
+  browserWelcomeShown: false,
   dialDebugOverlay: false,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
@@ -367,6 +373,10 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     // someone already using the app, who shouldn't get a "welcome" now. Only
     // empty storage (loadPersistedState's DEFAULT_APP_STATE) starts at false.
     welcomeShown: typeof p.welcomeShown === 'boolean' ? p.welcomeShown : true,
+    // Unlike welcomeShown, missing counts as not shown: someone already using
+    // the website sees it once.
+    browserWelcomeShown:
+      typeof p.browserWelcomeShown === 'boolean' ? p.browserWelcomeShown : DEFAULT_APP_STATE.browserWelcomeShown,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,

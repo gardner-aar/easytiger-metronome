@@ -2,13 +2,12 @@
    theme tokens only, so they follow Light/Dark and the Color; the ring on the
    button to tap is the accent. */
 
-/* The whole screen under the amber strip: absolute inside .main-screen
-   (--app-height), never position: fixed (the viewport-height rules,
-   src/mainScreen/CLAUDE.md). z-index 44: over the app, under the amber frame
-   (45) and the sheets (50). */
+/* The whole screen: absolute inside .main-screen (--app-height), never
+   position: fixed (the viewport-height rules, src/mainScreen/CLAUDE.md).
+   z-index 44: over the app, under the sheets (50). */
 .install-guide {
   position: absolute;
-  top: var(--browser-strip-height);
+  top: 0;
   left: 0;
   right: 0;
   bottom: 0;

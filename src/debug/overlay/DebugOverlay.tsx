@@ -2,7 +2,6 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode, SyntheticEvent } from 'react';
 import { TigerLogo } from '../../brand/TigerLogo';
 import { CloseIcon } from '../../components/icons';
-import { useDoubleTap } from '../../mainScreen/useDoubleTap';
 import './DebugOverlay.css';
 
 const PAGE_KEY = 'easytiger.debugOverlayPage';
@@ -41,12 +40,12 @@ const stop = (e: SyntheticEvent) => e.stopPropagation();
 
 // The Debug Overlay (2026-10-17): developer tools over the animation area,
 // one page per tool, swiped left and right (native scroll-snap, so no
-// gesture code) or picked from the tabs. Opened and closed by double-tapping
-// the logo (TopBar.tsx) -- temporary, and deliberately not a Sheet: it's for
-// the developer, and it leaves the BPM row, the dial and Play usable while
-// it's up. Opens on the page it was left on. It runs from the top of the
-// top row's logo (over the top row, so its bar repeats the logo for the
-// double-tap that closes it) down to the BPM row: top is pulled up to the
+// gesture code) or picked from the tabs. Opened by the gear's corner swipe
+// (TopBar.tsx, useCornerSwipe.ts) and closed by its ✕ -- temporary, and
+// deliberately not a Sheet: it's for the developer, and it leaves the BPM
+// row, the dial and Play usable while it's up. Opens on the page it was left
+// on. It runs from the top of the top row's logo (over the top row, so its
+// bar repeats the logo) down to the BPM row: top is pulled up to the
 // logo's top edge, measured, since the top row's height comes from several
 // tokens. Not the top of .main-screen: that includes the safe-area padding,
 // which put the tabs under the Dynamic Island.
@@ -54,7 +53,6 @@ export function DebugOverlay({ pages, onClose }: DebugOverlayProps) {
   const trackRef = useRef<HTMLDivElement | null>(null);
   const [index, setIndex] = useState(() => loadPage(pages.length));
   const rootRef = useRef<HTMLDivElement | null>(null);
-  const onLogoPointerUp = useDoubleTap(onClose);
 
   useLayoutEffect(() => {
     const root = rootRef.current;
@@ -105,8 +103,8 @@ export function DebugOverlay({ pages, onClose }: DebugOverlayProps) {
       aria-label="Debug overlay"
     >
       <div className="debug-overlay__bar">
-        <span className="debug-overlay__logo" onPointerUp={onLogoPointerUp}>
-          <TigerLogo className="debug-overlay__logo-icon" title="Double-tap to close" />
+        <span className="debug-overlay__logo">
+          <TigerLogo className="debug-overlay__logo-icon" />
         </span>
         <div className="debug-overlay__tabs" role="tablist">
           {pages.map((page, i) => (

@@ -55,11 +55,11 @@ import { TipsPage, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
-import { BrowserStrip } from '../pwa/BrowserStrip';
+import { BrowserWelcome } from '../pwa/BrowserWelcome';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
-import { getInstallContext, isPhoneBrowser, useInstalledThisSession } from '../pwa/installContext';
+import { getInstallContext, isIPad, isPhoneBrowser, useInstalledThisSession } from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
@@ -136,18 +136,32 @@ export function MainScreen() {
   const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [installMarkedAt, setInstallMarkedAt] = useState(persisted.installMarkedAt);
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
+  const [browserWelcomeShown, setBrowserWelcomeShown] = useState(persisted.browserWelcomeShown);
   // Where it's open (installContext.ts). A phone or tablet browser gets the
-  // amber frame and strip (BrowserStrip.tsx) and, once "I've added it" was
-  // tapped, the post-install screen on every visit until "Use the website
-  // anyway" (this visit only, so not persisted).
+  // "Website version" label under the logo (TopBar.tsx) and, once "Yes, it's
+  // there" was tapped, the post-install screen on every visit until "Use the
+  // website anyway" (this visit only, so not persisted).
   const [installContext] = useState(getInstallContext);
   const phoneBrowser = isPhoneBrowser(installContext);
   const [postInstallDismissed, setPostInstallDismissed] = useState(false);
+  // The website's welcome (BrowserWelcome.tsx): by itself once, on the first
+  // visit in iPhone Safari (the rest of the onboarding is iPhone-first for
+  // now), and from the label anywhere it shows. Not over the post-install
+  // screen. websiteLabelLanded replays the label's landing after the shrink.
+  const [browserWelcome, setBrowserWelcome] = useState<'first-visit' | 'label' | null>(() =>
+    installContext === 'ios-safari' &&
+    !isIPad() &&
+    !persisted.browserWelcomeShown &&
+    persisted.installMarkedAt === null
+      ? 'first-visit'
+      : null,
+  );
+  const [websiteLabelLanded, setWebsiteLabelLanded] = useState(0);
   // The Home Screen version's first launch on a phone or tablet (a desktop
   // window has no Home Screen to point at).
   const [touchDevice] = useState(() => !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
   const [dialDebugOverlay, setDialDebugOverlay] = useState(persisted.dialDebugOverlay);
-  // The Debug Overlay (src/debug/overlay/), toggled by double-tapping the logo.
+  // The Debug Overlay (src/debug/overlay/), toggled by the gear's corner swipe.
   const [isDebugOverlayOpen, setDebugOverlayOpen] = useState(false);
   const [clickRoleGainsDb, setClickRoleGainsDb] = useState(persisted.clickRoleGainsDb);
   const [darken, setDarken] = useState(persisted.darken);
@@ -295,6 +309,7 @@ export function MainScreen() {
       dialDoubleTapHintsShown,
       installMarkedAt,
       welcomeShown,
+      browserWelcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
       darken,
@@ -320,6 +335,7 @@ export function MainScreen() {
       dialDoubleTapHintsShown,
       installMarkedAt,
       welcomeShown,
+      browserWelcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
       darken,
@@ -408,6 +424,13 @@ export function MainScreen() {
       shown: welcomeShown ? 1 : 0,
       max: 1,
     },
+    {
+      name: 'Website welcome',
+      description:
+        '"Welcome to EasyTiger" on the first visit to the website in iPhone Safari. Reset, it shows on the next reload.',
+      shown: browserWelcomeShown ? 1 : 0,
+      max: 1,
+    },
   ];
 
   function handleResetTipCounters() {
@@ -416,22 +439,13 @@ export function MainScreen() {
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setInstallMarkedAt(null);
     setWelcomeShown(false);
+    setBrowserWelcomeShown(false);
   }
 
   function handleConsoleLoggingEnabledChange(next: boolean) {
     setConsoleLoggingEnabled(next);
     setConsoleLoggingEnabledState(next);
   }
-
-  // The website's amber frame (index.css) hangs off <html>: it spans #root,
-  // the full width on an iPad.
-  useEffect(() => {
-    if (!phoneBrowser) return;
-    document.documentElement.dataset.browserMark = '';
-    return () => {
-      delete document.documentElement.dataset.browserMark;
-    };
-  }, [phoneBrowser]);
 
   // Android reports the install (appinstalled), so it needs no "I've added it".
   const installedNow = useInstalledThisSession();
@@ -446,6 +460,13 @@ export function MainScreen() {
   }, [showPostInstall, isPlaying, stop]);
   const showWelcome = installContext === 'installed' && touchDevice && !welcomeShown;
 
+  // The "Website version" label: the welcome, or once it's marked as added,
+  // the post-install screen it would otherwise contradict.
+  function openWebsiteInfo() {
+    if (installMarkedAt !== null) setPostInstallDismissed(false);
+    else setBrowserWelcome('label');
+  }
+
   function handleMarkAdded() {
     info('[install] marked added');
     setInstallMarkedAt(Date.now());
@@ -454,8 +475,8 @@ export function MainScreen() {
     setInstallGuideOpen(false);
   }
 
-  // The strip's "Add to Home Screen": iOS Safari gets the picture steps, every
-  // other browser Settings' written ones.
+  // "See Home Screen Steps": iOS Safari gets the picture steps, every other
+  // browser Settings' written ones.
   function openInstallSteps() {
     if (installContext === 'ios-safari') setInstallGuideOpen(true);
     else openSettings('install');
@@ -572,7 +593,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || browserWelcome
         ? 'sheet'
         : 'main';
 
@@ -738,14 +759,6 @@ export function MainScreen() {
   return (
     <ShortcutHintsContext value={hintsActive}>
     <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
-      {phoneBrowser && (
-        <BrowserStrip
-          context={installContext}
-          marked={installMarkedAt !== null}
-          onOpenSteps={openInstallSteps}
-          onShowAdded={() => setPostInstallDismissed(false)}
-        />
-      )}
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
           pill, the gear, and the logo's corner. */}
       <TopBar
@@ -753,7 +766,9 @@ export function MainScreen() {
         onOpenVisual={() => setVisualSheetOpen(true)}
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
-        onLogoDoubleTap={() => setDebugOverlayOpen((open) => !open)}
+        onGearCornerSwipe={() => setDebugOverlayOpen((open) => !open)}
+        onOpenWebsiteInfo={phoneBrowser ? openWebsiteInfo : undefined}
+        websiteLabelLanded={websiteLabelLanded}
       />
 
       <div
@@ -1026,6 +1041,22 @@ export function MainScreen() {
         />
       )}
       {showWelcome && <WelcomeCard onDone={() => setWelcomeShown(true)} />}
+      {browserWelcome && !showPostInstall && (
+        <BrowserWelcome
+          context={installContext}
+          reason={browserWelcome}
+          onUseWebsite={() => {
+            setBrowserWelcome(null);
+            setBrowserWelcomeShown(true);
+            setWebsiteLabelLanded((n) => n + 1);
+          }}
+          onShowSteps={() => {
+            setBrowserWelcome(null);
+            setBrowserWelcomeShown(true);
+            openInstallSteps();
+          }}
+        />
+      )}
 
       <BrowserLandscapeNotice isPlaying={isPlaying} onStop={() => void handlePlayStop()} />
     </div>

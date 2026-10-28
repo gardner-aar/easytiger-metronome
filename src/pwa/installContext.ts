@@ -81,8 +81,8 @@ export function getInstallContext(): InstallContext {
   return 'other';
 }
 
-// A phone or tablet's browser, where the website shows the amber frame and
-// strip (BrowserStrip.tsx) and the post-install screen. Not desktop: there the
+// A phone or tablet's browser, where the website shows the "Website version"
+// label (TopBar.tsx) and the post-install screen. Not desktop: there the
 // card and its side panel already look like a website.
 export function isPhoneBrowser(context: InstallContext): boolean {
   return (

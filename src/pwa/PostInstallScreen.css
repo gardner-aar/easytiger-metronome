@@ -1,10 +1,9 @@
-/* PostInstallScreen.tsx. Absolute inside .main-screen (--app-height), below
-   the strip, never position: fixed (the viewport-height rules,
-   src/mainScreen/CLAUDE.md). z-index 44: over the app, under the amber frame
-   (45) and the sheets (50). */
+/* PostInstallScreen.tsx. Absolute inside .main-screen (--app-height), never
+   position: fixed (the viewport-height rules, src/mainScreen/CLAUDE.md).
+   z-index 44: over the app, under the sheets (50). */
 .post-install {
   position: absolute;
-  top: var(--browser-strip-height);
+  top: 0;
   left: 0;
   right: 0;
   bottom: 0;

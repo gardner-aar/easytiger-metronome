@@ -27,7 +27,7 @@ interface SettingsSheetProps {
   headerSlot: HTMLDivElement | null;
   // Whether the Sheet is actually open (for its keyboard navigation).
   isOpen: boolean;
-  // The page it opens on (the amber strip opens Add to Home Screen).
+  // The page it opens on (the website welcome's steps open Add to Home Screen).
   // MainScreen remounts the sheet with a new key to apply a new one.
   initialPage?: SettingsPage;
   theme: Theme;
@@ -86,7 +86,7 @@ export function SettingsSheet(props: SettingsSheetProps) {
     );
   }
 
-  // Opened straight on a page (the amber strip): that page has no
+  // Opened straight on a page (the website welcome's steps): that page has no
   // Back -- the person never came from Settings' menu, so Back would lead
   // somewhere they weren't. Done (and Esc) closes it instead.
   const openedHere = page === props.initialPage;
