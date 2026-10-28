@@ -1,18 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
 import type { InstallContext } from './installContext';
 import './BrowserWelcome.css';
 
-// How long the card takes to shrink into the "Website version" label.
-const SHRINK_MS = 420;
-
 interface BrowserWelcomeProps {
   context: InstallContext;
-  // What opened it: the first visit, or a tap on the label.
-  reason: 'first-visit' | 'label';
-  // "Use the Website" (or a tap outside the card), once the card has shrunk
-  // into the label.
+  // "Use the Website", or a tap outside the card.
   onUseWebsite: () => void;
   onShowSteps: () => void;
 }
@@ -20,42 +14,19 @@ interface BrowserWelcomeProps {
 // The website's welcome (2026-10-27): replaced the amber frame and strip,
 // which said "you're in the wrong place" when the website is a full metronome
 // that's fine to keep using. Says so, says what adding it to the Home Screen
-// gets you, and offers the steps. "Use the Website" shrinks the card into the
-// "Website version" label under the tiger (TopBar.tsx), which reopens it --
-// the shrink is what teaches where it went. Shown by itself once, on the
-// first visit (browserWelcomeShown); see MainScreen.tsx. No "install" or
-// "app" wording on phones (src/pwa/CLAUDE.md).
-export function BrowserWelcome({ context, reason, onUseWebsite, onShowSteps }: BrowserWelcomeProps) {
-  const cardRef = useRef<HTMLDivElement | null>(null);
-  const [leaving, setLeaving] = useState(false);
-  const timerRef = useRef<number | undefined>(undefined);
-
+// gets you, and offers the steps. Shown once, on the first visit
+// (browserWelcomeShown); see MainScreen.tsx. Settings > Add to Home Screen
+// has the rest. (A "Website version" label under the tiger reopened it, and
+// "Use the Website" shrank the card into it, for a day: it didn't look right
+// on a phone.) No "install" or "app" wording on phones (src/pwa/CLAUDE.md).
+export function BrowserWelcome({ context, onUseWebsite, onShowSteps }: BrowserWelcomeProps) {
   useEffect(() => {
-    info(`[install] website welcome shown (${reason})`);
-    return () => window.clearTimeout(timerRef.current);
-  }, [reason]);
+    info('[install] website welcome shown');
+  }, []);
 
   function chooseWebsite() {
-    if (leaving) return;
     info('[install] website welcome: use the website');
-    const card = cardRef.current;
-    const label = document.querySelector('.website-label');
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!card || !label || reduceMotion) {
-      onUseWebsite();
-      return;
-    }
-    // The card's center onto the label's, scaled down to about its width.
-    const from = card.getBoundingClientRect();
-    const to = label.getBoundingClientRect();
-    const dx = to.left + to.width / 2 - (from.left + from.width / 2);
-    const dy = to.top + to.height / 2 - (from.top + from.height / 2);
-    const scale = Math.max(to.width / from.width, 0.05);
-    card.style.transform = `translate(${dx}px, ${dy}px) scale(${scale})`;
-    setLeaving(true);
-    // A timer, not transitionend: a transition that never runs (a hidden
-    // tab) mustn't leave the card up.
-    timerRef.current = window.setTimeout(onUseWebsite, SHRINK_MS);
+    onUseWebsite();
   }
 
   function showSteps() {
@@ -66,9 +37,8 @@ export function BrowserWelcome({ context, reason, onUseWebsite, onShowSteps }: B
   const browserBar = context === 'ios-safari' ? "Safari's address bar" : "the browser's address bar";
 
   return (
-    <div className="browser-welcome__backdrop" data-leaving={leaving || undefined} onClick={chooseWebsite}>
+    <div className="browser-welcome__backdrop" onClick={chooseWebsite}>
       <div
-        ref={cardRef}
         className="browser-welcome"
         role="dialog"
         aria-modal="true"

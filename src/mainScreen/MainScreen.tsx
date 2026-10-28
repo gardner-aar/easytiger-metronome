@@ -56,6 +56,8 @@ import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { BrowserWelcome } from '../pwa/BrowserWelcome';
+import { useBrowserEdges } from '../pwa/browserEdges';
+import { EdgesPage } from '../debug/overlay/EdgesPage';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
@@ -138,25 +140,21 @@ export function MainScreen() {
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
   const [browserWelcomeShown, setBrowserWelcomeShown] = useState(persisted.browserWelcomeShown);
   // Where it's open (installContext.ts). A phone or tablet browser gets the
-  // "Website version" label under the logo (TopBar.tsx) and, once "Yes, it's
-  // there" was tapped, the post-install screen on every visit until "Use the
-  // website anyway" (this visit only, so not persisted).
+  // darker edges (browserEdges.ts) and, once "Yes, it's there" was tapped,
+  // the post-install screen on every visit until "Use the website anyway"
+  // (this visit only, so not persisted).
   const [installContext] = useState(getInstallContext);
   const phoneBrowser = isPhoneBrowser(installContext);
   const [postInstallDismissed, setPostInstallDismissed] = useState(false);
-  // The website's welcome (BrowserWelcome.tsx): by itself once, on the first
-  // visit in iPhone Safari (the rest of the onboarding is iPhone-first for
-  // now), and from the label anywhere it shows. Not over the post-install
-  // screen. websiteLabelLanded replays the label's landing after the shrink.
-  const [browserWelcome, setBrowserWelcome] = useState<'first-visit' | 'label' | null>(() =>
+  // The website's welcome (BrowserWelcome.tsx): once, on the first visit in
+  // iPhone Safari (the rest of the onboarding is iPhone-first for now). Not
+  // over the post-install screen.
+  const [showBrowserWelcome, setShowBrowserWelcome] = useState(() =>
     installContext === 'ios-safari' &&
     !isIPad() &&
     !persisted.browserWelcomeShown &&
-    persisted.installMarkedAt === null
-      ? 'first-visit'
-      : null,
+    persisted.installMarkedAt === null,
   );
-  const [websiteLabelLanded, setWebsiteLabelLanded] = useState(0);
   // The Home Screen version's first launch on a phone or tablet (a desktop
   // window has no Home Screen to point at).
   const [touchDevice] = useState(() => !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -287,6 +285,10 @@ export function MainScreen() {
   useEffect(() => {
     applyHue(hueTheme);
   }, [hueTheme]);
+
+  // TEMPORARY look test: the website's darker edges (browserEdges.ts), after
+  // the theme effects above so it reads the new --bg.
+  const [browserEdges, setBrowserEdges] = useBrowserEdges(phoneBrowser, `${theme} ${hueTheme} ${darken}`);
 
   // Everything that's persisted, as one value: what the debounced save below
   // writes, and what Settings > Advanced > Backup & Restore exports.
@@ -460,13 +462,6 @@ export function MainScreen() {
   }, [showPostInstall, isPlaying, stop]);
   const showWelcome = installContext === 'installed' && touchDevice && !welcomeShown;
 
-  // The "Website version" label: the welcome, or once it's marked as added,
-  // the post-install screen it would otherwise contradict.
-  function openWebsiteInfo() {
-    if (installMarkedAt !== null) setPostInstallDismissed(false);
-    else setBrowserWelcome('label');
-  }
-
   function handleMarkAdded() {
     info('[install] marked added');
     setInstallMarkedAt(Date.now());
@@ -593,7 +588,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || browserWelcome
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showBrowserWelcome
         ? 'sheet'
         : 'main';
 
@@ -767,8 +762,6 @@ export function MainScreen() {
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
         onGearCornerSwipe={() => setDebugOverlayOpen((open) => !open)}
-        onOpenWebsiteInfo={phoneBrowser ? openWebsiteInfo : undefined}
-        websiteLabelLanded={websiteLabelLanded}
       />
 
       <div
@@ -851,6 +844,10 @@ export function MainScreen() {
               {
                 tab: 'Session',
                 content: <AudioSessionPage isPlaying={isPlaying} />,
+              },
+              {
+                tab: 'Edges',
+                content: <EdgesPage edges={browserEdges} onChange={setBrowserEdges} active={phoneBrowser} />,
               },
             ]}
           />
@@ -1041,17 +1038,15 @@ export function MainScreen() {
         />
       )}
       {showWelcome && <WelcomeCard onDone={() => setWelcomeShown(true)} />}
-      {browserWelcome && !showPostInstall && (
+      {showBrowserWelcome && !showPostInstall && (
         <BrowserWelcome
           context={installContext}
-          reason={browserWelcome}
           onUseWebsite={() => {
-            setBrowserWelcome(null);
+            setShowBrowserWelcome(false);
             setBrowserWelcomeShown(true);
-            setWebsiteLabelLanded((n) => n + 1);
           }}
           onShowSteps={() => {
-            setBrowserWelcome(null);
+            setShowBrowserWelcome(false);
             setBrowserWelcomeShown(true);
             openInstallSteps();
           }}
