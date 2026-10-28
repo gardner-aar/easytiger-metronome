@@ -1,12 +1,22 @@
+/* Hidden once closed (after the slide-out, 0.25s), not just transparent and
+   off-screen: Safari 26 tints its status bar and toolbar from fixed elements
+   at the screen's edges, and after a sheet closed (2026-10-27, iOS 26.6) the
+   bars kept the backdrop's grey at the top and the panel's color at the
+   bottom. Hypothesis, awaiting a device test: a visibility: hidden overlay
+   isn't a candidate. */
 .sheet-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
   pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 0.25s;
 }
 
 .sheet-overlay--open {
   pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .sheet-overlay__backdrop {
