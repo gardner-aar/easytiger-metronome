@@ -364,3 +364,42 @@
     transform: translate(-50%, calc(-50% + 4px));
   }
 }
+
+/* Which version this is (MainScreen.tsx, 2026-10-28), absolute in
+   .main-screen's bottom edge -- decoration, never part of the layout.
+   Home Screen: small text in the bottom safe area, above the home indicator
+   (34px on a Face ID iPhone puts it 16-29px up). With little or no safe area
+   (iPhone SE, a desktop window) the calc goes negative and the overflow
+   clips it: there's no room under the dial there. Website: a 1px line at the
+   very bottom of the page, so just above Safari's toolbar. */
+.version-mark--home {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(env(safe-area-inset-bottom) - 18px);
+  margin: 0;
+  color: var(--text-secondary);
+  opacity: 0.75;
+  font-size: 12px;
+  line-height: 1;
+  text-align: center;
+  pointer-events: none;
+}
+
+.version-mark--website {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+  pointer-events: none;
+}
+
+/* Phone landscape: the home indicator sits closer to the edge, and the dial
+   column fills the height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .version-mark--home {
+    display: none;
+  }
+}

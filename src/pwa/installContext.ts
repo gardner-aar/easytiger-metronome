@@ -81,8 +81,8 @@ export function getInstallContext(): InstallContext {
   return 'other';
 }
 
-// A phone or tablet's browser, where the website gets the welcome, the darker
-// edges (browserEdges.ts) and the post-install screen. Not desktop: there the
+// A phone or tablet's browser, where the website gets the welcome, its line
+// at the bottom (MainScreen.tsx) and the post-install screen. Not desktop: there the
 // card and its side panel already look like a website.
 export function isPhoneBrowser(context: InstallContext): boolean {
   return (

@@ -275,43 +275,6 @@ body {
   }
 }
 
-/* TEMPORARY look test (2026-10-27, src/pwa/browserEdges.ts): on the website,
-   edges a little darker than the app, so Safari's status bar and toolbar
-   don't read as part of it. data-browser-edge-* on <html>, set only in a
-   phone or tablet browser. The shade is --bg mixed with black (color-mix,
-   Safari 16.2+). Bottom: body (the backdrop around and behind Safari's
-   toolbar) takes the shade and .main-screen keeps --bg. Top: a band at the
-   very top of the page (Safari 26 samples the top edge), or the band plus
-   the top row. Nothing here sizes anything (viewport rules,
-   src/mainScreen/CLAUDE.md). */
-:root[data-browser-edge-shade='slight'] {
-  --browser-edge: color-mix(in srgb, var(--bg) 92%, black);
-}
-
-:root[data-browser-edge-shade='more'] {
-  --browser-edge: color-mix(in srgb, var(--bg) 84%, black);
-}
-
-:root[data-browser-edge-bottom] body {
-  background: var(--browser-edge);
-}
-
-:root[data-browser-edge-bottom] .main-screen {
-  background: var(--bg);
-}
-
-:root[data-browser-edge-top] .main-screen {
-  background: linear-gradient(
-      var(--browser-edge) calc(env(safe-area-inset-top) + 8px),
-      transparent calc(env(safe-area-inset-top) + 8px)
-    ),
-    var(--bg);
-}
-
-:root[data-browser-edge-top='row'] .top-bar {
-  background: var(--browser-edge);
-}
-
 button {
   /* Removes the ~300ms tap delay some mobile browsers add while waiting to
      see if a tap is the start of a double-tap-to-zoom gesture. */

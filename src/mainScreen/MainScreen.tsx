@@ -56,8 +56,6 @@ import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { BrowserWelcome } from '../pwa/BrowserWelcome';
-import { useBrowserEdges } from '../pwa/browserEdges';
-import { EdgesPage } from '../debug/overlay/EdgesPage';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
@@ -140,8 +138,8 @@ export function MainScreen() {
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
   const [browserWelcomeShown, setBrowserWelcomeShown] = useState(persisted.browserWelcomeShown);
   // Where it's open (installContext.ts). A phone or tablet browser gets the
-  // darker edges (browserEdges.ts) and, once "Yes, it's there" was tapped,
-  // the post-install screen on every visit until "Use the website anyway"
+  // website's line at the bottom (versionMark) and, once "Yes, it's there"
+  // was tapped, the post-install screen on every visit until "Use the website anyway"
   // (this visit only, so not persisted).
   const [installContext] = useState(getInstallContext);
   const phoneBrowser = isPhoneBrowser(installContext);
@@ -285,10 +283,6 @@ export function MainScreen() {
   useEffect(() => {
     applyHue(hueTheme);
   }, [hueTheme]);
-
-  // TEMPORARY look test: the website's darker edges (browserEdges.ts), after
-  // the theme effects above so it reads the new --bg.
-  const [browserEdges, setBrowserEdges] = useBrowserEdges(phoneBrowser, `${theme} ${hueTheme} ${darken}`);
 
   // Everything that's persisted, as one value: what the debounced save below
   // writes, and what Settings > Advanced > Backup & Restore exports.
@@ -845,10 +839,6 @@ export function MainScreen() {
                 tab: 'Session',
                 content: <AudioSessionPage isPlaying={isPlaying} />,
               },
-              {
-                tab: 'Edges',
-                content: <EdgesPage edges={browserEdges} onChange={setBrowserEdges} active={phoneBrowser} />,
-              },
             ]}
           />
         )}
@@ -1052,6 +1042,12 @@ export function MainScreen() {
           }}
         />
       )}
+
+      {/* Which version this is, at a glance (2026-10-28): the Home Screen
+          version says so under the dial; the website has a hairline at the
+          page's bottom edge, just above Safari's toolbar. */}
+      {installContext === 'installed' && <p className="version-mark version-mark--home">Home Screen Version</p>}
+      {phoneBrowser && <div className="version-mark version-mark--website" aria-hidden="true" />}
 
       <BrowserLandscapeNotice isPlaying={isPlaying} onStop={() => void handlePlayStop()} />
     </div>
