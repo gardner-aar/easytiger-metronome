@@ -18,6 +18,9 @@ interface TopBarProps {
   // TEMPORARY: the gear's hidden corner swipe (useCornerSwipe.ts) opens and
   // closes the Debug Overlay (src/debug/overlay/).
   onGearCornerSwipe: () => void;
+  // The website's welcome (BrowserWelcome.tsx), from a tap on the tiger; the
+  // logo is plain decoration where this isn't given.
+  onLogoTap?: () => void;
 }
 
 // The top row (2026-09-30, the "big buttons" wireframe; it replaced the app
@@ -27,14 +30,27 @@ interface TopBarProps {
 // until 2026-10-01. A "?" button for the shortcut list sat beside the logo
 // where a keyboard was likely, until 2026-10-11: ? itself, the desktop
 // keyboard panel and Settings > Keyboard Shortcuts cover it.)
-export function TopBar({ visualParts, onOpenVisual, animHue, onOpenSettings, onGearCornerSwipe }: TopBarProps) {
+export function TopBar({
+  visualParts,
+  onOpenVisual,
+  animHue,
+  onOpenSettings,
+  onGearCornerSwipe,
+  onLogoTap,
+}: TopBarProps) {
   const visualTitle = useShortcutTitle('Visual', 'visualSheet');
   const settingsTitle = useShortcutTitle('Settings', 'settings');
   const gearHandlers = useCornerSwipe(onGearCornerSwipe, onOpenSettings);
   return (
     <div className="top-bar">
       <div className="top-bar__corner top-bar__corner--left">
-        <TigerLogo className="top-bar__logo" title="EasyTiger" />
+        {onLogoTap ? (
+          <button type="button" className="top-bar__logo-btn" onClick={onLogoTap} aria-haspopup="dialog">
+            <TigerLogo className="top-bar__logo" title="About EasyTiger" />
+          </button>
+        ) : (
+          <TigerLogo className="top-bar__logo" title="EasyTiger" />
+        )}
       </div>
       <div className="top-bar__center" data-anim-hue={animHue}>
         <button

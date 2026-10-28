@@ -144,9 +144,10 @@ export function MainScreen() {
   const [installContext] = useState(getInstallContext);
   const phoneBrowser = isPhoneBrowser(installContext);
   const [postInstallDismissed, setPostInstallDismissed] = useState(false);
-  // The website's welcome (BrowserWelcome.tsx): once, on the first visit in
-  // iPhone Safari (the rest of the onboarding is iPhone-first for now). Not
-  // over the post-install screen.
+  // The website's welcome (BrowserWelcome.tsx): by itself once, on the first
+  // visit in iPhone Safari (the rest of the onboarding is iPhone-first for
+  // now), and from a tap on the tiger in any phone browser. Not over the
+  // post-install screen.
   const [showBrowserWelcome, setShowBrowserWelcome] = useState(() =>
     installContext === 'ios-safari' &&
     !isIPad() &&
@@ -756,6 +757,7 @@ export function MainScreen() {
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
         onGearCornerSwipe={() => setDebugOverlayOpen((open) => !open)}
+        onLogoTap={phoneBrowser ? () => setShowBrowserWelcome(true) : undefined}
       />
 
       <div

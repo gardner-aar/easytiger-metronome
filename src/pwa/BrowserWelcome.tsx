@@ -14,9 +14,9 @@ interface BrowserWelcomeProps {
 // The website's welcome (2026-10-27): replaced the amber frame and strip,
 // which said "you're in the wrong place" when the website is a full metronome
 // that's fine to keep using. Says so, says what adding it to the Home Screen
-// gets you, and offers the steps. Shown once, on the first visit
-// (browserWelcomeShown); see MainScreen.tsx. Settings > Add to Home Screen
-// has the rest. (A "Website version" label under the tiger reopened it, and
+// gets you, and offers the steps. Shown by itself once, on the first visit
+// (browserWelcomeShown), and from a tap on the tiger (TopBar.tsx); see
+// MainScreen.tsx. Settings > Add to Home Screen has the rest. (A "Website version" label under the tiger reopened it, and
 // "Use the Website" shrank the card into it, for a day: it didn't look right
 // on a phone.) No "install" or "app" wording on phones (src/pwa/CLAUDE.md).
 export function BrowserWelcome({ context, onUseWebsite, onShowSteps }: BrowserWelcomeProps) {

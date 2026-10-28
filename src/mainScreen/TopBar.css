@@ -29,6 +29,27 @@
   justify-content: center;
 }
 
+/* On the website the tiger opens the welcome (TopBar.tsx): a 44px target
+   round the 36px logo. */
+.top-bar__logo-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: -4px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.top-bar__logo-btn:active {
+  transform: scale(0.94);
+}
+
 /* The EasyTiger logo (TigerLogo.tsx): currentColor, so it follows the Color
    and Dark mode. */
 .top-bar__logo {
