@@ -1,15 +1,22 @@
-/* Not visibility: hidden when closed: tried 2026-10-27 so Safari 26 would
-   stop tinting its bars from a closed sheet, it made the status bar lag
-   noticeably behind the backdrop on opening and closing (iOS 26.6). */
+/* Hidden once closed (after the 0.25s slide-out), not just transparent and
+   off-screen. Safari 26 tints its status bar from fixed elements at the
+   screen's top edge -- the backdrop -- and without this the bar stayed grey
+   after a sheet closed (iOS 26.6, 2026-10-27/28: it came back the one time
+   this was taken out). Safari changes the tint a noticeable moment after
+   the backdrop, opening and closing, with or without this. */
 .sheet-overlay {
   position: fixed;
   inset: 0;
   z-index: 50;
   pointer-events: none;
+  visibility: hidden;
+  transition: visibility 0s linear 0.25s;
 }
 
 .sheet-overlay--open {
   pointer-events: auto;
+  visibility: visible;
+  transition-delay: 0s;
 }
 
 .sheet-overlay__backdrop {
