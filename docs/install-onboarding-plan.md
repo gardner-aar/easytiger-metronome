@@ -1,6 +1,6 @@
 # Install / onboarding plan (brainstorm, 2026-10-15)
 
-Status (2026-10-25): step 1 (audio session) done; step 2 (amber strip and frame, post-install screen, first-launch welcome) built, awaiting a device check -- see docs/Features.md "Install help". Step 3 (picture install sheet) built the same day, with drawn pictures rather than screenshots. Steps 4-5 not started.
+Status (2026-10-28): step 1 (audio session) done; step 2 (post-install screen, first-launch welcome) built; its amber strip and frame were replaced 2026-10-27/28 by the website's welcome (first visit in iPhone Safari, and a tap on the tiger) and the version marks ("Home Screen Version" text in the Home Screen version, a 1px line at the bottom of the website) -- see docs/Features.md "Install help". Step 3 (picture install guide) built 2026-10-25 and confirmed on a device. Steps 4-5 not started; step 5 (settings carry-over) deferred past v1 by decision -- the welcome says settings start fresh and stay separate.
 Originally ideas only. Came from a tester (technical, first PWA install) on 2026-10-14:
 (1) the written install steps were dense/overwhelming; (2) the Safari tab and the installed app look almost
 identical, and he ended up back in the Safari tab thinking it was the installed app.
@@ -135,7 +135,7 @@ Do all three.
 ## Suggested order
 
 1. Audio session (silent switch). **Done.**
-2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip is amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version).
+2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip was amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version). Replaced 2026-10-27/28 (see Status above): the user wanted the website to feel like the Home Screen version, with the difference clear at a glance but not a warning.
 3. Picture-based install sheet. **Built 2026-10-25** (`InstallGuide.tsx`): one scrolling screen with a pinned one-line summary of the taps and the steps as a timeline (a swipeable one-step card was tried first and failed on a device: a swipe closes Safari's ⋯ menu), drawn close-ups of Safari's buttons matched to iOS 26.2 screenshots (theme-aware, no assets, less to go stale), two sets picked by Safari's version ("Other issues" 9), caveats behind Trouble?, and "Did it work?" on returning to Safari to cut down duplicate Home Screen copies.
 4. QR `?via=desktop` and the student-share QR.
 5. Settings carry-over (after the `start_url` device test).
