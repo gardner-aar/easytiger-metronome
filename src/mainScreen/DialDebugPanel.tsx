@@ -33,7 +33,6 @@ export function DialDebugPanel({ info }: DialDebugPanelProps) {
       <div className="dial-debug-panel__row">angle: {fmt(info.angleDeg)}°</div>
       <div className="dial-debug-panel__row">live bpm: {info.liveBpm}</div>
       <div className="dial-debug-panel__row">history: {info.historyLength}</div>
-      <div className="dial-debug-panel__row">in no-start zone: {String(info.inNoStartZone)}</div>
       <div className="dial-debug-panel__row">beyond ring: {String(info.beyondRing)}</div>
       <div className="dial-debug-panel__row">
         thumb: {info.thumbAngle !== undefined ? `${fmt(info.thumbAngle)}°` : '—'}

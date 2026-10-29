@@ -1,5 +1,4 @@
-// Pure math for the BPM dial's "relative" drag mode and its double-tap-to-set
-// (Settings > Advanced > BPM Dial). No React and no DOM, so it can be checked with
+// Pure math for the BPM dial's "relative" drag mode. No React and no DOM, so it can be checked with
 // plain node. BPMDial.tsx owns the pointer events and calls into this.
 //
 // Relative drag: touching the dial changes nothing; moving the finger turns
@@ -30,28 +29,10 @@ export const MAX_STEP_DEG = 90;
 // also the most travel a "tap" may have (see qualifiesAsTap).
 export const DRAG_SLOP_PX = 6;
 
+// The longest a "tap" (a touch that never turned the thumb) may last. Only
+// the BPM Gesture Overlay uses the distinction since the double-tap went
+// (2026-10-28).
 export const TAP_MAX_MS = 250;
-// How long the second tap of a double-tap has to land within, after the
-// first one's pointerup. Longer trades double-tap reflexes for a slower, more
-// deliberate "tap, wait, tap again" feel. The Double-Tap Tip's toast waits for
-// it to close (BPMDial.tsx's armTimerRef). Was a fixed 300ms, then tunable
-// (Settings > Advanced > BPM Dial > Double-Tap Window, 200-800ms) until
-// 2026-10-06.
-export const DOUBLE_TAP_GAP_MS = 450;
-export const DOUBLE_TAP_MAX_DIST_PX = 30;
-
-// The "Double-tap snaps to MM" toast: how many single taps show it before it
-// retires (a successful double-tap retires it at once), and how long it stays.
-export const DOUBLE_TAP_HINT_MAX = 3;
-export const DOUBLE_TAP_HINT_TOAST_MS = 2500;
-
-// The "Snapped to MM" toast (Double-Tap Snaps to M.M.) retires the
-// same way: it shows on the first this-many snaps, then never again until
-// Restore Defaults. It's feedback on what just happened, so once it's
-// expected it's just noise -- and a "Got it" button would put a tap target
-// right where the finger is working the dial.
-export const SNAP_TOAST_MAX = 5;
-
 
 export interface RelativeDragState {
   // Where the finger was on the previous event (raw 0-360 pointer angle), or
@@ -110,19 +91,8 @@ export function advanceRelativeDrag(
   return { lastFingerAngle: p.angleDeg, thumbAngle, travel };
 }
 
-export interface TapRecord {
-  t: number;
-  x: number;
-  y: number;
-}
-
 // A tap is short and barely moved: it never turned the thumb (see DRAG_SLOP_PX).
 export function qualifiesAsTap(durationMs: number, travel: number): boolean {
   return durationMs <= TAP_MAX_MS && travel <= DRAG_SLOP_PX;
 }
 
-// Is a touchdown at (x, y) at time t the second tap of a double-tap?
-export function isSecondTap(prev: TapRecord | null, t: number, x: number, y: number): boolean {
-  if (!prev) return false;
-  return t - prev.t <= DOUBLE_TAP_GAP_MS && Math.hypot(x - prev.x, y - prev.y) <= DOUBLE_TAP_MAX_DIST_PX;
-}

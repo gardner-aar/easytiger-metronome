@@ -116,8 +116,7 @@ Stopping Metronome resets Count and Subvidision (if they are 2+) or Drum Groove,
 This is a focal point of the app. UI element was inspired by physical and virtual thermostat dials.
 It is not a complete circle. There is a gap at the bottom. 
 BPM range is 40 (left side) up to 240. Tick marks are MM values. 
-Tapping anywhere along the outter dial will set the App BPM to the nearest MM value.
-User can drag the Thumb along the Dial to any BPM value.
+Dragging anywhere on the dial turns the Thumb by the finger's movement (relative drag), to any BPM value. A tap does nothing. (A double-tap set the BPM to the nearest MM value until 2026-10-28; removed for v1 because it confused testers, and the keypad, - / + and Tap already reach a far-off tempo.)
 The current BPM value is displayed in large type in BPM Info row 
 Tap the BPM number to open Keypad to enter BPM by typing the full number.
 
@@ -224,7 +223,7 @@ One page, no sub-menus (2026-10-17: user testing found drilling down confusing; 
 Volume isn't in Settings -- it's the dial's volume button. There is no Tap Click on/off toggle: Tap Tempo's ping always plays.
 
 ## Debug Overlay (2026-10-17, developer only)
-Double-tap the logo (top-left), or press `~`, to open or close it (temporary triggers). It runs from the top of the logo down to the BPM row (the BPM and Sound pill stay visible; never into the Dynamic Island), with swipeable pages, also reachable from tabs along its top, and reopens on the last page used:
+Press the gear and drag down-left to the animation area's bottom-left corner (the logo's double-tap until 2026-10-27), or press `~`, to open it; its ✕ or `~` closes it (temporary triggers). It runs from the top of the logo down to the BPM row (the BPM and Sound pill stay visible; never into the Dynamic Island), with swipeable pages, also reachable from tabs along its top, and reopens on the last page used:
 - **Logs** -- Info Logs, newest at the bottom; Share (a `.txt` file: AirDrop to a Mac, Save to Files), Copy, Clear, and Console Debug Logging.
 - **Queue** -- the Count/Sub/Groove change queue's timing, and the BPM Gesture Overlay switch (fka Debug Drag Overlay), which draws on the dial and stays on after closing.
 - **Backup** -- Backup & Restore.

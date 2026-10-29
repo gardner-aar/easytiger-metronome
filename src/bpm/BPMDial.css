@@ -122,16 +122,6 @@
   pointer-events: none;
 }
 
-.bpm-dial__debug-no-start {
-  /* An outline only: a touchdown inside still starts a (relative) drag; the
-     zone only keeps a double-tap from setting the tempo there. */
-  fill: none;
-  stroke: #00e5ff;
-  stroke-width: 2;
-  stroke-dasharray: 4 4;
-  pointer-events: none;
-}
-
 .bpm-dial__debug-min-radius {
   fill: rgba(0, 0, 0, 0.4);
   stroke: #76ff03;
@@ -305,8 +295,8 @@
 }
 
 /* A toast floating above the Tap button, centered on it, so it never shifts
-   the dial's own layout while appearing/disappearing -- only the
-   "Double-tap snaps to MM" hint and the tap session's countdown use it. */
+   the dial's own layout while appearing/disappearing -- the tap session's
+   countdown uses it. */
 .bpm-dial__tap-toast {
   position: absolute;
   bottom: calc(100% + 10px);
@@ -327,26 +317,7 @@
   z-index: 2;
 }
 
-/* "Snapped to MM" (BPMDial.tsx snapToast; "Double-tap / MM snap On" on two
-   lines until 2026-10-12): anchored at the double-tap's touch point
-   (left/top set inline) and lifted clear of the fingertip. */
-.bpm-dial__snap-toast {
-  bottom: auto;
-  text-align: center;
-  line-height: 1.25;
-  transform: translate(-50%, calc(-100% - 30px));
-  z-index: 3;
-  animation: bpm-dial-snap-toast-in 0.12s ease-out;
-}
-
-@keyframes bpm-dial-snap-toast-in {
-  from {
-    opacity: 0;
-    transform: translate(-50%, calc(-100% - 24px));
-  }
-}
-
-/* "Double-tap snaps to MM" / "3 more to set BPM": on two short lines, so it
+/* "3 more to set BPM": on two short lines, so it
    covers as little of the ring as it can. */
 .bpm-dial__hint-toast {
   white-space: normal;

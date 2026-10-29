@@ -1,6 +1,5 @@
 import { info } from '../debug/log';
 import { MAX_BPM, MIN_BPM } from '../bpm/constants';
-import { DOUBLE_TAP_HINT_MAX, SNAP_TOAST_MAX } from '../bpm/relativeDrag';
 import type { ClickConfig } from '../clickConfig/types';
 import { DEFAULT_CLICK_CONFIG } from '../clickConfig/types';
 import {
@@ -66,20 +65,18 @@ export interface PersistedAppState {
   // Saved values are ignored.)
   // (dialTickSpacing, dialDoubleTapGapMs, dialDoubleTapHints,
   // dialDoubleTapSnapMM and dialDragGain were locked 2026-10-06 -- constants
-  // in dialGeometry.ts / relativeDrag.ts, the tip and the snap always on. Saved
-  // values are ignored.)
+  // in dialGeometry.ts / relativeDrag.ts. Saved values are ignored.)
   // (dialCutoutPercent was removed 2026-09-25: the cutout is fixed at 9%,
   // DIAL_CUTOUT_FRACTION in bpm/BPMDial.tsx. A saved value is ignored.)
   // (noStartRadius and dialOuterStartRadius, Settings > Advanced > BPM Dial,
   // were locked 2026-10-12 as NO_START_RADIUS / OUTER_START_RADIUS in
   // BPMDial.tsx. Saved values are ignored.)
-  // Dragging is always relative and double-tap always sets the BPM (locked
-  // in 2026-09-25: the old dialDragMode / dialDoubleTapSet toggles are gone;
-  // a saved value for either is just ignored). See bpm/relativeDrag.ts.
-  // How many "Snapped to MM" toasts have been shown (SNAP_TOAST_MAX
-  // retires it), and "Double-tap snaps to MM" tips (DOUBLE_TAP_HINT_MAX).
-  dialSnapToastsShown: number;
-  dialDoubleTapHintsShown: number;
+  // Dragging is always relative (locked in 2026-09-25: the old dialDragMode /
+  // dialDoubleTapSet toggles are gone; a saved value for either is just
+  // ignored). See bpm/relativeDrag.ts.
+  // (dialSnapToastsShown and dialDoubleTapHintsShown, the counts for the
+  // dial's "Snapped to MM" and "Double-tap snaps to MM" toasts, went with the
+  // double-tap on 2026-10-28. Saved values are ignored.)
   // (installBannerShown, the phone browser's 3-session install banner, was
   // removed 2026-10-25 for the amber strip, itself replaced 2026-10-27 by the
   // website welcome below. A saved value is ignored.)
@@ -178,8 +175,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   beatCounter: true,
   animTapToastsShown: 0,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
-  dialSnapToastsShown: 0,
-  dialDoubleTapHintsShown: 0,
   installMarkedAt: null,
   welcomeShown: false,
   browserWelcomeShown: false,
@@ -240,8 +235,6 @@ function normalizeColors(p: Record<string, unknown>): Pick<PersistedAppState, 'm
 // is here since it moved to Advanced > Appearance (2026-10-17).
 export const ADVANCED_DEFAULTS = {
   colorVividness: DEFAULT_APP_STATE.colorVividness,
-  dialSnapToastsShown: DEFAULT_APP_STATE.dialSnapToastsShown,
-  dialDoubleTapHintsShown: DEFAULT_APP_STATE.dialDoubleTapHintsShown,
   dialDebugOverlay: DEFAULT_APP_STATE.dialDebugOverlay,
   animTapToastsShown: DEFAULT_APP_STATE.animTapToastsShown,
   clickRoleGainsDb: DEFAULT_APP_STATE.clickRoleGainsDb,
@@ -271,14 +264,6 @@ function isValidVolume(v: unknown): v is number {
 
 // How many times Start/Stop by tapping the animation shows its toast.
 export const ANIM_TAP_TOAST_MAX = 4;
-
-function isValidSnapToastsShown(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= SNAP_TOAST_MAX;
-}
-
-function isValidHintsShown(v: unknown): v is number {
-  return typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= DOUBLE_TAP_HINT_MAX;
-}
 
 function isValidDarken(v: unknown): v is number {
   return typeof v === 'number' && Number.isFinite(v) && v >= DARKEN_MIN && v <= DARKEN_MAX;
@@ -376,12 +361,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
         ? p.colorsChosen
         : colors.mainColor !== DEFAULT_APP_STATE.mainColor ||
           colors.animationColor !== DEFAULT_APP_STATE.animationColor,
-    dialSnapToastsShown: isValidSnapToastsShown(p.dialSnapToastsShown)
-      ? p.dialSnapToastsShown
-      : DEFAULT_APP_STATE.dialSnapToastsShown,
-    dialDoubleTapHintsShown: isValidHintsShown(p.dialDoubleTapHintsShown)
-      ? p.dialDoubleTapHintsShown
-      : DEFAULT_APP_STATE.dialDoubleTapHintsShown,
     dialDebugOverlay: typeof p.dialDebugOverlay === 'boolean' ? p.dialDebugOverlay : DEFAULT_APP_STATE.dialDebugOverlay,
     clickRoleGainsDb: isValidClickRoleGainsDb(p.clickRoleGainsDb)
       ? p.clickRoleGainsDb

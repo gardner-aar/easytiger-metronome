@@ -34,7 +34,6 @@ The BPM Dial's drag/tap logic uses real elapsed time (`RELEASE_LOOKBACK_MS`, `HI
 
 - The dial ignores non-primary pointers: synthetic `PointerEvent`s need `isPrimary: true` and a `pointerId`.
 - Dispatch each event on `document.elementFromPoint(x, y)` (bubbling), not on the SVG, so buttons really compete for the touch -- that's how the BPM-number overlap was found.
-- Wait longer than the double-tap window (`DOUBLE_TAP_GAP_MS`, 450ms) between scenarios, or a leftover tap becomes the first half of a double-tap.
 - **`computer`'s `left_click_drag` teleports from start to end** with no intermediate `pointermove`s, so it can't exercise tap-vs-drag; dispatch `PointerEvent`s with explicit moves instead.
 - **`computer` screenshot/click coordinates are scaled**, not CSS pixels: compare `window.innerWidth`/`innerHeight` to the screenshot's dimensions first. For precision dial-angle tests, skip `computer` and dispatch `PointerEvent`s with real `clientX`/`clientY`.
 

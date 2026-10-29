@@ -8,7 +8,6 @@ import { preloadClickKits } from '../audio/sampleBank';
 import { DRUM_GROOVES, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { SoundMode } from '../audio/scheduler';
 import { BPMDial, type DialDebugInfo } from '../bpm/BPMDial';
-import { DOUBLE_TAP_HINT_MAX, SNAP_TOAST_MAX } from '../bpm/relativeDrag';
 import { DialDebugPanel } from './DialDebugPanel';
 import { BPMKeypadSheet } from '../bpm/BPMKeypadSheet';
 import { useTapSession } from '../bpm/useTapSession';
@@ -133,8 +132,6 @@ export function MainScreen() {
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [dialSnapToastsShown, setDialSnapToastsShown] = useState(persisted.dialSnapToastsShown);
-  const [dialDoubleTapHintsShown, setDialDoubleTapHintsShown] = useState(persisted.dialDoubleTapHintsShown);
   const [installMarkedAt, setInstallMarkedAt] = useState(persisted.installMarkedAt);
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
   const [browserWelcomeShown, setBrowserWelcomeShown] = useState(persisted.browserWelcomeShown);
@@ -304,8 +301,6 @@ export function MainScreen() {
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
-      dialSnapToastsShown,
-      dialDoubleTapHintsShown,
       installMarkedAt,
       welcomeShown,
       browserWelcomeShown,
@@ -331,8 +326,6 @@ export function MainScreen() {
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
-      dialSnapToastsShown,
-      dialDoubleTapHintsShown,
       installMarkedAt,
       welcomeShown,
       browserWelcomeShown,
@@ -378,8 +371,6 @@ export function MainScreen() {
 
   function handleRestoreAdvancedDefaults() {
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
-    setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
-    setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
     setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
     setColorVividness(ADVANCED_DEFAULTS.colorVividness);
     setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
@@ -393,18 +384,6 @@ export function MainScreen() {
   // Every one-time tip, for the Debug Overlay's Tips page: a new tip adds its
   // counter here and to handleResetTipCounters.
   const tipCounters: TipCounter[] = [
-    {
-      name: 'Double-tap snaps to MM',
-      description: "Toast after a single tap on the dial, once the double-tap window closes. A real double-tap retires it.",
-      shown: dialDoubleTapHintsShown,
-      max: DOUBLE_TAP_HINT_MAX,
-    },
-    {
-      name: 'Snapped to MM',
-      description: 'Toast above the finger when a double-tap sets the BPM to the nearest M.M. tick.',
-      shown: dialSnapToastsShown,
-      max: SNAP_TOAST_MAX,
-    },
     {
       name: 'Started / Stopped',
       description: '"Started · tap again to stop" when a tap on the animation area starts or stops the metronome.',
@@ -434,8 +413,6 @@ export function MainScreen() {
   ];
 
   function handleResetTipCounters() {
-    setDialDoubleTapHintsShown(ADVANCED_DEFAULTS.dialDoubleTapHintsShown);
-    setDialSnapToastsShown(ADVANCED_DEFAULTS.dialSnapToastsShown);
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setInstallMarkedAt(null);
     setWelcomeShown(false);
@@ -859,10 +836,6 @@ export function MainScreen() {
         tapSession={tapSession}
         onTap={tap}
         tapButtonRef={tapButtonRef}
-        snapToastsShown={dialSnapToastsShown}
-        onSnapToastsShownChange={setDialSnapToastsShown}
-        doubleTapHintsShown={dialDoubleTapHintsShown}
-        onDoubleTapHintsShownChange={setDialDoubleTapHintsShown}
         debugOverlay={dialDebugOverlay}
         onDebugInfoChange={dialDebugOverlay ? setDialDebugInfo : undefined}
         topRow={

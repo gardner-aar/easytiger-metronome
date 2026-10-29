@@ -3,20 +3,14 @@ import { thumbGeometry } from './dialLook';
 import type { PointerEvent as ReactPointerEvent, ReactNode, RefObject } from 'react';
 import { resumeAudioContext } from '../audio/audioEngine';
 import type { TapSessionState } from './useTapSession';
-import { clampBpm, MM_TICKS } from './constants';
+import { clampBpm } from './constants';
 import { angleToBpm, bpmToAngle, buildTickAnchors, DIAL_TICK_SPACING, LABELED_MM_TICKS, SUBTICK_BPMS } from './dialGeometry';
 import {
   advanceRelativeDrag,
-  DOUBLE_TAP_GAP_MS,
-  DOUBLE_TAP_HINT_MAX,
-  DOUBLE_TAP_HINT_TOAST_MS,
-  isSecondTap,
   qualifiesAsTap,
   RELATIVE_MIN_RADIUS,
-  SNAP_TOAST_MAX,
   startRelativeDrag,
   type RelativeDragState,
-  type TapRecord,
 } from './relativeDrag';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
 import './BPMDial.css';
@@ -34,13 +28,10 @@ const SIZE = 320;
 // against the ring's blank space at this size; re-tune them if it changes.
 const DIAL_CUTOUT_FRACTION = 0.09;
 
-// Both in the dial's 320-unit viewBox, from on-device testing; Settings >
-// Advanced > BPM Dial sliders until locked 2026-10-12 (saved values ignored).
-// A double-tap's second tap can't set the BPM within NO_START_RADIUS of center
-// (a likely near-miss on Play/Stop) -- see onPointerDown; a plain touch or drag
-// starts anywhere. Just past the 92px Play button's ring (46 + 6), well short
-// of the M.M. tick labels (~90); it was 70 when Tap sat in the center.
-const NO_START_RADIUS = 58;
+// In the dial's 320-unit viewBox, from on-device testing; a Settings >
+// Advanced > BPM Dial slider until locked 2026-10-12 (a saved value is
+// ignored). (NO_START_RADIUS, which kept a double-tap's second tap from
+// setting the BPM near Play/Stop, went with the double-tap, 2026-10-28.)
 // A touch can only START a drag (or tap) within OUTER_START_RADIUS of center.
 // It exceeds the SVG's own 160-unit half-width; see INTERACTIVE_SELECTOR for
 // why that's safe. The original was 140 (just past the ring's edge).
@@ -114,8 +105,6 @@ interface RelativeGesture {
   downT: number;
   downX: number;
   downY: number;
-  // This touch was the second tap of a double-tap and already set the BPM.
-  doubleTap: boolean;
 }
 
 interface PointerVector {
@@ -137,10 +126,6 @@ export interface DialDebugInfo {
   angleDeg: number;
   liveBpm: number;
   historyLength: number;
-  // True while the pointer sits within NO_START_RADIUS -- gates whether a
-  // 'down' event starts a drag at all, but is purely informational for
-  // move/up/cancel (an already-started drag keeps tracking through it).
-  inNoStartZone: boolean;
   // True past OUTER_START_RADIUS -- informational for move/up/cancel (an
   // already-started drag keeps tracking out there), but gates whether a
   // 'down' event actually started a drag at all.
@@ -164,28 +149,7 @@ export interface DialDebugInfo {
   // turn once this passes DRAG_SLOP_PX, and a "tap" never gets there.
   travel?: number;
   // How the touch that just ended was classified ('up' only).
-  touch?: 'tap' | 'double-tap' | 'drag';
-}
-
-// How long the "Snapped to MM" toast stays, and how far (SVG units)
-// its center is kept from the ring box's sides.
-const SNAP_TOAST_MS = 1500;
-const SNAP_TOAST_EDGE = 62;
-
-// The M.M. tick nearest `bpm` by where it sits on the ring (the ring isn't
-// linear in BPM, so "nearest on screen" is what a finger aims at).
-function nearestMMTickByAngle(bpm: number, anchors: Parameters<typeof bpmToAngle>[1]): number {
-  const a = bpmToAngle(bpm, anchors);
-  let best = MM_TICKS[0];
-  let bestDist = Infinity;
-  for (const t of MM_TICKS) {
-    const d = Math.abs(bpmToAngle(t, anchors) - a);
-    if (d < bestDist) {
-      best = t;
-      bestDist = d;
-    }
-  }
-  return best;
+  touch?: 'tap' | 'drag';
 }
 
 function polar(cx: number, cy: number, r: number, angleDeg: number) {
@@ -234,22 +198,10 @@ interface BPMDialProps {
   cornerBottomRight?: ReactNode;
   // Dragging is relative (locked in 2026-09-25; the old 'direct' mode, where
   // a touch set the BPM to that angle, is gone): a touchdown changes nothing
-  // and the thumb turns by the finger's movement -- see relativeDrag.ts. A
-  // double-tap jumps to the M.M. tick nearest the tapped angle, with a
-  // "Snapped to MM" toast above the touch.
-  //
-  // The double-tap tip: if fewer than DOUBLE_TAP_HINT_MAX have been shown, a
-  // "Double-tap snaps to MM" toast shows when a single tap's double-tap window
-  // (DOUBLE_TAP_GAP_MS) closes with no second tap. A successful double-tap
-  // retires it for good. (The tip and the snap were Settings toggles, and the
-  // window and a drag gain sliders, until 2026-10-06; all always on / fixed
-  // now.)
-  doubleTapHintsShown: number;
-  onDoubleTapHintsShownChange: (shown: number) => void;
-  // How many snap toasts have been shown; the toast retires at SNAP_TOAST_MAX
-  // (relativeDrag.ts). Persisted, reset by Restore Defaults.
-  snapToastsShown?: number;
-  onSnapToastsShownChange?: (shown: number) => void;
+  // and the thumb turns by the finger's movement -- see relativeDrag.ts. A tap
+  // does nothing. (A double-tap set the BPM to the nearest M.M. tick, with
+  // two toasts, until 2026-10-28: it confused testers, and the keypad, -/+
+  // and Tap already cover a far-off tempo.)
   debugOverlay?: boolean;
   onDebugInfoChange?: (info: DialDebugInfo) => void;
 }
@@ -265,10 +217,6 @@ export function BPMDial({
   cornerTopLeft,
   cornerTopRight,
   cornerBottomRight,
-  doubleTapHintsShown,
-  onDoubleTapHintsShownChange,
-  snapToastsShown = 0,
-  onSnapToastsShownChange,
   debugOverlay = false,
   onDebugInfoChange,
 }: BPMDialProps) {
@@ -279,48 +227,6 @@ export function BPMDial({
   const [dragging, setDragging] = useState(false);
   const historyRef = useRef<HistoryEntry[]>([]);
   const gestureRef = useRef<RelativeGesture | null>(null);
-  const lastTapRef = useRef<TapRecord | null>(null);
-
-  // The double-tap tip (see the doubleTapHintsShown prop): the "Double-tap sets
-  // BPM" toast.
-  const [hintToast, setHintToast] = useState(false);
-  const armTimerRef = useRef<number | undefined>(undefined);
-  const toastTimerRef = useRef<number | undefined>(undefined);
-  // The window-closing timer outlives the render that started it, so it reads
-  // the latest count through a ref.
-  const hintsShownRef = useRef(doubleTapHintsShown);
-  const onHintsShownChangeRef = useRef(onDoubleTapHintsShownChange);
-  useEffect(() => {
-    hintsShownRef.current = doubleTapHintsShown;
-    onHintsShownChangeRef.current = onDoubleTapHintsShownChange;
-  }, [doubleTapHintsShown, onDoubleTapHintsShownChange]);
-
-  // The "Snapped to MM" toast: where to show it
-  // (SVG units, from the dial's center) and the value it's for -- dragging on to a
-  // different BPM dismisses it, as does the next touch.
-  const [snapToast, setSnapToast] = useState<{ id: number; x: number; y: number } | null>(null);
-  const snapValueRef = useRef<number | null>(null);
-  const snapTimerRef = useRef<number | undefined>(undefined);
-  // Read by the pointerdown handler, which shouldn't be rebuilt per count.
-  const snapToastsShownRef = useRef(snapToastsShown);
-  const onSnapToastsShownChangeRef = useRef(onSnapToastsShownChange);
-  useEffect(() => {
-    snapToastsShownRef.current = snapToastsShown;
-    onSnapToastsShownChangeRef.current = onSnapToastsShownChange;
-  }, [snapToastsShown, onSnapToastsShownChange]);
-  useEffect(() => () => window.clearTimeout(snapTimerRef.current), []);
-  const hideSnapToast = useCallback(() => {
-    if (snapValueRef.current === null) return;
-    snapValueRef.current = null;
-    window.clearTimeout(snapTimerRef.current);
-    setSnapToast(null);
-  }, []);
-
-  const clearHintTimers = useCallback(() => {
-    window.clearTimeout(armTimerRef.current);
-    window.clearTimeout(toastTimerRef.current);
-  }, []);
-  useEffect(() => clearHintTimers, [clearHintTimers]);
 
   const cutoutDegrees = 360 * DIAL_CUTOUT_FRACTION;
   const startAngle = 90 + cutoutDegrees / 2;
@@ -350,14 +256,6 @@ export function BPMDial({
     return { x, y, radius: Math.hypot(x, y), angleDeg };
   }, []);
 
-  // Direct-angle mapping: every pointer event recomputes the value from
-  // where the finger is right now, rather than accumulating a delta from the
-  // last event -- so the thumb always sits exactly under the touch point.
-  const liveValueFromVector = useCallback(
-    (v: PointerVector): number => clampBpm(angleToBpm(v.angleDeg, anchors, startAngle, endAngle)),
-    [anchors, startAngle, endAngle],
-  );
-
   const reportDebug = useCallback(
     (
       event: DialDebugInfo['event'],
@@ -377,7 +275,6 @@ export function BPMDial({
         angleDeg: v.angleDeg,
         liveBpm: value,
         historyLength: historyRef.current.length,
-        inNoStartZone: v.radius <= NO_START_RADIUS,
         beyondRing,
         release,
         ...extra,
@@ -451,9 +348,6 @@ export function BPMDial({
 
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
-      // Any new touch on the cluster, a control included, hides the snap
-      // toast. Checked before the interactive-target return below.
-      hideSnapToast();
       // A control under the finger owns the touch (see INTERACTIVE_SELECTOR).
       if (isInteractiveTarget(e.target)) return;
       const v = pointerVector(e);
@@ -461,9 +355,8 @@ export function BPMDial({
 
       // Only the first finger steers; a second finger or a palm can't take
       // the gesture over. A touchdown changes NOTHING (relative drag, see
-      // relativeDrag.ts), so there's no no-start zone for a plain touch: a
-      // near-miss on Play/Stop is harmless. Only a double-tap's second tap is
-      // kept out of it.
+      // relativeDrag.ts), so there's no no-start zone: a near-miss on
+      // Play/Stop is harmless.
       if (!e.isPrimary) return;
       if (beyondRing) {
         reportDebug('down', v, bpm, true);
@@ -478,62 +371,20 @@ export function BPMDial({
         // still starts either way.
       }
       const now = performance.now();
-      let value = bpm;
-      // The second tap of a double-tap jumps straight to where it landed
-      // (on pointerdown, so it feels instant), then carries on as an
-      // ordinary drag from there -- with the thumb under the finger, like the
-      // old direct-drag mode's feel. Kept out of the center's no-start zone
-      // so a near-miss on Play/Stop can't set the tempo.
-      const doubleTap =
-        v.radius >= NO_START_RADIUS && isSecondTap(lastTapRef.current, now, v.x, v.y);
-      // A new touch closes the cue window and dismisses the toast.
-      clearHintTimers();
-      setHintToast(false);
-      if (doubleTap) {
-        value = nearestMMTickByAngle(liveValueFromVector(v), anchors);
-        // Above the double-tap itself, where the eye already is (it was once
-        // drawn at the snapped tick, then under the BPM number; both felt
-        // disconnected from the tap). Only the first SNAP_TOAST_MAX snaps get
-        // the toast.
-        const shown = snapToastsShownRef.current;
-        if (shown < SNAP_TOAST_MAX) {
-          snapToastsShownRef.current = shown + 1;
-          onSnapToastsShownChangeRef.current?.(shown + 1);
-          snapValueRef.current = value;
-          setSnapToast((prev) => ({ id: (prev?.id ?? 0) + 1, x: CENTER + v.x, y: CENTER + v.y }));
-          window.clearTimeout(snapTimerRef.current);
-          snapTimerRef.current = window.setTimeout(hideSnapToast, SNAP_TOAST_MS);
-        }
-        onChange(value);
-        // They've found it: no more toasts.
-        if (hintsShownRef.current < DOUBLE_TAP_HINT_MAX) onHintsShownChangeRef.current(DOUBLE_TAP_HINT_MAX);
-      }
-      lastTapRef.current = null;
       gestureRef.current = {
-        rel: startRelativeDrag(bpmToAngle(value, anchors)),
+        rel: startRelativeDrag(bpmToAngle(bpm, anchors)),
         downT: now,
         downX: v.x,
         downY: v.y,
-        doubleTap,
       };
-      historyRef.current = [{ t: now, bpm: value, x: v.x, y: v.y }];
+      historyRef.current = [{ t: now, bpm, x: v.x, y: v.y }];
       setDragging(true);
-      reportDebug('down', v, value, false, undefined, {
+      reportDebug('down', v, bpm, false, undefined, {
         thumbAngle: gestureRef.current.rel.thumbAngle,
         travel: 0,
-        touch: doubleTap ? 'double-tap' : undefined,
       });
     },
-    [
-      pointerVector,
-      liveValueFromVector,
-      onChange,
-      reportDebug,
-      bpm,
-      anchors,
-      clearHintTimers,
-      hideSnapToast,
-    ],
+    [pointerVector, reportDebug, bpm, anchors],
   );
 
   const onPointerMove = useCallback(
@@ -543,7 +394,6 @@ export function BPMDial({
       const v = pointerVector(e);
       const value = relativeValue(g, v);
       pushHistory({ t: performance.now(), bpm: value, x: v.x, y: v.y });
-      if (snapValueRef.current !== null && value !== snapValueRef.current) hideSnapToast();
       onChange(value);
       reportDebug('move', v, value, v.radius > OUTER_START_RADIUS, undefined, {
         thumbAngle: g.rel.thumbAngle,
@@ -551,7 +401,6 @@ export function BPMDial({
       });
     },
     [
-      hideSnapToast,
       pointerVector,
       relativeValue,
       pushHistory,
@@ -570,28 +419,12 @@ export function BPMDial({
       const { committedValue, release } = resolveRelease(v, finalValue, now);
       onChange(committedValue);
       // A short touch that barely moved is a tap: it never turned the thumb
-      // (see DRAG_SLOP_PX), and it's the first half of a possible
-      // double-tap. The second half of one doesn't start another.
-      const isTap = !g.doubleTap && qualifiesAsTap(now - g.downT, g.rel.travel);
-      lastTapRef.current = isTap ? { t: now, x: v.x, y: v.y } : null;
-      if (isTap) {
-        // The double-tap window closed with no second tap: show the tip,
-        // the first few times. A new touch clears this timer
-        // (clearHintTimers), so a real double-tap never shows it.
-        window.clearTimeout(armTimerRef.current);
-        armTimerRef.current = window.setTimeout(() => {
-          const shown = hintsShownRef.current;
-          if (shown >= DOUBLE_TAP_HINT_MAX) return;
-          onHintsShownChangeRef.current(shown + 1);
-          setHintToast(true);
-          window.clearTimeout(toastTimerRef.current);
-          toastTimerRef.current = window.setTimeout(() => setHintToast(false), DOUBLE_TAP_HINT_TOAST_MS);
-        }, DOUBLE_TAP_GAP_MS);
-      }
+      // (see DRAG_SLOP_PX). Only the BPM Gesture Overlay tells them apart.
+      const isTap = qualifiesAsTap(now - g.downT, g.rel.travel);
       reportDebug('up', v, committedValue, v.radius > OUTER_START_RADIUS, release, {
         thumbAngle: g.rel.thumbAngle,
         travel: g.rel.travel,
-        touch: g.doubleTap ? 'double-tap' : isTap ? 'tap' : 'drag',
+        touch: isTap ? 'tap' : 'drag',
       });
       gestureRef.current = null;
       setDragging(false);
@@ -610,7 +443,6 @@ export function BPMDial({
       const v = pointerVector(e);
       reportDebug('cancel', v, bpm, v.radius > OUTER_START_RADIUS);
       gestureRef.current = null;
-      lastTapRef.current = null;
       setDragging(false);
     },
     [pointerVector, reportDebug, bpm],
@@ -749,23 +581,9 @@ export function BPMDial({
                 radius past its own square still shows). The pointer handlers
                 live on the whole dial cluster, but a touch outside this circle,
                 or on any button (Play/Stop, -/+, BPM number, Tap), doesn't start
-                anything. Inside the two boundary circles drawn below (the center
-                no-start zone and the outer edge) it can. pointer-events: none so
-                it never affects the actual drag, only shows it. */}
+                anything. pointer-events: none so it never affects the actual
+                drag, only shows it. */}
             {debugOverlay && <circle cx={CENTER} cy={CENTER} r={OUTER_START_RADIUS} className="bpm-dial__debug-hit-area" />}
-
-            {/* Boundary of NO_START_RADIUS -- a touchdown inside this
-                circle never starts a tap or a drag; a drag already in progress is completely
-                unaffected passing through it. Drawn on top of the hit-area
-                shading so the boundary itself is visible for tuning. */}
-            {debugOverlay && (
-              <circle
-                cx={CENTER}
-                cy={CENTER}
-                r={NO_START_RADIUS}
-                className="bpm-dial__debug-no-start"
-              />
-            )}
 
             {/* Inside this circle the finger's angle is too unstable to steer
                 with, so the thumb ignores it (see RELATIVE_MIN_RADIUS in
@@ -783,31 +601,8 @@ export function BPMDial({
             )}
           </svg>
 
-          {/* "Snapped to MM", just above where the
-              double-tap landed, clear of the finger. Pulled in from the sides
-              so it can't hang off the screen next to 40 or 240. */}
-          {snapToast && (
-            <div
-              key={snapToast.id}
-              className="bpm-dial__tap-toast bpm-dial__snap-toast"
-              role="status"
-              style={{
-                left: `${(Math.min(SIZE - SNAP_TOAST_EDGE, Math.max(SNAP_TOAST_EDGE, snapToast.x)) / SIZE) * 100}%`,
-                top: `${(snapToast.y / SIZE) * 100}%`,
-              }}
-            >
-              Snapped to MM
-            </div>
-          )}
-
-          {/* The center: Play/Stop, with the "Double-tap snaps to MM" tip above it
-              (the tip's toast used to sit on Tap, which was in the center). */}
+          {/* The center: Play/Stop. */}
           <div className="bpm-dial__center">
-            {!tapSession.active && hintToast && (
-              <div className="bpm-dial__tap-toast bpm-dial__hint-toast" role="status">
-                Double-tap snaps to MM
-              </div>
-            )}
             {center}
           </div>
 

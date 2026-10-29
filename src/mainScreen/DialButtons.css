@@ -46,9 +46,8 @@
    (--accent-text) still reads as the control. --step-size / --step-stroke
    (MainScreen.css) size the glyph. Bare glyphs until 2026-10-01. A touch
    area 12px bigger than the circle (::before), like Tap's, so a slightly-off
-   tap still lands on it rather than on the dial, where it could be the first
-   half of a double-tap that jumps the BPM (a touch on a button never starts a
-   dial gesture, BPMDial.tsx INTERACTIVE_SELECTOR). */
+   tap still lands on it rather than on the dial (a touch on a button never
+   starts a dial gesture, BPMDial.tsx INTERACTIVE_SELECTOR). */
 .dial-step-btn {
   position: relative;
   width: var(--ml-tap-size);
