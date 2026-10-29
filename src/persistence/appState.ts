@@ -18,6 +18,7 @@ import type { SoundMode, CountValue } from '../audio/scheduler';
 import { legacyColor, type Theme } from '../settings/theme';
 import { isColorName, type ColorName, type Vividness } from '../settings/explorerPalettes';
 import { DEFAULT_DOWNBEAT_FLASH, isDownbeatFlash, type DownbeatFlash } from '../animation/downbeatFlash';
+import { getInstallContext } from '../pwa/installContext';
 import { DEFAULT_STAY_AWAKE_MINUTES, isStayAwakeMinutes, type StayAwakeMinutes } from '../pwa/screenWakeLock';
 
 // Swipe left/right on the Animation Area to switch between these (see
@@ -40,6 +41,12 @@ export interface PersistedAppState {
   mainColor: ColorName;
   animationColor: ColorName;
   colorVividness: Vividness;
+  // Whether either Color was ever picked in Settings. Until then the two
+  // Colors are the defaults for where it's open (INSTALLED_COLORS in the
+  // installed app, DEFAULT_APP_STATE's on the website), applied on every
+  // load, so the two look different at a glance -- even on Android and
+  // desktop, where they share one storage.
+  colorsChosen: boolean;
   // The Visual sheet: the Beat Counter strip across the top of the
   // animation area (BeatCounter.tsx), and the Flash Downbeat style
   // (downbeatFlash.ts). Main settings, so Restore Defaults
@@ -167,6 +174,7 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   mainColor: 'violet',
   animationColor: 'rose',
   colorVividness: 'rich',
+  colorsChosen: false,
   beatCounter: true,
   animTapToastsShown: 0,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
@@ -183,6 +191,20 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   keyboardSeen: false,
 };
 
+
+// The installed app's default Colors (2026-10-28), unlike the website's
+// Violet / Rose, so someone can tell which one they're looking at.
+export const INSTALLED_COLORS: Pick<PersistedAppState, 'mainColor' | 'animationColor'> = {
+  mainColor: 'magenta',
+  animationColor: 'sky',
+};
+
+// Colors nobody picked follow where it's open (colorsChosen).
+function withContextColors(state: PersistedAppState): PersistedAppState {
+  if (state.colorsChosen) return state;
+  const d = getInstallContext() === 'installed' ? INSTALLED_COLORS : DEFAULT_APP_STATE;
+  return { ...state, mainColor: d.mainColor, animationColor: d.animationColor };
+}
 
 // Settings > Color's three values. Saved state from before 2026-10-04 has
 // hueTheme (the main area's Color, one of 30), separateAnimationHue and
@@ -310,15 +332,15 @@ function normalizeClickConfig(v: unknown): ClickConfig | null {
 export function loadPersistedState(): PersistedAppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return DEFAULT_APP_STATE;
+    if (!raw) return withContextColors(DEFAULT_APP_STATE);
     const parsed: unknown = JSON.parse(raw);
-    if (typeof parsed !== 'object' || parsed === null) return DEFAULT_APP_STATE;
+    if (typeof parsed !== 'object' || parsed === null) return withContextColors(DEFAULT_APP_STATE);
     const p = parsed as Record<string, unknown>;
     const result = normalizePersistedState(p);
     logFallbackFields(p, result);
-    return result;
+    return withContextColors(result);
   } catch {
-    return DEFAULT_APP_STATE;
+    return withContextColors(DEFAULT_APP_STATE);
   }
 }
 
@@ -326,6 +348,7 @@ export function loadPersistedState(): PersistedAppState {
 // localStorage blob above, or a pasted settings export (configExport.ts).
 // Unknown keys are ignored; a missing or invalid field takes its default.
 export function normalizePersistedState(p: Record<string, unknown>): PersistedAppState {
+  const colors = normalizeColors(p);
   const result: PersistedAppState = {
     bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
     // 'orbit' (Shapes) was replaced by the Spinner on 2026-09-27, and the
@@ -345,7 +368,14 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? (p.drumGrooveKey as DrumGrooveKey)
       : DEFAULT_APP_STATE.drumGrooveKey,
     theme: VALID_THEMES.includes(p.theme as Theme) ? (p.theme as Theme) : DEFAULT_APP_STATE.theme,
-    ...normalizeColors(p),
+    ...colors,
+    // Saved before colorsChosen existed: chosen unless they're still the
+    // website's defaults.
+    colorsChosen:
+      typeof p.colorsChosen === 'boolean'
+        ? p.colorsChosen
+        : colors.mainColor !== DEFAULT_APP_STATE.mainColor ||
+          colors.animationColor !== DEFAULT_APP_STATE.animationColor,
     dialSnapToastsShown: isValidSnapToastsShown(p.dialSnapToastsShown)
       ? p.dialSnapToastsShown
       : DEFAULT_APP_STATE.dialSnapToastsShown,

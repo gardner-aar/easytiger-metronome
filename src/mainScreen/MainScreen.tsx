@@ -129,6 +129,7 @@ export function MainScreen() {
   const [mainColor, setMainColor] = useState<ColorName>(persisted.mainColor);
   const [animationColor, setAnimationColor] = useState<ColorName>(persisted.animationColor);
   const [colorVividness, setColorVividness] = useState<Vividness>(persisted.colorVividness);
+  const [colorsChosen, setColorsChosen] = useState(persisted.colorsChosen);
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
@@ -299,6 +300,7 @@ export function MainScreen() {
       mainColor,
       animationColor,
       colorVividness,
+      colorsChosen,
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
@@ -325,6 +327,7 @@ export function MainScreen() {
       mainColor,
       animationColor,
       colorVividness,
+      colorsChosen,
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
@@ -959,9 +962,15 @@ export function MainScreen() {
             theme={theme}
             onThemeChange={setTheme}
             mainColor={mainColor}
-            onMainColorChange={setMainColor}
+            onMainColorChange={(c) => {
+              setMainColor(c);
+              setColorsChosen(true);
+            }}
             animationColor={animationColor}
-            onAnimationColorChange={setAnimationColor}
+            onAnimationColorChange={(c) => {
+              setAnimationColor(c);
+              setColorsChosen(true);
+            }}
             colorVividness={colorVividness}
             onColorVividnessChange={setColorVividness}
             stayAwakeMinutes={stayAwakeMinutes}
