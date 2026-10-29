@@ -6,6 +6,11 @@
   gap: 6px;
 }
 
+/* ChipRow's columns: equal columns, wrapping (gridTemplateColumns inline). */
+.chip-row--grid {
+  display: grid;
+}
+
 .chip {
   flex: 1 1 0;
   min-width: 0;
@@ -51,8 +56,15 @@
   color: var(--text-secondary);
 }
 
-/* A row's label with the preview's "now playing" bars after it
-   (PreviewPlayingIcon.tsx). */
+/* A row's label, or a section title, with the preview's "now playing" bars
+   after it (PreviewPlayingIcon.tsx). The bars (14px) fit the title's line,
+   so they come and go without moving anything. */
+.settings-section-title--with-icon {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .settings-row__label-with-icon {
   display: inline-flex;
   align-items: center;

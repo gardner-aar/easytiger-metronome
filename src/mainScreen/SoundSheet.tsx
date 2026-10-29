@@ -43,6 +43,7 @@ const subChips: readonly Chip<string>[] = SUBDIVISION_OPTIONS.map(({ label, subd
   label: subdivision === null ? 'Off' : `${subdivision}${swing ? 'S' : ''}`,
   ariaLabel: subdivision === null ? 'Subdivision off' : `Subdivision ${subdivision}${swing ? ' swing' : ''}`,
 }));
+const kitChips: readonly Chip<ClickKitKey>[] = CLICK_KIT_OPTIONS.map(({ key, label }) => ({ value: key, label }));
 
 // The Sound pill's sheet (BpmSoundRow.tsx; 2026-09-30, replacing the
 // Click/Count/Sub row and Settings > Click Sound): the sound mode, the click
@@ -117,20 +118,14 @@ export function SoundSheet({
             pendingValue={pending.subdivisionLabel}
           />
           <p className="picker-note">S = Swing rhythm (long-short long-short ...)</p>
-          <h3 className="settings-section-title">Click Sound</h3>
-          <ul className="settings-list">
-            {CLICK_KIT_OPTIONS.map(({ key, label }) => (
-              <li key={key}>
-                <button type="button" className="settings-row" onClick={() => selectKit(key)}>
-                  <span className="settings-row__label-with-icon">
-                    {label}
-                    {sameTarget(preview.playing, { kind: 'kit', key }) && <PreviewPlayingIcon />}
-                  </span>
-                  {clickConfig.clickKit === key && <CheckIcon className="settings-row__check" />}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {/* The preview's bars go by the title, not in a chip: a preview only
+              ever starts from the tap that picks that sound, so it's always
+              the selected one. */}
+          <h3 className="settings-section-title settings-section-title--with-icon">
+            Click Sound
+            {preview.playing?.kind === 'kit' && <PreviewPlayingIcon />}
+          </h3>
+          <ChipRow label="Click Sound" chips={kitChips} selected={clickConfig.clickKit} onSelect={selectKit} columns={2} />
         </>
       ) : (
         <>
