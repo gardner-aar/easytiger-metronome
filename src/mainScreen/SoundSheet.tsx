@@ -2,10 +2,9 @@ import { useEffect } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from '../audio/clickKits';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode } from '../audio/scheduler';
-import { sameTarget, useSoundPreview } from '../audio/useSoundPreview';
+import { useSoundPreview } from '../audio/useSoundPreview';
 import { CLICK_KIT_OPTIONS, COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import type { ClickConfig } from '../clickConfig/types';
-import { CheckIcon } from '../components/icons';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { SettingsPageShell } from '../settings/settingsParts';
 import { ChipRow, type Chip } from './ChipRow';
@@ -44,6 +43,10 @@ const subChips: readonly Chip<string>[] = SUBDIVISION_OPTIONS.map(({ label, subd
   ariaLabel: subdivision === null ? 'Subdivision off' : `Subdivision ${subdivision}${swing ? ' swing' : ''}`,
 }));
 const kitChips: readonly Chip<ClickKitKey>[] = CLICK_KIT_OPTIONS.map(({ key, label }) => ({ value: key, label }));
+const grooveChips: readonly Chip<DrumGrooveKey>[] = DRUM_GROOVE_ORDER.map((key) => ({
+  value: key,
+  label: DRUM_GROOVES[key].label,
+}));
 
 // The Sound pill's sheet (BpmSoundRow.tsx; 2026-09-30, replacing the
 // Click/Count/Sub row and Settings > Click Sound): the sound mode, the click
@@ -129,24 +132,19 @@ export function SoundSheet({
         </>
       ) : (
         <>
-          <h3 className="settings-section-title">Groove</h3>
-          <ul className="settings-list">
-            {DRUM_GROOVE_ORDER.map((key) => (
-              <li key={key}>
-                <button
-                  type="button"
-                  className={pending.grooveKey === key ? 'settings-row pending-pulse' : 'settings-row'}
-                  onClick={() => selectGroove(key)}
-                >
-                  <span className="settings-row__label-with-icon">
-                    {DRUM_GROOVES[key].label}
-                    {sameTarget(preview.playing, { kind: 'groove', key }) && <PreviewPlayingIcon />}
-                  </span>
-                  {drumGrooveKey === key && <CheckIcon className="settings-row__check" />}
-                </button>
-              </li>
-            ))}
-          </ul>
+          {/* Bars by the title, as for Click Sound. */}
+          <h3 className="settings-section-title settings-section-title--with-icon">
+            Groove
+            {preview.playing?.kind === 'groove' && <PreviewPlayingIcon />}
+          </h3>
+          <ChipRow
+            label="Groove"
+            chips={grooveChips}
+            selected={drumGrooveKey}
+            onSelect={selectGroove}
+            pendingValue={pending.grooveKey}
+            columns={2}
+          />
         </>
       )}
     </SettingsPageShell>
