@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { ClickKitKey, ClickRoleGainsDb } from '../audio/clickKits';
 import { DRUM_GROOVES, DRUM_GROOVE_ORDER, type DrumGrooveKey } from '../audio/drumGrooves';
 import type { CountValue, SoundMode } from '../audio/scheduler';
 import { sameTarget, useSoundPreview } from '../audio/useSoundPreview';
 import { CLICK_KIT_OPTIONS, COUNT_VALUES, SUBDIVISION_OPTIONS, subdivisionLabel } from '../clickConfig/options';
 import type { ClickConfig } from '../clickConfig/types';
-import { CheckIcon, ChevronRightIcon } from '../components/icons';
+import { CheckIcon } from '../components/icons';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import { SettingsPageShell } from '../settings/settingsParts';
 import { ChipRow, type Chip } from './ChipRow';
@@ -30,9 +30,6 @@ interface SoundSheetProps {
   pending: SoundPending;
 }
 
-// The main page, or the Click Sound list drilled into from it.
-type SoundSheetPage = 'sound' | 'soundKit';
-
 const modeChips: readonly Chip<SoundMode>[] = [
   { value: 'click', label: 'Click' },
   { value: 'drums', label: 'Drums' },
@@ -49,8 +46,10 @@ const subChips: readonly Chip<string>[] = SUBDIVISION_OPTIONS.map(({ label, subd
 
 // The Sound pill's sheet (BpmSoundRow.tsx; 2026-09-30, replacing the
 // Click/Count/Sub row and Settings > Click Sound): the sound mode, the click
-// pattern and Click Sound (a drill-down list since 2026-10-01), or the drum
-// groove. (The Filter moved to Settings 2026-10-01; it's Advanced > Audio > Darken now.) Changes made
+// pattern and Click Sound, or the drum groove. All on one page that scrolls:
+// Click Sound was a drill-down list from 2026-10-01 until 2026-10-28, moved
+// up to a section like Groove's -- scrolling is easier than thinking to
+// drill down, for 4 choices. (The Filter moved to Settings 2026-10-01; it's Advanced > Audio > Darken now.) Changes made
 // while playing are queued to land on the beat (docs/spec-transitions.md); the
 // waiting choice pulses. S opens it; its settings have no keys of their own.
 export function SoundSheet({
@@ -68,20 +67,12 @@ export function SoundSheet({
   onDrumGrooveChange,
   pending,
 }: SoundSheetProps) {
-  const [page, setPage] = useState<SoundSheetPage>('sound');
-  // Opens on the main page every time (reset while rendering the close, not
-  // in an effect).
-  const [wasOpen, setWasOpen] = useState(isOpen);
-  if (isOpen !== wasOpen) {
-    setWasOpen(isOpen);
-    if (!isOpen) setPage('sound');
-  }
-  useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
+  useSettingsKeyboardNav({ isOpen, page: 'sound', headerSlot, onClose });
   // Stops with the sheet closing or the metronome starting (useSoundPreview),
-  // and below on leaving the page or switching Click/Drums.
+  // and below on switching Click/Drums.
   const preview = useSoundPreview(volume, clickRoleGainsDb, isOpen && !isPlaying);
   const stopPreview = preview.stop;
-  useEffect(() => stopPreview(), [page, soundMode, stopPreview]);
+  useEffect(() => stopPreview(), [soundMode, stopPreview]);
 
   // Picking a sound or groove always applies it (the kit at once, a groove
   // queued to the beat while playing). The preview, which loops until the same
@@ -102,28 +93,6 @@ export function SoundSheet({
     const option = SUBDIVISION_OPTIONS.find((o) => o.label === label);
     if (option) onClickConfigChange({ ...clickConfig, subdivision: option.subdivision, swing: option.swing });
   }
-
-  if (page === 'soundKit') {
-    return (
-      <SettingsPageShell title="Click Sound" onBack={() => setPage('sound')} onDone={onClose} headerSlot={headerSlot}>
-        <ul className="settings-list">
-          {CLICK_KIT_OPTIONS.map(({ key, label }) => (
-            <li key={key}>
-              <button type="button" className="settings-row" onClick={() => selectKit(key)}>
-                <span className="settings-row__label-with-icon">
-                  {label}
-                  {sameTarget(preview.playing, { kind: 'kit', key }) && <PreviewPlayingIcon />}
-                </span>
-                {clickConfig.clickKit === key && <CheckIcon className="settings-row__check" />}
-              </button>
-            </li>
-          ))}
-        </ul>
-      </SettingsPageShell>
-    );
-  }
-
-  const kitLabel = CLICK_KIT_OPTIONS.find((o) => o.key === clickConfig.clickKit)?.label ?? '';
 
   return (
     <SettingsPageShell title="Sound" onDone={onClose} headerSlot={headerSlot}>
@@ -148,16 +117,19 @@ export function SoundSheet({
             pendingValue={pending.subdivisionLabel}
           />
           <p className="picker-note">S = Swing rhythm (long-short long-short ...)</p>
+          <h3 className="settings-section-title">Click Sound</h3>
           <ul className="settings-list">
-            <li>
-              <button type="button" className="settings-row" onClick={() => setPage('soundKit')}>
-                <span>Click Sound</span>
-                <span className="settings-row__trailing">
-                  <span className="settings-row__value">{kitLabel}</span>
-                  <ChevronRightIcon className="settings-row__chevron" />
-                </span>
-              </button>
-            </li>
+            {CLICK_KIT_OPTIONS.map(({ key, label }) => (
+              <li key={key}>
+                <button type="button" className="settings-row" onClick={() => selectKit(key)}>
+                  <span className="settings-row__label-with-icon">
+                    {label}
+                    {sameTarget(preview.playing, { kind: 'kit', key }) && <PreviewPlayingIcon />}
+                  </span>
+                  {clickConfig.clickKit === key && <CheckIcon className="settings-row__check" />}
+                </button>
+              </li>
+            ))}
           </ul>
         </>
       ) : (
