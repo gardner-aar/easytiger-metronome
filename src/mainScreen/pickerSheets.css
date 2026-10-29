@@ -6,6 +6,24 @@
   gap: 6px;
 }
 
+/* The Sound sheet's Click and Drums sections share one grid cell, so the
+   sheet keeps the taller one's height in either mode (SoundSheet.tsx); the
+   other is hidden (and inert). Each spaces its rows like .settings-page. */
+.sound-sheet__modes {
+  display: grid;
+}
+
+.sound-sheet__mode {
+  grid-area: 1 / 1;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.sound-sheet__mode[data-shown='false'] {
+  visibility: hidden;
+}
+
 /* ChipRow's columns: equal columns, wrapping (gridTemplateColumns inline). */
 .chip-row--grid {
   display: grid;

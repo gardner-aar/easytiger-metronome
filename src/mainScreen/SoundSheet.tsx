@@ -102,8 +102,11 @@ export function SoundSheet({
     <SettingsPageShell title="Sound" onDone={onClose} headerSlot={headerSlot}>
       <ChipRow label="Sound mode" chips={modeChips} selected={soundMode} onSelect={onSoundModeChange} pendingValue={pending.mode} />
 
-      {soundMode === 'click' ? (
-        <>
+      {/* Both modes are laid out in one grid cell, the other one hidden and
+          inert, so the sheet is the taller one's height in either: switching
+          Click / Drums doesn't make it jump. */}
+      <div className="sound-sheet__modes">
+        <div className="sound-sheet__mode" inert={soundMode !== 'click'} data-shown={soundMode === 'click'}>
           <h3 className="settings-section-title">Count</h3>
           <ChipRow
             label="Count"
@@ -129,9 +132,8 @@ export function SoundSheet({
             {preview.playing?.kind === 'kit' && <PreviewPlayingIcon />}
           </h3>
           <ChipRow label="Click Sound" chips={kitChips} selected={clickConfig.clickKit} onSelect={selectKit} columns={2} />
-        </>
-      ) : (
-        <>
+        </div>
+        <div className="sound-sheet__mode" inert={soundMode !== 'drums'} data-shown={soundMode === 'drums'}>
           {/* Bars by the title, as for Click Sound. */}
           <h3 className="settings-section-title settings-section-title--with-icon">
             Groove
@@ -145,8 +147,8 @@ export function SoundSheet({
             pendingValue={pending.grooveKey}
             columns={2}
           />
-        </>
-      )}
+        </div>
+      </div>
     </SettingsPageShell>
   );
 }
