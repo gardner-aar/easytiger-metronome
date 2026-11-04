@@ -1,12 +1,15 @@
 # Install / onboarding plan (brainstorm, 2026-10-15)
 
-Status (2026-10-28): step 1 (audio session) done; step 2 (post-install screen, first-launch welcome) built; its amber strip and frame were replaced 2026-10-27/28 by the website's welcome (first visit in iPhone Safari, and a tap on the tiger) and the version marks ("Home Screen Version" text in the Home Screen version, a 1px line at the bottom of the website) -- see docs/Features.md "Install help". Step 3 (picture install guide) built 2026-10-25 and confirmed on a device. Steps 4-5 not started; step 5 (settings carry-over) deferred past v1 by decision -- the welcome says settings start fresh and stay separate.
+Status (2026-10-28): step 1 (audio session) done; step 2 (post-install screen, first-launch welcome) built; its amber strip and frame were replaced 2026-10-27/28 by the website's welcome (first visit in iPhone Safari, and a tap on the tiger) and the version marks ("Home Screen Version" text in the Home Screen version, a 1px line at the bottom of the website) -- see docs/Features.md "Install help". Step 3 (picture install guide) built 2026-10-25 and confirmed on a device. Step 5 (settings carry-over) deferred past v1 by decision -- the install guide's Good to know says settings start fresh and stay separate.
+
+Status (2026-11-04): the website's welcome was replaced by the **About card** (`AboutCard.tsx`), opened by a tap on the tiger in every version and by itself only on a QR arrival (`?via=desktop|website|homescreen`, removed from the address bar at once). It shows a share QR in every version (step 4, done differently from the idea below: the QR opens the About card, not the steps) and, in phone browsers, a one-line FYI pointing to Settings for the steps -- no button to them, after a device test where card > button > full-screen steps > close was disorienting. Settings' written Add to Home Screen page was removed: its row opens the install guide, which now covers every platform. Only the in-app-browser block (Other issues 6) and "Ready offline" (3) remain from the ideas.
 Originally ideas only. Came from a tester (technical, first PWA install) on 2026-10-14:
 (1) the written install steps were dense/overwhelming; (2) the Safari tab and the installed app look almost
 identical, and he ended up back in the Safari tab thinking it was the installed app.
 
-Current code: `src/pwa/InstallBanner.tsx`, `src/pwa/installContext.ts`, `src/settings/pages/InstallPage.tsx`,
-`src/pwa/DesktopPanel.tsx`; docs/Features.md "Install help".
+Current code (2026-11-04): `src/pwa/` -- `installContext.ts`, `AboutCard.tsx`, `InstallGuide.tsx` (+ `writtenSteps.tsx`,
+`installPictures.tsx`), `PostInstallScreen.tsx`, `WelcomeCard.tsx`, `DesktopPanel.tsx`; docs/Features.md "Install help".
+(The banner and `src/settings/pages/InstallPage.tsx` are gone.)
 
 ## Model: places + handoffs
 
@@ -137,5 +140,5 @@ Do all three.
 1. Audio session (silent switch). **Done.**
 2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip was amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version). Replaced 2026-10-27/28 (see Status above): the user wanted the website to feel like the Home Screen version, with the difference clear at a glance but not a warning.
 3. Picture-based install sheet. **Built 2026-10-25** (`InstallGuide.tsx`): one scrolling screen with a pinned one-line summary of the taps and the steps as a timeline (a swipeable one-step card was tried first and failed on a device: a swipe closes Safari's ⋯ menu), drawn close-ups of Safari's buttons matched to iOS 26.2 screenshots (theme-aware, no assets, less to go stale), two sets picked by Safari's version ("Other issues" 9), caveats behind Trouble?, and "Did it work?" on returning to Safari to cut down duplicate Home Screen copies.
-4. QR `?via=desktop` and the student-share QR.
+4. QR `?via=desktop` and the student-share QR. **Done 2026-11-04** as the About card's QR, in every version (`?via=` says where it was shown); arriving with one opens the About card.
 5. Settings carry-over (after the `start_url` device test).
