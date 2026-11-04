@@ -89,11 +89,9 @@ export interface PersistedAppState {
   // been seen. Saved state from before it existed counts as seen (see
   // normalizePersistedState), so only a fresh install shows it.
   welcomeShown: boolean;
-  // Whether the website's welcome (BrowserWelcome.tsx) has shown by itself on
-  // a first visit. Only the website's storage ever sets it. Safari can clear
-  // a website's storage after 7 days of use without a visit, which shows it
-  // again -- along with settings that started over too.
-  browserWelcomeShown: boolean;
+  // (browserWelcomeShown, the website's first-visit welcome, went 2026-11-04:
+  // the About card (AboutCard.tsx) opens by itself only from a QR code's ?via=.
+  // A saved value is ignored.)
   // (mainLayoutLook and stepperLook -- Settings > Advanced > Main Layout and
   // Spacing -- were locked 2026-10-06 as the custom properties at the top of
   // MainScreen.css; startStopLook before them. Saved values are ignored.)
@@ -177,7 +175,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   installMarkedAt: null,
   welcomeShown: false,
-  browserWelcomeShown: false,
   dialDebugOverlay: false,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
   darken: DEFAULT_DARKEN,
@@ -382,10 +379,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     // someone already using the app, who shouldn't get a "welcome" now. Only
     // empty storage (loadPersistedState's DEFAULT_APP_STATE) starts at false.
     welcomeShown: typeof p.welcomeShown === 'boolean' ? p.welcomeShown : true,
-    // Unlike welcomeShown, missing counts as not shown: someone already using
-    // the website sees it once.
-    browserWelcomeShown:
-      typeof p.browserWelcomeShown === 'boolean' ? p.browserWelcomeShown : DEFAULT_APP_STATE.browserWelcomeShown,
     downbeatFlash: isDownbeatFlash(p.downbeatFlash) ? p.downbeatFlash : DEFAULT_APP_STATE.downbeatFlash,
     keyboardShortcuts:
       typeof p.keyboardShortcuts === 'boolean' ? p.keyboardShortcuts : DEFAULT_APP_STATE.keyboardShortcuts,

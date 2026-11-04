@@ -90,6 +90,47 @@ export function isPhoneBrowser(context: InstallContext): boolean {
   );
 }
 
+// Our QR codes carry ?via=<where it was shown> (shareUrl below): `desktop` (a
+// computer), `website` (a phone or tablet browser), `homescreen` (the Home
+// Screen version). Arriving with one is the only thing that opens the About
+// card by itself (AboutCard.tsx). main.tsx calls takeArrivalVia() before React
+// mounts: it keeps the value in memory and takes `via` out of the address bar
+// (replaceState, so no history entry), so a reload doesn't reopen the card and
+// a Home Screen icon added straight after a scan never saves it. Any other
+// parameters (the DEV ?installContext=) stay.
+let arrivalVia: string | null = null;
+
+export function takeArrivalVia(): string | null {
+  try {
+    const url = new URL(window.location.href);
+    const v = url.searchParams.get('via');
+    if (v === null) return null;
+    url.searchParams.delete('via');
+    window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    // Any value counts (a printed or older code may carry one we don't know);
+    // kept short and plain for the log line.
+    arrivalVia = v.replace(/[^a-z0-9-]/gi, '').slice(0, 20) || 'unknown';
+  } catch {
+    // Best effort: a missed arrival only means no card.
+  }
+  return arrivalVia;
+}
+
+export function getArrivalVia(): string | null {
+  return arrivalVia;
+}
+
+// The address our QR codes carry, marked with where it was shown.
+export function shareUrl(context: InstallContext, touchDevice: boolean): string {
+  const via =
+    context === 'desktop' || (context === 'installed' && !touchDevice)
+      ? 'desktop'
+      : context === 'installed'
+        ? 'homescreen'
+        : 'website';
+  return `${window.location.origin}/?via=${via}`;
+}
+
 // Chrome/Edge/Samsung's install prompt (not in the DOM lib's types).
 export interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;

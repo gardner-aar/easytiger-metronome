@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import { useMetronomeEngine } from '../audio/useMetronomeEngine';
 import { useActivePattern } from '../audio/useActivePattern';
@@ -54,11 +54,17 @@ import { TipsPage, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
-import { BrowserWelcome } from '../pwa/BrowserWelcome';
+import { AboutCard } from '../pwa/AboutCard';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
-import { getInstallContext, isIPad, isPhoneBrowser, useInstalledThisSession } from '../pwa/installContext';
+import {
+  getArrivalVia,
+  getInstallContext,
+  isPhoneBrowser,
+  shareUrl,
+  useInstalledThisSession,
+} from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
@@ -134,7 +140,6 @@ export function MainScreen() {
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [installMarkedAt, setInstallMarkedAt] = useState(persisted.installMarkedAt);
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
-  const [browserWelcomeShown, setBrowserWelcomeShown] = useState(persisted.browserWelcomeShown);
   // Where it's open (installContext.ts). A phone or tablet browser gets the
   // website's line at the bottom (versionMark) and, once "Yes, it's there"
   // was tapped, the post-install screen on every visit until "Use the website anyway"
@@ -142,16 +147,11 @@ export function MainScreen() {
   const [installContext] = useState(getInstallContext);
   const phoneBrowser = isPhoneBrowser(installContext);
   const [postInstallDismissed, setPostInstallDismissed] = useState(false);
-  // The website's welcome (BrowserWelcome.tsx): by itself once, on the first
-  // visit in iPhone Safari (the rest of the onboarding is iPhone-first for
-  // now), and from a tap on the tiger in any phone browser. Not over the
-  // post-install screen.
-  const [showBrowserWelcome, setShowBrowserWelcome] = useState(() =>
-    installContext === 'ios-safari' &&
-    !isIPad() &&
-    !persisted.browserWelcomeShown &&
-    persisted.installMarkedAt === null,
-  );
+  // The About card (AboutCard.tsx, 2026-11-04): from a tap on the tiger in
+  // every version, and by itself only on arriving from one of our QR codes
+  // (?via=, installContext.ts) -- never as a surprise on an ordinary visit.
+  // Not over the post-install screen.
+  const [showAbout, setShowAbout] = useState(() => getArrivalVia() !== null);
   // The Home Screen version's first launch on a phone or tablet (a desktop
   // window has no Home Screen to point at).
   const [touchDevice] = useState(() => !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -303,7 +303,6 @@ export function MainScreen() {
       downbeatFlash,
       installMarkedAt,
       welcomeShown,
-      browserWelcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
       darken,
@@ -328,7 +327,6 @@ export function MainScreen() {
       downbeatFlash,
       installMarkedAt,
       welcomeShown,
-      browserWelcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
       darken,
@@ -403,20 +401,12 @@ export function MainScreen() {
       shown: welcomeShown ? 1 : 0,
       max: 1,
     },
-    {
-      name: 'Website welcome',
-      description:
-        '"Welcome to EasyTiger" on the first visit to the website in iPhone Safari. Reset, it shows on the next reload.',
-      shown: browserWelcomeShown ? 1 : 0,
-      max: 1,
-    },
   ];
 
   function handleResetTipCounters() {
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setInstallMarkedAt(null);
     setWelcomeShown(false);
-    setBrowserWelcomeShown(false);
   }
 
   function handleConsoleLoggingEnabledChange(next: boolean) {
@@ -447,6 +437,8 @@ export function MainScreen() {
 
   // "See Home Screen Steps": iOS Safari gets the picture steps, every other
   // browser Settings' written ones.
+  const closeAbout = useCallback(() => setShowAbout(false), []);
+
   function openInstallSteps() {
     if (installContext === 'ios-safari') setInstallGuideOpen(true);
     else openSettings('install');
@@ -563,7 +555,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showBrowserWelcome
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showAbout
         ? 'sheet'
         : 'main';
 
@@ -737,7 +729,7 @@ export function MainScreen() {
         animHue={shownAnimationHue}
         onOpenSettings={() => openSettings()}
         onGearCornerSwipe={() => setDebugOverlayOpen((open) => !open)}
-        onLogoTap={phoneBrowser ? () => setShowBrowserWelcome(true) : undefined}
+        onLogoTap={() => setShowAbout(true)}
       />
 
       <div
@@ -1012,18 +1004,18 @@ export function MainScreen() {
         />
       )}
       {showWelcome && <WelcomeCard onDone={() => setWelcomeShown(true)} />}
-      {showBrowserWelcome && !showPostInstall && (
-        <BrowserWelcome
-          context={installContext}
-          onUseWebsite={() => {
-            setShowBrowserWelcome(false);
-            setBrowserWelcomeShown(true);
-          }}
-          onShowSteps={() => {
-            setShowBrowserWelcome(false);
-            setBrowserWelcomeShown(true);
-            openInstallSteps();
-          }}
+      {showAbout && !showPostInstall && (
+        <AboutCard
+          shareUrl={shareUrl(installContext, touchDevice)}
+          onClose={closeAbout}
+          onShowSteps={
+            phoneBrowser
+              ? () => {
+                  setShowAbout(false);
+                  openInstallSteps();
+                }
+              : undefined
+          }
         />
       )}
 

@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { applyDefaultAudioSessionType } from './audio/audioSession'
 import { error, info } from './debug/log'
 import { installRotationMonitor } from './debug/rotationMonitor'
-import { captureInstallPrompt, getInstallContext } from './pwa/installContext'
+import { captureInstallPrompt, getInstallContext, takeArrivalVia } from './pwa/installContext'
 import './index.css'
 import App from './App.tsx'
 
@@ -33,6 +33,11 @@ applyDefaultAudioSessionType()
 // installed app vs a browser tab.
 captureInstallPrompt(() => info('[install] appinstalled'))
 info(`[install] context=${getInstallContext()}`)
+
+// A QR arrival (?via=): remembered, and taken out of the address bar before
+// React mounts (installContext.ts).
+const via = takeArrivalVia()
+if (via) info(`[install] arrived via=${via}`)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

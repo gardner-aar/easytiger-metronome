@@ -1,7 +1,7 @@
 import { createPortal } from 'react-dom';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
-import { getInstallContext, promptInstall, useCanPromptInstall } from './installContext';
+import { getInstallContext, promptInstall, shareUrl, useCanPromptInstall } from './installContext';
 import { QrCode } from './QrCode';
 import './DesktopPanel.css';
 
@@ -24,7 +24,8 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   const context = getInstallContext();
   // 'installed' too: a desktop install still has a phone to hand it to.
   const showPhone = context === 'desktop' || context === 'installed';
-  const url = `${window.location.origin}/`;
+  // The panel only shows with a mouse, so never the Home Screen's ?via=.
+  const url = shareUrl(context, false);
 
   async function handleInstall() {
     const outcome = await promptInstall();

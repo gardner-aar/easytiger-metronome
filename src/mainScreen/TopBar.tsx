@@ -18,8 +18,8 @@ interface TopBarProps {
   // TEMPORARY: the gear's hidden corner swipe (useCornerSwipe.ts) opens and
   // closes the Debug Overlay (src/debug/overlay/).
   onGearCornerSwipe: () => void;
-  // The website's welcome (BrowserWelcome.tsx), from a tap on the tiger; the
-  // logo is plain decoration where this isn't given.
+  // The About card (AboutCard.tsx), from a tap on the tiger; the logo is
+  // plain decoration where this isn't given.
   onLogoTap?: () => void;
 }
 
