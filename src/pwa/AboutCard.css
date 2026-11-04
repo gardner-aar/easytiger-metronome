@@ -137,22 +137,11 @@
   height: auto;
 }
 
-.about-card__button {
-  flex: none;
-  align-self: stretch;
-  min-height: 48px;
-  margin-top: 6px;
-  border: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: 16px;
-  font-weight: 700;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.about-card__button:active {
-  transform: scale(0.98);
+/* The gear, as it looks top right, inline after "Settings". */
+.about-card__gear {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  vertical-align: -3px;
+  color: var(--text-primary);
 }

@@ -5,7 +5,6 @@ import type { StayAwakeMinutes } from '../pwa/screenWakeLock';
 import type { ColorName, Vividness } from './explorerPalettes';
 import type { Theme } from './theme';
 import { AdvancedPage } from './pages/AdvancedPage';
-import { InstallPage } from './pages/InstallPage';
 import { RestoreDefaultsPage } from './pages/RestoreDefaultsPage';
 import { RootPage } from './pages/RootPage';
 import type { SettingsPage } from './pages/types';
@@ -13,7 +12,6 @@ import './SettingsSheet.css';
 
 // Each page's parent, for its Back button.
 const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
-  install: 'root',
   advanced: 'root',
   restoreDefaults: 'advanced',
 };
@@ -27,9 +25,6 @@ interface SettingsSheetProps {
   headerSlot: HTMLDivElement | null;
   // Whether the Sheet is actually open (for its keyboard navigation).
   isOpen: boolean;
-  // The page it opens on (the website welcome's steps open Add to Home Screen).
-  // MainScreen remounts the sheet with a new key to apply a new one.
-  initialPage?: SettingsPage;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   mainColor: ColorName;
@@ -52,17 +47,15 @@ interface SettingsSheetProps {
   onKeyboardShortcutsChange: (on: boolean) => void;
   onOpenShortcutHelp: () => void;
   onRestoreAdvancedDefaults: () => void;
-  // Add to Home Screen's "I've added it".
-  onMarkAdded: () => void;
-  // Add to Home Screen's "See the steps with pictures" (iOS Safari only).
-  onOpenPictureSteps?: () => void;
+  // Add to Home Screen: the install guide (src/pwa/InstallGuide.tsx).
+  onOpenInstallGuide: () => void;
 }
 
 // Settings: one page at a time (src/settings/pages/), each getting only what
 // it shows. This owns which page is open and the keyboard navigation.
 export function SettingsSheet(props: SettingsSheetProps) {
   const { onClose, headerSlot, isOpen } = props;
-  const [page, setPage] = useState<SettingsPage>(props.initialPage ?? 'root');
+  const [page, setPage] = useState<SettingsPage>('root');
   useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
 
   if (page === 'root') {
@@ -82,18 +75,13 @@ export function SettingsSheet(props: SettingsSheetProps) {
         keyboardShortcuts={props.keyboardShortcuts}
         onKeyboardShortcutsChange={props.onKeyboardShortcutsChange}
         onOpenShortcutHelp={props.onOpenShortcutHelp}
+        onOpenInstallGuide={props.onOpenInstallGuide}
       />
     );
   }
 
-  // Opened straight on a page (the website welcome's steps): that page has no
-  // Back -- the person never came from Settings' menu, so Back would lead
-  // somewhere they weren't. Done (and Esc) closes it instead.
-  const openedHere = page === props.initialPage;
-  const nav = { headerSlot, onDone: onClose, onBack: openedHere ? undefined : () => setPage(PARENT[page]) };
+  const nav = { headerSlot, onDone: onClose, onBack: () => setPage(PARENT[page]) };
   switch (page) {
-    case 'install':
-      return <InstallPage {...nav} onMarkAdded={props.onMarkAdded} onOpenPictureSteps={props.onOpenPictureSteps} />;
     case 'advanced':
       return (
         <AdvancedPage

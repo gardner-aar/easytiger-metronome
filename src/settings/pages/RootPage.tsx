@@ -36,11 +36,15 @@ interface RootPageProps {
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
   onOpenShortcutHelp: () => void;
+  // Add to Home Screen: the install guide (src/pwa/InstallGuide.tsx), over the
+  // main screen.
+  onOpenInstallGuide: () => void;
 }
 
 // Settings' one page (2026-10-17): every everyday setting right here, no
 // sub-menus -- user testing found drilling down confusing, and there are few
-// enough to fit. Only Advanced (and Add to Home Screen's instructions) open a page.
+// enough to fit. Only Advanced opens a page (Add to Home Screen opens the
+// install guide).
 export function RootPage({
   headerSlot,
   onDone,
@@ -56,6 +60,7 @@ export function RootPage({
   keyboardShortcuts,
   onKeyboardShortcutsChange,
   onOpenShortcutHelp,
+  onOpenInstallGuide,
 }: RootPageProps) {
   const [updateCheckStatus, setUpdateCheckStatus] = useState<UpdateCheckStatus>('idle');
   const updateCheckTitle = useShortcutTitle('Check for updates', 'appUpdate');
@@ -81,7 +86,7 @@ export function RootPage({
       {/* Not once it runs from the Home Screen: nothing left to do there. */}
       {getInstallContext() !== 'installed' && (
         <ul className="settings-list">
-          <NavRow label="Add to Home Screen" value="How" onClick={() => onOpen('install')} />
+          <NavRow label="Add to Home Screen" value="How" onClick={onOpenInstallGuide} />
         </ul>
       )}
 

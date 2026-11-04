@@ -70,7 +70,6 @@ import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
 import { renderSynthKits } from '../audio/synthBank';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
-import type { SettingsPage } from '../settings/pages/types';
 import './MainScreen.css';
 
 const SAVE_DEBOUNCE_MS = 400;
@@ -177,15 +176,7 @@ export function MainScreen() {
   const [consoleLoggingEnabled, setConsoleLoggingEnabledState] = useState(isConsoleLoggingEnabled);
 
   const [isSettingsSheetOpen, setSettingsSheetOpen] = useState(false);
-  // The page Settings opens on, other than its top one (the install banner's
-  // How opens Install App): a new key remounts the sheet on that page.
-  const [settingsEntry, setSettingsEntry] = useState<{ page: SettingsPage; key: number }>({ page: 'root', key: 0 });
-  // The gear (no page) reopens Settings where it was left, except after an
-  // entry straight onto a page: then it starts over at the top, so it never
-  // opens on that page without its Back.
-  function openSettings(page?: SettingsPage) {
-    if (page) setSettingsEntry((e) => ({ page, key: e.key + 1 }));
-    else if (settingsEntry.page !== 'root') setSettingsEntry((e) => ({ page: 'root', key: e.key + 1 }));
+  function openSettings() {
     setSettingsSheetOpen(true);
   }
   // The Visual and Sound pills' sheets.
@@ -196,7 +187,7 @@ export function MainScreen() {
   // A digit key opens the keypad with that digit already typed.
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  // The picture-step install guide (InstallGuide.tsx), iOS Safari only.
+  // The install guide (InstallGuide.tsx): Settings > Add to Home Screen.
   const [isInstallGuideOpen, setInstallGuideOpen] = useState(false);
 
   // Settings > Color. data-anim-hue on the animation area; left unset when
@@ -435,14 +426,7 @@ export function MainScreen() {
     setInstallGuideOpen(false);
   }
 
-  // "See Home Screen Steps": iOS Safari gets the picture steps, every other
-  // browser Settings' written ones.
   const closeAbout = useCallback(() => setShowAbout(false), []);
-
-  function openInstallSteps() {
-    if (installContext === 'ios-safari') setInstallGuideOpen(true);
-    else openSettings('install');
-  }
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
   // the simplest possible gesture handling: track only the down/up points
@@ -919,8 +903,6 @@ export function MainScreen() {
       <Sheet isOpen={isSettingsSheetOpen} onClose={() => setSettingsSheetOpen(false)}>
         {(headerSlot) => (
           <SettingsSheet
-            key={settingsEntry.key}
-            initialPage={settingsEntry.page}
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
@@ -952,15 +934,10 @@ export function MainScreen() {
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-            onMarkAdded={handleMarkAdded}
-            onOpenPictureSteps={
-              installContext === 'ios-safari'
-                ? () => {
-                    setSettingsSheetOpen(false);
-                    setInstallGuideOpen(true);
-                  }
-                : undefined
-            }
+            onOpenInstallGuide={() => {
+              setSettingsSheetOpen(false);
+              setInstallGuideOpen(true);
+            }}
           />
         )}
       </Sheet>
@@ -989,7 +966,7 @@ export function MainScreen() {
           onShowStepsAgain={() => {
             info('[install] post-install screen: show the steps again');
             setInstallMarkedAt(null);
-            openInstallSteps();
+            setInstallGuideOpen(true);
           }}
         />
       )}
@@ -997,10 +974,6 @@ export function MainScreen() {
         <InstallGuide
           onClose={() => setInstallGuideOpen(false)}
           onMarkAdded={handleMarkAdded}
-          onMoreHelp={() => {
-            setInstallGuideOpen(false);
-            openSettings('install');
-          }}
         />
       )}
       {showWelcome && <WelcomeCard onDone={() => setWelcomeShown(true)} />}
@@ -1008,14 +981,7 @@ export function MainScreen() {
         <AboutCard
           shareUrl={shareUrl(installContext, touchDevice)}
           onClose={closeAbout}
-          onShowSteps={
-            phoneBrowser
-              ? () => {
-                  setShowAbout(false);
-                  openInstallSteps();
-                }
-              : undefined
-          }
+          homeScreenTip={phoneBrowser}
         />
       )}
 

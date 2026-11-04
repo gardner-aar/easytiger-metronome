@@ -360,3 +360,27 @@
   stroke: var(--accent);
   stroke-width: 2.5;
 }
+
+/* Outside iOS Safari: this device's written steps, then the other phones'
+   (the iPhone pictures, Android's steps). */
+.install-guide__section {
+  margin-top: 24px;
+}
+
+.install-guide__section-title {
+  margin: 0 0 10px;
+  font-size: 16px;
+}
+
+.install-guide__section .install-guide__steps {
+  margin-top: 0;
+}
+
+.install-guide__install {
+  align-self: flex-start;
+  margin-top: 16px;
+}
+
+.install-guide__good-to-know:not(:first-child) {
+  margin-top: 20px;
+}

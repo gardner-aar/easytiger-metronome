@@ -1,9 +1,6 @@
-/* Settings > Add to Home Screen (InstallPage.tsx). */
-
-.install-lead {
-  font-size: 14px;
-  color: var(--text-primary);
-}
+/* The install guide's written steps (writtenSteps.tsx), its Install button
+   and MarkAdded.tsx's box. Settings' own Add to Home Screen page, whose CSS
+   this was, was removed 2026-11-04. */
 
 .install-steps,
 .install-notes {
@@ -90,10 +87,4 @@
 
 .install-mark .install-now {
   margin-top: 4px;
-}
-
-/* iOS Safari: opens the picture-step guide (InstallGuide.tsx). */
-.install-pictures-btn {
-  align-self: flex-start;
-  margin-bottom: 4px;
 }
