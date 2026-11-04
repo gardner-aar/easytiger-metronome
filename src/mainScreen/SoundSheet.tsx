@@ -115,7 +115,12 @@ export function SoundSheet({
             onSelect={(count) => onClickConfigChange({ ...clickConfig, count })}
             pendingValue={pending.count}
           />
-          <h3 className="settings-section-title">Subdivision</h3>
+          {/* The Swing key on the title's line, right-aligned (2026-11-04: its
+              own line under the chips made the sheet scroll in Safari). */}
+          <div className="sound-sheet__title-row">
+            <h3 className="settings-section-title">Subdivision</h3>
+            <p className="sound-sheet__key">S=Swing</p>
+          </div>
           <ChipRow
             label="Subdivision"
             chips={subChips}
@@ -123,7 +128,6 @@ export function SoundSheet({
             onSelect={selectSub}
             pendingValue={pending.subdivisionLabel}
           />
-          <p className="picker-note">S = Swing rhythm (long-short long-short ...)</p>
           {/* The preview's bars go by the title, not in a chip: a preview only
               ever starts from the tap that picks that sound, so it's always
               the selected one. */}

@@ -880,7 +880,12 @@ export function MainScreen() {
         )}
       </Sheet>
 
-      <Sheet isOpen={isSoundSheetOpen} onClose={() => setSoundSheetOpen(false)} backdrop="light">
+      <Sheet
+        isOpen={isSoundSheetOpen}
+        onClose={() => setSoundSheetOpen(false)}
+        backdrop="light"
+        panelClassName="sound-sheet-panel"
+      >
         {(headerSlot) => (
           <SoundSheet
             isOpen={isSoundSheetOpen}
