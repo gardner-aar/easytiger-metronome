@@ -391,6 +391,9 @@
   left: 10px;
   right: 10px;
   bottom: 0;
+  /* Over the sheets (50) too, so the line stays along the bottom edge while
+     one is open (2026-11-04). */
+  z-index: 51;
   height: 1px;
   background: var(--border);
   pointer-events: none;
