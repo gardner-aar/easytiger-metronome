@@ -1,15 +1,64 @@
 # Install / onboarding plan (brainstorm, 2026-10-15)
 
-Status (2026-10-28): step 1 (audio session) done; step 2 (post-install screen, first-launch welcome) built; its amber strip and frame were replaced 2026-10-27/28 by the website's welcome (first visit in iPhone Safari, and a tap on the tiger) and the version marks ("Home Screen Version" text in the Home Screen version, a 1px line at the bottom of the website) -- see docs/Features.md "Install help". Step 3 (picture install guide) built 2026-10-25 and confirmed on a device. Step 5 (settings carry-over) deferred past v1 by decision -- the install guide's Good to know says settings start fresh and stay separate.
+## Where it stands (2026-11-05)
 
-Status (2026-11-04): the website's welcome was replaced by the **About card** (`AboutCard.tsx`), opened by a tap on the tiger in every version and by itself only on a QR arrival (`?via=desktop|website|homescreen`, removed from the address bar at once). It shows a share QR in every version (step 4, done differently from the idea below: the QR opens the About card, not the steps) and, in phone browsers, a one-line FYI pointing to Settings for the steps -- no button to them, after a device test where card > button > full-screen steps > close was disorienting. Settings' written Add to Home Screen page was removed: its row opens the install guide, which now covers every platform. Only the in-app-browser block (Other issues 6) and "Ready offline" (3) remain from the ideas. Later the same day the post-install screen, "Did it work?" / "Yes, it's there" and `installMarkedAt` were removed (same screens on every device and browser), and the first-launch welcome became "Success!" in the About card's look, without the offline line, the two-tigers line or a button.
+Code: `src/pwa/` -- `installContext.ts`, `guides.ts`, `AboutCard.tsx`, `WelcomeCard.tsx`, `InstallGuide.tsx` (iOS Safari,
+with `installPictures.tsx`), `WrittenGuide.tsx` + `writtenSteps.tsx` (the other four, a Settings page:
+`src/settings/pages/GuidePage.tsx`), `DesktopPanel.tsx`; Settings > Add to Home Screen (Guides) is
+`src/settings/pages/GuidesPage.tsx`. docs/Features.md "Install help" has the details.
+
+**Finished**
+- Silent switch (Other issues 1): `playback` by default, clicks only while on screen; the Spotify stall fix is
+  confirmed on a device.
+- Dense instructions (Pain point 1): the iOS Safari guide -- pinned one-line summary, steps as a timeline, drawn
+  close-ups of Safari's buttons, Trouble?, and a second picture set for iOS 16-18 (Other issues 9). Its Home Screen
+  layout and scroll fixes are confirmed on an iPhone.
+- Website vs Home Screen version (Pain point 2, item 1, done differently): the version marks -- "Home Screen Version"
+  under the dial, a 1px line at the bottom of the website.
+- First-launch welcome (Pain point 2, item 3): "Success!" in the About card's look, with the Auto-Lock note on iPhones
+  before iOS 18.4 (Other issues 8).
+- QR codes (Other issues 4 and 5): the About card's share QR in every version, carrying `?via=`; arriving with one
+  opens the About card.
+
+**Changed from the plan**
+- The permanent "In Safari" strip became the version marks (2026-10-27/28): a clear difference, not a warning.
+- The post-install screen and "I've added it" (Pain point 2, item 2) were built 2026-10-25 and **removed 2026-11-04**,
+  with "Did it work?" / "Yes, it's there" and `installMarkedAt`: every device and browser gets the same screens. So
+  nothing guards against a duplicate Home Screen copy; Good to know says how to remove one.
+- A QR arrival opens the About card, not the steps (step 4's idea); it points to Settings for them, with no button --
+  card > button > full-screen steps > close was disorienting on a device.
+- "Ready offline" (Other issues 3) was on the welcome 2026-10-25 to 11-04, then removed; Good to know still says to
+  open it once online.
+- One install sheet became a list, Settings > Add to Home Screen (Guides), one guide per kind of device, this device's
+  first; only iOS Safari's has pictures (full screen), the other four are written Settings pages.
+- The website's first-visit welcome (2026-10-27) was replaced by the About card (2026-11-04), which opens by itself
+  only on a QR arrival -- no other surprise popups.
+- Tap Tempo with music playing: deferred to a future version (Other issues 1).
+
+**Still to do: device tests**
+- iOS Safari guide's iOS 16-18 pictures, and anything on iOS 16.4.
+- The four written guides (another iOS browser, Android, an app's built-in browser, computer) and Android's Install
+  button.
+- A real update through the new banner and through Settings > Check for Update's Update Now.
+- The About card's shrink into the tiger on close.
+- Restore Defaults on the website (Colors back to Violet / Rose; confirmed in the Home Screen version 2026-11-05).
+
+**Open decisions**
+1. **In-app browsers** (Other issues 6): they can't add to the Home Screen, and today nothing says so unless the person
+   finds the guide in Settings. The plan's full-screen block would be a surprise popup, against the 2026-11-04 rule.
+   Options: leave it; a quiet note only there (like the website's bottom line); or the block anyway.
+2. **Settings carry-over** (Other issues 2, step 5): still waits on the device test of whether iOS installs from the
+   current URL or the manifest's `start_url: '/'`. If always `/`, the URL route is out and only a typed code is left.
+3. **Duplicate Home Screen copies:** with "Did it work?" gone, is Good to know enough, or should the welcome (which
+   every new copy shows) get back a short "See two tigers?" line?
+
+---
+
+The rest is the original brainstorm (2026-10-15) and its progress notes, kept as history.
+
 Originally ideas only. Came from a tester (technical, first PWA install) on 2026-10-14:
 (1) the written install steps were dense/overwhelming; (2) the Safari tab and the installed app look almost
 identical, and he ended up back in the Safari tab thinking it was the installed app.
-
-Current code (2026-11-04): `src/pwa/` -- `installContext.ts`, `AboutCard.tsx`, `InstallGuide.tsx` (+ `writtenSteps.tsx`,
-`installPictures.tsx`), `PostInstallScreen.tsx`, `WelcomeCard.tsx`, `DesktopPanel.tsx`; docs/Features.md "Install help".
-(The banner and `src/settings/pages/InstallPage.tsx` are gone.)
 
 ## Model: places + handoffs
 
@@ -138,7 +187,7 @@ Do all three.
 ## Suggested order
 
 1. Audio session (silent switch). **Done.**
-2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip was amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version). Replaced 2026-10-27/28 (see Status above): the user wanted the website to feel like the Home Screen version, with the difference clear at a glance but not a warning.
-3. Picture-based install sheet. **Built 2026-10-25** (`InstallGuide.tsx`): one scrolling screen with a pinned one-line summary of the taps and the steps as a timeline (a swipeable one-step card was tried first and failed on a device: a swipe closes Safari's ⋯ menu), drawn close-ups of Safari's buttons matched to iOS 26.2 screenshots (theme-aware, no assets, less to go stale), two sets picked by Safari's version ("Other issues" 9), caveats behind Trouble?, and "Did it work?" on returning to Safari to cut down duplicate Home Screen copies.
+2. Permanent browser strip, post-install screen, first-launch welcome. **Built 2026-10-25** (with "Other issues" 3 and 8 folded into the welcome, and 7 fixed by the strip). The strip was amber, at the top; the wording avoids "install"/"app" (Add to Home Screen, Website version). Replaced 2026-10-27/28: the user wanted the website to feel like the Home Screen version, with the difference clear at a glance but not a warning. The post-install screen was removed 2026-11-04, and the welcome lost its offline line the same day (see Where it stands).
+3. Picture-based install sheet. **Built 2026-10-25** (`InstallGuide.tsx`): one scrolling screen with a pinned one-line summary of the taps and the steps as a timeline (a swipeable one-step card was tried first and failed on a device: a swipe closes Safari's ⋯ menu), drawn close-ups of Safari's buttons matched to iOS 26.2 screenshots (theme-aware, no assets, less to go stale), two sets picked by Safari's version ("Other issues" 9), caveats behind Trouble?, and "Did it work?" on returning to Safari to cut down duplicate Home Screen copies (removed 2026-11-04). Since 2026-11-04 it's the iOS Safari guide only; the other platforms have written guides in Settings.
 4. QR `?via=desktop` and the student-share QR. **Done 2026-11-04** as the About card's QR, in every version (`?via=` says where it was shown); arriving with one opens the About card.
-5. Settings carry-over (after the `start_url` device test).
+5. Settings carry-over (after the `start_url` device test). Open.
