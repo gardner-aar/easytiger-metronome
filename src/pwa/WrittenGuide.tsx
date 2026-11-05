@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { info } from '../debug/log';
 import type { Guide } from './guides';
 import { promptInstall, useCanPromptInstall, useInstalledThisSession } from './installContext';
-import { MarkAdded } from './MarkAdded';
 import { AndroidSteps, DesktopSteps, InAppBrowserSteps, IosOtherBrowserSteps } from './writtenSteps';
 import './InstallSteps.css';
 
@@ -43,21 +42,16 @@ export function GoodToKnow({ guide }: { guide: Guide }) {
 interface WrittenGuideProps {
   // Any guide but iOS Safari's, which has pictures (InstallGuide.tsx).
   guide: Exclude<Guide, 'ios-safari'>;
-  // This device's guide: only then the browser's Install button and
-  // "Is the tiger on your Home Screen?".
+  // This device's guide: only then the browser's Install button.
   thisDevice: boolean;
-  onMarkAdded: () => void;
 }
 
 // A written guide (2026-11-04), shown as a Settings page
 // (src/settings/pages/GuidePage.tsx) rather than full screen: these are short,
 // and not yet tried on real devices.
-export function WrittenGuide({ guide, thisDevice, onMarkAdded }: WrittenGuideProps) {
+export function WrittenGuide({ guide, thisDevice }: WrittenGuideProps) {
   const canPrompt = useCanPromptInstall() && thisDevice;
   const installedNow = useInstalledThisSession();
-  // Where adding to the Home Screen happens by hand (with Chrome's own dialog,
-  // Android reports the install itself: appinstalled).
-  const markable = thisDevice && (guide === 'ios-other-browser' || (guide === 'android' && !canPrompt));
 
   useEffect(() => {
     info(`[install] guide opened (${guide}${thisDevice ? ', this device' : ''})`);
@@ -93,8 +87,6 @@ export function WrittenGuide({ guide, thisDevice, onMarkAdded }: WrittenGuidePro
       )}
       {guide === 'in-app-browser' && <InAppBrowserSteps />}
       {guide === 'desktop' && <DesktopSteps thisDevice={thisDevice} />}
-
-      {markable && <MarkAdded onMarkAdded={onMarkAdded} />}
 
       <GoodToKnow guide={guide} />
     </div>

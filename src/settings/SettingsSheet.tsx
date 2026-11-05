@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import type { ClickKitKey, ClickRole, ClickRoleGainsDb } from '../audio/clickKits';
 import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import type { Guide } from '../pwa/guides';
@@ -60,12 +60,7 @@ interface SettingsSheetProps {
   // Add to Home Screen (Guides)'s iOS Safari guide: full screen
   // (src/pwa/InstallGuide.tsx), over the sheet, which stays on the list. The
   // other guides are a page here (GuidePage.tsx).
-  onOpenSafariGuide: (thisDevice: boolean) => void;
-  // "Yes, it's there" in a written guide.
-  onMarkAdded: () => void;
-  // Open straight onto a written guide (the post-install screen's "Show the
-  // steps again" outside iOS Safari); a new object each time.
-  guideRequest: { guide: WrittenGuideKind; thisDevice: boolean } | null;
+  onOpenSafariGuide: () => void;
 }
 
 // Settings: one page at a time (src/settings/pages/), each getting only what
@@ -77,12 +72,6 @@ export function SettingsSheet(props: SettingsSheetProps) {
     guide: 'android',
     thisDevice: false,
   });
-  const { guideRequest } = props;
-  useEffect(() => {
-    if (!guideRequest) return;
-    setShownGuide(guideRequest);
-    setPage('guide');
-  }, [guideRequest]);
   useSettingsKeyboardNav({ isOpen: isOpen && !guideOpen, page, headerSlot, onClose });
 
   if (page === 'root') {
@@ -113,7 +102,7 @@ export function SettingsSheet(props: SettingsSheetProps) {
           {...nav}
           onOpenGuide={(guide, thisDevice) => {
             if (guide === 'ios-safari') {
-              props.onOpenSafariGuide(thisDevice);
+              props.onOpenSafariGuide();
             } else {
               setShownGuide({ guide, thisDevice });
               setPage('guide');
@@ -122,7 +111,7 @@ export function SettingsSheet(props: SettingsSheetProps) {
         />
       );
     case 'guide':
-      return <GuidePage {...nav} {...shownGuide} onMarkAdded={props.onMarkAdded} />;
+      return <GuidePage {...nav} {...shownGuide} />;
     case 'update':
       return <UpdatePage {...nav} isOpen={isOpen} />;
     case 'advanced':

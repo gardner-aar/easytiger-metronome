@@ -286,26 +286,6 @@
   cursor: pointer;
 }
 
-.install-guide__check {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding-top: 48px;
-  text-align: center;
-}
-
-.install-guide__check-title {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 700;
-}
-
-.install-guide__check .install-guide__link {
-  min-height: 44px;
-  font-size: 15px;
-}
-
 /* The pictures' parts. */
 .ip-card {
   fill: var(--bg);

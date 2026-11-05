@@ -53,19 +53,11 @@ import { QueuePage } from '../debug/overlay/QueuePage';
 import { TipsPage, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
-import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { AboutCard } from '../pwa/AboutCard';
-import { guideFor, type Guide } from '../pwa/guides';
 import { InstallGuide } from '../pwa/InstallGuide';
-import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
-import {
-  getArrivalVia,
-  getInstallContext,
-  isPhoneBrowser,
-  shareUrl,
-  useInstalledThisSession,
-} from '../pwa/installContext';
+import { getArrivalVia, getInstallContext, isPhoneBrowser, shareUrl } from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
@@ -138,19 +130,16 @@ export function MainScreen() {
   const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
-  const [installMarkedAt, setInstallMarkedAt] = useState(persisted.installMarkedAt);
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
   // Where it's open (installContext.ts). A phone or tablet browser gets the
-  // website's line at the bottom (versionMark) and, once "Yes, it's there"
-  // was tapped, the post-install screen on every visit until "Use the website anyway"
-  // (this visit only, so not persisted).
+  // website's line at the bottom (versionMark). (Until 2026-11-04 the website
+  // also opened to a post-install screen once "Yes, it's there" was tapped:
+  // removed so every device and browser gets the same screens.)
   const [installContext] = useState(getInstallContext);
   const phoneBrowser = isPhoneBrowser(installContext);
-  const [postInstallDismissed, setPostInstallDismissed] = useState(false);
   // The About card (AboutCard.tsx, 2026-11-04): from a tap on the tiger in
   // every version, and by itself only on arriving from one of our QR codes
   // (?via=, installContext.ts) -- never as a surprise on an ordinary visit.
-  // Not over the post-install screen.
   const [showAbout, setShowAbout] = useState(() => getArrivalVia() !== null);
   // The Home Screen version's first launch on a phone or tablet (a desktop
   // window has no Home Screen to point at).
@@ -189,15 +178,9 @@ export function MainScreen() {
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
   // The iOS Safari guide (InstallGuide.tsx), full screen: from Settings > Add
-  // to Home Screen (Guides), over the sheet, or the post-install screen.
-  // thisDevice: only then does it ask "Did it work?". (The other guides are a
-  // Settings page; guideRequest opens Settings onto one.)
-  const [installGuide, setInstallGuide] = useState<{ thisDevice: boolean } | null>(null);
-  const isInstallGuideOpen = installGuide !== null;
-  const [guideRequest, setGuideRequest] = useState<{
-    guide: Exclude<Guide, 'ios-safari'>;
-    thisDevice: boolean;
-  } | null>(null);
+  // to Home Screen (Guides), over the sheet. (The other guides are a Settings
+  // page.)
+  const [isInstallGuideOpen, setInstallGuideOpen] = useState(false);
 
   // Settings > Color. data-anim-hue on the animation area; left unset when
   // it's the same Color as the page's, so it simply follows it.
@@ -301,7 +284,6 @@ export function MainScreen() {
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
-      installMarkedAt,
       welcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
@@ -325,7 +307,6 @@ export function MainScreen() {
       beatCounter,
       animTapToastsShown,
       downbeatFlash,
-      installMarkedAt,
       welcomeShown,
       dialDebugOverlay,
       clickRoleGainsDb,
@@ -389,15 +370,8 @@ export function MainScreen() {
       max: ANIM_TAP_TOAST_MAX,
     },
     {
-      name: 'Added to Home Screen',
-      description:
-        "The website's \"Yes, it's there\" after the install steps (or Android's install). Set, every visit to the website opens to the post-install screen.",
-      shown: installMarkedAt === null ? 0 : 1,
-      max: 1,
-    },
-    {
       name: 'Welcome',
-      description: "\"You're all set\": the Home Screen version's first launch on a phone or tablet.",
+      description: '"Success!": the Home Screen version\'s first launch on a phone or tablet.',
       shown: welcomeShown ? 1 : 0,
       max: 1,
     },
@@ -405,7 +379,6 @@ export function MainScreen() {
 
   function handleResetTipCounters() {
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
-    setInstallMarkedAt(null);
     setWelcomeShown(false);
   }
 
@@ -414,28 +387,10 @@ export function MainScreen() {
     setConsoleLoggingEnabledState(next);
   }
 
-  // Android reports the install (appinstalled), so it needs no "I've added it".
-  const installedNow = useInstalledThisSession();
-  useEffect(() => {
-    if (installedNow) setInstallMarkedAt((at) => at ?? Date.now());
-  }, [installedNow]);
-
-  const showPostInstall = phoneBrowser && installMarkedAt !== null && !postInstallDismissed;
-  // It covers Play/Stop, so a metronome left running stops.
-  useEffect(() => {
-    if (showPostInstall && isPlaying) stop();
-  }, [showPostInstall, isPlaying, stop]);
   const showWelcome = installContext === 'installed' && touchDevice && !welcomeShown;
 
-  function handleMarkAdded() {
-    info('[install] marked added');
-    setInstallMarkedAt(Date.now());
-    setPostInstallDismissed(false);
-    setSettingsSheetOpen(false);
-    setInstallGuide(null);
-  }
-
   const closeAbout = useCallback(() => setShowAbout(false), []);
+  const closeWelcome = useCallback(() => setWelcomeShown(true), []);
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
   // the simplest possible gesture handling: track only the down/up points
@@ -548,7 +503,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showAbout
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showAbout || showWelcome
         ? 'sheet'
         : 'main';
 
@@ -948,9 +903,7 @@ export function MainScreen() {
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-            onOpenSafariGuide={(thisDevice) => setInstallGuide({ thisDevice })}
-            onMarkAdded={handleMarkAdded}
-            guideRequest={guideRequest}
+            onOpenSafariGuide={() => setInstallGuideOpen(true)}
           />
         )}
       </Sheet>
@@ -969,35 +922,9 @@ export function MainScreen() {
         <DesktopPanel showKeys={hintsActive} onOpenHelp={() => setShortcutHelpOpen(true)} />
       )}
 
-      {showPostInstall && (
-        <PostInstallScreen
-          context={installContext}
-          onUseWebsite={() => {
-            info('[install] post-install screen: use the website anyway');
-            setPostInstallDismissed(true);
-          }}
-          onShowStepsAgain={() => {
-            info('[install] post-install screen: show the steps again');
-            setInstallMarkedAt(null);
-            const guide = guideFor(installContext) ?? 'ios-safari';
-            if (guide === 'ios-safari') {
-              setInstallGuide({ thisDevice: true });
-            } else {
-              setGuideRequest({ guide, thisDevice: true });
-              setSettingsSheetOpen(true);
-            }
-          }}
-        />
-      )}
-      {installGuide && (
-        <InstallGuide
-          thisDevice={installGuide.thisDevice}
-          onClose={() => setInstallGuide(null)}
-          onMarkAdded={handleMarkAdded}
-        />
-      )}
-      {showWelcome && <WelcomeCard onDone={() => setWelcomeShown(true)} />}
-      {showAbout && !showPostInstall && (
+      {isInstallGuideOpen && <InstallGuide onClose={() => setInstallGuideOpen(false)} />}
+      {showWelcome && <WelcomeCard onDone={closeWelcome} />}
+      {showAbout && (
         <AboutCard
           shareUrl={shareUrl(installContext, touchDevice)}
           onClose={closeAbout}

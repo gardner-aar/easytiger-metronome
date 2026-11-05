@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useRef, useState, type ReactNode } from 'react';
 import { CloseIcon, MoreIcon, ShareIcon } from '../components/icons';
 import { info } from '../debug/log';
 import { GUIDES } from './guides';
 import { isIPad, safariMajorVersion } from './installContext';
-import { MarkAdded } from './MarkAdded';
 import {
   AddDialogPicture,
   HomeScreenPicture,
@@ -100,18 +99,13 @@ function Summary({ moreMenu }: { moreMenu: boolean }) {
 }
 
 interface InstallGuideProps {
-  // It's this device's guide: only then "Did it work?" and "Is the tiger on
-  // your Home Screen?".
-  thisDevice: boolean;
   onClose: () => void;
-  onMarkAdded: () => void;
 }
 
 // The iPhone and iPad Safari guide (2026-10-25, docs/install-onboarding-plan.md
 // step 3), full screen with pictures. Opened from Settings > Add to Home
 // Screen (Guides) -- over the sheet, which stays on the list so closing this
-// goes back to it -- and from the post-install screen's "Show the steps
-// again" in iOS Safari. (The other guides are short and written: a Settings
+// goes back to it. (The other guides are short and written: a Settings
 // page, WrittenGuide.tsx, since 2026-11-04.)
 //
 // Its steps on one screen that scrolls, with pictures. Not one
@@ -123,42 +117,22 @@ interface InstallGuideProps {
 // about the top 115px of our page shows above the share sheet, which is what
 // the pinned header is sized for.
 //
-// "Did it work?": adding to the Home Screen leaves Safari, so a page that was
-// hidden while this was open (on this device) asks on its return. Yes marks
-// it, and from then on the website opens to the post-install screen -- the
-// moment someone would otherwise add a second copy (iOS can't tell a website
-// that a Home Screen copy exists).
-export function InstallGuide({ thisDevice, onClose, onMarkAdded }: InstallGuideProps) {
+// (Until 2026-11-04 it also asked "Did it work?" on coming back to the page,
+// and "Yes, it's there" made the website open to a post-install screen from
+// then on: removed so every device and browser gets the same screens.)
+export function InstallGuide({ onClose }: InstallGuideProps) {
   const [screens, setScreens] = useState<Screens>(detectScreens);
   const [ipad] = useState(() => isIPad());
-  const [checking, setChecking] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const steps = stepsFor(screens, ipad);
   const moreMenu = screens === 'ios26' && !ipad;
   const { title, detail } = GUIDES[0];
-  const markable = thisDevice;
 
   useEffect(() => {
-    info(`[install] guide opened (ios-safari${thisDevice ? ', this device' : ''}, ${screens}${ipad ? ', iPad' : ''})`);
+    info(`[install] guide opened (ios-safari, ${screens}${ipad ? ', iPad' : ''})`);
     // Once per opening; a switch to the other set logs its own line.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(() => {
-    if (!markable) return;
-    let left = false;
-    function onVisibility() {
-      if (document.hidden) {
-        left = true;
-      } else if (left) {
-        left = false;
-        info('[install] back while the guide was open: asking "Did it work?"');
-        setChecking(true);
-      }
-    }
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [markable]);
 
   // A layer's own key (an iPad keyboard): Esc closes. MainScreen keeps the
   // shortcut dispatcher out of the way (the 'sheet' scope).
@@ -171,19 +145,6 @@ export function InstallGuide({ thisDevice, onClose, onMarkAdded }: InstallGuideP
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [onClose]);
-
-  // Back from "Did it work?" (Not yet): where the person had scrolled to.
-  const savedScroll = useRef(0);
-  useLayoutEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    if (checking) {
-      savedScroll.current = el.scrollTop;
-      el.scrollTop = 0;
-    } else {
-      el.scrollTop = savedScroll.current;
-    }
-  }, [checking]);
 
   function switchScreens() {
     const next = screens === 'ios26' ? 'classic' : 'ios26';
@@ -222,57 +183,40 @@ export function InstallGuide({ thisDevice, onClose, onMarkAdded }: InstallGuideP
               <CloseIcon />
             </button>
           </div>
-          {!checking && <Summary moreMenu={moreMenu} />}
+          <Summary moreMenu={moreMenu} />
         </div>
 
-        {checking ? (
-          <div className="install-guide__check">
-            <p className="install-guide__check-title">Did it work?</p>
-            <p className="install-guide__sub">Is the tiger on your Home Screen now?</p>
-            <button type="button" className="settings-update__btn install-now" onClick={onMarkAdded}>
-              Yes, it's there
-            </button>
-            <button type="button" className="install-guide__link" onClick={() => setChecking(false)}>
-              Not yet
-            </button>
-          </div>
-        ) : (
-          <>
-            {/* A snap target too, so opening at the top never settles on step 1
-                and skips this. */}
-            <div className="install-guide__intro">
-              <p className="install-guide__which">
-                {title} <span className="install-guide__which-detail">· {detail}</span>
-              </p>
-            </div>
+        {/* A snap target too, so opening at the top never settles on step 1
+            and skips this. */}
+        <div className="install-guide__intro">
+          <p className="install-guide__which">
+            {title} <span className="install-guide__which-detail">· {detail}</span>
+          </p>
+        </div>
 
-            {pictureSteps}
+        {pictureSteps}
 
-            {markable && <MarkAdded onMarkAdded={onMarkAdded} />}
-
-            <section className="install-guide__trouble">
-              <h3 className="install-guide__trouble-title">Trouble?</h3>
-              <ul className="install-guide__list">
-                {moreMenu && (
-                  <li>
-                    <b>No ⋯ button?</b> Tap <b>Share</b> instead: the square with an arrow.
-                  </li>
-                )}
-                <li>
-                  <b>Add to Home Screen not in the list?</b> Tap <b>View More</b> (the last round button) or{' '}
-                  <b>Edit Actions</b> at the bottom of the list, and add it there.
-                </li>
-                <li>
-                  <b>Your screens look different?</b>{' '}
-                  <button type="button" className="install-guide__link" onClick={switchScreens}>
-                    {screens === 'ios26' ? 'Show the steps for iOS 16-18' : 'Show the steps for iOS 26'}
-                  </button>
-                </li>
-              </ul>
-              <GoodToKnow guide="ios-safari" />
-            </section>
-          </>
-        )}
+        <section className="install-guide__trouble">
+          <h3 className="install-guide__trouble-title">Trouble?</h3>
+          <ul className="install-guide__list">
+            {moreMenu && (
+              <li>
+                <b>No ⋯ button?</b> Tap <b>Share</b> instead: the square with an arrow.
+              </li>
+            )}
+            <li>
+              <b>Add to Home Screen not in the list?</b> Tap <b>View More</b> (the last round button) or{' '}
+              <b>Edit Actions</b> at the bottom of the list, and add it there.
+            </li>
+            <li>
+              <b>Your screens look different?</b>{' '}
+              <button type="button" className="install-guide__link" onClick={switchScreens}>
+                {screens === 'ios26' ? 'Show the steps for iOS 16-18' : 'Show the steps for iOS 26'}
+              </button>
+            </li>
+          </ul>
+          <GoodToKnow guide="ios-safari" />
+        </section>
         {/* The bottom's own snap point: without one, a scroll to the end
             snapped back up to the last step and hid the last lines (Home
             Screen version, 2026-11-04). */}

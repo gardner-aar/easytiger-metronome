@@ -11,8 +11,7 @@ export function GuidePage({
   onDone,
   guide,
   thisDevice,
-  onMarkAdded,
-}: PageProps & { guide: Exclude<Guide, 'ios-safari'>; thisDevice: boolean; onMarkAdded: () => void }) {
+}: PageProps & { guide: Exclude<Guide, 'ios-safari'>; thisDevice: boolean }) {
   const { title, detail } = GUIDES.find((g) => g.guide === guide) ?? GUIDES[0];
   return (
     <SettingsPageShell
@@ -24,7 +23,7 @@ export function GuidePage({
       <p className="settings-guide-which">
         {title} <span className="settings-guide__detail">· {detail}</span>
       </p>
-      <WrittenGuide guide={guide} thisDevice={thisDevice} onMarkAdded={onMarkAdded} />
+      <WrittenGuide guide={guide} thisDevice={thisDevice} />
     </SettingsPageShell>
   );
 }

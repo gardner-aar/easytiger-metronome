@@ -80,11 +80,10 @@ export interface PersistedAppState {
   // (installBannerShown, the phone browser's 3-session install banner, was
   // removed 2026-10-25 for the amber strip, itself replaced 2026-10-27 by the
   // website welcome below. A saved value is ignored.)
-  // When "I've added it" was tapped on the website (or Android reported the
-  // install), in ms -- from then on the website opens to the post-install
-  // screen (PostInstallScreen.tsx). null until then. Only the website's own
-  // storage ever has it: the installed app's storage is separate on iOS.
-  installMarkedAt: number | null;
+  // (installMarkedAt, when "Yes, it's there" was tapped after the install
+  // steps, which made the website open to a post-install screen, went
+  // 2026-11-04 so every device and browser gets the same screens. A saved
+  // value is ignored.)
   // Whether the installed app's first-launch welcome (WelcomeCard.tsx) has
   // been seen. Saved state from before it existed counts as seen (see
   // normalizePersistedState), so only a fresh install shows it.
@@ -173,7 +172,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   beatCounter: true,
   animTapToastsShown: 0,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
-  installMarkedAt: null,
   welcomeShown: false,
   dialDebugOverlay: false,
   clickRoleGainsDb: DEFAULT_CLICK_ROLE_GAINS_DB,
@@ -371,10 +369,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       p.animTapToastsShown <= ANIM_TAP_TOAST_MAX
         ? p.animTapToastsShown
         : DEFAULT_APP_STATE.animTapToastsShown,
-    installMarkedAt:
-      typeof p.installMarkedAt === 'number' && Number.isFinite(p.installMarkedAt) && p.installMarkedAt > 0
-        ? p.installMarkedAt
-        : DEFAULT_APP_STATE.installMarkedAt,
     // Missing from saved state means it was saved before the welcome existed:
     // someone already using the app, who shouldn't get a "welcome" now. Only
     // empty storage (loadPersistedState's DEFAULT_APP_STATE) starts at false.

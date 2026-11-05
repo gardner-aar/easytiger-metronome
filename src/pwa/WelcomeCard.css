@@ -1,96 +1,11 @@
-/* WelcomeCard.tsx: a centered card over a dimmed main screen. Absolute inside
-   .main-screen (--app-height), never position: fixed (the viewport-height
-   rules, src/mainScreen/CLAUDE.md). z-index 44: over the app, under the
-   sheets (50). */
-.welcome-card__backdrop {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 44;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 24px 20px;
-  background: rgba(0, 0, 0, 0.45);
-}
-
-.welcome-card {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 340px;
-  padding: 28px 24px 22px;
-  border-radius: 20px;
-  background: var(--bg);
-  color: var(--text-primary);
-  text-align: center;
-  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
-}
-
-.welcome-card__check {
-  display: flex;
-  width: 52px;
-  height: 52px;
-  padding: 12px;
-  border-radius: 50%;
-  background: var(--accent);
-  color: var(--on-accent);
-}
-
-.welcome-card__check svg {
-  width: 100%;
-  height: 100%;
-}
-
-.welcome-card__title {
-  margin: 4px 0 0;
-  font-size: 22px;
-}
-
-.welcome-card__text,
-.welcome-card__status,
+/* WelcomeCard.tsx: the card itself is the About card's (AboutCard.css); this
+   is only its iOS-before-18.4 Auto-Lock note. */
 .welcome-card__note {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
-.welcome-card__text--small {
-  font-size: 13px;
-  color: var(--text-secondary);
-}
-
-.welcome-card__status {
-  color: var(--text-secondary);
-}
-
-.welcome-card__status[data-ready] {
-  color: var(--accent-text);
-  font-weight: 600;
-}
-
-.welcome-card__note {
+  margin: 6px 0 0;
   padding: 10px 12px;
   border-radius: 12px;
   background: var(--surface);
   font-size: 14px;
+  line-height: 1.45;
   text-align: left;
-}
-
-.welcome-card__done {
-  margin-top: 10px;
-  min-width: 160px;
-  min-height: 48px;
-  border: none;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--on-accent);
-  font: inherit;
-  font-size: 17px;
-  font-weight: 700;
-  cursor: pointer;
 }

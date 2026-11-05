@@ -57,9 +57,9 @@ export function PwaUpdatePrompt() {
     info('[PWA] needRefresh ->', needRefresh);
   }, [needRefresh]);
 
-  // Logged only: the "Ready to work offline" toast went 2026-10-25. The Home
-  // Screen version's first-launch welcome (WelcomeCard.tsx) says it in words,
-  // and on the website it meant nothing to someone non-technical.
+  // Logged only: the "Ready to work offline" toast went 2026-10-25 (on the
+  // website it meant nothing to someone non-technical), and the Home Screen
+  // version's welcome stopped saying it 2026-11-04.
   useEffect(() => {
     info('[PWA] offlineReady ->', offlineReady);
   }, [offlineReady]);
