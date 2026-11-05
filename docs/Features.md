@@ -229,7 +229,7 @@ Press the gear and drag down-left to the animation area's bottom-left corner (th
 - **Logs** -- Info Logs, newest at the bottom; Share (a `.txt` file: AirDrop to a Mac, Save to Files), Copy, Clear, and Console Debug Logging.
 - **Queue** -- the Count/Sub/Groove change queue's timing, and the BPM Gesture Overlay switch (fka Debug Drag Overlay), which draws on the dial and stays on after closing.
 - **Backup** -- Backup & Restore.
-- **Tips** -- each one-time tip, what it is, and how many times it has shown, with Reset Tip Counters. Below, **Preview modals** (2026-11-04): a button per variant of a modal whose text depends on the device -- Welcome with the Auto-Lock note (iPhone before iOS 18.4), Welcome, About card with the Home Screen FYI (phone/tablet browser), About card -- which closes the overlay and shows it, saving nothing.
+- **Tips** -- each one-time tip, what it is, and how many times it has shown, with Reset Tip Counters. Below, **Preview modals** (2026-11-04): a button per variant of a modal whose text depends on the device -- Welcome with the Auto-Lock note (iPhone before iOS 18.4), Welcome, About card with the Home Screen FYI (phone/tablet browser), About card, and the new-version banner (its Update Now shows Updating… for a moment, no reload) -- which closes the overlay and shows it, saving nothing.
 - **Session** -- live audio state, session type and suspend/resume buttons, the temporary "First click after a resume" slider (saved), and recent audio events (from the Dynamic Island investigation, docs/dynamic-island-investigation.md).
 
 The Volume Debug Overlay was removed the same day (its bug was resolved).

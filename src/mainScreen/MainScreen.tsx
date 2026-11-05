@@ -49,6 +49,7 @@ import { hasSoundPending, soundPending } from './soundPending';
 import { usePendingTransition } from './usePendingTransition';
 import { useQueueLog } from './useQueueLog';
 import { DebugOverlay } from '../debug/overlay/DebugOverlay';
+import { PREVIEW_UPDATE_BANNER_EVENT } from '../pwa/checkForUpdate';
 import { LogsPage } from '../debug/overlay/LogsPage';
 import { QueuePage } from '../debug/overlay/QueuePage';
 import { TipsPage, type ModalPreview, type TipCounter } from '../debug/overlay/TipsPage';
@@ -428,6 +429,15 @@ export function MainScreen() {
         setDebugOverlayOpen(false);
         setAboutTipPreview(true);
         setShowAbout(true);
+      },
+    },
+    {
+      label: 'New version banner',
+      description:
+        'When an update has downloaded (and not while Settings > Check for Update shows). Update Now here shows Updating… for a moment, with no reload.',
+      onShow: () => {
+        setDebugOverlayOpen(false);
+        window.dispatchEvent(new Event(PREVIEW_UPDATE_BANNER_EVENT));
       },
     },
     {

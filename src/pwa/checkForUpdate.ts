@@ -7,6 +7,11 @@ import { info } from '../debug/log';
 export const APPLY_UPDATE_EVENT = 'm4t:apply-update';
 export const DISMISS_UPDATE_EVENT = 'm4t:dismiss-update';
 export const UPDATE_PAGE_EVENT = 'm4t:update-page';
+// The Debug Overlay's Tips page: show the new-version banner with no update
+// waiting (PwaUpdatePrompt.tsx), to check its look on a device.
+export const PREVIEW_UPDATE_BANNER_EVENT = 'm4t:preview-update-banner';
+// How long the preview's Update Now shows Updating… before it goes away.
+export const PREVIEW_UPDATING_MS = 2500;
 
 // How long Settings > Check for Update waits for a found version to finish
 // downloading before calling it a failed check.

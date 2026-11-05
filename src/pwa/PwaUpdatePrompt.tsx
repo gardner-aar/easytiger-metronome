@@ -4,6 +4,8 @@ import { error as logError, info } from '../debug/log';
 import {
   APPLY_UPDATE_EVENT,
   DISMISS_UPDATE_EVENT,
+  PREVIEW_UPDATE_BANNER_EVENT,
+  PREVIEW_UPDATING_MS,
   UPDATE_PAGE_EVENT,
 } from './checkForUpdate';
 import { UPDATE_KEY_EVENT } from './updateKey';
@@ -92,6 +94,26 @@ export function PwaUpdatePrompt() {
 
   // The banner's Updating… state, from Update Now (or R) until the reload.
   const [updating, setUpdating] = useState(false);
+  // The Debug Overlay's preview: the banner with no update waiting. Its
+  // Update Now shows Updating… for a moment and goes away, no reload.
+  const [preview, setPreview] = useState(false);
+  useEffect(() => {
+    const onPreview = () => {
+      info('[PWA] update banner preview');
+      setUpdating(false);
+      setPreview(true);
+    };
+    window.addEventListener(PREVIEW_UPDATE_BANNER_EVENT, onPreview);
+    return () => window.removeEventListener(PREVIEW_UPDATE_BANNER_EVENT, onPreview);
+  }, []);
+  useEffect(() => {
+    if (!preview || !updating) return;
+    const timer = setTimeout(() => {
+      setUpdating(false);
+      setPreview(false);
+    }, PREVIEW_UPDATING_MS);
+    return () => clearTimeout(timer);
+  }, [preview, updating]);
 
   async function handleReload() {
     setUpdating(true);
@@ -182,7 +204,7 @@ export function PwaUpdatePrompt() {
   // (UpdatePage.tsx), since 2026-11-05 (until then "A new version is
   // available." with Reload and ×). Still a bar, not a card: it comes up by
   // itself, maybe mid-lesson, so it never covers the metronome.
-  if (needRefresh && !updatePageOpen) {
+  if ((needRefresh || preview) && !updatePageOpen) {
     return (
       <div className="pwa-banner" role="status">
         {updating ? (
@@ -194,10 +216,21 @@ export function PwaUpdatePrompt() {
           <>
             <span className="pwa-banner__text">A new version is ready</span>
             <div className="pwa-banner__actions">
-              <button type="button" className="pwa-banner__btn pwa-banner__btn--primary" onClick={handleReload}>
+              <button
+                type="button"
+                className="pwa-banner__btn pwa-banner__btn--primary"
+                onClick={() => (preview && !needRefresh ? setUpdating(true) : void handleReload())}
+              >
                 Update Now
               </button>
-              <button type="button" className="pwa-banner__btn" onClick={() => setNeedRefresh(false)}>
+              <button
+                type="button"
+                className="pwa-banner__btn"
+                onClick={() => {
+                  setNeedRefresh(false);
+                  setPreview(false);
+                }}
+              >
                 Later
               </button>
             </div>
