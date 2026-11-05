@@ -5,19 +5,24 @@
   top: calc(12px + env(safe-area-inset-top));
   z-index: 100;
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  background: var(--inverse-bg);
-  color: var(--inverse-fg);
-  padding: 12px 14px;
-  border-radius: 14px;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.25);
+  gap: 10px 12px;
+  /* The page's colors, like Settings > Check for Update (until 2026-11-05 the
+     inverse colors of a toast). */
+  background: var(--bg);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  padding: 12px 12px 12px 16px;
+  border-radius: 16px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .pwa-banner__text {
-  font-size: 14px;
-  font-weight: 600;
+  flex: 1 1 auto;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .pwa-banner__actions {
@@ -25,28 +30,51 @@
   align-items: center;
   gap: 8px;
   flex-shrink: 0;
+  margin-left: auto;
 }
 
-.pwa-banner__reload {
-  border: none;
+/* .settings-check__btn's look (SettingsSheet.css), sized for a bar. */
+.pwa-banner__btn {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pwa-banner__btn--primary {
+  border-color: var(--accent);
   background: var(--accent);
   color: var(--on-accent);
-  font-size: 13px;
   font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 999px;
-  cursor: pointer;
 }
 
-.pwa-banner__dismiss {
-  border: none;
-  background: none;
-  color: var(--inverse-fg);
-  opacity: 0.7;
-  font-size: 20px;
-  line-height: 1;
-  padding: 4px 6px;
-  cursor: pointer;
+/* .settings-check__spinner's, smaller. */
+.pwa-banner__spinner {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  animation: pwaBannerSpin 0.9s linear infinite;
+}
+
+.pwa-banner__spinner + .pwa-banner__text {
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+}
+
+@keyframes pwaBannerSpin {
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 .pwa-toast {

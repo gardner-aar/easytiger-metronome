@@ -90,10 +90,10 @@ export function UpdatePage({ headerSlot, onBack, onDone, isOpen }: PageProps & {
         {status === 'found' && (
           <>
             <p className="settings-check__title">A new version is ready</p>
-            <p className="settings-check__text">
-              It takes a few seconds and keeps your settings. Not now? It starts by itself the next time EasyTiger
-              is closed and opened again.
-            </p>
+            {/* (Until 2026-11-05 also "Not now? It starts by itself the next time
+                EasyTiger is closed and opened again": true -- the waiting version
+                takes over once it's fully closed -- but confusing.) */}
+            <p className="settings-check__text">It takes a few seconds and keeps your settings.</p>
             <button type="button" className="settings-check__btn settings-check__btn--primary" onClick={updateNow}>
               Update Now
             </button>

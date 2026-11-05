@@ -24,8 +24,9 @@ function sleep(ms: number): Promise<void> {
 
 // Per CLAUDE.md: registerType 'prompt', not silent auto-update -- a new
 // deploy shouldn't swap the app out from under a teacher mid-lesson. This
-// banner is the only way the update actually gets applied; closing it just
-// hides the banner; the new version installs next full reload/relaunch.
+// banner's Update Now (or the Update page's, through it) is the only way the
+// update gets applied; Later just hides the banner; the new version takes
+// over on the next full reload/relaunch.
 //
 // Deliberately no persistent listener driving the reload (e.g. on
 // navigator.serviceWorker's 'controllerchange') -- testing with
@@ -89,7 +90,11 @@ export function PwaUpdatePrompt() {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
+  // The banner's Updating… state, from Update Now (or R) until the reload.
+  const [updating, setUpdating] = useState(false);
+
   async function handleReload() {
+    setUpdating(true);
     await updateServiceWorker(true);
     // Wait for the waiting worker to actually clear (skipWaiting having
     // taken effect) instead of guessing a fixed delay -- activation timing
@@ -106,7 +111,7 @@ export function PwaUpdatePrompt() {
   }
 
   // The R shortcut (updateKey.ts). One key, two meanings, never ambiguous:
-  // - banner showing: Reload, exactly like its button (the only way R
+  // - banner showing: Update Now, exactly like its button (the only way R
   //   reloads -- so it can't swap the app out when you didn't see a banner);
   // - a new version already waiting but its banner was dismissed: show the
   //   banner again rather than reload;
@@ -173,23 +178,31 @@ export function PwaUpdatePrompt() {
     return () => clearTimeout(timer);
   }, [keyToast]);
 
+  // The same words, buttons and Updating… as Settings > Check for Update
+  // (UpdatePage.tsx), since 2026-11-05 (until then "A new version is
+  // available." with Reload and ×). Still a bar, not a card: it comes up by
+  // itself, maybe mid-lesson, so it never covers the metronome.
   if (needRefresh && !updatePageOpen) {
     return (
-      <div className="pwa-banner">
-        <span className="pwa-banner__text">A new version is available.</span>
-        <div className="pwa-banner__actions">
-          <button type="button" className="pwa-banner__reload" onClick={handleReload}>
-            Reload
-          </button>
-          <button
-            type="button"
-            className="pwa-banner__dismiss"
-            onClick={() => setNeedRefresh(false)}
-            aria-label="Dismiss"
-          >
-            &times;
-          </button>
-        </div>
+      <div className="pwa-banner" role="status">
+        {updating ? (
+          <>
+            <span className="pwa-banner__spinner" aria-hidden="true" />
+            <span className="pwa-banner__text">Updating…</span>
+          </>
+        ) : (
+          <>
+            <span className="pwa-banner__text">A new version is ready</span>
+            <div className="pwa-banner__actions">
+              <button type="button" className="pwa-banner__btn pwa-banner__btn--primary" onClick={handleReload}>
+                Update Now
+              </button>
+              <button type="button" className="pwa-banner__btn" onClick={() => setNeedRefresh(false)}>
+                Later
+              </button>
+            </div>
+          </>
+        )}
       </div>
     );
   }

@@ -40,7 +40,7 @@ The BPM Dial's drag/tap logic uses real elapsed time (`RELEASE_LOOKBACK_MS`, `HI
 ## Setup recipes
 
 - **Seeding settings: unload the app page first.** Writing `localStorage` then reloading an iframe still running the app can lose the write: the old page's debounced save (MainScreen's `persistedSnapshot`) can fire before it unloads and write its own state back (a whole test once ran with the setting under test silently off). Point the iframe at `about:blank`, wait, write `localStorage`, then load `/`; do the same before restoring the backup at the end.
-- **In dev, the PWA "A new version is available" banner covers the top row** (Visual pill, gear) in every freshly loaded iframe. Dismiss it (its non-Reload button) before screenshots or clicks there -- it isn't a layout bug.
+- **In dev, the PWA "A new version is ready" banner covers the top row** (Visual pill, gear) in every freshly loaded iframe. Dismiss it (its Later button) before screenshots or clicks there -- it isn't a layout bug.
 - **Phone sizes: use iframes, not `resize_window`** (which didn't change `innerWidth`). Replace the tab's body with same-origin `<iframe src="/">`s at e.g. 390x844 and 375x667 (iPhone SE), wait for them to load, then drive and measure via `iframe.contentWindow.document`.
 - **Sheets won't finish their CSS slide-in** (transitions stall like rAF). To screenshot one, set its `.sheet-overlay__slider` to `transition: none; transform: none`; for measurements subtract the slider's current translate (panel bottom minus overlay bottom) to get its resting position -- the same math `BPMKeypadSheet.tsx`'s anchor spacer uses.
 - Driving Settings: DOM `.click()` on `.settings-row` buttons is more reliable than `computer` clicks.
