@@ -355,6 +355,10 @@ export function InstallGuide({ guide, thisDevice, onClose, onMarkAdded }: Instal
             </section>
           </>
         )}
+        {/* The bottom's own snap point: without one, a scroll to the end
+            snapped back up to the last step and hid the last lines (Home
+            Screen version, 2026-11-04). */}
+        <div className="install-guide__end" aria-hidden="true" />
       </div>
     </div>
   );

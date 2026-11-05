@@ -19,8 +19,11 @@
   background: var(--bg);
   color: var(--text-primary);
   /* Its height for the pinned header, which scroll-padding keeps steps
-     clear of when they snap to the top. */
-  --guide-pinned: 80px;
+     clear of when they snap to the top. The safe-area inset is 0 in Safari;
+     in the Home Screen version the guide runs up behind the status bar and
+     Dynamic Island, so the header sits below them (2026-11-04: the ✕ was
+     under the clock and couldn't be tapped). */
+  --guide-pinned: calc(80px + env(safe-area-inset-top));
 }
 
 .install-guide__scroll {
@@ -34,7 +37,13 @@
      scroll ends near one, so reading through stays free. */
   scroll-snap-type: y proximity;
   scroll-padding-top: var(--guide-pinned);
-  padding: 0 16px calc(24px + env(safe-area-inset-bottom));
+  padding: 0 max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left));
+}
+
+/* The bottom padding, as an element that's also a snap point (see the TSX). */
+.install-guide__end {
+  height: calc(24px + env(safe-area-inset-bottom));
+  scroll-snap-align: end;
 }
 
 /* The title and the one-line summary stay at the top, the part of the page
@@ -44,8 +53,9 @@
   top: 0;
   z-index: 1;
   min-height: var(--guide-pinned);
-  margin: 0 -16px;
-  padding: 4px 16px 8px;
+  margin: 0 calc(-1 * max(16px, env(safe-area-inset-right))) 0 calc(-1 * max(16px, env(safe-area-inset-left)));
+  padding: calc(4px + env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 8px
+    max(16px, env(safe-area-inset-left));
   background: var(--bg);
   border-bottom: 1px solid var(--border);
 }
