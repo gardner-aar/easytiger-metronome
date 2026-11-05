@@ -1,14 +1,8 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { CloseIcon, MoreIcon, ShareIcon } from '../components/icons';
 import { info } from '../debug/log';
-import { GUIDES, type Guide } from './guides';
-import {
-  isIPad,
-  promptInstall,
-  safariMajorVersion,
-  useCanPromptInstall,
-  useInstalledThisSession,
-} from './installContext';
+import { GUIDES } from './guides';
+import { isIPad, safariMajorVersion } from './installContext';
 import { MarkAdded } from './MarkAdded';
 import {
   AddDialogPicture,
@@ -17,7 +11,7 @@ import {
   ScrollToAddPicture,
   ShareButtonPicture,
 } from './installPictures';
-import { AndroidSteps, DesktopSteps, InAppBrowserSteps, IosOtherBrowserSteps } from './writtenSteps';
+import { GoodToKnow } from './WrittenGuide';
 import './InstallSteps.css';
 import './InstallGuide.css';
 
@@ -106,56 +100,46 @@ function Summary({ moreMenu }: { moreMenu: boolean }) {
 }
 
 interface InstallGuideProps {
-  // Which guide (guides.ts), picked in Settings > Add to Home Screen (Guides).
-  guide: Guide;
-  // It's this device's guide: only then the Install button, "Did it work?"
-  // and "Is the tiger on your Home Screen?".
+  // It's this device's guide: only then "Did it work?" and "Is the tiger on
+  // your Home Screen?".
   thisDevice: boolean;
   onClose: () => void;
   onMarkAdded: () => void;
 }
 
-// The install guide (2026-10-25, docs/install-onboarding-plan.md step 3): one
-// device's steps, full screen. Opened from a guide in Settings > Add to Home
+// The iPhone and iPad Safari guide (2026-10-25, docs/install-onboarding-plan.md
+// step 3), full screen with pictures. Opened from Settings > Add to Home
 // Screen (Guides) -- over the sheet, which stays on the list so closing this
 // goes back to it -- and from the post-install screen's "Show the steps
-// again" (this device's guide).
+// again" in iOS Safari. (The other guides are short and written: a Settings
+// page, WrittenGuide.tsx, since 2026-11-04.)
 //
-// iOS Safari: its steps on one screen that scrolls, with pictures. Not one
+// Its steps on one screen that scrolls, with pictures. Not one
 // step per swipe page: a swipe (any touch on the page) closes Safari's ⋯
 // menu, so paging between steps while following them didn't work on an
 // iPhone. Instead the person scrolls whichever step they're on to the top --
 // steps snap there gently -- and a one-line summary of every tap stays pinned
 // at the top. Safari's ⋯ menu and share sheet come up from the bottom; only
 // about the top 115px of our page shows above the share sheet, which is what
-// the pinned header is sized for. The other guides are written steps
-// (writtenSteps.tsx).
+// the pinned header is sized for.
 //
-// "Did it work?": adding to the Home Screen leaves the browser, so a page that
-// was hidden while this device's guide was open asks on its return (where
-// adding is done by hand: iOS, and Android without Chrome's dialog). Yes marks
+// "Did it work?": adding to the Home Screen leaves Safari, so a page that was
+// hidden while this was open (on this device) asks on its return. Yes marks
 // it, and from then on the website opens to the post-install screen -- the
 // moment someone would otherwise add a second copy (iOS can't tell a website
 // that a Home Screen copy exists).
-export function InstallGuide({ guide, thisDevice, onClose, onMarkAdded }: InstallGuideProps) {
-  const canPrompt = useCanPromptInstall() && thisDevice;
-  const installedNow = useInstalledThisSession();
+export function InstallGuide({ thisDevice, onClose, onMarkAdded }: InstallGuideProps) {
   const [screens, setScreens] = useState<Screens>(detectScreens);
   const [ipad] = useState(() => isIPad());
   const [checking, setChecking] = useState(false);
   const scrollRef = useRef<HTMLDivElement | null>(null);
   const steps = stepsFor(screens, ipad);
   const moreMenu = screens === 'ios26' && !ipad;
-  const safari = guide === 'ios-safari';
-  const ios = safari || guide === 'ios-other-browser';
-  const { title, detail } = GUIDES.find((g) => g.guide === guide) ?? GUIDES[0];
-  // Where adding to the Home Screen happens by hand (with Chrome's own dialog,
-  // Android reports the install itself: appinstalled).
-  const markable =
-    thisDevice && (safari || guide === 'ios-other-browser' || (guide === 'android' && !canPrompt));
+  const { title, detail } = GUIDES[0];
+  const markable = thisDevice;
 
   useEffect(() => {
-    info(`[install] guide opened (${guide}${thisDevice ? ', this device' : ''}, ${screens}${ipad ? ', iPad' : ''})`);
+    info(`[install] guide opened (ios-safari${thisDevice ? ', this device' : ''}, ${screens}${ipad ? ', iPad' : ''})`);
     // Once per opening; a switch to the other set logs its own line.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -208,11 +192,6 @@ export function InstallGuide({ guide, thisDevice, onClose, onMarkAdded }: Instal
     scrollRef.current?.scrollTo({ top: 0 });
   }
 
-  async function handleInstall() {
-    const outcome = await promptInstall();
-    info(`[install] prompt from the guide: ${outcome}`);
-  }
-
   const pictureSteps = (
     <ol className="install-guide__steps">
       {steps.map((step, i) => (
@@ -238,12 +217,12 @@ export function InstallGuide({ guide, thisDevice, onClose, onMarkAdded }: Instal
       <div className="install-guide__scroll" ref={scrollRef}>
         <div className="install-guide__pinned">
           <div className="install-guide__head">
-            <h2 className="install-guide__title">{guide === 'desktop' ? 'Install on a Computer' : 'Add to Home Screen'}</h2>
+            <h2 className="install-guide__title">Add to Home Screen</h2>
             <button type="button" className="install-guide__close" onClick={onClose} aria-label="Close">
               <CloseIcon />
             </button>
           </div>
-          {safari && !checking && <Summary moreMenu={moreMenu} />}
+          {!checking && <Summary moreMenu={moreMenu} />}
         </div>
 
         {checking ? (
@@ -265,93 +244,32 @@ export function InstallGuide({ guide, thisDevice, onClose, onMarkAdded }: Instal
               <p className="install-guide__which">
                 {title} <span className="install-guide__which-detail">· {detail}</span>
               </p>
-              <p className="install-guide__lead">
-                {guide === 'desktop'
-                  ? 'EasyTiger is made for a phone or tablet, but a computer can install it too: it opens in its own window and works without internet.'
-                  : 'Gives EasyTiger its own icon, like an app. No App Store, nothing to buy. Works without internet.'}
-              </p>
             </div>
 
-            {installedNow && thisDevice && (
-              <p className="install-done">Installed -- open it from your Home Screen or app list.</p>
-            )}
-            {canPrompt && (
-              <button type="button" className="settings-update__btn install-now install-guide__install" onClick={handleInstall}>
-                {guide === 'desktop' ? 'Install on This Computer' : 'Install'}
-              </button>
-            )}
-
-            {safari && pictureSteps}
-            {!safari && (
-              <section className="install-guide__section">
-                {guide === 'ios-other-browser' && (
-                  <>
-                    <IosOtherBrowserSteps />
-                    <p className="install-guide__sub">Safari works best on an iPhone or iPad.</p>
-                  </>
-                )}
-                {guide === 'android' && !canPrompt && <AndroidSteps />}
-                {guide === 'android' && canPrompt && (
-                  <p className="install-guide__sub">Tap Install above, or use the browser's menu: Install app.</p>
-                )}
-                {guide === 'in-app-browser' && <InAppBrowserSteps />}
-                {guide === 'desktop' && <DesktopSteps thisDevice={thisDevice} />}
-              </section>
-            )}
+            {pictureSteps}
 
             {markable && <MarkAdded onMarkAdded={onMarkAdded} />}
 
             <section className="install-guide__trouble">
-              {safari && (
-                <>
-                  <h3 className="install-guide__trouble-title">Trouble?</h3>
-                  <ul className="install-guide__list">
-                    {moreMenu && (
-                      <li>
-                        <b>No ⋯ button?</b> Tap <b>Share</b> instead: the square with an arrow.
-                      </li>
-                    )}
-                    <li>
-                      <b>Add to Home Screen not in the list?</b> Tap <b>View More</b> (the last round button) or{' '}
-                      <b>Edit Actions</b> at the bottom of the list, and add it there.
-                    </li>
-                    <li>
-                      <b>Your screens look different?</b>{' '}
-                      <button type="button" className="install-guide__link" onClick={switchScreens}>
-                        {screens === 'ios26' ? 'Show the steps for iOS 16-18' : 'Show the steps for iOS 26'}
-                      </button>
-                    </li>
-                  </ul>
-                </>
-              )}
-              <h3 className="install-guide__trouble-title install-guide__good-to-know">Good to know</h3>
+              <h3 className="install-guide__trouble-title">Trouble?</h3>
               <ul className="install-guide__list">
-                <li>
-                  <b>Open it once with the internet on</b> after adding it, so it can save itself for offline use.
-                </li>
-                {/* iOS keeps a Home Screen copy's storage apart; Android and a
-                    computer share the website's. */}
-                {ios && (
+                {moreMenu && (
                   <li>
-                    <b>Your settings start fresh</b> on the Home Screen: it keeps its own, separate from the website's.
-                  </li>
-                )}
-                {ios && (
-                  <li>
-                    <b>No sound on an older iPhone (iOS 16)?</b> Check that it isn't on silent (the Ring/Silent
-                    switch). Newer iPhones play it either way.
+                    <b>No ⋯ button?</b> Tap <b>Share</b> instead: the square with an arrow.
                   </li>
                 )}
                 <li>
-                  <b>Updates</b> show up as a &ldquo;new version&rdquo; banner. It never changes in the middle of a
-                  lesson.
+                  <b>Add to Home Screen not in the list?</b> Tap <b>View More</b> (the last round button) or{' '}
+                  <b>Edit Actions</b> at the bottom of the list, and add it there.
                 </li>
-                {guide !== 'desktop' && (
-                  <li>
-                    <b>To remove it</b>, press and hold its icon, like any app.
-                  </li>
-                )}
+                <li>
+                  <b>Your screens look different?</b>{' '}
+                  <button type="button" className="install-guide__link" onClick={switchScreens}>
+                    {screens === 'ios26' ? 'Show the steps for iOS 16-18' : 'Show the steps for iOS 26'}
+                  </button>
+                </li>
               </ul>
+              <GoodToKnow guide="ios-safari" />
             </section>
           </>
         )}

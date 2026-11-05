@@ -160,12 +160,6 @@
   color: var(--text-secondary);
 }
 
-.install-guide__lead {
-  margin: 6px 0 0;
-  font-size: 15px;
-  line-height: 1.45;
-}
-
 /* The steps as a timeline: a numbered circle per step, joined by a vertical
    line down to the next, so each step reads as its own block. */
 .install-guide__steps {
@@ -266,6 +260,10 @@
 .install-guide__trouble-title {
   margin: 0 0 8px;
   font-size: 16px;
+}
+
+.install-guide__trouble .install-good {
+  margin-top: 20px;
 }
 
 .install-guide__list {
@@ -383,18 +381,4 @@
   fill: none;
   stroke: var(--accent);
   stroke-width: 2.5;
-}
-
-/* Every guide but iOS Safari's: its written steps (writtenSteps.tsx). */
-.install-guide__section {
-  margin-top: 20px;
-}
-
-.install-guide__install {
-  align-self: flex-start;
-  margin-top: 16px;
-}
-
-.install-guide__good-to-know:not(:first-child) {
-  margin-top: 20px;
 }

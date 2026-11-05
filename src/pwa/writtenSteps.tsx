@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { MoreIcon, ShareIcon } from '../components/icons';
 
-// The install guide's written steps (InstallGuide.tsx) for every guide but iOS
-// Safari's, which has pictures. Moved here from Settings > Add to Home
+// The written guides' steps (WrittenGuide.tsx), every guide but iOS Safari's,
+// which has pictures (InstallGuide.tsx). Moved here from Settings > Add to Home
 // Screen's own page, removed 2026-11-04 (the guide is now the one place).
 
 // A picture of another app's button, inline in a step.
@@ -86,7 +86,7 @@ export function DesktopSteps({ thisDevice }: { thisDevice: boolean }) {
         <li>From then on, open EasyTiger from its own icon: the Dock, the Start menu or your apps.</li>
       </ol>
       {thisDevice && (
-        <p className="install-guide__sub">
+        <p className="written-guide__note">
           For a phone instead: tap the tiger at the top and scan its QR code with the phone's camera, or open{' '}
           <b>{window.location.host}</b> on the phone.
         </p>

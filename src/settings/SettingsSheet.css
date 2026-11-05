@@ -264,6 +264,13 @@
   color: var(--text-primary);
 }
 
+/* GuidePage.tsx: which guide it is. */
+.settings-guide-which {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
 /* This device's guide, first and outlined in the accent. */
 .settings-list--mine {
   border: 2px solid var(--accent);

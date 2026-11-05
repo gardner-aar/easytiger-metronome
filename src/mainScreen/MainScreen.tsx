@@ -188,12 +188,16 @@ export function MainScreen() {
   // A digit key opens the keypad with that digit already typed.
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  // The install guide (InstallGuide.tsx): a guide picked in Settings > Add to
-  // Home Screen (Guides), over the sheet, or this device's from the
-  // post-install screen. thisDevice: only then can it offer Install or ask
-  // "Did it work?".
-  const [installGuide, setInstallGuide] = useState<{ guide: Guide; thisDevice: boolean } | null>(null);
+  // The iOS Safari guide (InstallGuide.tsx), full screen: from Settings > Add
+  // to Home Screen (Guides), over the sheet, or the post-install screen.
+  // thisDevice: only then does it ask "Did it work?". (The other guides are a
+  // Settings page; guideRequest opens Settings onto one.)
+  const [installGuide, setInstallGuide] = useState<{ thisDevice: boolean } | null>(null);
   const isInstallGuideOpen = installGuide !== null;
+  const [guideRequest, setGuideRequest] = useState<{
+    guide: Exclude<Guide, 'ios-safari'>;
+    thisDevice: boolean;
+  } | null>(null);
 
   // Settings > Color. data-anim-hue on the animation area; left unset when
   // it's the same Color as the page's, so it simply follows it.
@@ -945,7 +949,9 @@ export function MainScreen() {
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-            onOpenGuide={(guide, thisDevice) => setInstallGuide({ guide, thisDevice })}
+            onOpenSafariGuide={(thisDevice) => setInstallGuide({ thisDevice })}
+            onMarkAdded={handleMarkAdded}
+            guideRequest={guideRequest}
           />
         )}
       </Sheet>
@@ -974,13 +980,18 @@ export function MainScreen() {
           onShowStepsAgain={() => {
             info('[install] post-install screen: show the steps again');
             setInstallMarkedAt(null);
-            setInstallGuide({ guide: guideFor(installContext) ?? 'ios-safari', thisDevice: true });
+            const guide = guideFor(installContext) ?? 'ios-safari';
+            if (guide === 'ios-safari') {
+              setInstallGuide({ thisDevice: true });
+            } else {
+              setGuideRequest({ guide, thisDevice: true });
+              setSettingsSheetOpen(true);
+            }
           }}
         />
       )}
       {installGuide && (
         <InstallGuide
-          guide={installGuide.guide}
           thisDevice={installGuide.thisDevice}
           onClose={() => setInstallGuide(null)}
           onMarkAdded={handleMarkAdded}

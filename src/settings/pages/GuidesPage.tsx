@@ -22,9 +22,10 @@ function GuideRow({ guide, onOpen }: { guide: (typeof GUIDES)[number]; onOpen: (
 // Settings > Add to Home Screen (Guides) (2026-11-04): every device's guide,
 // in every version, the same list everywhere -- a teacher may look one up to
 // help a student whose phone differs from theirs. This device's guide comes
-// first, under its own heading and outlined in the accent. A guide opens full
-// screen over the sheet (InstallGuide.tsx); the sheet stays here, so closing
-// the guide comes back to this list.
+// first, under its own heading and outlined in the accent. iOS Safari's guide
+// opens full screen over the sheet (InstallGuide.tsx), which stays here, so
+// closing it comes back to this list; the others are a page below this one
+// (GuidePage.tsx).
 export function GuidesPage({
   headerSlot,
   onBack,
@@ -49,7 +50,7 @@ export function GuidesPage({
         </div>
       ) : (
         <p className="settings-hint">
-          Gives EasyTiger its own icon, like an app. Optional, free, and it works without internet.
+          You can add EasyTiger to your Home Screen with its own icon. Optional.
         </p>
       )}
       {mineRow && (
