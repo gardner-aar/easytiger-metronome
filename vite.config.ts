@@ -82,5 +82,8 @@ export default defineConfig({
     // than assuming everyone's on the latest. VERCEL_GIT_COMMIT_SHA is only
     // set during Vercel's build step; local dev/builds fall back to 'local'.
     __BUILD_SHA__: JSON.stringify((process.env.VERCEL_GIT_COMMIT_SHA ?? 'local').slice(0, 7)),
+    // When it was built, for Settings > Check for Update's "Version" line: a
+    // date means something to a teacher, a commit hash doesn't.
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
   },
 })

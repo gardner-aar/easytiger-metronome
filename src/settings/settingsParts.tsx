@@ -129,10 +129,21 @@ export function InfoHeading({ title, children }: { title: string; children: Reac
 
 // A row that opens another page: the label, an optional current value, and a
 // chevron. Inside a <ul className="settings-list">.
-export function NavRow({ label, value, onClick }: { label: string; value?: string; onClick: () => void }) {
+export function NavRow({
+  label,
+  value,
+  title,
+  onClick,
+}: {
+  label: string;
+  value?: string;
+  // A tooltip (a shortcut hint, useShortcutTitle).
+  title?: string;
+  onClick: () => void;
+}) {
   return (
     <li>
-      <button type="button" className="settings-row" onClick={onClick}>
+      <button type="button" className="settings-row" title={title} onClick={onClick}>
         <span>{label}</span>
         {value === undefined ? (
           <ChevronRightIcon className="settings-row__chevron" />

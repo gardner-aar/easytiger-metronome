@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { MoreIcon, ShareIcon } from '../components/icons';
 
-// The install guide's written steps (InstallGuide.tsx) for everywhere but iOS
-// Safari, which gets the pictures. Moved here from Settings > Add to Home
+// The install guide's written steps (InstallGuide.tsx) for every guide but iOS
+// Safari's, which has pictures. Moved here from Settings > Add to Home
 // Screen's own page, removed 2026-11-04 (the guide is now the one place).
 
 // A picture of another app's button, inline in a step.
@@ -60,19 +60,37 @@ export function InAppBrowserSteps() {
         </Glyph>{' '}
         and choose <b>Open in Safari</b> (iPhone) or <b>Open in browser</b> (Android).
       </li>
-      <li>Then follow the steps for your phone below.</li>
+      <li>
+        Then follow the guide for your phone there: <b>Settings</b> › <b>Add to Home Screen (Guides)</b>.
+      </li>
     </ol>
   );
 }
 
-export function DesktopSteps() {
+// "Desktop may say Install" (src/pwa/CLAUDE.md): it's Chrome's own word.
+export function DesktopSteps({ thisDevice }: { thisDevice: boolean }) {
   return (
-    <ol className="install-steps">
-      <li>
-        This metronome is made for a phone or tablet. On a computer, scan the QR code beside it with your phone's
-        camera, or open <b>{window.location.host}</b> on the phone.
-      </li>
-      <li>Then follow the steps for that phone below.</li>
-    </ol>
+    <>
+      <ol className="install-steps">
+        <li>
+          <b>Chrome or Edge:</b> click <b>Install</b> at the right end of the address bar, or look for{' '}
+          <b>Install</b> in the browser's menu{' '}
+          <Glyph>
+            <MoreIcon vertical />
+          </Glyph>
+          .
+        </li>
+        <li>
+          <b>Safari on a Mac:</b> choose <b>File</b> › <b>Add to Dock</b>.
+        </li>
+        <li>From then on, open EasyTiger from its own icon: the Dock, the Start menu or your apps.</li>
+      </ol>
+      {thisDevice && (
+        <p className="install-guide__sub">
+          For a phone instead: tap the tiger at the top and scan its QR code with the phone's camera, or open{' '}
+          <b>{window.location.host}</b> on the phone.
+        </p>
+      )}
+    </>
   );
 }

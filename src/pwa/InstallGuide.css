@@ -4,14 +4,16 @@
 
 /* The whole screen: absolute inside .main-screen (--app-height), never
    position: fixed (the viewport-height rules, src/mainScreen/CLAUDE.md).
-   z-index 44: over the app, under the sheets (50). */
+   z-index 51: over the sheets (50), since it opens from Settings, which stays
+   open underneath on its list of guides; under the website's bottom line
+   (52, MainScreen.css). */
 .install-guide {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 44;
+  z-index: 51;
   display: flex;
   flex-direction: column;
   background: var(--bg);
@@ -136,8 +138,20 @@
   scroll-margin-top: var(--guide-pinned);
 }
 
-.install-guide__lead {
+/* Which guide this is (guides.ts). */
+.install-guide__which {
   margin: 14px 0 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.install-guide__which-detail {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.install-guide__lead {
+  margin: 6px 0 0;
   font-size: 15px;
   line-height: 1.45;
 }
@@ -361,19 +375,9 @@
   stroke-width: 2.5;
 }
 
-/* Outside iOS Safari: this device's written steps, then the other phones'
-   (the iPhone pictures, Android's steps). */
+/* Every guide but iOS Safari's: its written steps (writtenSteps.tsx). */
 .install-guide__section {
-  margin-top: 24px;
-}
-
-.install-guide__section-title {
-  margin: 0 0 10px;
-  font-size: 16px;
-}
-
-.install-guide__section .install-guide__steps {
-  margin-top: 0;
+  margin-top: 20px;
 }
 
 .install-guide__install {

@@ -4,14 +4,19 @@ import { useSettingsKeyboardNav } from '../keyboard/useSettingsKeyboardNav';
 import type { StayAwakeMinutes } from '../pwa/screenWakeLock';
 import type { ColorName, Vividness } from './explorerPalettes';
 import type { Theme } from './theme';
+import type { Guide } from '../pwa/guides';
 import { AdvancedPage } from './pages/AdvancedPage';
+import { GuidesPage } from './pages/GuidesPage';
 import { RestoreDefaultsPage } from './pages/RestoreDefaultsPage';
 import { RootPage } from './pages/RootPage';
 import type { SettingsPage } from './pages/types';
+import { UpdatePage } from './pages/UpdatePage';
 import './SettingsSheet.css';
 
 // Each page's parent, for its Back button.
 const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
+  guides: 'root',
+  update: 'root',
   advanced: 'root',
   restoreDefaults: 'advanced',
 };
@@ -23,8 +28,10 @@ interface SettingsSheetProps {
   // into. See Sheet.tsx's own comment for why the header can't just live
   // in-flow (or sticky) inside the scrollable area.
   headerSlot: HTMLDivElement | null;
-  // Whether the Sheet is actually open (for its keyboard navigation).
+  // Whether the Sheet is actually open.
   isOpen: boolean;
+  // An install guide is open over the sheet: its keys are the guide's.
+  guideOpen: boolean;
   theme: Theme;
   onThemeChange: (theme: Theme) => void;
   mainColor: ColorName;
@@ -47,16 +54,17 @@ interface SettingsSheetProps {
   onKeyboardShortcutsChange: (on: boolean) => void;
   onOpenShortcutHelp: () => void;
   onRestoreAdvancedDefaults: () => void;
-  // Add to Home Screen: the install guide (src/pwa/InstallGuide.tsx).
-  onOpenInstallGuide: () => void;
+  // A guide from Add to Home Screen (Guides): the install guide
+  // (src/pwa/InstallGuide.tsx), over the sheet, which stays on the list.
+  onOpenGuide: (guide: Guide, thisDevice: boolean) => void;
 }
 
 // Settings: one page at a time (src/settings/pages/), each getting only what
 // it shows. This owns which page is open and the keyboard navigation.
 export function SettingsSheet(props: SettingsSheetProps) {
-  const { onClose, headerSlot, isOpen } = props;
+  const { onClose, headerSlot, isOpen, guideOpen } = props;
   const [page, setPage] = useState<SettingsPage>('root');
-  useSettingsKeyboardNav({ isOpen, page, headerSlot, onClose });
+  useSettingsKeyboardNav({ isOpen: isOpen && !guideOpen, page, headerSlot, onClose });
 
   if (page === 'root') {
     return (
@@ -75,13 +83,16 @@ export function SettingsSheet(props: SettingsSheetProps) {
         keyboardShortcuts={props.keyboardShortcuts}
         onKeyboardShortcutsChange={props.onKeyboardShortcutsChange}
         onOpenShortcutHelp={props.onOpenShortcutHelp}
-        onOpenInstallGuide={props.onOpenInstallGuide}
       />
     );
   }
 
   const nav = { headerSlot, onDone: onClose, onBack: () => setPage(PARENT[page]) };
   switch (page) {
+    case 'guides':
+      return <GuidesPage {...nav} onOpenGuide={props.onOpenGuide} />;
+    case 'update':
+      return <UpdatePage {...nav} isOpen={isOpen} />;
     case 'advanced':
       return (
         <AdvancedPage

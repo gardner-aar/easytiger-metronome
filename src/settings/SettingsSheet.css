@@ -214,13 +214,99 @@
   color: var(--text-secondary);
 }
 
-.settings-update {
+/* The top page's three rows (RootPage.tsx): each its own box, always all
+   three, always in this order, in every version (2026-11-04). */
+.settings-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* GuidesPage.tsx: a guide's name over its browsers. */
+.settings-guide__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.settings-guide__detail {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+/* This device's guide, first and outlined in the accent. */
+.settings-list--mine {
+  border: 2px solid var(--accent);
+}
+
+/* UpdatePage.tsx, laid out like iOS's Software Update: centered status, a
+   spinner while checking, then the buttons stacked full width. */
+.settings-check {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 10px;
+  padding: 24px 4px 8px;
+  text-align: center;
 }
 
+.settings-check__spinner {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  animation: settingsSpin 0.9s linear infinite;
+}
+
+@keyframes settingsSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.settings-check__title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.settings-check__text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.settings-check__text--small {
+  margin-top: 6px;
+  font-size: 12px;
+}
+
+.settings-check__btn {
+  width: 100%;
+  max-width: 320px;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--accent-text);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.settings-check__btn--primary {
+  margin-top: 8px;
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+/* Also the install guide's buttons (with .install-now). */
 .settings-update__btn {
   border: 1px solid var(--border);
   border-radius: 999px;
@@ -235,12 +321,6 @@
 .settings-update__btn:disabled {
   opacity: 0.6;
   cursor: default;
-}
-
-.settings-update__status {
-  text-align: center;
-  font-size: 11px;
-  color: var(--text-secondary);
 }
 
 .settings-toggle-row {
@@ -312,13 +392,6 @@
   text-align: center;
   font-size: 11px;
   color: var(--text-secondary);
-}
-
-.settings-version {
-  text-align: center;
-  font-size: 11px;
-  color: var(--text-secondary);
-  margin: -4px 0 0;
 }
 
 .settings-info-logs__hint {

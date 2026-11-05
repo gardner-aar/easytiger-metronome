@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { error as logError, info } from '../debug/log';
-import { SHOW_UPDATE_BANNER_EVENT } from './checkForUpdate';
+import {
+  APPLY_UPDATE_EVENT,
+  DISMISS_UPDATE_EVENT,
+  UPDATE_PAGE_EVENT,
+} from './checkForUpdate';
 import { UPDATE_KEY_EVENT } from './updateKey';
 import './PwaUpdatePrompt.css';
 
@@ -106,7 +110,7 @@ export function PwaUpdatePrompt() {
   //   reloads -- so it can't swap the app out when you didn't see a banner);
   // - a new version already waiting but its banner was dismissed: show the
   //   banner again rather than reload;
-  // - otherwise: check now, like Settings > Check for Updates, with a toast
+  // - otherwise: check now, like Settings > Check for Update, with a toast
   //   for the result. A found update brings up the banner through the
   //   normal onNeedRefresh path, and pressing R again reloads.
   const [keyToast, setKeyToast] = useState<string | null>(null);
@@ -144,11 +148,24 @@ export function PwaUpdatePrompt() {
     window.addEventListener(UPDATE_KEY_EVENT, onKey);
     return () => window.removeEventListener(UPDATE_KEY_EVENT, onKey);
   }, []);
-  // Settings > Check for Updates found a version already waiting (checkForUpdate.ts).
+  // Settings > Check for Update (UpdatePage.tsx) offers the same Reload as
+  // Update Now and Later as Update Later; while it shows, the banner stays
+  // hidden so it doesn't say the same thing over the sheet's header.
+  const [updatePageOpen, setUpdatePageOpen] = useState(false);
+  const onApplyRef = useRef<() => void>(() => {});
+  onApplyRef.current = () => void handleReload();
   useEffect(() => {
-    const onShow = () => setNeedRefresh(true);
-    window.addEventListener(SHOW_UPDATE_BANNER_EVENT, onShow);
-    return () => window.removeEventListener(SHOW_UPDATE_BANNER_EVENT, onShow);
+    const onApply = () => onApplyRef.current();
+    const onDismiss = () => setNeedRefresh(false);
+    const onPage = (e: Event) => setUpdatePageOpen((e as CustomEvent<boolean>).detail);
+    window.addEventListener(APPLY_UPDATE_EVENT, onApply);
+    window.addEventListener(DISMISS_UPDATE_EVENT, onDismiss);
+    window.addEventListener(UPDATE_PAGE_EVENT, onPage);
+    return () => {
+      window.removeEventListener(APPLY_UPDATE_EVENT, onApply);
+      window.removeEventListener(DISMISS_UPDATE_EVENT, onDismiss);
+      window.removeEventListener(UPDATE_PAGE_EVENT, onPage);
+    };
   }, [setNeedRefresh]);
   useEffect(() => {
     if (!keyToast || keyToast === 'Checking for updates…') return;
@@ -156,7 +173,7 @@ export function PwaUpdatePrompt() {
     return () => clearTimeout(timer);
   }, [keyToast]);
 
-  if (needRefresh) {
+  if (needRefresh && !updatePageOpen) {
     return (
       <div className="pwa-banner">
         <span className="pwa-banner__text">A new version is available.</span>

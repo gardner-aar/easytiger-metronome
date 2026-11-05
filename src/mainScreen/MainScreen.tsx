@@ -55,6 +55,7 @@ import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { AboutCard } from '../pwa/AboutCard';
+import { guideFor, type Guide } from '../pwa/guides';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { PostInstallScreen } from '../pwa/PostInstallScreen';
 import { WelcomeCard } from '../pwa/WelcomeCard';
@@ -187,8 +188,12 @@ export function MainScreen() {
   // A digit key opens the keypad with that digit already typed.
   const [keypadInitialDigits, setKeypadInitialDigits] = useState('');
   const [isShortcutHelpOpen, setShortcutHelpOpen] = useState(false);
-  // The install guide (InstallGuide.tsx): Settings > Add to Home Screen.
-  const [isInstallGuideOpen, setInstallGuideOpen] = useState(false);
+  // The install guide (InstallGuide.tsx): a guide picked in Settings > Add to
+  // Home Screen (Guides), over the sheet, or this device's from the
+  // post-install screen. thisDevice: only then can it offer Install or ask
+  // "Did it work?".
+  const [installGuide, setInstallGuide] = useState<{ guide: Guide; thisDevice: boolean } | null>(null);
+  const isInstallGuideOpen = installGuide !== null;
 
   // Settings > Color. data-anim-hue on the animation area; left unset when
   // it's the same Color as the page's, so it simply follows it.
@@ -423,7 +428,7 @@ export function MainScreen() {
     setInstallMarkedAt(Date.now());
     setPostInstallDismissed(false);
     setSettingsSheetOpen(false);
-    setInstallGuideOpen(false);
+    setInstallGuide(null);
   }
 
   const closeAbout = useCallback(() => setShowAbout(false), []);
@@ -911,6 +916,7 @@ export function MainScreen() {
             onClose={() => setSettingsSheetOpen(false)}
             headerSlot={headerSlot}
             isOpen={isSettingsSheetOpen}
+            guideOpen={isInstallGuideOpen}
             theme={theme}
             onThemeChange={setTheme}
             mainColor={mainColor}
@@ -939,10 +945,7 @@ export function MainScreen() {
             onKeyboardShortcutsChange={setKeyboardShortcuts}
             onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
-            onOpenInstallGuide={() => {
-              setSettingsSheetOpen(false);
-              setInstallGuideOpen(true);
-            }}
+            onOpenGuide={(guide, thisDevice) => setInstallGuide({ guide, thisDevice })}
           />
         )}
       </Sheet>
@@ -971,13 +974,15 @@ export function MainScreen() {
           onShowStepsAgain={() => {
             info('[install] post-install screen: show the steps again');
             setInstallMarkedAt(null);
-            setInstallGuideOpen(true);
+            setInstallGuide({ guide: guideFor(installContext) ?? 'ios-safari', thisDevice: true });
           }}
         />
       )}
-      {isInstallGuideOpen && (
+      {installGuide && (
         <InstallGuide
-          onClose={() => setInstallGuideOpen(false)}
+          guide={installGuide.guide}
+          thisDevice={installGuide.thisDevice}
+          onClose={() => setInstallGuide(null)}
           onMarkAdded={handleMarkAdded}
         />
       )}

@@ -1,0 +1,62 @@
+import { useState } from 'react';
+import { ChevronRightIcon } from '../../components/icons';
+import { GUIDES, guideFor, type Guide } from '../../pwa/guides';
+import { getInstallContext } from '../../pwa/installContext';
+import { SettingsPageShell } from '../settingsParts';
+import type { PageProps } from './types';
+
+function GuideRow({ guide, onOpen }: { guide: (typeof GUIDES)[number]; onOpen: (guide: Guide) => void }) {
+  return (
+    <li>
+      <button type="button" className="settings-row settings-guide" onClick={() => onOpen(guide.guide)}>
+        <span className="settings-guide__text">
+          <span>{guide.title}</span>
+          <span className="settings-guide__detail">{guide.detail}</span>
+        </span>
+        <ChevronRightIcon className="settings-row__chevron" />
+      </button>
+    </li>
+  );
+}
+
+// Settings > Add to Home Screen (Guides) (2026-11-04): every device's guide,
+// in every version, the same list everywhere -- a teacher may look one up to
+// help a student whose phone differs from theirs. This device's guide comes
+// first, under its own heading and outlined in the accent. A guide opens full
+// screen over the sheet (InstallGuide.tsx); the sheet stays here, so closing
+// the guide comes back to this list.
+export function GuidesPage({
+  headerSlot,
+  onBack,
+  onDone,
+  onOpenGuide,
+}: PageProps & { onOpenGuide: (guide: Guide, thisDevice: boolean) => void }) {
+  const [context] = useState(getInstallContext);
+  const mine = guideFor(context);
+  const mineRow = GUIDES.find((g) => g.guide === mine);
+  const others = GUIDES.filter((g) => g.guide !== mine);
+
+  return (
+    <SettingsPageShell title="Add to Home Screen" onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
+      <p className="settings-hint">
+        {context === 'installed'
+          ? "You're using the Home Screen version already. These guides help someone else set it up."
+          : 'Gives EasyTiger its own icon, like an app. Optional, free, and it works without internet.'}
+      </p>
+      {mineRow && (
+        <>
+          <h3 className="settings-section-title">This device</h3>
+          <ul className="settings-list settings-list--mine">
+            <GuideRow guide={mineRow} onOpen={(g) => onOpenGuide(g, context !== 'installed')} />
+          </ul>
+        </>
+      )}
+      <h3 className="settings-section-title">{mineRow ? 'Other devices' : 'Guides'}</h3>
+      <ul className="settings-list">
+        {others.map((g) => (
+          <GuideRow key={g.guide} guide={g} onOpen={(guide) => onOpenGuide(guide, false)} />
+        ))}
+      </ul>
+    </SettingsPageShell>
+  );
+}
