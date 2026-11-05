@@ -70,10 +70,14 @@ export function RootPage({
           of (WCAG 2.1.4): a keypress that reaches the page is what reveals it. */}
       {keyboardLikely && (
         <>
-          <h3 className="settings-section-title">Keyboard</h3>
-          <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
-          {/* No View Shortcuts row (removed 2026-11-04): ? opens the list. */}
-          <p className="settings-hint">Press ? from anywhere to see shortcuts</p>
+          {/* No heading, View Shortcuts row or hint under it (2026-11-04): the label
+              names ? while it's on (off, ? does nothing). */}
+          <LookToggle
+            label="Keyboard Shortcuts"
+            note={keyboardShortcuts ? '(Press ? for list)' : undefined}
+            on={keyboardShortcuts}
+            onChange={onKeyboardShortcutsChange}
+          />
         </>
       )}
 

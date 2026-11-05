@@ -51,15 +51,21 @@ export function LookToggle({
   on,
   onChange,
   disabled = false,
+  note,
 }: {
   label: string;
+  // Plain-weight text after the label, e.g. Keyboard Shortcuts' "(Press ? for list)".
+  note?: string;
   on: boolean;
   onChange: (on: boolean) => void;
   disabled?: boolean;
 }) {
   return (
     <div className={disabled ? 'settings-toggle-row settings-row--disabled' : 'settings-toggle-row'}>
-      <span className="settings-toggle-row__label">{label}</span>
+      <span className="settings-toggle-row__label">
+        {label}
+        {note && <span className="settings-toggle-row__note"> {note}</span>}
+      </span>
       <button
         type="button"
         className={on ? 'settings-toggle-pill settings-toggle-pill--on' : 'settings-toggle-pill'}

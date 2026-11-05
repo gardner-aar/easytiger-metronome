@@ -372,6 +372,10 @@
   color: var(--text-primary);
 }
 
+.settings-toggle-row__note {
+  font-weight: 400;
+}
+
 .settings-toggle-pill {
   width: 46px;
   height: 26px;
