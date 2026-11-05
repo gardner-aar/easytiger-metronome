@@ -196,6 +196,13 @@ function withContextColors(state: PersistedAppState): PersistedAppState {
   return { ...state, mainColor: d.mainColor, animationColor: d.animationColor };
 }
 
+// Settings > Advanced > Restore Defaults (a full reset since 2026-11-05):
+// every default, with the Colors for where it's open. A fresh copy, so no
+// nested default object is shared with live state.
+export function restoredDefaults(): PersistedAppState {
+  return structuredClone(withContextColors({ ...DEFAULT_APP_STATE }));
+}
+
 // Settings > Color's three values. Saved state from before 2026-10-04 has
 // hueTheme (the main area's Color, one of 30), separateAnimationHue and
 // animationHue instead (older still: animationHue 'match' / 'partner' and no

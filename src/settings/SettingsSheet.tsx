@@ -56,7 +56,7 @@ interface SettingsSheetProps {
   keyboardLikely: boolean;
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
-  onRestoreAdvancedDefaults: () => void;
+  onRestoreDefaults: () => void;
   // Add to Home Screen (Guides)'s iOS Safari guide: full screen
   // (src/pwa/InstallGuide.tsx), over the sheet, which stays on the list. The
   // other guides are a page here (GuidePage.tsx).
@@ -134,6 +134,6 @@ export function SettingsSheet(props: SettingsSheetProps) {
         />
       );
     case 'restoreDefaults':
-      return <RestoreDefaultsPage {...nav} onRestoreAdvancedDefaults={props.onRestoreAdvancedDefaults} />;
+      return <RestoreDefaultsPage {...nav} onRestoreDefaults={props.onRestoreDefaults} />;
   }
 }

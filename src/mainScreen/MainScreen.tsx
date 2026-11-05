@@ -32,6 +32,7 @@ import {
   ADVANCED_DEFAULTS,
   ANIM_TAP_TOAST_MAX,
   loadPersistedState,
+  restoredDefaults,
   savePersistedState,
   type AnimationKey,
   type PersistedAppState,
@@ -53,7 +54,7 @@ import { QueuePage } from '../debug/overlay/QueuePage';
 import { TipsPage, type ModalPreview, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
-import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
+import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { AboutCard } from '../pwa/AboutCard';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { WelcomeCard } from '../pwa/WelcomeCard';
@@ -352,15 +353,34 @@ export function MainScreen() {
     }
   }
 
-  function handleRestoreAdvancedDefaults() {
-    setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
-    setDialDebugOverlay(ADVANCED_DEFAULTS.dialDebugOverlay);
-    setColorVividness(ADVANCED_DEFAULTS.colorVividness);
-    setClickRoleGainsDb({ ...ADVANCED_DEFAULTS.clickRoleGainsDb });
-    setDarken(ADVANCED_DEFAULTS.darken);
-    // Not part of ADVANCED_DEFAULTS/PersistedAppState (see the state
-    // declaration above) -- reset directly for consistency with every other
-    // Advanced toggle this button resets.
+  // Settings > Advanced > Restore Defaults: everything, like iOS's Reset All
+  // Settings (2026-11-05; until then only the Advanced page's own settings,
+  // which looked like it did nothing). Kept: whether the welcome was seen (it
+  // isn't a setting, and shouldn't pop up again) and keyboardSeen (a fact
+  // about the device). Colors go back to where it's open (restoredDefaults).
+  function handleRestoreDefaults() {
+    const d = restoredDefaults();
+    info('[settings] restore defaults');
+    setBpm(d.bpm);
+    setAnimationKey(d.animationKey);
+    setVolume(d.volume);
+    setSoundMode(d.soundMode);
+    setClickConfig(d.clickConfig);
+    setDrumGrooveKey(d.drumGrooveKey);
+    setTheme(d.theme);
+    setMainColor(d.mainColor);
+    setAnimationColor(d.animationColor);
+    setColorVividness(d.colorVividness);
+    setColorsChosen(d.colorsChosen);
+    setBeatCounter(d.beatCounter);
+    setDownbeatFlash(d.downbeatFlash);
+    setAnimTapToastsShown(d.animTapToastsShown);
+    setDialDebugOverlay(d.dialDebugOverlay);
+    setClickRoleGainsDb(d.clickRoleGainsDb);
+    setDarken(d.darken);
+    setKeyboardShortcuts(d.keyboardShortcuts);
+    setStayAwakeMinutes(d.stayAwakeMinutes);
+    // Not in PersistedAppState (see the state declaration above).
     handleConsoleLoggingEnabledChange(false);
   }
 
@@ -949,7 +969,7 @@ export function MainScreen() {
             keyboardLikely={finePointer || keyboardSeen}
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
-            onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
+            onRestoreDefaults={handleRestoreDefaults}
             onOpenSafariGuide={() => setInstallGuideOpen(true)}
           />
         )}

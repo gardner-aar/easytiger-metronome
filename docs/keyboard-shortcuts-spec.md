@@ -196,8 +196,8 @@ reproduce this.
 
 ## Setting and keyboard detection
 
-Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On), no heading above it; while on, its label adds " (Press ? for list)" in plain weight. (Until 2026-11-04 a "Keyboard" heading, a hint under it and a "View Shortcuts" row.) The section only shows where a keyboard is likely, so `?` is always at hand there. A main setting like Theme, so
-Advanced > Restore Defaults leaves it alone. The switch satisfies WCAG 2.1.4 (single-character
+Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On), no heading above it; while on, its label adds " (Press ? for list)" in plain weight. (Until 2026-11-04 a "Keyboard" heading, a hint under it and a "View Shortcuts" row.) The section only shows where a keyboard is likely, so `?` is always at hand there. A main setting like Theme;
+Advanced > Restore Defaults turns it back on (a full reset since 2026-11-05; it was left alone before). The switch satisfies WCAG 2.1.4 (single-character
 shortcuts must be switchable off). With it off, the Keypad's and Settings' own keys still work.
 
 There is no reliable web API for "a physical keyboard is attached" (`(pointer: fine)` detects a mouse,

@@ -6,22 +6,21 @@ export function RestoreDefaultsPage({
   headerSlot,
   onBack,
   onDone,
-  onRestoreAdvancedDefaults,
-}: PageProps & { onRestoreAdvancedDefaults: () => void }) {
+  onRestoreDefaults,
+}: PageProps & { onRestoreDefaults: () => void }) {
   const [restored, setRestored] = useExpiringStatus(false, STATUS_DURATION_MS);
   return (
     <SettingsPageShell title="Restore Defaults" advanced onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
       <p className="settings-hint">
-        Resets the click levels, Treble Reduction, Color Intensity, the debug switches and the tip counters to their
-        defaults. Your BPM, volume, Sound and Visual choices, Stay Awake, Keyboard Shortcuts, Theme and Colors aren't
-        changed.
+        Resets everything to how it was the first time EasyTiger opened: BPM, volume, the Sound and Visual choices,
+        Theme, Colors, Keyboard Shortcuts, Stay Awake and everything in Advanced.
       </p>
       <div className="settings-restore">
         <button
           type="button"
           className="settings-restore__btn"
           onClick={() => {
-            onRestoreAdvancedDefaults();
+            onRestoreDefaults();
             setRestored(true);
           }}
         >
