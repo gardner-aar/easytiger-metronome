@@ -25,7 +25,6 @@ interface RootPageProps {
   keyboardLikely: boolean;
   keyboardShortcuts: boolean;
   onKeyboardShortcutsChange: (on: boolean) => void;
-  onOpenShortcutHelp: () => void;
 }
 
 // Settings' top page (2026-10-17): every everyday setting right here, no
@@ -48,7 +47,6 @@ export function RootPage({
   keyboardLikely,
   keyboardShortcuts,
   onKeyboardShortcutsChange,
-  onOpenShortcutHelp,
 }: RootPageProps) {
   const updateTitle = useShortcutTitle('Check for Update', 'appUpdate');
 
@@ -74,13 +72,8 @@ export function RootPage({
         <>
           <h3 className="settings-section-title">Keyboard</h3>
           <LookToggle label="Keyboard Shortcuts" on={keyboardShortcuts} onChange={onKeyboardShortcutsChange} />
-          <p className="settings-hint">
-            Space plays and stops, the arrow keys change the tempo, and typing a number sets it. Hovering over a
-            button names its keys.
-          </p>
-          <ul className="settings-list">
-            <NavRow label="View Shortcuts" onClick={onOpenShortcutHelp} />
-          </ul>
+          {/* No View Shortcuts row (removed 2026-11-04): ? opens the list. */}
+          <p className="settings-hint">Press ? from anywhere to see shortcuts</p>
         </>
       )}
 

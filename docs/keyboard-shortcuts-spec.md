@@ -181,7 +181,7 @@ reproduce this.
 - **Desktop panel** (`src/pwa/DesktopPanel.tsx`; 2026-10-11 as its own right-hand column, merged into
   the left one 2026-10-12): where it fits (`DESKTOP_PANEL_QUERY`, `src/pwa/desktopPanels.ts`), its
   last section is "Also great on computers" with "> press ? to see them all", which opens the list. Elsewhere there's no on-screen pointer to the list:
-  `?` itself, and Settings > Keyboard Shortcuts > View Shortcuts. (A "?" button in the top row's
+  `?` itself, which Settings > Keyboard Shortcuts names ("Press ? from anywhere to see shortcuts"; a View Shortcuts row there until 2026-11-04). (A "?" button in the top row's
   left corner did this from 2026-09-30 -- a "? Shortcuts" chip in the app name header before that --
   until 2026-10-11: the header is just the logo now, and the button showed even in a phone-emulating
   DevTools once a key had been pressed.)
@@ -196,8 +196,7 @@ reproduce this.
 
 ## Setting and keyboard detection
 
-Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On) and a "View Shortcuts" row that opens the `?` list -- the only way
-to see it on a touch device. A main setting like Theme, so
+Settings (main list) > **Keyboard Shortcuts**: an On/Off toggle (default On) and "Press ? from anywhere to see shortcuts" under it. (Until 2026-11-04 a "View Shortcuts" row also opened the `?` list.) The section only shows where a keyboard is likely, so `?` is always at hand there. A main setting like Theme, so
 Advanced > Restore Defaults leaves it alone. The switch satisfies WCAG 2.1.4 (single-character
 shortcuts must be switchable off). With it off, the Keypad's and Settings' own keys still work.
 

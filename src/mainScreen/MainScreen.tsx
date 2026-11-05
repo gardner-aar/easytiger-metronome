@@ -947,7 +947,6 @@ export function MainScreen() {
             keyboardLikely={finePointer || keyboardSeen}
             keyboardShortcuts={keyboardShortcuts}
             onKeyboardShortcutsChange={setKeyboardShortcuts}
-            onOpenShortcutHelp={() => setShortcutHelpOpen(true)}
             onRestoreAdvancedDefaults={handleRestoreAdvancedDefaults}
             onOpenSafariGuide={(thisDevice) => setInstallGuide({ thisDevice })}
             onMarkAdded={handleMarkAdded}
