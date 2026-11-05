@@ -38,11 +38,20 @@ export function GuidesPage({
 
   return (
     <SettingsPageShell title="Add to Home Screen" onBack={onBack} onDone={onDone} headerSlot={headerSlot}>
-      <p className="settings-hint">
-        {context === 'installed'
-          ? "You're using the Home Screen version already. These guides help someone else set it up."
-          : 'Gives EasyTiger its own icon, like an app. Optional, free, and it works without internet.'}
-      </p>
+      {context === 'installed' ? (
+        // Boxed, with the Home Screen icon they opened it from, so it's
+        // noticed before someone follows a guide for nothing (2026-11-04).
+        <div className="settings-notice">
+          <img className="settings-notice__icon" src="/apple-touch-icon.png" alt="" width={44} height={44} />
+          <p className="settings-notice__text">
+            <b>You're using the Home Screen version already.</b> These guides help someone else set it up.
+          </p>
+        </div>
+      ) : (
+        <p className="settings-hint">
+          Gives EasyTiger its own icon, like an app. Optional, free, and it works without internet.
+        </p>
+      )}
       {mineRow && (
         <>
           <h3 className="settings-section-title">This device</h3>
