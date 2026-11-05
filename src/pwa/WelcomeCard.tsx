@@ -21,6 +21,9 @@ function wakeLockIsBroken(ua = navigator.userAgent): boolean {
 
 interface WelcomeCardProps {
   onDone: () => void;
+  // The Debug Overlay's preview: show (or hide) the Auto-Lock note whatever
+  // this phone is. Left out, it's decided from the user agent.
+  autoLockNote?: boolean;
 }
 
 // The Home Screen version's first launch on a phone or tablet (2026-10-25):
@@ -29,8 +32,8 @@ interface WelcomeCardProps {
 // 2026-11-04 it's the About card's look (AboutCard.css: tiger, title, ✕;
 // a tap outside or Esc closes too) with one line of text: no Start button,
 // no offline status, no "two tigers" line, no QR code.
-export function WelcomeCard({ onDone }: WelcomeCardProps) {
-  const [wakeLockNote] = useState(() => wakeLockIsBroken());
+export function WelcomeCard({ onDone, autoLockNote }: WelcomeCardProps) {
+  const [wakeLockNote] = useState(() => autoLockNote ?? wakeLockIsBroken());
 
   useEffect(() => {
     info(`[install] welcome shown${wakeLockNote ? ' (with Auto-Lock note)' : ''}`);

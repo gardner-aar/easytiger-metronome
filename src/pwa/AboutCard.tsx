@@ -1,9 +1,12 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { TigerLogo } from '../brand/TigerLogo';
 import { CloseIcon, GearIcon } from '../components/icons';
 import { info } from '../debug/log';
 import { QrCode } from './QrCode';
 import './AboutCard.css';
+
+// The close's shrink into the tiger; .about-card[data-closing] in AboutCard.css.
+const SHRINK_MS = 340;
 
 interface AboutCardProps {
   // The address the QR code carries, with this version's ?via= (shareUrl()).
@@ -24,10 +27,36 @@ interface AboutCardProps {
 // from one of our QR codes (?via=, takeArrivalVia in installContext.ts): no
 // surprise popups otherwise. See MainScreen.tsx.
 // Phone-facing wording: no "install" (src/pwa/CLAUDE.md).
+//
+// Closing shrinks the card into the tiger top left (2026-11-04), since a tap
+// there is how to open it again; the backdrop fades with it. Left out with
+// Reduce Motion, or if the tiger isn't there.
 export function AboutCard({ shareUrl, onClose, homeScreenTip }: AboutCardProps) {
+  const cardRef = useRef<HTMLDivElement | null>(null);
+  const [closing, setClosing] = useState(false);
+  const closeTimer = useRef<number | undefined>(undefined);
+
   useEffect(() => {
     info('[install] about card shown');
+    return () => window.clearTimeout(closeTimer.current);
   }, []);
+
+  const close = useCallback(() => {
+    if (closeTimer.current !== undefined) return;
+    const card = cardRef.current;
+    const tiger = document.querySelector('.top-bar__logo-btn');
+    if (!card || !tiger || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      onClose();
+      return;
+    }
+    const from = card.getBoundingClientRect();
+    const to = tiger.getBoundingClientRect();
+    card.style.setProperty('--shrink-x', `${to.left + to.width / 2 - (from.left + from.width / 2)}px`);
+    card.style.setProperty('--shrink-y', `${to.top + to.height / 2 - (from.top + from.height / 2)}px`);
+    card.style.setProperty('--shrink-scale', `${Math.min(to.width / from.width, to.height / from.height)}`);
+    setClosing(true);
+    closeTimer.current = window.setTimeout(onClose, SHRINK_MS);
+  }, [onClose]);
 
   // A layer's own key (an iPad or computer keyboard): Esc closes. MainScreen
   // keeps the shortcut dispatcher out of the way (the 'sheet' scope).
@@ -35,22 +64,24 @@ export function AboutCard({ shareUrl, onClose, homeScreenTip }: AboutCardProps) 
     function onKeyDown(e: KeyboardEvent) {
       if (e.key !== 'Escape' || e.metaKey || e.ctrlKey || e.altKey) return;
       e.preventDefault();
-      onClose();
+      close();
     }
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [close]);
 
   return (
-    <div className="about-card__backdrop" onClick={onClose}>
+    <div className="about-card__backdrop" data-closing={closing || undefined} onClick={close}>
       <div
+        ref={cardRef}
         className="about-card"
+        data-closing={closing || undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby="about-card-title"
         onClick={(e) => e.stopPropagation()}
       >
-        <button type="button" className="about-card__close" onClick={onClose} aria-label="Close">
+        <button type="button" className="about-card__close" onClick={close} aria-label="Close">
           <CloseIcon />
         </button>
         <TigerLogo className="about-card__logo" />

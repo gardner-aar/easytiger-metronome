@@ -153,6 +153,10 @@
   flex-wrap: wrap;
 }
 
+.debug-overlay__previews-title {
+  margin-top: 24px;
+}
+
 .debug-overlay__btn {
   border: 1px solid var(--border);
   border-radius: 999px;

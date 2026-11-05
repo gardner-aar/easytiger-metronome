@@ -51,6 +51,24 @@
   }
 }
 
+/* Closing (AboutCard.tsx): the card shrinks into the tiger top left, which
+   is how to open it again; the --shrink-* offsets are measured on close. It
+   fades only toward the end, so it reads as going into the icon. 340ms:
+   SHRINK_MS. (The welcome shares these classes but closes plainly.) */
+.about-card__backdrop[data-closing] {
+  background: rgba(0, 0, 0, 0);
+  transition: background 340ms ease-in;
+  pointer-events: none;
+}
+
+.about-card[data-closing] {
+  transform: translate(var(--shrink-x, 0), var(--shrink-y, 0)) scale(var(--shrink-scale, 0.1));
+  opacity: 0;
+  transition:
+    transform 340ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 140ms ease-in 200ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .about-card__backdrop,
   .about-card {

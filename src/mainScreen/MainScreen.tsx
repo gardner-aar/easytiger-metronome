@@ -50,7 +50,7 @@ import { useQueueLog } from './useQueueLog';
 import { DebugOverlay } from '../debug/overlay/DebugOverlay';
 import { LogsPage } from '../debug/overlay/LogsPage';
 import { QueuePage } from '../debug/overlay/QueuePage';
-import { TipsPage, type TipCounter } from '../debug/overlay/TipsPage';
+import { TipsPage, type ModalPreview, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
@@ -141,6 +141,10 @@ export function MainScreen() {
   // every version, and by itself only on arriving from one of our QR codes
   // (?via=, installContext.ts) -- never as a surprise on an ordinary visit.
   const [showAbout, setShowAbout] = useState(() => getArrivalVia() !== null);
+  // The Debug Overlay's Tips page previews (2026-11-04): a modal on demand,
+  // each variant forced, nothing saved. null: not previewing.
+  const [aboutTipPreview, setAboutTipPreview] = useState<boolean | null>(null);
+  const [welcomePreview, setWelcomePreview] = useState<{ autoLockNote: boolean } | null>(null);
   // The Home Screen version's first launch on a phone or tablet (a desktop
   // window has no Home Screen to point at).
   const [touchDevice] = useState(() => !window.matchMedia('(hover: hover) and (pointer: fine)').matches);
@@ -377,6 +381,46 @@ export function MainScreen() {
     },
   ];
 
+  // Every modal whose text depends on the device, one button per variant, for
+  // the Debug Overlay's Tips page: a new special case adds its entries here.
+  const modalPreviews: ModalPreview[] = [
+    {
+      label: 'Welcome + Auto-Lock note',
+      description:
+        "The Home Screen version's first launch on an iPhone before iOS 18.4 (the wake lock does nothing there).",
+      onShow: () => {
+        setDebugOverlayOpen(false);
+        setWelcomePreview({ autoLockNote: true });
+      },
+    },
+    {
+      label: 'Welcome',
+      description: "The Home Screen version's first launch on any other phone or tablet.",
+      onShow: () => {
+        setDebugOverlayOpen(false);
+        setWelcomePreview({ autoLockNote: false });
+      },
+    },
+    {
+      label: 'About card + Home Screen FYI',
+      description: 'In a phone or tablet browser (a tap on the tiger, or a QR arrival).',
+      onShow: () => {
+        setDebugOverlayOpen(false);
+        setAboutTipPreview(true);
+        setShowAbout(true);
+      },
+    },
+    {
+      label: 'About card',
+      description: 'In the Home Screen version and on a computer.',
+      onShow: () => {
+        setDebugOverlayOpen(false);
+        setAboutTipPreview(false);
+        setShowAbout(true);
+      },
+    },
+  ];
+
   function handleResetTipCounters() {
     setAnimTapToastsShown(ADVANCED_DEFAULTS.animTapToastsShown);
     setWelcomeShown(false);
@@ -389,7 +433,10 @@ export function MainScreen() {
 
   const showWelcome = installContext === 'installed' && touchDevice && !welcomeShown;
 
-  const closeAbout = useCallback(() => setShowAbout(false), []);
+  const closeAbout = useCallback(() => {
+    setShowAbout(false);
+    setAboutTipPreview(null);
+  }, []);
   const closeWelcome = useCallback(() => setWelcomeShown(true), []);
 
   // Swipe left/right on the Animation Area to switch animations. Deliberately
@@ -503,7 +550,7 @@ export function MainScreen() {
     ? 'help'
     : isKeypadOpen
       ? 'keypad'
-      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showAbout || showWelcome
+      : isSettingsSheetOpen || isVisualSheetOpen || isSoundSheetOpen || isInstallGuideOpen || showAbout || showWelcome || welcomePreview !== null
         ? 'sheet'
         : 'main';
 
@@ -756,7 +803,7 @@ export function MainScreen() {
                 ),
               },
               { tab: 'Backup', content: <BackupRestore current={persistedSnapshot} /> },
-              { tab: 'Tips', content: <TipsPage tips={tipCounters} onReset={handleResetTipCounters} /> },
+              { tab: 'Tips', content: <TipsPage tips={tipCounters} onReset={handleResetTipCounters} previews={modalPreviews} /> },
               {
                 tab: 'Session',
                 content: <AudioSessionPage isPlaying={isPlaying} />,
@@ -923,12 +970,16 @@ export function MainScreen() {
       )}
 
       {isInstallGuideOpen && <InstallGuide onClose={() => setInstallGuideOpen(false)} />}
-      {showWelcome && <WelcomeCard onDone={closeWelcome} />}
+      {welcomePreview ? (
+        <WelcomeCard autoLockNote={welcomePreview.autoLockNote} onDone={() => setWelcomePreview(null)} />
+      ) : (
+        showWelcome && <WelcomeCard onDone={closeWelcome} />
+      )}
       {showAbout && (
         <AboutCard
           shareUrl={shareUrl(installContext, touchDevice)}
           onClose={closeAbout}
-          homeScreenTip={phoneBrowser}
+          homeScreenTip={aboutTipPreview ?? phoneBrowser}
         />
       )}
 

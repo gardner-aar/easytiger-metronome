@@ -11,15 +11,25 @@ export interface TipCounter {
   max: number;
 }
 
+// A modal shown on demand, so each variant of its text can be checked on a
+// device without being in the case that triggers it (2026-11-04).
+export interface ModalPreview {
+  label: string;
+  // When it really shows.
+  description: string;
+  onShow: () => void;
+}
+
 interface TipsPageProps {
   tips: readonly TipCounter[];
   // Every counter back to 0, nothing else changed.
   onReset: () => void;
+  previews: readonly ModalPreview[];
 }
 
 // The one-time tips and how many times each has shown (Settings > Advanced >
 // Debug's Restore Tip Counters until 2026-10-17).
-export function TipsPage({ tips, onReset }: TipsPageProps) {
+export function TipsPage({ tips, onReset, previews }: TipsPageProps) {
   const [reset, setReset] = useExpiringStatus(false, STATUS_MS);
   return (
     <>
@@ -49,6 +59,18 @@ export function TipsPage({ tips, onReset }: TipsPageProps) {
         </button>
         {reset && <span className="debug-overlay__status">Tips will show again</span>}
       </div>
+      <h3 className="settings-swatches__title debug-overlay__previews-title">Preview modals</h3>
+      <p className="settings-hint">Closes this overlay and shows the modal. Nothing is saved.</p>
+      <ul className="debug-overlay__tips">
+        {previews.map((preview) => (
+          <li key={preview.label} className="debug-overlay__tip">
+            <button type="button" className="debug-overlay__btn" onClick={preview.onShow}>
+              {preview.label}
+            </button>
+            <p className="settings-hint">{preview.description}</p>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }
