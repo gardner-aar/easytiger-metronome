@@ -1,11 +1,16 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { applyDefaultAudioSessionType } from './audio/audioSession'
+import { ErrorBoundary } from './components/ErrorBoundary'
+import { installGlobalErrorHandlers } from './debug/globalErrors'
 import { error, info } from './debug/log'
 import { installRotationMonitor } from './debug/rotationMonitor'
 import { captureInstallPrompt, getInstallContext, takeArrivalVia } from './pwa/installContext'
 import './index.css'
 import App from './App.tsx'
+
+// First, so a throw anywhere below is in Info Logs (globalErrors.ts).
+installGlobalErrorHandlers()
 
 // Replays index.html's inline stale-asset-reload guard as a real log entry
 // -- that script runs before this module (or any module) loads, so it can
@@ -41,6 +46,8 @@ if (via) info(`[install] arrived via=${via}`)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <App />
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
   </StrictMode>,
 )

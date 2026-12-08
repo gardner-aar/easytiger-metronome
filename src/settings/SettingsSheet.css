@@ -214,8 +214,9 @@
   color: var(--text-secondary);
 }
 
-/* The top page's three rows (RootPage.tsx): each its own box, always all
-   three, always in this order, in every version (2026-11-04). */
+/* The top page's four rows (RootPage.tsx): each its own box, always all
+   four, always in this order, in every version (2026-11-04; Report a
+   Problem added 2026-12-08). */
 .settings-nav {
   display: flex;
   flex-direction: column;
@@ -331,6 +332,14 @@
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.settings-check__btn--link {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
 }
 
 .settings-check__btn--primary {

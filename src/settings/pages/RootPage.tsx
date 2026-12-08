@@ -29,8 +29,9 @@ interface RootPageProps {
 
 // Settings' top page (2026-10-17): every everyday setting right here, no
 // sub-menus for them -- user testing found drilling down confusing. Below
-// them, three rows that open a page (2026-11-04): Add to Home Screen
-// (Guides), Check for Update and Advanced Settings -- always all three, in
+// them, four rows that open a page (2026-11-04): Add to Home Screen
+// (Guides), Check for Update, Report a Problem (2026-12-08) and Advanced
+// Settings -- always all four, in
 // this order, in every version (website, Home Screen, phone, tablet,
 // computer), so Settings looks the same wherever a teacher meets it.
 export function RootPage({
@@ -87,6 +88,9 @@ export function RootPage({
         </ul>
         <ul className="settings-list">
           <NavRow label="Check for Update" title={updateTitle} onClick={() => onOpen('update')} />
+        </ul>
+        <ul className="settings-list">
+          <NavRow label="Report a Problem" onClick={() => onOpen('report')} />
         </ul>
         <ul className="settings-list">
           <NavRow label="Advanced Settings" onClick={() => onOpen('advanced')} />

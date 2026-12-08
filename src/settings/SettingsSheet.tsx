@@ -8,6 +8,7 @@ import type { Theme } from './theme';
 import { AdvancedPage } from './pages/AdvancedPage';
 import { GuidePage } from './pages/GuidePage';
 import { GuidesPage } from './pages/GuidesPage';
+import { ReportPage } from './pages/ReportPage';
 import { RestoreDefaultsPage } from './pages/RestoreDefaultsPage';
 import { RootPage } from './pages/RootPage';
 import type { SettingsPage } from './pages/types';
@@ -21,6 +22,7 @@ const PARENT: Record<Exclude<SettingsPage, 'root'>, SettingsPage> = {
   guides: 'root',
   guide: 'guides',
   update: 'root',
+  report: 'root',
   advanced: 'root',
   restoreDefaults: 'advanced',
 };
@@ -114,6 +116,8 @@ export function SettingsSheet(props: SettingsSheetProps) {
       return <GuidePage {...nav} {...shownGuide} />;
     case 'update':
       return <UpdatePage {...nav} isOpen={isOpen} />;
+    case 'report':
+      return <ReportPage {...nav} />;
     case 'advanced':
       return (
         <AdvancedPage

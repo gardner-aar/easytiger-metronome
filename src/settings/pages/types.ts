@@ -4,7 +4,7 @@
 // moved to the Debug Overlay, src/debug/overlay/.)
 // (Add to Home Screen's written-steps page was removed 2026-11-04; 'guides'
 // lists the install guides instead, src/pwa/InstallGuide.tsx.)
-export type SettingsPage = 'root' | 'guides' | 'guide' | 'update' | 'advanced' | 'restoreDefaults';
+export type SettingsPage = 'root' | 'guides' | 'guide' | 'update' | 'report' | 'advanced' | 'restoreDefaults';
 
 // What every page below the top one gets for its header (SettingsPageShell).
 export interface PageProps {

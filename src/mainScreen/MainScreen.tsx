@@ -54,6 +54,7 @@ import { LogsPage } from '../debug/overlay/LogsPage';
 import { QueuePage } from '../debug/overlay/QueuePage';
 import { TipsPage, type ModalPreview, type TipCounter } from '../debug/overlay/TipsPage';
 import { AudioSessionPage } from '../debug/overlay/AudioSessionPage';
+import { CrashPage } from '../debug/overlay/CrashPage';
 import { BackupRestore } from '../settings/BackupRestore';
 import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnabled } from '../debug/log';
 import { AboutCard } from '../pwa/AboutCard';
@@ -838,6 +839,7 @@ export function MainScreen() {
                 tab: 'Session',
                 content: <AudioSessionPage isPlaying={isPlaying} />,
               },
+              { tab: 'Crash', content: <CrashPage /> },
             ]}
           />
         )}

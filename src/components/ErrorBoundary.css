@@ -1,0 +1,67 @@
+/* ErrorBoundary.tsx's crash screen. Sized like .main-screen (var(--app-height),
+   in the html -> body -> #root chain), never position: fixed or dvh -- see
+   src/mainScreen/CLAUDE.md. Only the palette's :root role tokens. */
+.crash-screen {
+  box-sizing: border-box;
+  height: var(--app-height);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 24px) 24px calc(env(safe-area-inset-bottom) + 24px);
+  background: var(--bg);
+  color: var(--text-primary);
+  text-align: center;
+}
+
+.crash-screen__title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+}
+
+.crash-screen__text {
+  margin: 0 0 12px;
+  max-width: 320px;
+  font-size: 15px;
+  line-height: 1.4;
+  color: var(--text-secondary);
+}
+
+.crash-screen__btn {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 320px;
+  min-height: 48px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--accent-text);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.crash-screen__btn--primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.crash-screen__link {
+  margin-top: 4px;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 13px;
+  text-decoration: underline;
+  cursor: pointer;
+}
