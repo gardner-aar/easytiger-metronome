@@ -57,7 +57,7 @@
   fill: var(--anim-count);
 }
 
-/* Swing's short syllable, "(&)": italic, in parentheses (the text itself). */
+/* Swing's short syllable: italic (the "(Swing is on)" strip above says why). */
 .karaoke__syllable--short {
   font-style: italic;
 }
@@ -70,4 +70,25 @@
 
 .karaoke__ball {
   fill: var(--anim-on);
+}
+
+/* Bounce's "(Swing is on)" strip (MainScreen.tsx), in the Beat Counter's
+   place across the top of the frame: the same box as .beat-counter
+   (BeatCounter.css), so the animation below gets the same room. */
+.karaoke-swing-header {
+  flex: none;
+  height: 34px;
+  padding: 6px 12px 0;
+  box-sizing: content-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  /* Paints over the frame's Background flash wash. */
+  position: relative;
+  font-size: 20px;
+  font-weight: 700;
+  font-style: italic;
+  font-family: system-ui, -apple-system, sans-serif;
+  color: var(--anim-count);
 }

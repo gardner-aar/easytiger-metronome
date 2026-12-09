@@ -32,7 +32,9 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
-// long-short pair is italic, in parentheses: "1 (&)", "1 (e) & (a)".
+// long-short pair is italic, and MainScreen shows a "(Swing is on)" strip in
+// the Beat Counter's place (2026-12-09; the short syllables were in
+// parentheses before, "1 (&)", "1 (e) & (a)").
 //
 // The ball lands exactly on each click: its path is split at the same
 // fractions of the beat the subdivision clicks fall on (subdivisionFractions),
@@ -67,7 +69,7 @@ const FONT = 26;
 // Rough widths (em) of the syllable glyphs in a bold system face -- only used
 // for spacing, so they needn't be exact.
 const GLYPH_EM: Record<string, number> = {
-  '&': 0.72, l: 0.28, e: 0.58, i: 0.28, a: 0.58, h: 0.62, '(': 0.33, ')': 0.33,
+  '&': 0.72, l: 0.28, e: 0.58, i: 0.28, a: 0.58, h: 0.62,
 };
 // Rows are this far apart.
 const ROW_PITCH = 2 * BOX_OUTER + 22;
@@ -141,7 +143,7 @@ const HEART_D = heartPath(HEART_HALF);
 interface Item {
   // Syllable text, or null for a beat's box.
   text: string | null;
-  // Swing's short syllable (italic, in parentheses).
+  // Swing's short syllable (italic).
   short: boolean;
   // Which beat of the bar it belongs to (0-based).
   beat: number;
@@ -185,7 +187,6 @@ export function karaokeLayout(
   const useSwing = swing && (subdivision === 2 || subdivision === 4);
   // Each long-short pair starts on an even slot, so the odd ones are short.
   const isShort = (k: number) => useSwing && k % 2 === 1;
-  const label = (s: string, k: number) => (isShort(k) ? `(${s})` : s);
   // The tallest a hop gets (the ball's top above its landing), for the room
   // above the first row.
   let maxSpan = 0;
@@ -200,10 +201,10 @@ export function karaokeLayout(
   // Spacing (KARAOKE_LOOK's itemGap = gap, the space between neighbouring
   // items' edges). The syllables are evenly spaced, one step apart -- the
   // widest syllable this Sub has, plus the gap -- so short ones ("le li")
-  // pack tighter than long ones ("(e) & (a)"); the box sits one gap before
+  // pack tighter than long ones ("e & a"); the box sits one gap before
   // its first syllable, and the next beat's box one gap after its last.
   const gap = look.itemGap;
-  const sylW = Math.max(0, ...syl.map((s, i) => textWidth(label(s, i + 1))));
+  const sylW = Math.max(0, ...syl.map((s) => textWidth(s)));
   const step = sylW + gap;
   const boxToSyl = BOX_OUTER + gap + sylW / 2;
   // A beat's width, from its box's left edge to its last syllable's right
@@ -234,7 +235,7 @@ export function karaokeLayout(
     items.push({ text: null, short: false, beat: b, x: boxX, rowY, land: rowY + LAND_BOX });
     syl.forEach((s, i) =>
       items.push({
-        text: label(s, i + 1),
+        text: s,
         short: isShort(i + 1),
         beat: b,
         x: boxX + boxToSyl + i * step,
