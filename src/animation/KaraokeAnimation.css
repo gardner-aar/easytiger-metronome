@@ -72,18 +72,14 @@
   fill: var(--anim-on);
 }
 
-/* Bounce's "Swing the subdivisions" label (MainScreen.tsx): overlaid on the
-   frame's top-left corner, taking no room, so the bar's layout is the same
-   with Swing on or off. Above the animation stage (a later sibling). */
-.karaoke-swing-label {
-  position: absolute;
-  top: 10px;
-  left: 14px;
-  right: 14px;
-  z-index: 1;
-  pointer-events: none;
-  font-size: 16px;
+/* Swing's "Swing the subdivisions" label (KaraokeAnimation.tsx): SVG text in
+   view units (the viewBox is ~240 wide, so 10.5 is ~16px on a phone),
+   baseline one row gap above the first row's boxes, lined up with the first
+   box's left edge. Takes no room, so the bar is laid out the same with Swing
+   on or off; the ball may hop through it. */
+.karaoke__swing-label {
+  font-size: 10.5px;
   font-style: italic;
   font-family: system-ui, -apple-system, sans-serif;
-  color: var(--anim-count);
+  fill: var(--anim-count);
 }
