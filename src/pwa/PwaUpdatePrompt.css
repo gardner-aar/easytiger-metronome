@@ -54,6 +54,19 @@
   font-weight: 700;
 }
 
+/* With shortcut hints on (PwaUpdatePrompt.tsx): the button's key, after its
+   label, in the button's own ink. */
+.pwa-banner__key {
+  margin-left: 8px;
+  padding: 1px 5px;
+  border: 1px solid currentColor;
+  border-radius: 5px;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
 /* .settings-check__spinner's, smaller. */
 .pwa-banner__spinner {
   flex: none;

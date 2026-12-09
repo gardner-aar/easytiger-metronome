@@ -58,7 +58,8 @@ Inspiration: Gmail with keyboard shortcuts on -- comprehensive, single-key, disc
 | | `,` | Open Settings | no |
 | | `Z` / `Shift+Z` | Cycle Theme: Light -> Dark -> System (Z for zzz, night); always shows a "Theme: Dark" toast, since e.g. Dark -> System on a dark OS changes nothing visible | no |
 | | `~` | Open / close the Debug Overlay (2026-10-17; developer only and temporary, like the logo double-tap; left out of the `?` list via the row's `hidden`) | no |
-| | `R` | Updates: while the "new version" banner is showing, Update Now (same as its button -- the only time R reloads). If a new version is already waiting but its banner was dismissed, show the banner again. Otherwise check now (like Settings > Check for Updates) with a toast: "Checking for updates…", then "You're on the latest version" or the banner. One key rather than two: the cases never overlap, and "R to check, R again to reload" reads naturally. Also works with Settings open | no |
+| | `U` | Updates (`R` until 2026-12-09): while the "new version" banner is showing, Update Now (same as its button -- the only time U reloads). If a new version is already waiting but its banner was dismissed, show the banner again. Otherwise check now (like Settings > Check for Updates) with a toast: "Checking for updates…", then "You're on the latest version" or the banner. One key rather than two: the cases never overlap, and "U to check, U again to update" reads naturally. Also works with Settings open | no |
+| | `Esc` | While the "new version" banner is showing on the main screen: Later (hides it). In a sheet, the keypad or the `?` overlay, Esc closes that first. The banner never takes focus (it comes up by itself, maybe mid-lesson, and Space must stay Play / Stop), but it's first in the Tab order, so one Tab reaches Update Now. With hints on, its buttons show their keys | no |
 
 - **The Sound and Visual sheets' settings have no keys of their own** (2026-10-12; until then `D`, `C`,
   `S`, `G`, `W`, `V` and `F` each cycled one, with toasts for Click Sound, Show Count & Subdiv and Flash
@@ -110,7 +111,7 @@ standard keyboard-navigable dialog instead (`useSettingsKeyboardNav.ts`):
 | Scope | When | What the dispatcher does |
 |---|---|---|
 | `main` | nothing open | every shortcut |
-| `sheet` | Settings open | `Space`, `P`, `T`, `?`, `R` (Settings' own keys handle the rest, including `Esc`) |
+| `sheet` | Settings open | `Space`, `P`, `T`, `?`, `U` (Settings' own keys handle the rest, including `Esc`) |
 | `keypad` | BPM Keypad open | `Space`, `P`, `T` (the Keypad handles digits/Enter/Backspace/Delete/Esc) |
 | `help` | `?` list open | `Space`, `P`, `?`, `Esc` |
 

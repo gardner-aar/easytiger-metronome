@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useRef, useState } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 import { error as logError, info } from '../debug/log';
 import {
@@ -8,6 +8,8 @@ import {
   PREVIEW_UPDATING_MS,
   UPDATE_PAGE_EVENT,
 } from './checkForUpdate';
+import { keysFor } from '../keyboard/shortcuts';
+import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { UPDATE_KEY_EVENT } from './updateKey';
 import './PwaUpdatePrompt.css';
 
@@ -17,7 +19,7 @@ const RELOAD_MAX_WAIT_MS = 5000;
 // between this app and, say, a tuner app all lesson shouldn't fire a
 // registration.update() network request on every single tab-back.
 const MIN_CHECK_INTERVAL_MS = 60_000;
-// How long the R key's "Checking..." result toast stays up.
+// How long the U key's "Checking..." result toast stays up.
 const KEY_TOAST_DURATION_MS = 2500;
 
 function sleep(ms: number): Promise<void> {
@@ -92,7 +94,10 @@ export function PwaUpdatePrompt() {
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  // The banner's Updating… state, from Update Now (or R) until the reload.
+  // The banner's Updating… state, from Update Now (or U) until the reload.
+  // With shortcut hints on, its buttons name their keys: U (Update Now) and
+  // Esc (Later, MainScreen's 'escape' on the main screen).
+  const hints = useContext(ShortcutHintsContext);
   const [updating, setUpdating] = useState(false);
   // The Debug Overlay's preview: the banner with no update waiting. Its
   // Update Now shows Updating… for a moment and goes away, no reload.
@@ -132,14 +137,14 @@ export function PwaUpdatePrompt() {
     window.location.reload();
   }
 
-  // The R shortcut (updateKey.ts). One key, two meanings, never ambiguous:
-  // - banner showing: Update Now, exactly like its button (the only way R
+  // The U shortcut (updateKey.ts; R until 2026-12-09). One key, two meanings, never ambiguous:
+  // - banner showing: Update Now, exactly like its button (the only way U
   //   reloads -- so it can't swap the app out when you didn't see a banner);
   // - a new version already waiting but its banner was dismissed: show the
   //   banner again rather than reload;
   // - otherwise: check now, like Settings > Check for Update, with a toast
   //   for the result. A found update brings up the banner through the
-  //   normal onNeedRefresh path, and pressing R again reloads.
+  //   normal onNeedRefresh path, and pressing U again reloads.
   const [keyToast, setKeyToast] = useState<string | null>(null);
   const onUpdateKeyRef = useRef<() => void>(() => {});
   onUpdateKeyRef.current = () => {
@@ -161,12 +166,12 @@ export function PwaUpdatePrompt() {
     registration
       .update()
       .then(() => {
-        info('[PWA] update check (R key) completed');
+        info('[PWA] update check (U key) completed');
         // A new worker is downloading/installing: the banner will follow.
         setKeyToast(registration.installing || registration.waiting ? null : "You're on the latest version");
       })
       .catch((err: unknown) => {
-        logError('[PWA] update check (R key) failed', err);
+        logError('[PWA] update check (U key) failed', err);
         setKeyToast("Couldn't check for updates");
       });
   };
@@ -183,7 +188,10 @@ export function PwaUpdatePrompt() {
   onApplyRef.current = () => void handleReload();
   useEffect(() => {
     const onApply = () => onApplyRef.current();
-    const onDismiss = () => setNeedRefresh(false);
+    const onDismiss = () => {
+      setNeedRefresh(false);
+      setPreview(false);
+    };
     const onPage = (e: Event) => setUpdatePageOpen((e as CustomEvent<boolean>).detail);
     window.addEventListener(APPLY_UPDATE_EVENT, onApply);
     window.addEventListener(DISMISS_UPDATE_EVENT, onDismiss);
@@ -222,6 +230,7 @@ export function PwaUpdatePrompt() {
                 onClick={() => (preview && !needRefresh ? setUpdating(true) : void handleReload())}
               >
                 Update Now
+                {hints && <kbd className="pwa-banner__key">{keysFor('appUpdate')}</kbd>}
               </button>
               <button
                 type="button"
@@ -232,6 +241,7 @@ export function PwaUpdatePrompt() {
                 }}
               >
                 Later
+                {hints && <kbd className="pwa-banner__key">Esc</kbd>}
               </button>
             </div>
           </>

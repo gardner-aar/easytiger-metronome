@@ -1,12 +1,10 @@
 import { MainScreen } from './mainScreen/MainScreen';
-import { PwaUpdatePrompt } from './pwa/PwaUpdatePrompt';
 
 function App() {
   return (
-    <>
-      <MainScreen />
-      <PwaUpdatePrompt />
-    </>
+    // PwaUpdatePrompt is rendered by MainScreen (inside its shortcut-hints
+    // context, and first in the Tab order).
+    <MainScreen />
   );
 }
 

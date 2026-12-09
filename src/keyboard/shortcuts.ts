@@ -218,11 +218,15 @@ export const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
       },
       { label: 'Settings', keySets: [[{ id: 'settings', keys: [','], match: (e) => e.key === ',' }]] },
       {
-        // One key for both: R only reloads while the "new version" banner
-        // is showing, so it can't swap the app out unexpectedly.
-        label: 'Check for update / reload to the new version',
-        keySets: [[{ id: 'appUpdate', keys: ['R'], match: plainLetter('r'), alsoIn: ['sheet'] }]],
+        // One key for both: U only reloads while the "new version" banner
+        // is showing, so it can't swap the app out unexpectedly. (R until
+        // 2026-12-09.)
+        label: 'Check for update / update to the new version',
+        keySets: [[{ id: 'appUpdate', keys: ['U'], match: plainLetter('u'), alsoIn: ['sheet'] }]],
       },
+      // Handled as 'escape' (MainScreen's handleShortcut); listed here so the
+      // ? overlay shows it.
+      { label: 'Update later (hide the new-version banner)', keySets: [[{ keys: ['Esc'] }]] },
       {
         // TEMPORARY, like the gear corner swipe it pairs with: a two-key combo in
         // the keyboard's corner, so it isn't hit by accident. The physical key

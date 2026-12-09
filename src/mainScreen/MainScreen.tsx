@@ -49,7 +49,7 @@ import { hasSoundPending, soundPending } from './soundPending';
 import { usePendingTransition } from './usePendingTransition';
 import { useQueueLog } from './useQueueLog';
 import { DebugOverlay } from '../debug/overlay/DebugOverlay';
-import { PREVIEW_UPDATE_BANNER_EVENT } from '../pwa/checkForUpdate';
+import { DISMISS_UPDATE_EVENT, PREVIEW_UPDATE_BANNER_EVENT } from '../pwa/checkForUpdate';
 import { LogsPage } from '../debug/overlay/LogsPage';
 import { QueuePage } from '../debug/overlay/QueuePage';
 import { TipsPage, type ModalPreview, type TipCounter } from '../debug/overlay/TipsPage';
@@ -63,6 +63,7 @@ import { WelcomeCard } from '../pwa/WelcomeCard';
 import { getArrivalVia, getInstallContext, isPhoneBrowser, shareUrl } from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
+import { PwaUpdatePrompt } from '../pwa/PwaUpdatePrompt';
 import { useScreenWakeLock } from '../pwa/screenWakeLock';
 import { renderSynthKits } from '../audio/synthBank';
 import { BrowserLandscapeNotice } from './BrowserLandscapeNotice';
@@ -602,8 +603,10 @@ export function MainScreen() {
         break;
       }
       case 'escape':
-        // Settings handles its own Esc (back a page, then close).
+        // Settings handles its own Esc (back a page, then close). On the main
+        // screen it's also the update banner's Later (a no-op without one).
         if (isShortcutHelpOpen) setShortcutHelpOpen(false);
+        else if (shortcutScope === 'main') window.dispatchEvent(new Event(DISMISS_UPDATE_EVENT));
         break;
       case 'bpmUp':
         setBpm((b) => clampBpm(b + 1));
@@ -746,6 +749,12 @@ export function MainScreen() {
 
   return (
     <ShortcutHintsContext value={hintsActive}>
+    {/* The "new version" banner: position: fixed, so its place in the DOM
+        doesn't move it -- before the main screen so it's first in the Tab
+        order (a Tab press reaches Update Now), and inside the hints context
+        for its key hints. It never takes focus itself: it comes up on its
+        own, maybe mid-lesson, and Space must stay Play / Stop. */}
+    <PwaUpdatePrompt />
     <div ref={screenRef} className="main-screen" data-flash-style={downbeatFlash}>
       {/* The top row (2026-09-30, the "big buttons" wireframe): the Visual
           pill, the gear, and the logo's corner. */}
