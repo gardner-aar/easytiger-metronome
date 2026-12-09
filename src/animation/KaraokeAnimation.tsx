@@ -32,9 +32,11 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
-// long-short pair is italic, and MainScreen shows a "(Swing is on)" strip in
-// the Beat Counter's place (2026-12-09; the short syllables were in
-// parentheses before, "1 (&)", "1 (e) & (a)").
+// long-short pair is italic, and MainScreen overlays "Swing the subdivisions"
+// on the frame's top-left corner (2026-12-09; the short syllables were in
+// parentheses before, "1 (&)", "1 (e) & (a)"). Everything else lays out the
+// same with Swing on or off: same items, same spacing, and the room above the
+// first row fits the taller of the two modes' hops.
 //
 // The ball lands exactly on each click: its path is split at the same
 // fractions of the beat the subdivision clicks fall on (subdivisionFractions),
@@ -188,9 +190,12 @@ export function karaokeLayout(
   // Each long-short pair starts on an even slot, so the odd ones are short.
   const isShort = (k: number) => useSwing && k % 2 === 1;
   // The tallest a hop gets (the ball's top above its landing), for the room
-  // above the first row.
+  // above the first row -- in either Swing mode, so toggling Swing doesn't
+  // resize or move the bar (Swing's long hop is the taller one).
   let maxSpan = 0;
-  for (let k = 0; k < perBeat; k++) maxSpan = Math.max(maxSpan, fr[k + 1] - fr[k]);
+  for (const f of [fr, [0, ...subdivisionFractions(subdivision, !swing), 1]]) {
+    for (let k = 0; k < perBeat; k++) maxSpan = Math.max(maxSpan, f[k + 1] - f[k]);
+  }
   const top = LAND_BOX - HOP_MAX * Math.sqrt(maxSpan) - BALL_R;
   const avail = view.h - view.bottomClearance;
   const availW = view.w - 2 * EDGE_X;

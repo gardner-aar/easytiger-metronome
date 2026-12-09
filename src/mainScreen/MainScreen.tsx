@@ -776,12 +776,13 @@ export function MainScreen() {
               subdivision={gatedPattern.subdivision}
             />
           )}
-          {/* Bounce with Swing in effect (Sub 2 / 4, like the scheduler): a strip
-              in the Beat Counter's place says so, rather than parentheses on
-              the short syllables (2026-12-09). Gated, like the layout. */}
+          {/* Bounce with Swing in effect (Sub 2 / 4, like the scheduler): a label
+              overlaid in the frame's top-left corner says so (2026-12-09). An
+              overlay, not a strip, so the bar sits and sizes exactly as with
+              Swing off. Gated, like the layout. */}
           {karaokeShowsCount && gatedPattern.swing &&
             (gatedPattern.subdivision === 2 || gatedPattern.subdivision === 4) && (
-            <div className="karaoke-swing-header">(Swing is on)</div>
+            <div className="karaoke-swing-label">Swing the subdivisions</div>
           )}
           {/* The animation gets whatever the Beat Counter leaves; each one
               re-fits itself to it (useAnimView's ResizeObserver). */}
