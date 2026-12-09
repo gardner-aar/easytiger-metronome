@@ -32,9 +32,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
-// long-short pair is italic, and "Swing the subdivisions" is overlaid above the
-// first row, one ROW_GAP above its boxes, lined up with the first box's left
-// edge; the ball may hop through it (2026-12-09; the short syllables were in
+// long-short pair is italic, and "Swing subdivisions" is overlaid in the
+// frame's bottom-right corner (2026-12-09; the short syllables were in
 // parentheses before, "1 (&)", "1 (e) & (a)"). Everything else lays out the
 // same with Swing on or off: same items, same spacing, and the room above the
 // first row fits the taller of the two modes' hops.
@@ -74,9 +73,8 @@ const FONT = 26;
 const GLYPH_EM: Record<string, number> = {
   '&': 0.72, l: 0.28, e: 0.58, i: 0.28, a: 0.58, h: 0.62,
 };
-// The space between one row's boxes and the next's; rows are ROW_PITCH apart.
-const ROW_GAP = 22;
-const ROW_PITCH = 2 * BOX_OUTER + ROW_GAP;
+// Rows are this far apart.
+const ROW_PITCH = 2 * BOX_OUTER + 22;
 // An x-height top with dominant-baseline: central, as a fraction of the font
 // size (the syllables are lowercase; "&" and "l" are taller, so the ball
 // lands a little above those).
@@ -357,11 +355,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
   // playing order (for the lighting).
   const els = useRef<{ pumps: Element[]; items: Element[] }>({ pumps: [], items: [] });
   const { items, scale, originX, originY } = layout;
-  // The Swing label's baseline-left point, in view units: outside the
-  // layout's scale, so its size doesn't change with the Count/Sub.
   const showSwingLabel = swing && (subdivision === 2 || subdivision === 4);
-  const swingLabelX = originX + scale * (items[0].x - BOX_OUTER);
-  const swingLabelY = originY + scale * (items[0].rowY - BOX_OUTER - ROW_GAP);
   const structureKey = `${count}-${subdivision}-${swing}-${items.map((it) => `${f2(it.x)},${it.rowY}`).join(';')}`;
   useLayoutEffect(() => {
     const line = lineRef.current;
@@ -488,13 +482,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
 
   return (
     <div className="karaoke" ref={wrapRef}>
+      {/* An overlay: it takes no room, so the bar lays out the same with Swing on or off. */}
+      {showSwingLabel && <div className="karaoke__swing-label">Swing subdivisions</div>}
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="karaoke__svg" preserveAspectRatio="xMidYMid meet">
-        {/* An overlay: it takes no room, so the bar lays out the same with Swing on or off. */}
-        {showSwingLabel && (
-          <text x={f2(swingLabelX)} y={f2(swingLabelY)} className="karaoke__swing-label">
-            Swing the subdivisions
-          </text>
-        )}
         <g transform={`translate(${f2(originX)} ${f2(originY)}) scale(${scale.toFixed(4)})`}>
           <g ref={lineRef} key={structureKey}>
             {items.map((item, i) =>

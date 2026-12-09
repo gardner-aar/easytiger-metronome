@@ -57,7 +57,7 @@
   fill: var(--anim-count);
 }
 
-/* Swing's short syllable: italic (the "Swing the subdivisions" label says why). */
+/* Swing's short syllable: italic (the "Swing subdivisions" label says why). */
 .karaoke__syllable--short {
   font-style: italic;
 }
@@ -72,14 +72,19 @@
   fill: var(--anim-on);
 }
 
-/* Swing's "Swing the subdivisions" label (KaraokeAnimation.tsx): SVG text in
-   view units (the viewBox is ~240 wide, so 10.5 is ~16px on a phone),
-   baseline one row gap above the first row's boxes, lined up with the first
-   box's left edge. Takes no room, so the bar is laid out the same with Swing
-   on or off; the ball may hop through it. */
+/* Swing's "Swing subdivisions" label (KaraokeAnimation.tsx): overlaid on the
+   frame's bottom-right corner, right-aligned, a little smaller than the Sound
+   pill's text (--ml-sound-pill-text, 16px). Takes no room, so the bar is laid
+   out the same with Swing on or off. */
 .karaoke__swing-label {
-  font-size: 10.5px;
+  position: absolute;
+  right: 12px;
+  bottom: 8px;
+  max-width: calc(100% - 24px);
+  text-align: right;
+  pointer-events: none;
+  font-size: 14px;
   font-style: italic;
   font-family: system-ui, -apple-system, sans-serif;
-  fill: var(--anim-count);
+  color: var(--anim-count);
 }
