@@ -32,8 +32,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
-// long-short pair is italic, and "Swing subdivisions" is overlaid in the
-// frame's bottom-right corner (2026-12-09; the short syllables were in
+// long-short pair is italic, and "[Swing]" is overlaid centered along the
+// frame's bottom edge (2026-12-09; the short syllables were in
 // parentheses before, "1 (&)", "1 (e) & (a)"). Everything else lays out the
 // same with Swing on or off: same items, same spacing, and the room above the
 // first row fits the taller of the two modes' hops.
@@ -483,7 +483,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
   return (
     <div className="karaoke" ref={wrapRef}>
       {/* An overlay: it takes no room, so the bar lays out the same with Swing on or off. */}
-      {showSwingLabel && <div className="karaoke__swing-label">Swing subdivisions</div>}
+      {showSwingLabel && <div className="karaoke__swing-label">[Swing]</div>}
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="karaoke__svg" preserveAspectRatio="xMidYMid meet">
         <g transform={`translate(${f2(originX)} ${f2(originY)}) scale(${scale.toFixed(4)})`}>
           <g ref={lineRef} key={structureKey}>
