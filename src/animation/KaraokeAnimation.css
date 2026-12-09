@@ -72,19 +72,12 @@
   fill: var(--anim-on);
 }
 
-/* Swing's "[Swing]" label (KaraokeAnimation.tsx): overlaid centered along the
-   frame's bottom edge, a little smaller than the Sound
-   pill's text (--ml-sound-pill-text, 16px). Takes no room, so the bar is laid
-   out the same with Swing on or off. */
+/* Swing's "[Swing]" label (KaraokeAnimation.tsx): SVG text, centered in the
+   space under the last row (swingLabelY). Its font size is set inline, in view
+   units worth SWING_LABEL_PX (14 CSS px, a little smaller than the Sound
+   pill's 16px text), whatever the view's scale. */
 .karaoke__swing-label {
-  position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 8px;
-  text-align: center;
-  pointer-events: none;
-  font-size: 14px;
   font-style: italic;
   font-family: system-ui, -apple-system, sans-serif;
-  color: var(--anim-count);
+  fill: var(--anim-count);
 }

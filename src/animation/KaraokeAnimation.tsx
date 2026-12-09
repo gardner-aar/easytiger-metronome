@@ -32,8 +32,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
-// long-short pair is italic, and "[Swing]" is overlaid centered along the
-// frame's bottom edge (2026-12-09; the short syllables were in
+// long-short pair is italic, and "[Swing]" is overlaid, centered, in the space
+// under the last row (swingLabelY) (2026-12-09; the short syllables were in
 // parentheses before, "1 (&)", "1 (e) & (a)"). Everything else lays out the
 // same with Swing on or off: same items, same spacing, and the room above the
 // first row fits the taller of the two modes' hops.
@@ -120,6 +120,26 @@ const SYLLABLES: Record<2 | 3 | 4, string[]> = {
 };
 
 const f2 = (n: number) => n.toFixed(2);
+
+// The Swing label (KaraokeAnimation.css): this many CSS px, whatever the view's scale.
+const SWING_LABEL_PX = 14;
+// Its height, for the fit check (font size x a line's height).
+const SWING_LABEL_H_EM = 1.2;
+// The least space kept between it and the frame's bottom edge (CSS px).
+const SWING_LABEL_EDGE_PX = 4;
+
+// The Swing label's center line, in view units: 2/3 of the way down the space
+// between the last row's boxes and the view's bottom edge, or, if it wouldn't
+// fit there (Sub 2's big boxes leave little), centered in that space. It takes
+// no room, so the bar lays out the same with Swing on or off.
+export function swingLabelY(layout: KaraokeLayout, viewH: number, pxPerUnit: number): number {
+  const { items, scale, originY } = layout;
+  const rowsBottom = originY + scale * (items[items.length - 1].rowY + BOX_OUTER);
+  const space = viewH - rowsBottom;
+  const half = (SWING_LABEL_PX * SWING_LABEL_H_EM) / 2 / pxPerUnit;
+  const at = rowsBottom + (2 / 3) * space;
+  return at + half <= viewH - SWING_LABEL_EDGE_PX / pxPerUnit ? at : rowsBottom + space / 2;
+}
 
 function textWidth(s: string): number {
   let em = 0;
@@ -482,9 +502,19 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
 
   return (
     <div className="karaoke" ref={wrapRef}>
-      {/* An overlay: it takes no room, so the bar lays out the same with Swing on or off. */}
-      {showSwingLabel && <div className="karaoke__swing-label">[Swing]</div>}
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="karaoke__svg" preserveAspectRatio="xMidYMid meet">
+        {showSwingLabel && (
+          <text
+            x={f2(view.w / 2)}
+            y={f2(swingLabelY(layout, view.h, view.pxPerUnit))}
+            textAnchor="middle"
+            dominantBaseline="central"
+            className="karaoke__swing-label"
+            style={{ fontSize: `${(SWING_LABEL_PX / view.pxPerUnit).toFixed(2)}px` }}
+          >
+            [Swing]
+          </text>
+        )}
         <g transform={`translate(${f2(originX)} ${f2(originY)}) scale(${scale.toFixed(4)})`}>
           <g ref={lineRef} key={structureKey}>
             {items.map((item, i) =>

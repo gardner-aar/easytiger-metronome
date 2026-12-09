@@ -31,9 +31,12 @@ export interface AnimView {
   h: number;
   // Bottom strip (viewBox units) to keep clear (see BOTTOM_CLEARANCE_PX).
   bottomClearance: number;
+  // CSS px per viewBox unit (the SVG's `meet` scale), for drawing something a
+  // fixed px size in view units (Bounce's Swing label).
+  pxPerUnit: number;
 }
 
-export const DEFAULT_VIEW: AnimView = { w: BASE_W, h: BASE_H, bottomClearance: 34 };
+export const DEFAULT_VIEW: AnimView = { w: BASE_W, h: BASE_H, bottomClearance: 34, pxPerUnit: 1 };
 
 export function viewForFrame(frameW: number, frameH: number): AnimView {
   if (frameW <= 0 || frameH <= 0) return DEFAULT_VIEW;
@@ -43,7 +46,9 @@ export function viewForFrame(frameW: number, frameH: number): AnimView {
   const w = wide ? Math.round(BASE_H * aspect) : BASE_W;
   const h = wide ? BASE_H : Math.round(BASE_W / aspect);
   const unitsPerPx = h / frameH;
-  return { w, h, bottomClearance: Math.round(BOTTOM_CLEARANCE_PX * unitsPerPx) };
+  // Rounded, so sub-pixel resize noise doesn't rebuild.
+  const pxPerUnit = Math.round(Math.min(frameW / w, frameH / h) * 1000) / 1000;
+  return { w, h, bottomClearance: Math.round(BOTTOM_CLEARANCE_PX * unitsPerPx), pxPerUnit };
 }
 
 // Measures the element the returned ref is attached to (the animation's
@@ -60,7 +65,12 @@ export function useAnimView<T extends HTMLElement>() {
     if (!el) return;
     const update = () => {
       const next = viewForFrame(el.clientWidth, el.clientHeight);
-      setView((prev) => (prev.w === next.w && prev.h === next.h && prev.bottomClearance === next.bottomClearance ? prev : next));
+      setView((prev) => (prev.w === next.w &&
+        prev.h === next.h &&
+        prev.bottomClearance === next.bottomClearance &&
+        prev.pxPerUnit === next.pxPerUnit
+          ? prev
+          : next));
     };
     update(); // before first paint, so there's no 240x220 flash
     const ro = new ResizeObserver(update);
