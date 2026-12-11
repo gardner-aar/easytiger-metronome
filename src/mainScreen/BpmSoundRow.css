@@ -166,11 +166,11 @@
 }
 
 /* The line between Count and Sub (it was a " | "): 1px in the pill's border
-   color, 80% of the pill's height, centered. */
+   color, 50% of the pill's height (80% for a day), centered. */
 .sound-pill__text .pill-bar {
   flex: none;
   width: 1px;
-  height: 80%;
+  height: 50%;
   margin: 0 10px;
   background: var(--accent);
 }
