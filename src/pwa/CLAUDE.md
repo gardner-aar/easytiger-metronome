@@ -22,7 +22,7 @@ From `npm run icons` (`scripts/generateIcons.ts`): `public/favicon.svg`, `apple-
 
 ## DEV marks
 
-`isDevSite()` (`installContext.ts`, 2026-12-11) is true on any host but production (localhost, `dev.easytiger-metronome.com`, Vercel previews). There: "DEV ·" before the tab title (`main.tsx`), an amber DEV tag beside the desktop panel's address, an amber frame and DEV tag on its QR tile, and the phone website's bottom line in amber, 2px. The amber is `--dev-mark` / `--on-dev-mark` (`index.css`): one fixed color in every Color and theme on purpose, outside the palette, never shown on production.
+`isDevSite()` (`installContext.ts`, 2026-12-11) is true on any host but production (localhost, `dev.easytiger-metronome.com`, Vercel previews). There: "DEV ·" before the tab title (`main.tsx`), an amber DEV tag beside the desktop panel's address, an amber frame and DEV tag on its QR tile, the phone website's bottom line in amber, 2px, and (2026-12-11) the DEV pill in the animation area's bottom-right corner (above everything there) and beside the Settings title (SettingsPageShell's `titleBadge`). The pill is `DevTag.tsx`, styled `.dev-tag` in `index.css`. The amber is `--dev-mark` / `--on-dev-mark` (`index.css`): one fixed color in every Color and theme on purpose, outside the palette, never shown on production.
 
 ## Screen wake lock
 

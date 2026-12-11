@@ -205,6 +205,22 @@
   text-align: center;
 }
 
+/* Something beside the title (SettingsPageShell's titleBadge), hung off its
+   text's right edge so the title itself stays centered. (The title cell
+   spans the header, so the cell's own edge was under the Done button.) */
+.sheet-header__title-text {
+  position: relative;
+  display: inline-block;
+}
+
+.sheet-header__badge {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+}
+
 /* Settings > Advanced and its pages (SheetHeader's `advanced`): the header is
    an accent band, with a small "ADVANCED" label over the title. The label and
    title use --on-accent, which the palette generator derives to meet 4.5:1 on

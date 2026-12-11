@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
+import { DevTag } from './DevTag';
 import { getInstallContext, DISPLAY_HOST, isDevSite, shareUrl, SITE_ORIGIN, siteOrigin } from './installContext';
 import { QrCode } from './QrCode';
 import './DesktopPanel.css';
@@ -139,7 +140,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
             <a className="desktop-panel__url" href={plainUrl}>
               {host}
             </a>
-            {dev && <span className="dev-tag">DEV</span>}
+            <DevTag />
             <button
               type="button"
               className="desktop-panel__icon-btn"
@@ -187,7 +188,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
           {qrShown && (
             <div id="desktop-panel-qr" className={`desktop-panel__qr-tile${dev ? ' desktop-panel__qr-tile--dev' : ''}`}>
               <QrCode className="desktop-panel__qr" text={qrUrl} label={`QR code for ${host}`} />
-              {dev && <span className="dev-tag desktop-panel__qr-dev">DEV</span>}
+              <DevTag className="desktop-panel__qr-dev" />
             </div>
           )}
         </div>

@@ -166,6 +166,8 @@ export function NavRow({
 
 interface SettingsPageShellProps {
   title: string;
+  // Beside the title, outside its centering (the DEV pill on Settings).
+  titleBadge?: ReactNode;
   // Settings > Advanced and the pages under it (SheetHeader's advanced look).
   advanced?: boolean;
   // Omitted on a top page -- nothing to go back to there, so the header
@@ -193,6 +195,7 @@ interface SettingsPageShellProps {
 
 export function SettingsPageShell({
   title,
+  titleBadge,
   advanced,
   onBack,
   onDone,
@@ -229,7 +232,16 @@ export function SettingsPageShell({
     >
       <SheetHeader
         headerSlot={headerSlot}
-        title={title}
+        title={
+          titleBadge ? (
+            <span className="sheet-header__title-text">
+              {title}
+              <span className="sheet-header__badge">{titleBadge}</span>
+            </span>
+          ) : (
+            title
+          )
+        }
         advanced={advanced}
         eyebrow={advanced && title !== 'Advanced' ? 'Advanced' : undefined}
         left={

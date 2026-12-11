@@ -1,4 +1,6 @@
 import { useShortcutTitle } from '../../keyboard/shortcutHints';
+import { DevTag } from '../../pwa/DevTag';
+import { isDevSite } from '../../pwa/installContext';
 import { ChipRow, type Chip } from '../../mainScreen/ChipRow';
 import { ColorSwatches } from '../ColorSwatches';
 import { LookToggle, NavRow, SettingsPageShell } from '../settingsParts';
@@ -52,7 +54,7 @@ export function RootPage({
   const updateTitle = useShortcutTitle('Check for Update', 'appUpdate');
 
   return (
-    <SettingsPageShell title="Settings" onDone={onDone} headerSlot={headerSlot}>
+    <SettingsPageShell title="Settings" titleBadge={isDevSite() ? <DevTag /> : undefined} onDone={onDone} headerSlot={headerSlot}>
       <div className="settings-swatches">
         <h3 className="settings-swatches__title">Theme</h3>
         <ChipRow label="Theme" chips={THEME_CHIPS} selected={theme} onSelect={onThemeChange} />
