@@ -399,6 +399,12 @@
   pointer-events: none;
 }
 
+/* A test build (isDevSite): the line in the DEV amber, a little thicker. */
+.version-mark--dev {
+  height: 2px;
+  background: var(--dev-mark);
+}
+
 /* Phone landscape: the home indicator sits closer to the edge, and the dial
    column fills the height. */
 @media (orientation: landscape) and (max-height: 500px) {

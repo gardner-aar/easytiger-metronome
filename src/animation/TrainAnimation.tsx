@@ -198,9 +198,17 @@ class Painter {
   ox = 0;
   oy = 0;
 
+  // The stations' walls: the face tint, which in Dark is nearly the page's
+  // own dark and vanished (2026-12-11), so there it's lifted halfway to the
+  // marker ink.
+  wall: RGB;
+
   constructor(cx: CanvasRenderingContext2D, col: Palette) {
     this.cx = cx;
     this.col = col;
+    const [r, g, b] = col.fill;
+    const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
+    this.wall = dark ? (col.fill.map((v, i) => v + (col.marker[i] - v) * 0.5) as RGB) : col.fill;
   }
 
   fit(w: number, h: number) {
@@ -353,7 +361,7 @@ class Painter {
       cx.stroke();
       for (const d of [-6, 6]) this.disc([q[0] + d, q[1] + r + 2], glow ? 4.5 : 3, css(glow ?? col.faint));
     } else {
-      this.box(x, y, a.tx, a.ty, 17, 9, 0, 15, glow ?? col.fill);
+      this.box(x, y, a.tx, a.ty, 17, 9, 0, 15, glow ?? this.wall);
       this.box(x, y, a.tx, a.ty, 20, 12, 15, 19, glow ?? (down ? col.downSoft : col.mark));
     }
     cx.shadowBlur = 0;

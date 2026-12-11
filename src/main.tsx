@@ -5,7 +5,7 @@ import { ErrorBoundary } from './components/ErrorBoundary'
 import { installGlobalErrorHandlers } from './debug/globalErrors'
 import { error, info } from './debug/log'
 import { installRotationMonitor } from './debug/rotationMonitor'
-import { captureInstallPrompt, getInstallContext, takeArrivalVia } from './pwa/installContext'
+import { captureInstallPrompt, getInstallContext, isDevSite, takeArrivalVia } from './pwa/installContext'
 import './index.css'
 import App from './App.tsx'
 
@@ -43,6 +43,9 @@ info(`[install] context=${getInstallContext()}`)
 // React mounts (installContext.ts).
 const via = takeArrivalVia()
 if (via) info(`[install] arrived via=${via}`)
+
+// A test build says so in its tab title, history and bookmarks.
+if (isDevSite()) document.title = `DEV · ${document.title}`
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

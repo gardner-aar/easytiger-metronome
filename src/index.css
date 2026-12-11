@@ -99,6 +99,12 @@
 :root {
   font-family: system-ui, -apple-system, sans-serif;
 
+  /* The DEV marks (isDevSite in installContext.ts): one fixed amber in every
+     Color and theme, on purpose -- it marks a test build, not part of the
+     palette, and never shows on production. */
+  --dev-mark: #f5a524;
+  --on-dev-mark: #2a1a00;
+
   /* Controls drawn in the inverse of the page (the update banner, keypad
      confirm key, toasts): --text-primary as the surface, --bg as the label.
      --inverse-accent (generated) is the accent link color that stays legible

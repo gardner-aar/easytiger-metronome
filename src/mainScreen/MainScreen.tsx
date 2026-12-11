@@ -61,7 +61,7 @@ import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnab
 import { AboutCard } from '../pwa/AboutCard';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { WelcomeCard } from '../pwa/WelcomeCard';
-import { getArrivalVia, getInstallContext, isPhoneBrowser, shareUrl } from '../pwa/installContext';
+import { getArrivalVia, getInstallContext, isDevSite, isPhoneBrowser, shareUrl } from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
 import { PwaUpdatePrompt } from '../pwa/PwaUpdatePrompt';
@@ -1037,7 +1037,9 @@ export function MainScreen() {
           version says so under the dial; the website has a hairline at the
           page's bottom edge, just above Safari's toolbar. */}
       {installContext === 'installed' && <p className="version-mark version-mark--home">Home Screen Version</p>}
-      {phoneBrowser && <div className="version-mark version-mark--website" aria-hidden="true" />}
+      {phoneBrowser && (
+        <div className={`version-mark version-mark--website${isDevSite() ? ' version-mark--dev' : ''}`} aria-hidden="true" />
+      )}
 
       <BrowserLandscapeNotice isPlaying={isPlaying} onStop={() => void handlePlayStop()} />
     </div>

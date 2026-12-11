@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
-import { getInstallContext, DISPLAY_HOST, shareUrl, SITE_ORIGIN, siteOrigin } from './installContext';
+import { getInstallContext, DISPLAY_HOST, isDevSite, shareUrl, SITE_ORIGIN, siteOrigin } from './installContext';
 import { QrCode } from './QrCode';
 import './DesktopPanel.css';
 
@@ -101,6 +101,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   const origin = siteOrigin();
   const plainUrl = `${origin}/`;
   const host = origin === SITE_ORIGIN ? DISPLAY_HOST : new URL(origin).host;
+  const dev = isDevSite();
 
   const [qrShown, setQrShown] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -138,6 +139,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
             <a className="desktop-panel__url" href={plainUrl}>
               {host}
             </a>
+            {dev && <span className="dev-tag">DEV</span>}
             <button
               type="button"
               className="desktop-panel__icon-btn"
@@ -183,8 +185,9 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
             </svg>
           </button>
           {qrShown && (
-            <div id="desktop-panel-qr" className="desktop-panel__qr-tile">
+            <div id="desktop-panel-qr" className={`desktop-panel__qr-tile${dev ? ' desktop-panel__qr-tile--dev' : ''}`}>
               <QrCode className="desktop-panel__qr" text={qrUrl} label={`QR code for ${host}`} />
+              {dev && <span className="dev-tag desktop-panel__qr-dev">DEV</span>}
             </div>
           )}
         </div>

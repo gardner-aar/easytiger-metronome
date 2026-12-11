@@ -133,6 +133,14 @@ export const SITE_ORIGIN = 'https://www.easytiger-metronome.com';
 export const DISPLAY_HOST = 'easytiger-metronome.com';
 const PRODUCTION_HOSTS = ['easytiger-metronome.com', 'www.easytiger-metronome.com', 'easytiger-metronome.vercel.app'];
 
+// Anything but production (localhost, dev.easytiger-metronome.com, a Vercel
+// preview) is a test build, marked DEV so it isn't mistaken for the real site
+// (2026-12-11): "DEV ·" in the tab title (main.tsx), a tag beside the desktop
+// panel's address and on its QR tile, and an amber bottom line on phones.
+export function isDevSite(): boolean {
+  return !PRODUCTION_HOSTS.includes(window.location.hostname);
+}
+
 export function siteOrigin(): string {
   return PRODUCTION_HOSTS.includes(window.location.hostname) ? SITE_ORIGIN : window.location.origin;
 }
