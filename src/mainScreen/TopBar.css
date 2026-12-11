@@ -66,6 +66,15 @@
   touch-action: none;
 }
 
+/* The DEV pill (DevTag.tsx, only off production) hangs off the gear's
+   bottom-right, over it. The button's aria-label stays its name. */
+.top-bar__dev-tag {
+  position: absolute;
+  right: -12px;
+  bottom: -5px;
+  z-index: 1;
+}
+
 .top-bar__gear-icon {
   width: 30px;
   height: 30px;

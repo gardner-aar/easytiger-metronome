@@ -61,7 +61,6 @@ import { error as logError, info, isConsoleLoggingEnabled, setConsoleLoggingEnab
 import { AboutCard } from '../pwa/AboutCard';
 import { InstallGuide } from '../pwa/InstallGuide';
 import { WelcomeCard } from '../pwa/WelcomeCard';
-import { DevTag } from '../pwa/DevTag';
 import { getArrivalVia, getInstallContext, isDevSite, isPhoneBrowser, shareUrl } from '../pwa/installContext';
 import { DESKTOP_PANEL_QUERY, useMediaQuery } from '../pwa/desktopPanels';
 import { DesktopPanel } from '../pwa/DesktopPanel';
@@ -815,8 +814,6 @@ export function MainScreen() {
           )}
           </div>
 
-          {/* On top of everything in the area (DevTag: only off production). */}
-          <DevTag className="main-screen__dev-tag" />
           {animToast && (
             <div key={animToast.id} className="main-screen__anim-toast" role="status">
               {animToast.text}

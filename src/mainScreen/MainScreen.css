@@ -340,15 +340,6 @@
 /* The animation area's own toast (MainScreen.tsx, animToast): centered in the
    area's top third. The same look as the Sound pill's toast
    (BpmSoundRow.css). */
-/* The DEV pill (DevTag.tsx) in the area's bottom-right corner, above
-   everything in it (the toast is 4, the flashes 2). */
-.main-screen__dev-tag {
-  position: absolute;
-  right: 6px;
-  bottom: 6px;
-  z-index: 6;
-}
-
 .main-screen__anim-toast {
   position: absolute;
   top: calc(100% / 6);

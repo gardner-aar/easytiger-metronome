@@ -1,6 +1,7 @@
 import { TigerLogo } from '../brand/TigerLogo';
 import { AnimationFramesIcon, ChevronRightIcon, GearIcon } from '../components/icons';
 import { useShortcutTitle } from '../keyboard/shortcutHints';
+import { DevTag } from '../pwa/DevTag';
 import type { HueTheme } from '../settings/theme';
 import { PillParts } from './PillParts';
 import { visualPillAriaLabel } from './pillLabels';
@@ -75,6 +76,7 @@ export function TopBar({
           aria-label="App settings"
         >
           <GearIcon className="top-bar__gear-icon" />
+          <DevTag className="top-bar__dev-tag" />
         </button>
       </div>
     </div>

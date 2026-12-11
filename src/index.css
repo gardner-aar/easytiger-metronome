@@ -349,7 +349,7 @@ button {
 }
 
 /* The DEV pill (DevTag.tsx, only off production): beside the desktop panel's
-   address and on its QR tile, in the animation area's corner, and beside the
+   address and on its QR tile, on the Settings gear's corner, and beside the
    Settings title. Never takes a touch. */
 .dev-tag {
   padding: 2px 6px;
