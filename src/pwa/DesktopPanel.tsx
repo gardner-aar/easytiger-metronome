@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
-import { getInstallContext, promptInstall, DISPLAY_HOST, shareUrl, SITE_ORIGIN, siteOrigin, useCanPromptInstall } from './installContext';
+import { getInstallContext, DISPLAY_HOST, shareUrl, SITE_ORIGIN, siteOrigin } from './installContext';
 import { QrCode } from './QrCode';
 import './DesktopPanel.css';
 
@@ -44,8 +44,24 @@ const ICONS: Record<string, ReactNode> = {
     </>
   ),
   uncluttered: (
-    // A sparkle.
-    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+    // A feather: light (2026-12-10; the sparkle it replaced reads as "AI").
+    <>
+      <path d="M12.7 19a2 2 0 0 0 1.4-.6l6.2-6.2a6 6 0 0 0-8.5-8.5L5.6 9.9A2 2 0 0 0 5 11.3V18a1 1 0 0 0 1 1z" />
+      <path d="M16 8L2 22M17.5 15H9" />
+    </>
+  ),
+  phone: <rect x="7" y="3" width="10" height="18" rx="2" />,
+  tablet: (
+    <>
+      <rect x="4" y="3" width="16" height="18" rx="2" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  laptop: (
+    <>
+      <rect x="5" y="5" width="14" height="10" rx="1.5" />
+      <path d="M2.5 19h19" />
+    </>
   ),
   keyboard: (
     <>
@@ -90,7 +106,7 @@ const FEATURES: { icon: keyof typeof ICONS; bold: string; rest: string }[] = [
 // because the desktop card's `contain` would otherwise hold its
 // position: fixed inside the card.
 export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
-  const canPrompt = useCanPromptInstall();
+  const [trial, setTrial] = useLookTrial();
   const context = getInstallContext();
   // The panel only shows with a mouse, so never the Home Screen's ?via=.
   const qrUrl = shareUrl(context, false);
@@ -116,13 +132,13 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
     }
   }
 
-  async function handleInstall() {
-    const outcome = await promptInstall();
-    info(`[install] prompt from desktop panel: ${outcome}`);
-  }
-
   return createPortal(
-    <aside className="desktop-panel" aria-label="About EasyTiger">
+    <aside
+      className="desktop-panel"
+      aria-label="About EasyTiger"
+      data-ink={trial.ink}
+      data-font={trial.font}
+    >
       <div className="desktop-panel__column">
         <header className="desktop-panel__head">
           <TigerLogo className="desktop-panel__logo" />
@@ -131,16 +147,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
           <p className="desktop-panel__byline">– Aaron Gardner, New Jersey, USA</p>
         </header>
 
-        <div className="desktop-panel__facts">
-          <p className="desktop-panel__free">
-            <strong>Free!</strong> <span className="desktop-panel__dot" aria-hidden="true" /> No Ads
-          </p>
-          <p className="desktop-panel__text">
-            Works in all browsers
-            <br />
-            Phone · Tablet · Desktop
-          </p>
-        </div>
+        <Facts layout={trial.facts} />
 
         <div className="desktop-panel__share">
           <div className="desktop-panel__url-row">
@@ -196,11 +203,6 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
               <QrCode className="desktop-panel__qr" text={qrUrl} label={`QR code for ${host}`} />
             </div>
           )}
-          {canPrompt && (
-            <button type="button" className="desktop-panel__link" onClick={handleInstall}>
-              Or install it on this computer
-            </button>
-          )}
         </div>
 
         <section className="desktop-panel__section">
@@ -238,8 +240,134 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
             </ul>
           </section>
         )}
+
+        <LookTrialPicker trial={trial} onChange={setTrial} />
       </div>
     </aside>,
     document.body,
   );
+}
+
+// ---- Look trial (temporary, 2026-12-10): the user compares sidebar ink
+// colors, fonts and layouts of the Free/browsers lines on the dev site, then
+// the losers and this picker are removed. Kept in its own localStorage key,
+// not the app state, so removing it leaves nothing behind in saved settings.
+const TRIAL_KEY = 'easytiger.sidebarTrial';
+const TRIAL_OPTIONS = {
+  ink: ['accent', 'muted', 'ink', 'amber'],
+  font: ['sans', 'serif'],
+  facts: ['pill', 'headline', 'devices', 'ticket'],
+} as const;
+type LookTrial = { [K in keyof typeof TRIAL_OPTIONS]: (typeof TRIAL_OPTIONS)[K][number] };
+const TRIAL_DEFAULT: LookTrial = { ink: 'accent', font: 'sans', facts: 'pill' };
+
+function useLookTrial(): [LookTrial, (patch: Partial<LookTrial>) => void] {
+  const [trial, setTrialState] = useState<LookTrial>(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(TRIAL_KEY) ?? '{}') as Partial<Record<string, string>>;
+      const pick = <K extends keyof LookTrial>(k: K): LookTrial[K] =>
+        ((TRIAL_OPTIONS[k] as readonly string[]).includes(saved[k] ?? '') ? saved[k] : TRIAL_DEFAULT[k]) as LookTrial[K];
+      return { ink: pick('ink'), font: pick('font'), facts: pick('facts') };
+    } catch {
+      return TRIAL_DEFAULT;
+    }
+  });
+  const setTrial = (patch: Partial<LookTrial>) =>
+    setTrialState((prev) => {
+      const next = { ...prev, ...patch };
+      try {
+        localStorage.setItem(TRIAL_KEY, JSON.stringify(next));
+      } catch {
+        // Private mode or full storage: the choice just isn't remembered.
+      }
+      return next;
+    });
+  return [trial, setTrial];
+}
+
+function LookTrialPicker({ trial, onChange }: { trial: LookTrial; onChange: (patch: Partial<LookTrial>) => void }) {
+  const rows: { key: keyof LookTrial; label: string }[] = [
+    { key: 'ink', label: 'Color' },
+    { key: 'font', label: 'Font' },
+    { key: 'facts', label: 'Free' },
+  ];
+  return (
+    <div className="desktop-panel__trial" aria-label="Sidebar look test">
+      <span className="desktop-panel__trial-title">Look test (temporary)</span>
+      {rows.map(({ key, label }) => (
+        <div key={key} className="desktop-panel__trial-row">
+          <span className="desktop-panel__trial-label">{label}</span>
+          {TRIAL_OPTIONS[key].map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              className="desktop-panel__trial-opt"
+              aria-pressed={trial[key] === opt}
+              onClick={() => onChange({ [key]: opt })}
+            >
+              {opt}
+            </button>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// "Free, no ads" and "works everywhere": the lines between the byline and
+// the link, in the layout under trial.
+function Facts({ layout }: { layout: LookTrial['facts'] }) {
+  switch (layout) {
+    case 'headline':
+      return (
+        <div className="desktop-panel__facts desktop-panel__facts--headline">
+          <p className="desktop-panel__display">
+            <em>Free</em> &amp; no ads
+          </p>
+          <p className="desktop-panel__rule-caption">Works in all browsers</p>
+          <p className="desktop-panel__text">Phone · Tablet · Desktop</p>
+        </div>
+      );
+    case 'devices':
+      return (
+        <div className="desktop-panel__facts desktop-panel__facts--devices">
+          <p className="desktop-panel__display">
+            <em>Free!</em> No ads.
+          </p>
+          <ul className="desktop-panel__devices">
+            {(['phone', 'tablet', 'laptop'] as const).map((d) => (
+              <li key={d}>
+                <Icon name={d} />
+                {d === 'laptop' ? 'Desktop' : d === 'phone' ? 'Phone' : 'Tablet'}
+              </li>
+            ))}
+          </ul>
+          <p className="desktop-panel__small">Works in all browsers</p>
+        </div>
+      );
+    case 'ticket':
+      return (
+        <div className="desktop-panel__facts desktop-panel__facts--ticket">
+          <p className="desktop-panel__display">
+            <em>Free</em>
+            <span className="desktop-panel__ticket-split" aria-hidden="true" />
+            No Ads
+          </p>
+          <p className="desktop-panel__small">Works in all browsers · Phone, Tablet, Desktop</p>
+        </div>
+      );
+    default:
+      return (
+        <div className="desktop-panel__facts">
+          <p className="desktop-panel__free">
+            <strong>Free!</strong> <span className="desktop-panel__dot" aria-hidden="true" /> No Ads
+          </p>
+          <p className="desktop-panel__text">
+            Works in all browsers
+            <br />
+            Phone · Tablet · Desktop
+          </p>
+        </div>
+      );
+  }
 }

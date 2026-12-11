@@ -168,12 +168,16 @@
    just dimmer: in Dark a grey, ~7:1 against the #111 modules, and in Light
    an off-white with a little of the surround mixed in (also 2026-10-12, so
    it doesn't outshine the app's card), well over 10:1. Phone cameras read
-   both as reliably as white. */
+   both as reliably as white.
+   --panel-amber: the sidebar's tiger-orange ink option (DesktopPanel.css's
+   look trial, 2026-12-10), the same in every Color: a burnt orange on the
+   Light panel, a lighter amber on the Dark one. */
 :root {
   --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
   --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 45%);
   --surround-text: var(--text-primary);
   --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
+  --panel-amber: #8a4a10;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -182,6 +186,7 @@
     --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 35%);
     --surround-text: var(--text-secondary);
     --surround-qr: #a6a6a6;
+  --panel-amber: #e0a15a;
   }
 }
 
@@ -190,6 +195,7 @@
   --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 45%);
   --surround-text: var(--text-primary);
   --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
+  --panel-amber: #8a4a10;
 }
 
 :root[data-theme='dark'] {
@@ -197,6 +203,7 @@
   --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 35%);
   --surround-text: var(--text-secondary);
   --surround-qr: #a6a6a6;
+  --panel-amber: #e0a15a;
 }
 
 /* The app's height, for every level of the html -> body -> #root ->

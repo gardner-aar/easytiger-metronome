@@ -28,6 +28,51 @@
   }
 }
 
+/* The sidebar's own ink (logo, icons, "Free!", "Copied!") and the tint
+   behind its icon badges. Look trial 2026-12-10: the Color's accent pulled
+   the eye from the metronome, so DesktopPanel.tsx's picker sets data-ink to
+   compare quieter options. accent: the Color's accent (the original);
+   muted: halfway from the accent to the panel text; ink: the panel text
+   itself; amber: a tiger orange (index.css's --panel-amber), the same in
+   every Color. */
+.desktop-panel,
+.desktop-panel[data-ink='accent'] {
+  --panel-ink: var(--accent-text);
+  --panel-tint: color-mix(in srgb, var(--accent) 14%, transparent);
+}
+
+.desktop-panel[data-ink='muted'] {
+  --panel-ink: color-mix(in srgb, var(--accent-text) 45%, var(--surround-text));
+  --panel-tint: color-mix(in srgb, var(--accent) 7%, color-mix(in srgb, var(--surround-text) 6%, transparent));
+}
+
+.desktop-panel[data-ink='ink'] {
+  --panel-ink: var(--surround-text);
+  --panel-tint: color-mix(in srgb, var(--surround-text) 9%, transparent);
+}
+
+.desktop-panel[data-ink='amber'] {
+  --panel-ink: var(--panel-amber);
+  --panel-tint: color-mix(in srgb, var(--panel-amber) 15%, transparent);
+}
+
+/* A serif for the sidebar's text (look trial), to set it apart from the
+   app's sans: system serifs, so nothing to download -- Iowan Old Style on
+   Apple devices, Palatino Linotype / Georgia on Windows. */
+.desktop-panel {
+  --panel-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Charter, Georgia, serif;
+}
+
+.desktop-panel[data-font='serif'] .desktop-panel__column {
+  font-family: var(--panel-serif);
+}
+
+.desktop-panel[data-font='serif'] .desktop-panel__feature,
+.desktop-panel[data-font='serif'] .desktop-panel__text,
+.desktop-panel[data-font='serif'] .desktop-panel__tagline {
+  font-size: 15px;
+}
+
 .desktop-panel__column {
   display: flex;
   flex-direction: column;
@@ -51,7 +96,7 @@
   width: 64px;
   height: 64px;
   margin-bottom: 4px;
-  color: var(--accent-text);
+  color: var(--panel-ink);
 }
 
 /* The app name in Bree Serif (index.css's @font-face, a subset of just these
@@ -97,12 +142,12 @@
   margin: 0;
   padding: 5px 14px;
   border-radius: 999px;
-  background: color-mix(in srgb, var(--accent) 12%, transparent);
+  background: var(--panel-tint);
   font-size: 15px;
 }
 
 .desktop-panel__free strong {
-  color: var(--accent-text);
+  color: var(--panel-ink);
 }
 
 .desktop-panel__dot {
@@ -142,11 +187,9 @@
   text-underline-offset: 3px;
 }
 
-/* Text-styled buttons: the copy icon, the QR toggle, the install prompt
-   and the shortcut list. */
+/* Text-styled buttons: the copy icon, the QR toggle and the shortcut list. */
 .desktop-panel__icon-btn,
 .desktop-panel__qr-toggle,
-.desktop-panel__link,
 .desktop-panel__keys {
   border: none;
   background: none;
@@ -187,7 +230,7 @@
   font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
-  color: var(--accent-text);
+  color: var(--panel-ink);
 }
 
 .desktop-panel__qr-toggle {
@@ -241,14 +284,7 @@
   height: auto;
 }
 
-.desktop-panel__link {
-  font-size: 13px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* The feature lists: each line led by a small accent-tinted icon badge. */
+/* The feature lists: each line led by a small tinted icon badge. */
 .desktop-panel__section {
   align-self: stretch;
 }
@@ -284,8 +320,8 @@
   width: 32px;
   height: 32px;
   border-radius: 9px;
-  background: color-mix(in srgb, var(--accent) 14%, transparent);
-  color: var(--accent-text);
+  background: var(--panel-tint);
+  color: var(--panel-ink);
 }
 
 .desktop-panel__badge svg {
@@ -314,4 +350,146 @@
   font-size: 0.9em;
   line-height: 1.4;
   text-align: center;
+}
+
+/* ---- The Free/browsers layouts under trial (DesktopPanel.tsx's Facts). The
+   big line is always in the serif. */
+.desktop-panel__display {
+  margin: 0;
+  font-family: var(--panel-serif);
+  font-size: 24px;
+  line-height: 1.2;
+}
+
+.desktop-panel__display em {
+  color: var(--panel-ink);
+  font-weight: 700;
+}
+
+.desktop-panel__small {
+  margin: 0;
+  font-size: 13px;
+  font-style: italic;
+  color: var(--text-secondary);
+}
+
+/* headline: "Free & no ads", then a caption between two hairlines. */
+.desktop-panel__facts--headline {
+  gap: 8px;
+  align-self: stretch;
+}
+
+.desktop-panel__rule-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  align-self: stretch;
+  margin: 4px 0 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.desktop-panel__rule-caption::before,
+.desktop-panel__rule-caption::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: color-mix(in srgb, var(--surround-text) 25%, transparent);
+}
+
+/* devices: three small device icons with their names. */
+.desktop-panel__facts--devices {
+  gap: 12px;
+}
+
+.desktop-panel__devices {
+  display: flex;
+  gap: 22px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.desktop-panel__devices li {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  font-size: 12.5px;
+}
+
+.desktop-panel__devices svg {
+  width: 26px;
+  height: 26px;
+  color: var(--panel-ink);
+}
+
+/* ticket: a dashed coupon, "Free | No Ads". */
+.desktop-panel__facts--ticket {
+  gap: 10px;
+  padding: 12px 22px 14px;
+  border: 1.5px dashed color-mix(in srgb, var(--panel-ink) 55%, transparent);
+  border-radius: 12px;
+  background: var(--panel-tint);
+}
+
+.desktop-panel__facts--ticket .desktop-panel__display {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 26px;
+}
+
+.desktop-panel__ticket-split {
+  width: 1.5px;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--panel-ink) 45%, transparent);
+}
+
+/* ---- The look-trial picker (temporary). */
+.desktop-panel__trial {
+  align-self: stretch;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border: 1px dashed color-mix(in srgb, var(--surround-text) 35%, transparent);
+  border-radius: 10px;
+  font-family: system-ui, sans-serif;
+  font-size: 12px;
+}
+
+.desktop-panel__trial-title {
+  font-weight: 700;
+  opacity: 0.7;
+}
+
+.desktop-panel__trial-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.desktop-panel__trial-label {
+  width: 40px;
+  opacity: 0.7;
+}
+
+.desktop-panel__trial-opt {
+  padding: 2px 8px;
+  border: 1px solid color-mix(in srgb, var(--surround-text) 30%, transparent);
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.desktop-panel__trial-opt[aria-pressed='true'] {
+  background: var(--surround-text);
+  color: var(--surround-panel);
 }
