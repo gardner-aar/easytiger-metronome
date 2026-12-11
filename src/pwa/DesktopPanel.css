@@ -287,101 +287,113 @@
   text-align: center;
 }
 
-/* ---- The ticket (DesktopPanel.tsx's Ticket): a dashed coupon with
-   "Free | No Ads" and where it works; layouts inside it under trial. */
+/* ---- The ticket (DesktopPanel.tsx's Ticket): a dashed coupon, "Free /
+   No Ads" on its stub, a perforation, then where it works. The four
+   data-stub styles are under trial (2026-12-10). */
 .desktop-panel__ticket {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 20px 13px;
+  align-items: stretch;
   border: 1.5px dashed color-mix(in srgb, var(--panel-ink) 55%, transparent);
   border-radius: 12px;
   background: var(--panel-tint);
+  overflow: hidden;
+}
+
+.desktop-panel__stub {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  margin: 0;
+  padding: 12px 18px;
+  line-height: 1.15;
   text-align: center;
 }
 
-.desktop-panel__display {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0;
-  font-size: 22px;
-  line-height: 1.2;
-}
-
-.desktop-panel__display em {
-  color: var(--panel-ink);
-  font-weight: 700;
-}
-
-.desktop-panel__ticket-split {
-  width: 1.5px;
-  align-self: stretch;
-  background: color-mix(in srgb, var(--panel-ink) 45%, transparent);
-}
-
-.desktop-panel__ticket-text {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.4;
-}
-
-.desktop-panel__ticket-sub {
-  font-weight: 400;
-  color: var(--text-secondary);
-}
-
-/* stacked / devices: a dashed tear line across the ticket. */
-.desktop-panel__ticket-tear {
-  align-self: stretch;
-  margin: 2px -20px;
-  border-top: 1.5px dashed color-mix(in srgb, var(--panel-ink) 40%, transparent);
-}
-
-.desktop-panel__devices {
-  display: flex;
-  gap: 24px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.desktop-panel__devices li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 3px;
-  font-size: 13.5px;
-}
-
-.desktop-panel__devices svg {
-  width: 24px;
-  height: 24px;
-  color: var(--panel-ink);
-}
-
-/* stub: side by side, the stub's two words stacked, a perforation between. */
-.desktop-panel__ticket--stub {
-  flex-direction: row;
-  gap: 16px;
-  padding: 12px 18px;
-  text-align: left;
-}
-
-.desktop-panel__stub-left {
-  flex-direction: column;
-  align-items: center;
-  gap: 0;
+.desktop-panel__stub-free {
   font-size: 20px;
-  line-height: 1.15;
+  font-weight: 700;
+  color: var(--panel-ink);
+}
+
+.desktop-panel__stub-ads {
+  font-size: 20px;
 }
 
 .desktop-panel__ticket-perf {
-  align-self: stretch;
-  margin: -12px 0;
   border-left: 1.5px dashed color-mix(in srgb, var(--panel-ink) 40%, transparent);
+}
+
+.desktop-panel__ticket-text {
+  align-self: center;
+  margin: 0;
+  padding: 12px 18px;
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.desktop-panel__ticket-works {
+  font-weight: 600;
+}
+
+.desktop-panel__ticket-sub {
+  color: var(--text-secondary);
+}
+
+/* caps: the stub in letter-spaced capitals, both words in the ink. */
+.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub {
+  gap: 3px;
+}
+
+.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-free,
+.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-ads {
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--panel-ink);
+}
+
+.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-free {
+  font-size: 19px;
+}
+
+.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-ads {
+  font-size: 12px;
+}
+
+/* solid: a filled stub, the panel's own background as its lettering. */
+.desktop-panel__ticket[data-stub='solid'] .desktop-panel__stub {
+  background: var(--panel-ink);
+  color: var(--surround-panel);
+}
+
+.desktop-panel__ticket[data-stub='solid'] .desktop-panel__stub-free {
+  color: inherit;
+}
+
+.desktop-panel__ticket[data-stub='solid'] .desktop-panel__ticket-perf {
+  border-left-color: transparent;
+}
+
+/* italic: a book-like look -- a big italic Free over small-caps No Ads,
+   and where it works in italic ink. */
+.desktop-panel__ticket[data-stub='italic'] .desktop-panel__stub-free {
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.desktop-panel__ticket[data-stub='italic'] .desktop-panel__stub-ads {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-secondary);
+}
+
+.desktop-panel__ticket[data-stub='italic'] .desktop-panel__ticket-works {
+  font-style: italic;
+  color: var(--panel-ink);
 }
 
 /* ---- The look-trial picker (temporary). */

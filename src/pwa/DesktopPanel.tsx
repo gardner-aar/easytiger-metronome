@@ -50,19 +50,6 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M16 8L2 22M17.5 15H9" />
     </>
   ),
-  phone: <rect x="7" y="3" width="10" height="18" rx="2" />,
-  tablet: (
-    <>
-      <rect x="4" y="3" width="16" height="18" rx="2" />
-      <path d="M11 18h2" />
-    </>
-  ),
-  laptop: (
-    <>
-      <rect x="5" y="5" width="14" height="10" rx="1.5" />
-      <path d="M2.5 19h19" />
-    </>
-  ),
   keyboard: (
     <>
       <rect x="2.5" y="6" width="19" height="12" rx="2" />
@@ -145,7 +132,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
           <p className="desktop-panel__byline">– Aaron Gardner, New Jersey, USA</p>
         </header>
 
-        <Ticket layout={trial} />
+        <Ticket style={trial} />
 
         <div className="desktop-panel__share">
           <div className="desktop-panel__url-row">
@@ -246,24 +233,24 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   );
 }
 
-// ---- Look trial (temporary, 2026-12-10): the user picked the dashed ticket
-// for the Free/browsers lines and compares layouts inside it on the dev site;
-// the losers and this picker are removed once one is chosen. Its own
-// localStorage key, not the app state, so removing it leaves nothing behind.
-const TRIAL_KEY = 'easytiger.sidebarTicket';
-const TICKET_LAYOUTS = ['split', 'stacked', 'devices', 'stub'] as const;
-type TicketLayout = (typeof TICKET_LAYOUTS)[number];
+// ---- Look trial (temporary, 2026-12-10): the user picked the stub ticket
+// and compares font styles and colors within it on the dev site; the losers
+// and this picker are removed once one is chosen. Its own localStorage key,
+// not the app state, so removing it leaves nothing behind.
+const TRIAL_KEY = 'easytiger.sidebarStub';
+const STUB_STYLES = ['classic', 'caps', 'solid', 'italic'] as const;
+type StubStyle = (typeof STUB_STYLES)[number];
 
-function useLookTrial(): [TicketLayout, (t: TicketLayout) => void] {
-  const [trial, setTrialState] = useState<TicketLayout>(() => {
+function useLookTrial(): [StubStyle, (t: StubStyle) => void] {
+  const [trial, setTrialState] = useState<StubStyle>(() => {
     try {
       const saved = localStorage.getItem(TRIAL_KEY);
-      return (TICKET_LAYOUTS as readonly string[]).includes(saved ?? '') ? (saved as TicketLayout) : 'split';
+      return (STUB_STYLES as readonly string[]).includes(saved ?? '') ? (saved as StubStyle) : 'classic';
     } catch {
-      return 'split';
+      return 'classic';
     }
   });
-  const setTrial = (t: TicketLayout) => {
+  const setTrial = (t: StubStyle) => {
     setTrialState(t);
     try {
       localStorage.setItem(TRIAL_KEY, t);
@@ -274,13 +261,13 @@ function useLookTrial(): [TicketLayout, (t: TicketLayout) => void] {
   return [trial, setTrial];
 }
 
-function LookTrialPicker({ trial, onChange }: { trial: TicketLayout; onChange: (t: TicketLayout) => void }) {
+function LookTrialPicker({ trial, onChange }: { trial: StubStyle; onChange: (t: StubStyle) => void }) {
   return (
     <div className="desktop-panel__trial" aria-label="Sidebar look test">
       <span className="desktop-panel__trial-title">Look test (temporary)</span>
       <div className="desktop-panel__trial-row">
-        <span className="desktop-panel__trial-label">Ticket</span>
-        {TICKET_LAYOUTS.map((opt) => (
+        <span className="desktop-panel__trial-label">Stub</span>
+        {STUB_STYLES.map((opt) => (
           <button
             key={opt}
             type="button"
@@ -296,80 +283,22 @@ function LookTrialPicker({ trial, onChange }: { trial: TicketLayout; onChange: (
   );
 }
 
-const DEVICES = [
-  { icon: 'phone', label: 'Phone' },
-  { icon: 'tablet', label: 'Tablet' },
-  { icon: 'laptop', label: 'Desktop' },
-] as const;
-
-// "Free, no ads" and "works everywhere" in a dashed coupon, between the
-// byline and the link, in the layout under trial.
-function Ticket({ layout }: { layout: TicketLayout }) {
-  const freeNoAds = (
-    <p className="desktop-panel__display">
-      <em>Free</em>
-      <span className="desktop-panel__ticket-split" aria-hidden="true" />
-      No Ads
-    </p>
+// "Free, no ads" and "works everywhere" between the byline and the link: a
+// dashed ticket, Free / No Ads on its stub, a perforation, then where it
+// works (the user's pick, 2026-12-10). data-stub is the style under trial.
+function Ticket({ style }: { style: StubStyle }) {
+  return (
+    <div className="desktop-panel__ticket" data-stub={style}>
+      <p className="desktop-panel__stub">
+        <em className="desktop-panel__stub-free">Free</em>
+        <span className="desktop-panel__stub-ads">No Ads</span>
+      </p>
+      <span className="desktop-panel__ticket-perf" aria-hidden="true" />
+      <p className="desktop-panel__ticket-text">
+        <span className="desktop-panel__ticket-works">Works in all browsers</span>
+        <br />
+        <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
+      </p>
+    </div>
   );
-  switch (layout) {
-    case 'stacked':
-      // Free | No Ads, a dashed tear line, then the two lines of where it works.
-      return (
-        <div className="desktop-panel__ticket desktop-panel__ticket--stacked">
-          {freeNoAds}
-          <span className="desktop-panel__ticket-tear" aria-hidden="true" />
-          <p className="desktop-panel__ticket-text">
-            Works in all browsers
-            <br />
-            <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
-          </p>
-        </div>
-      );
-    case 'devices':
-      // Free | No Ads over the three device icons, then "in all browsers".
-      return (
-        <div className="desktop-panel__ticket desktop-panel__ticket--devices">
-          {freeNoAds}
-          <span className="desktop-panel__ticket-tear" aria-hidden="true" />
-          <ul className="desktop-panel__devices">
-            {DEVICES.map((d) => (
-              <li key={d.icon}>
-                <Icon name={d.icon} />
-                {d.label}
-              </li>
-            ))}
-          </ul>
-          <p className="desktop-panel__ticket-text">Works in all browsers</p>
-        </div>
-      );
-    case 'stub':
-      // A real ticket: Free / No Ads on the stub, a perforation, then where it works.
-      return (
-        <div className="desktop-panel__ticket desktop-panel__ticket--stub">
-          <p className="desktop-panel__display desktop-panel__stub-left">
-            <em>Free</em>
-            No Ads
-          </p>
-          <span className="desktop-panel__ticket-perf" aria-hidden="true" />
-          <p className="desktop-panel__ticket-text">
-            Works in all browsers
-            <br />
-            <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
-          </p>
-        </div>
-      );
-    default:
-      // split: Free | No Ads over where it works, no tear line.
-      return (
-        <div className="desktop-panel__ticket">
-          {freeNoAds}
-          <p className="desktop-panel__ticket-text">
-            Works in all browsers
-            <br />
-            <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
-          </p>
-        </div>
-      );
-  }
 }
