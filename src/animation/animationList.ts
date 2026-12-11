@@ -5,10 +5,12 @@ import type { AnimationKey } from '../persistence/appState';
 // 2026-09-26: the Beat Counter strip covers what it showed. Shapes/Orbit was
 // replaced by the Spinner 2026-09-27. Karaoke added 2026-09-28 and the Spinner
 // removed the same day, Karaoke taking its place. Karaoke is shown as "Bounce"
-// since 2026-09-30; the key stays 'karaoke' so saved state still loads.)
+// since 2026-09-30; the key stays 'karaoke' so saved state still loads. Model
+// Train added 2026-12-11.)
 export const ANIMATION_OPTIONS: readonly { key: AnimationKey; label: string }[] = [
   { key: 'pendulum', label: 'Pendulum' },
   { key: 'karaoke', label: 'Bounce' },
+  { key: 'train', label: 'Model Train' },
 ];
 
 export const ANIMATION_ORDER: readonly AnimationKey[] = ANIMATION_OPTIONS.map((o) => o.key);

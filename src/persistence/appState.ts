@@ -23,7 +23,7 @@ import { DEFAULT_STAY_AWAKE_MINUTES, isStayAwakeMinutes, type StayAwakeMinutes }
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
 // A saved 'boxDots' (removed 2026-09-26) loads as the default.
-export type AnimationKey = 'pendulum' | 'karaoke';
+export type AnimationKey = 'pendulum' | 'karaoke' | 'train';
 
 export interface PersistedAppState {
   bpm: number;
@@ -251,7 +251,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
-const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'karaoke'];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'karaoke', 'train'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
