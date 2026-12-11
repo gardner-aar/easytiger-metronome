@@ -28,48 +28,20 @@
   }
 }
 
-/* The sidebar's own ink (logo, icons, "Free!", "Copied!") and the tint
-   behind its icon badges. Look trial 2026-12-10: the Color's accent pulled
-   the eye from the metronome, so DesktopPanel.tsx's picker sets data-ink to
-   compare quieter options. accent: the Color's accent (the original);
-   muted: halfway from the accent to the panel text; ink: the panel text
-   itself; amber: a tiger orange (index.css's --panel-amber), the same in
-   every Color. */
-.desktop-panel,
-.desktop-panel[data-ink='accent'] {
-  --panel-ink: var(--accent-text);
-  --panel-tint: color-mix(in srgb, var(--accent) 14%, transparent);
-}
-
-.desktop-panel[data-ink='muted'] {
-  --panel-ink: color-mix(in srgb, var(--accent-text) 45%, var(--surround-text));
-  --panel-tint: color-mix(in srgb, var(--accent) 7%, color-mix(in srgb, var(--surround-text) 6%, transparent));
-}
-
-.desktop-panel[data-ink='ink'] {
-  --panel-ink: var(--surround-text);
-  --panel-tint: color-mix(in srgb, var(--surround-text) 9%, transparent);
-}
-
-.desktop-panel[data-ink='amber'] {
-  --panel-ink: var(--panel-amber);
-  --panel-tint: color-mix(in srgb, var(--panel-amber) 15%, transparent);
-}
-
-/* A serif for the sidebar's text (look trial), to set it apart from the
-   app's sans: system serifs, so nothing to download -- Iowan Old Style on
-   Apple devices, Palatino Linotype / Georgia on Windows. */
+/* The sidebar's text in a serif, to set it apart from the app's sans
+   (2026-12-10 look trial): system serifs, so nothing to download -- Iowan
+   Old Style on Apple devices, Palatino Linotype / Georgia on Windows. Its
+   ink (logo, icons, "Free", "Copied!") is index.css's --panel-ink. */
 .desktop-panel {
   --panel-serif: 'Iowan Old Style', 'Palatino Linotype', Palatino, Charter, Georgia, serif;
 }
 
-.desktop-panel[data-font='serif'] .desktop-panel__column {
+.desktop-panel__column {
   font-family: var(--panel-serif);
 }
 
-.desktop-panel[data-font='serif'] .desktop-panel__feature,
-.desktop-panel[data-font='serif'] .desktop-panel__text,
-.desktop-panel[data-font='serif'] .desktop-panel__tagline {
+.desktop-panel__feature,
+.desktop-panel__tagline {
   font-size: 15px;
 }
 
@@ -125,43 +97,6 @@
   font-size: 12px;
   font-style: italic;
   color: var(--text-secondary);
-}
-
-.desktop-panel__facts {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  text-align: center;
-}
-
-.desktop-panel__free {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin: 0;
-  padding: 5px 14px;
-  border-radius: 999px;
-  background: var(--panel-tint);
-  font-size: 15px;
-}
-
-.desktop-panel__free strong {
-  color: var(--panel-ink);
-}
-
-.desktop-panel__dot {
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  opacity: 0.5;
-}
-
-.desktop-panel__text {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.4;
 }
 
 /* The link, its copy button, the QR toggle and the QR. */
@@ -352,12 +287,26 @@
   text-align: center;
 }
 
-/* ---- The Free/browsers layouts under trial (DesktopPanel.tsx's Facts). The
-   big line is always in the serif. */
+/* ---- The ticket (DesktopPanel.tsx's Ticket): a dashed coupon with
+   "Free | No Ads" and where it works; layouts inside it under trial. */
+.desktop-panel__ticket {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px 13px;
+  border: 1.5px dashed color-mix(in srgb, var(--panel-ink) 55%, transparent);
+  border-radius: 12px;
+  background: var(--panel-tint);
+  text-align: center;
+}
+
 .desktop-panel__display {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin: 0;
-  font-family: var(--panel-serif);
-  font-size: 24px;
+  font-size: 22px;
   line-height: 1.2;
 }
 
@@ -366,48 +315,34 @@
   font-weight: 700;
 }
 
-.desktop-panel__small {
+.desktop-panel__ticket-split {
+  width: 1.5px;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--panel-ink) 45%, transparent);
+}
+
+.desktop-panel__ticket-text {
   margin: 0;
-  font-size: 13px;
-  font-style: italic;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.desktop-panel__ticket-sub {
+  font-weight: 400;
   color: var(--text-secondary);
 }
 
-/* headline: "Free & no ads", then a caption between two hairlines. */
-.desktop-panel__facts--headline {
-  gap: 8px;
+/* stacked / devices: a dashed tear line across the ticket. */
+.desktop-panel__ticket-tear {
   align-self: stretch;
-}
-
-.desktop-panel__rule-caption {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  align-self: stretch;
-  margin: 4px 0 0;
-  font-size: 11.5px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.desktop-panel__rule-caption::before,
-.desktop-panel__rule-caption::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: color-mix(in srgb, var(--surround-text) 25%, transparent);
-}
-
-/* devices: three small device icons with their names. */
-.desktop-panel__facts--devices {
-  gap: 12px;
+  margin: 2px -20px;
+  border-top: 1.5px dashed color-mix(in srgb, var(--panel-ink) 40%, transparent);
 }
 
 .desktop-panel__devices {
   display: flex;
-  gap: 22px;
+  gap: 24px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -417,36 +352,36 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  font-size: 12.5px;
+  gap: 3px;
+  font-size: 13.5px;
 }
 
 .desktop-panel__devices svg {
-  width: 26px;
-  height: 26px;
+  width: 24px;
+  height: 24px;
   color: var(--panel-ink);
 }
 
-/* ticket: a dashed coupon, "Free | No Ads". */
-.desktop-panel__facts--ticket {
-  gap: 10px;
-  padding: 12px 22px 14px;
-  border: 1.5px dashed color-mix(in srgb, var(--panel-ink) 55%, transparent);
-  border-radius: 12px;
-  background: var(--panel-tint);
+/* stub: side by side, the stub's two words stacked, a perforation between. */
+.desktop-panel__ticket--stub {
+  flex-direction: row;
+  gap: 16px;
+  padding: 12px 18px;
+  text-align: left;
 }
 
-.desktop-panel__facts--ticket .desktop-panel__display {
-  display: flex;
+.desktop-panel__stub-left {
+  flex-direction: column;
   align-items: center;
-  gap: 14px;
-  font-size: 26px;
+  gap: 0;
+  font-size: 20px;
+  line-height: 1.15;
 }
 
-.desktop-panel__ticket-split {
-  width: 1.5px;
+.desktop-panel__ticket-perf {
   align-self: stretch;
-  background: color-mix(in srgb, var(--panel-ink) 45%, transparent);
+  margin: -12px 0;
+  border-left: 1.5px dashed color-mix(in srgb, var(--panel-ink) 40%, transparent);
 }
 
 /* ---- The look-trial picker (temporary). */

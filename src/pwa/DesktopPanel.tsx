@@ -136,8 +136,6 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
     <aside
       className="desktop-panel"
       aria-label="About EasyTiger"
-      data-ink={trial.ink}
-      data-font={trial.font}
     >
       <div className="desktop-panel__column">
         <header className="desktop-panel__head">
@@ -147,7 +145,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
           <p className="desktop-panel__byline">– Aaron Gardner, New Jersey, USA</p>
         </header>
 
-        <Facts layout={trial.facts} />
+        <Ticket layout={trial} />
 
         <div className="desktop-panel__share">
           <div className="desktop-panel__url-row">
@@ -248,124 +246,128 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   );
 }
 
-// ---- Look trial (temporary, 2026-12-10): the user compares sidebar ink
-// colors, fonts and layouts of the Free/browsers lines on the dev site, then
-// the losers and this picker are removed. Kept in its own localStorage key,
-// not the app state, so removing it leaves nothing behind in saved settings.
-const TRIAL_KEY = 'easytiger.sidebarTrial';
-const TRIAL_OPTIONS = {
-  ink: ['accent', 'muted', 'ink', 'amber'],
-  font: ['sans', 'serif'],
-  facts: ['pill', 'headline', 'devices', 'ticket'],
-} as const;
-type LookTrial = { [K in keyof typeof TRIAL_OPTIONS]: (typeof TRIAL_OPTIONS)[K][number] };
-const TRIAL_DEFAULT: LookTrial = { ink: 'accent', font: 'sans', facts: 'pill' };
+// ---- Look trial (temporary, 2026-12-10): the user picked the dashed ticket
+// for the Free/browsers lines and compares layouts inside it on the dev site;
+// the losers and this picker are removed once one is chosen. Its own
+// localStorage key, not the app state, so removing it leaves nothing behind.
+const TRIAL_KEY = 'easytiger.sidebarTicket';
+const TICKET_LAYOUTS = ['split', 'stacked', 'devices', 'stub'] as const;
+type TicketLayout = (typeof TICKET_LAYOUTS)[number];
 
-function useLookTrial(): [LookTrial, (patch: Partial<LookTrial>) => void] {
-  const [trial, setTrialState] = useState<LookTrial>(() => {
+function useLookTrial(): [TicketLayout, (t: TicketLayout) => void] {
+  const [trial, setTrialState] = useState<TicketLayout>(() => {
     try {
-      const saved = JSON.parse(localStorage.getItem(TRIAL_KEY) ?? '{}') as Partial<Record<string, string>>;
-      const pick = <K extends keyof LookTrial>(k: K): LookTrial[K] =>
-        ((TRIAL_OPTIONS[k] as readonly string[]).includes(saved[k] ?? '') ? saved[k] : TRIAL_DEFAULT[k]) as LookTrial[K];
-      return { ink: pick('ink'), font: pick('font'), facts: pick('facts') };
+      const saved = localStorage.getItem(TRIAL_KEY);
+      return (TICKET_LAYOUTS as readonly string[]).includes(saved ?? '') ? (saved as TicketLayout) : 'split';
     } catch {
-      return TRIAL_DEFAULT;
+      return 'split';
     }
   });
-  const setTrial = (patch: Partial<LookTrial>) =>
-    setTrialState((prev) => {
-      const next = { ...prev, ...patch };
-      try {
-        localStorage.setItem(TRIAL_KEY, JSON.stringify(next));
-      } catch {
-        // Private mode or full storage: the choice just isn't remembered.
-      }
-      return next;
-    });
+  const setTrial = (t: TicketLayout) => {
+    setTrialState(t);
+    try {
+      localStorage.setItem(TRIAL_KEY, t);
+    } catch {
+      // Private mode or full storage: the choice just isn't remembered.
+    }
+  };
   return [trial, setTrial];
 }
 
-function LookTrialPicker({ trial, onChange }: { trial: LookTrial; onChange: (patch: Partial<LookTrial>) => void }) {
-  const rows: { key: keyof LookTrial; label: string }[] = [
-    { key: 'ink', label: 'Color' },
-    { key: 'font', label: 'Font' },
-    { key: 'facts', label: 'Free' },
-  ];
+function LookTrialPicker({ trial, onChange }: { trial: TicketLayout; onChange: (t: TicketLayout) => void }) {
   return (
     <div className="desktop-panel__trial" aria-label="Sidebar look test">
       <span className="desktop-panel__trial-title">Look test (temporary)</span>
-      {rows.map(({ key, label }) => (
-        <div key={key} className="desktop-panel__trial-row">
-          <span className="desktop-panel__trial-label">{label}</span>
-          {TRIAL_OPTIONS[key].map((opt) => (
-            <button
-              key={opt}
-              type="button"
-              className="desktop-panel__trial-opt"
-              aria-pressed={trial[key] === opt}
-              onClick={() => onChange({ [key]: opt })}
-            >
-              {opt}
-            </button>
-          ))}
-        </div>
-      ))}
+      <div className="desktop-panel__trial-row">
+        <span className="desktop-panel__trial-label">Ticket</span>
+        {TICKET_LAYOUTS.map((opt) => (
+          <button
+            key={opt}
+            type="button"
+            className="desktop-panel__trial-opt"
+            aria-pressed={trial === opt}
+            onClick={() => onChange(opt)}
+          >
+            {opt}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
-// "Free, no ads" and "works everywhere": the lines between the byline and
-// the link, in the layout under trial.
-function Facts({ layout }: { layout: LookTrial['facts'] }) {
+const DEVICES = [
+  { icon: 'phone', label: 'Phone' },
+  { icon: 'tablet', label: 'Tablet' },
+  { icon: 'laptop', label: 'Desktop' },
+] as const;
+
+// "Free, no ads" and "works everywhere" in a dashed coupon, between the
+// byline and the link, in the layout under trial.
+function Ticket({ layout }: { layout: TicketLayout }) {
+  const freeNoAds = (
+    <p className="desktop-panel__display">
+      <em>Free</em>
+      <span className="desktop-panel__ticket-split" aria-hidden="true" />
+      No Ads
+    </p>
+  );
   switch (layout) {
-    case 'headline':
+    case 'stacked':
+      // Free | No Ads, a dashed tear line, then the two lines of where it works.
       return (
-        <div className="desktop-panel__facts desktop-panel__facts--headline">
-          <p className="desktop-panel__display">
-            <em>Free</em> &amp; no ads
+        <div className="desktop-panel__ticket desktop-panel__ticket--stacked">
+          {freeNoAds}
+          <span className="desktop-panel__ticket-tear" aria-hidden="true" />
+          <p className="desktop-panel__ticket-text">
+            Works in all browsers
+            <br />
+            <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
           </p>
-          <p className="desktop-panel__rule-caption">Works in all browsers</p>
-          <p className="desktop-panel__text">Phone · Tablet · Desktop</p>
         </div>
       );
     case 'devices':
+      // Free | No Ads over the three device icons, then "in all browsers".
       return (
-        <div className="desktop-panel__facts desktop-panel__facts--devices">
-          <p className="desktop-panel__display">
-            <em>Free!</em> No ads.
-          </p>
+        <div className="desktop-panel__ticket desktop-panel__ticket--devices">
+          {freeNoAds}
+          <span className="desktop-panel__ticket-tear" aria-hidden="true" />
           <ul className="desktop-panel__devices">
-            {(['phone', 'tablet', 'laptop'] as const).map((d) => (
-              <li key={d}>
-                <Icon name={d} />
-                {d === 'laptop' ? 'Desktop' : d === 'phone' ? 'Phone' : 'Tablet'}
+            {DEVICES.map((d) => (
+              <li key={d.icon}>
+                <Icon name={d.icon} />
+                {d.label}
               </li>
             ))}
           </ul>
-          <p className="desktop-panel__small">Works in all browsers</p>
+          <p className="desktop-panel__ticket-text">Works in all browsers</p>
         </div>
       );
-    case 'ticket':
+    case 'stub':
+      // A real ticket: Free / No Ads on the stub, a perforation, then where it works.
       return (
-        <div className="desktop-panel__facts desktop-panel__facts--ticket">
-          <p className="desktop-panel__display">
+        <div className="desktop-panel__ticket desktop-panel__ticket--stub">
+          <p className="desktop-panel__display desktop-panel__stub-left">
             <em>Free</em>
-            <span className="desktop-panel__ticket-split" aria-hidden="true" />
             No Ads
           </p>
-          <p className="desktop-panel__small">Works in all browsers · Phone, Tablet, Desktop</p>
+          <span className="desktop-panel__ticket-perf" aria-hidden="true" />
+          <p className="desktop-panel__ticket-text">
+            Works in all browsers
+            <br />
+            <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
+          </p>
         </div>
       );
     default:
+      // split: Free | No Ads over where it works, no tear line.
       return (
-        <div className="desktop-panel__facts">
-          <p className="desktop-panel__free">
-            <strong>Free!</strong> <span className="desktop-panel__dot" aria-hidden="true" /> No Ads
-          </p>
-          <p className="desktop-panel__text">
+        <div className="desktop-panel__ticket">
+          {freeNoAds}
+          <p className="desktop-panel__ticket-text">
             Works in all browsers
             <br />
-            Phone · Tablet · Desktop
+            <span className="desktop-panel__ticket-sub">Phone · Tablet · Desktop</span>
           </p>
         </div>
       );
