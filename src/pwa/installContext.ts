@@ -120,6 +120,19 @@ export function getArrivalVia(): string | null {
   return arrivalVia;
 }
 
+// The production address (2026-12-10: the .com replaced
+// easytiger-metronome.vercel.app). Shared links and QR codes from any
+// production host point here, so everyone lands on the one address that
+// holds their saved settings and Home Screen install (both are per-origin).
+// Anywhere else (localhost, a Vercel preview or staging branch) shares its
+// own address, so a test build's QR code opens that test build.
+export const SITE_ORIGIN = 'https://easytiger-metronome.com';
+const PRODUCTION_HOSTS = ['easytiger-metronome.com', 'www.easytiger-metronome.com', 'easytiger-metronome.vercel.app'];
+
+export function siteOrigin(): string {
+  return PRODUCTION_HOSTS.includes(window.location.hostname) ? SITE_ORIGIN : window.location.origin;
+}
+
 // The address our QR codes carry, marked with where it was shown.
 export function shareUrl(context: InstallContext, touchDevice: boolean): string {
   const via =
@@ -128,7 +141,7 @@ export function shareUrl(context: InstallContext, touchDevice: boolean): string 
       : context === 'installed'
         ? 'homescreen'
         : 'website';
-  return `${window.location.origin}/?via=${via}`;
+  return `${siteOrigin()}/?via=${via}`;
 }
 
 // Chrome/Edge/Samsung's install prompt (not in the DOM lib's types).
