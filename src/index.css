@@ -157,7 +157,10 @@
    someone picked Dark. Derived from each Color's own tokens, so it follows
    all 30 without palette authoring. Same selector pattern as the generated
    palette: System = no data-theme, Light/Dark = explicit. */
-/* --surround-text / --surround-qr: the desktop panel's text and QR tile
+/* --surround-panel: the desktop sidebar's background (DesktopPanel.css),
+   between the surround and the app's own --bg, so the sidebar reads as a
+   separate pane beside the open area (2026-12-10 mockup).
+   --surround-text / --surround-qr: the desktop panel's text and QR tile
    (DesktopPanel.css). In Dark they're toned down (2026-10-12): near-white
    text and a pure white tile on the near-black surround pulled the eye away
    from the app. --text-secondary is ~5.8:1 on the Dark surround in every
@@ -168,6 +171,7 @@
    both as reliably as white. */
 :root {
   --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
+  --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 45%);
   --surround-text: var(--text-primary);
   --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
 }
@@ -175,6 +179,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --surround: color-mix(in srgb, var(--bg), black 55%);
+    --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 35%);
     --surround-text: var(--text-secondary);
     --surround-qr: #a6a6a6;
   }
@@ -182,12 +187,14 @@
 
 :root[data-theme='light'] {
   --surround: color-mix(in srgb, var(--bg), var(--text-primary) 22%);
+  --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 45%);
   --surround-text: var(--text-primary);
   --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
 }
 
 :root[data-theme='dark'] {
   --surround: color-mix(in srgb, var(--bg), black 55%);
+  --surround-panel: color-mix(in srgb, var(--surround), var(--bg) 35%);
   --surround-text: var(--text-secondary);
   --surround-qr: #a6a6a6;
 }
@@ -272,6 +279,19 @@ body {
   #root {
     display: grid;
     place-items: center;
+  }
+}
+
+/* With room for the desktop sidebar (DesktopPanel.css, DESKTOP_PANEL_QUERY
+   in desktopPanels.ts), #root gives up its width on the right, so the card
+   centers in the open area left of the sidebar. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px) {
+  :root {
+    --desktop-sidebar: 400px;
+  }
+
+  #root {
+    padding-right: var(--desktop-sidebar);
   }
 }
 

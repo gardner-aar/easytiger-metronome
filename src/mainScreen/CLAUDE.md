@@ -15,7 +15,7 @@ This has regressed twice (see `git log` for `9a7c073`, `1a0a587`, and the `index
 
 - **Phone landscape** (`(orientation: landscape) and (max-height: 500px)`) keeps `--app-height` at every level and only rearranges `.main-screen` into grid columns. Phone landscape in a *browser tab* doesn't get the landscape layout at all: `BrowserLandscapeNotice.tsx` covers the app with a "turn upright" notice (and Stops while playing).
 - **The desktop card** (`(hover: hover) and (pointer: fine) and (min-width: 600px) and (min-height: 600px)`) is the one deliberate exception to the chain: `.main-screen` is shorter than the viewport (`--card-height`) and `#root` centers it. It's safe only because that query never matches a touch device -- don't loosen it to anything an iPhone/iPad can match. The card's `contain: layout paint` makes it the containing block for the sheets' `position: fixed`, which puts the sheets inside the card's own overflow box, so the card is `overflow: clip`, never `hidden`: a `hidden` box can still be scrolled by script, and Settings' keyboard `scrollIntoView` scrolled the whole card up (the parked Keypad sheet showed under it, and stayed after Esc).
-- **Both media queries are repeated** across several CSS files, in `PHONE_LANDSCAPE_QUERY` (`layout.ts`), and as a wider copy (`min-width: 1040px`) in `src/pwa/desktopPanels.ts` with `DesktopPanel.css`. Change them together.
+- **Both media queries are repeated** across several CSS files, in `PHONE_LANDSCAPE_QUERY` (`layout.ts`), and as a wider copy (`min-width: 1040px`) in `src/pwa/desktopPanels.ts` with `DesktopPanel.css`, `index.css` (the sidebar's `#root` padding) and `PwaUpdatePrompt.css`. Change them together.
 
 ## Locked size and spacing tokens
 

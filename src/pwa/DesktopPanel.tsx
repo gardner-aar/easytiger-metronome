@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
@@ -11,21 +12,108 @@ interface DesktopPanelProps {
   onOpenHelp: () => void;
 }
 
-// Desktop browser: one column in the left gutter of the --surround (index.css)
-// with the logo and name, what the app is for, a QR code to hand it to a
-// phone, and the keyboard shortcuts (docs/Features.md "Install help";
-// 2026-10-12, replacing the install panel, the right-hand keyboard panel and
-// the corner wordmark). MainScreen mounts it only under DESKTOP_PANEL_QUERY,
-// so a phone never loads the QR library or the name's font. Portaled to
-// <body> because the desktop card's `contain` would otherwise hold its
+// Line icons for the feature list (24-unit viewBox, stroked in currentColor).
+const ICONS: Record<string, ReactNode> = {
+  animations: (
+    // A metronome with its pendulum swung over.
+    <>
+      <path d="M9.5 3h5l4.5 18H5z" />
+      <path d="M7 16h10M12 16l4.5-9" />
+    </>
+  ),
+  beginner: (
+    // A smile.
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M8.5 14.5a4.5 4.5 0 0 0 7 0M9 9.5h.01M15 9.5h.01" />
+    </>
+  ),
+  musical: (
+    // Two beamed eighth notes.
+    <>
+      <path d="M9 18V6l10-2v12" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="16.5" cy="16" r="2.5" />
+    </>
+  ),
+  drums: (
+    // A drum.
+    <>
+      <ellipse cx="12" cy="9" rx="8" ry="3" />
+      <path d="M4 9v7c0 1.7 3.6 3 8 3s8-1.3 8-3V9M4 4l6 4M20 4l-6 4" />
+    </>
+  ),
+  uncluttered: (
+    // A sparkle.
+    <path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z" />
+  ),
+  keyboard: (
+    <>
+      <rect x="2.5" y="6" width="19" height="12" rx="2" />
+      <path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10" />
+    </>
+  ),
+};
+
+function Icon({ name, className }: { name: keyof typeof ICONS; className?: string }) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {ICONS[name]}
+    </svg>
+  );
+}
+
+const FEATURES: { icon: keyof typeof ICONS; bold: string; rest: string }[] = [
+  { icon: 'animations', bold: 'Animations', rest: 'show beat, count, subdivision' },
+  { icon: 'beginner', bold: 'Beginner-friendly:', rest: 'music reading not required' },
+  { icon: 'musical', bold: 'Musical details', rest: 'like MM labels, swing, & more' },
+  { icon: 'drums', bold: 'Click & drum patterns', rest: 'in multiple styles' },
+  { icon: 'uncluttered', bold: 'Uncluttered design', rest: 'for focus & usability' },
+];
+
+// Desktop browser: a sidebar down the right of the window with the logo and
+// name, who it's for, the link to copy or scan (the QR hidden until asked
+// for), what it does and, with hints on, the keyboard shortcuts
+// (docs/Features.md "Install help"; 2026-12-10 from the user's mockup,
+// replacing the left-hand column). The card centers in the space left of it
+// (index.css). MainScreen mounts it only under DESKTOP_PANEL_QUERY, so a
+// phone never loads the QR library or the name's font. Portaled to <body>
+// because the desktop card's `contain` would otherwise hold its
 // position: fixed inside the card.
 export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   const canPrompt = useCanPromptInstall();
   const context = getInstallContext();
-  // 'installed' too: a desktop install still has a phone to hand it to.
-  const showPhone = context === 'desktop' || context === 'installed';
   // The panel only shows with a mouse, so never the Home Screen's ?via=.
-  const url = shareUrl(context, false);
+  const qrUrl = shareUrl(context, false);
+  // The link to copy is the plain address: someone pasting it into a message
+  // isn't arriving from our QR code.
+  const plainUrl = `${window.location.origin}/`;
+  const host = window.location.host;
+
+  const [qrShown, setQrShown] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copiedTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(copiedTimer.current), []);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(plainUrl);
+      setCopied(true);
+      window.clearTimeout(copiedTimer.current);
+      copiedTimer.current = window.setTimeout(() => setCopied(false), 1800);
+    } catch (err) {
+      info(`[desktopPanel] copy failed: ${String(err)}`);
+    }
+  }
 
   async function handleInstall() {
     const outcome = await promptInstall();
@@ -35,51 +123,118 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   return createPortal(
     <aside className="desktop-panel" aria-label="About EasyTiger">
       <div className="desktop-panel__column">
-        <TigerLogo className="desktop-panel__logo" />
-        <h1 className="desktop-panel__name">
-          EasyTiger
-          <br />
-          Metronome
-        </h1>
+        <header className="desktop-panel__head">
+          <TigerLogo className="desktop-panel__logo" />
+          <h1 className="desktop-panel__name">EasyTiger Metronome</h1>
+          <p className="desktop-panel__tagline">Built for teachers, by a teacher</p>
+          <p className="desktop-panel__byline">– Aaron Gardner, New Jersey, USA</p>
+        </header>
+
+        <div className="desktop-panel__facts">
+          <p className="desktop-panel__free">
+            <strong>Free!</strong> <span className="desktop-panel__dot" aria-hidden="true" /> No Ads
+          </p>
+          <p className="desktop-panel__text">
+            Works in all browsers
+            <br />
+            Phone · Tablet · Desktop
+          </p>
+        </div>
+
+        <div className="desktop-panel__share">
+          <div className="desktop-panel__url-row">
+            <a className="desktop-panel__url" href={plainUrl}>
+              {host}
+            </a>
+            <button
+              type="button"
+              className="desktop-panel__icon-btn"
+              onClick={handleCopy}
+              aria-label={copied ? 'Link copied' : 'Copy link'}
+              title={copied ? 'Copied!' : 'Copy link'}
+            >
+              {copied ? (
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M5 12.5l4.5 4.5L19 7.5" />
+                </svg>
+              ) : (
+                // The usual copy icon: two overlapping pages.
+                <svg viewBox="0 0 24 24" aria-hidden="true">
+                  <rect x="9" y="9" width="11" height="11" rx="2" />
+                  <path d="M5 15H4.5A1.5 1.5 0 0 1 3 13.5v-9A1.5 1.5 0 0 1 4.5 3h9A1.5 1.5 0 0 1 15 4.5V5" />
+                </svg>
+              )}
+            </button>
+            <span className="desktop-panel__copied" aria-live="polite">
+              {copied ? 'Copied!' : ''}
+            </span>
+          </div>
+
+          <button
+            type="button"
+            className="desktop-panel__qr-toggle"
+            aria-expanded={qrShown}
+            aria-controls="desktop-panel-qr"
+            onClick={() => setQrShown((s) => !s)}
+          >
+            {/* Material's qr_code glyph shape: three finder squares and modules. */}
+            <svg className="desktop-panel__qr-glyph" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 3h7v7H3zM5 5v3h3V5zM14 3h7v7h-7zm2 2v3h3V5zM3 14h7v7H3zm2 2v3h3v-3zM13 13h3v3h-3zM16 16h3v3h-3zM19 13h2v3h-2zM13 19h3v2h-3zM19 19h2v2h-2z" />
+            </svg>
+            {qrShown ? 'Hide QR code' : 'Show QR code'}
+            <svg
+              className={`desktop-panel__chevron${qrShown ? ' desktop-panel__chevron--open' : ''}`}
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M7 10l5 5 5-5" />
+            </svg>
+          </button>
+          {qrShown && (
+            <div id="desktop-panel-qr" className="desktop-panel__qr-tile">
+              <QrCode className="desktop-panel__qr" text={qrUrl} label={`QR code for ${host}`} />
+            </div>
+          )}
+          {canPrompt && (
+            <button type="button" className="desktop-panel__link" onClick={handleInstall}>
+              Or install it on this computer
+            </button>
+          )}
+        </div>
 
         <section className="desktop-panel__section">
-          <h2 className="desktop-panel__title">Designed for Teachers</h2>
-          <p className="desktop-panel__text">
-            (and students &amp; pros too)
-            <br />
-            by a music teacher.
-          </p>
+          <h2 className="desktop-panel__title">Teaches &amp; Keeps Time!</h2>
+          <ul className="desktop-panel__features">
+            {FEATURES.map((f) => (
+              <li key={f.icon} className="desktop-panel__feature">
+                <span className="desktop-panel__badge">
+                  <Icon name={f.icon} />
+                </span>
+                <span>
+                  <strong>{f.bold}</strong> {f.rest}
+                </span>
+              </li>
+            ))}
+          </ul>
         </section>
-
-        {showPhone && (
-          <section className="desktop-panel__section">
-            <h2 className="desktop-panel__title">Made for your phone</h2>
-            <p className="desktop-panel__text">
-              Add it to your Home Screen
-              <br />
-              and it works offline!
-            </p>
-            <div className="desktop-panel__qr-tile">
-              <QrCode className="desktop-panel__qr" text={url} label={`QR code for ${url}`} />
-            </div>
-            {canPrompt && (
-              <button type="button" className="desktop-panel__link" onClick={handleInstall}>
-                Or install it on this computer
-              </button>
-            )}
-          </section>
-        )}
 
         {showKeys && (
           <section className="desktop-panel__section">
-            <h2 className="desktop-panel__title">Also great on computers</h2>
-            <p className="desktop-panel__text">
-              Lots of keyboard shortcuts,
-              <br />
-              <button type="button" className="desktop-panel__keys" onClick={onOpenHelp}>
-                &gt; press ? to see them all
-              </button>
-            </p>
+            <h2 className="desktop-panel__title">On Desktop</h2>
+            <ul className="desktop-panel__features">
+              <li className="desktop-panel__feature">
+                <span className="desktop-panel__badge">
+                  <Icon name="keyboard" />
+                </span>
+                <span>
+                  <strong>Keyboard Shortcuts</strong> for everything
+                  <br />
+                  <button type="button" className="desktop-panel__keys" onClick={onOpenHelp}>
+                    Press <kbd className="desktop-panel__kbd">?</kbd> for list
+                  </button>
+                </span>
+              </li>
+            </ul>
           </section>
         )}
       </div>

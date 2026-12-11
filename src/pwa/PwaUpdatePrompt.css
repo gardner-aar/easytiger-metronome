@@ -122,3 +122,12 @@
     top: calc((var(--app-height) - var(--card-height)) / 2 + 12px);
   }
 }
+
+/* With the desktop sidebar (index.css), the card centers in the area left
+   of it: so does the banner and the toast. */
+@media (hover: hover) and (pointer: fine) and (min-width: 1040px) and (min-height: 600px) {
+  .pwa-banner,
+  .pwa-toast {
+    left: calc((100% - var(--desktop-sidebar)) / 2);
+  }
+}
