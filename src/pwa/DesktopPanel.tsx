@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { TigerLogo } from '../brand/TigerLogo';
 import { info } from '../debug/log';
-import { getInstallContext, promptInstall, shareUrl, siteOrigin, useCanPromptInstall } from './installContext';
+import { getInstallContext, promptInstall, DISPLAY_HOST, shareUrl, SITE_ORIGIN, siteOrigin, useCanPromptInstall } from './installContext';
 import { QrCode } from './QrCode';
 import './DesktopPanel.css';
 
@@ -96,8 +96,9 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
   const qrUrl = shareUrl(context, false);
   // The link to copy is the plain address: someone pasting it into a message
   // isn't arriving from our QR code.
-  const plainUrl = `${siteOrigin()}/`;
-  const host = new URL(plainUrl).host;
+  const origin = siteOrigin();
+  const plainUrl = `${origin}/`;
+  const host = origin === SITE_ORIGIN ? DISPLAY_HOST : new URL(origin).host;
 
   const [qrShown, setQrShown] = useState(false);
   const [copied, setCopied] = useState(false);

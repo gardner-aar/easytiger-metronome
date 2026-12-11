@@ -121,12 +121,16 @@ export function getArrivalVia(): string | null {
 }
 
 // The production address (2026-12-10: the .com replaced
-// easytiger-metronome.vercel.app). Shared links and QR codes from any
+// easytiger-metronome.vercel.app). www is canonical (the user's call,
+// 2026-12-10): the bare domain 308-redirects to it, keeping ?via=, so links
+// go straight to www and skip the hop. DISPLAY_HOST is the shorter name
+// people read and type. Shared links and QR codes from any
 // production host point here, so everyone lands on the one address that
 // holds their saved settings and Home Screen install (both are per-origin).
 // Anywhere else (localhost, a Vercel preview or staging branch) shares its
 // own address, so a test build's QR code opens that test build.
-export const SITE_ORIGIN = 'https://easytiger-metronome.com';
+export const SITE_ORIGIN = 'https://www.easytiger-metronome.com';
+export const DISPLAY_HOST = 'easytiger-metronome.com';
 const PRODUCTION_HOSTS = ['easytiger-metronome.com', 'www.easytiger-metronome.com', 'easytiger-metronome.vercel.app'];
 
 export function siteOrigin(): string {
