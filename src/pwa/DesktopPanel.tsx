@@ -93,7 +93,6 @@ const FEATURES: { icon: keyof typeof ICONS; bold: string; rest: string }[] = [
 // because the desktop card's `contain` would otherwise hold its
 // position: fixed inside the card.
 export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
-  const [trial, setTrial] = useLookTrial();
   const context = getInstallContext();
   // The panel only shows with a mouse, so never the Home Screen's ?via=.
   const qrUrl = shareUrl(context, false);
@@ -132,7 +131,7 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
           <p className="desktop-panel__byline">– Aaron Gardner, New Jersey, USA</p>
         </header>
 
-        <Ticket style={trial} />
+        <Ticket />
 
         <div className="desktop-panel__share">
           <div className="desktop-panel__url-row">
@@ -226,71 +225,21 @@ export function DesktopPanel({ showKeys, onOpenHelp }: DesktopPanelProps) {
           </section>
         )}
 
-        <LookTrialPicker trial={trial} onChange={setTrial} />
       </div>
     </aside>,
     document.body,
   );
 }
 
-// ---- Look trial (temporary, 2026-12-10): the user picked the stub ticket
-// and compares font styles and colors within it on the dev site; the losers
-// and this picker are removed once one is chosen. Its own localStorage key,
-// not the app state, so removing it leaves nothing behind.
-const TRIAL_KEY = 'easytiger.sidebarStub';
-const STUB_STYLES = ['classic', 'caps', 'solid', 'italic'] as const;
-type StubStyle = (typeof STUB_STYLES)[number];
-
-function useLookTrial(): [StubStyle, (t: StubStyle) => void] {
-  const [trial, setTrialState] = useState<StubStyle>(() => {
-    try {
-      const saved = localStorage.getItem(TRIAL_KEY);
-      return (STUB_STYLES as readonly string[]).includes(saved ?? '') ? (saved as StubStyle) : 'classic';
-    } catch {
-      return 'classic';
-    }
-  });
-  const setTrial = (t: StubStyle) => {
-    setTrialState(t);
-    try {
-      localStorage.setItem(TRIAL_KEY, t);
-    } catch {
-      // Private mode or full storage: the choice just isn't remembered.
-    }
-  };
-  return [trial, setTrial];
-}
-
-function LookTrialPicker({ trial, onChange }: { trial: StubStyle; onChange: (t: StubStyle) => void }) {
-  return (
-    <div className="desktop-panel__trial" aria-label="Sidebar look test">
-      <span className="desktop-panel__trial-title">Look test (temporary)</span>
-      <div className="desktop-panel__trial-row">
-        <span className="desktop-panel__trial-label">Stub</span>
-        {STUB_STYLES.map((opt) => (
-          <button
-            key={opt}
-            type="button"
-            className="desktop-panel__trial-opt"
-            aria-pressed={trial === opt}
-            onClick={() => onChange(opt)}
-          >
-            {opt}
-          </button>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 // "Free, no ads" and "works everywhere" between the byline and the link: a
 // dashed ticket, Free / No Ads on its stub, a perforation, then where it
-// works (the user's pick, 2026-12-10). data-stub is the style under trial.
-function Ticket({ style }: { style: StubStyle }) {
+// works, the stub in spaced capitals (the user's picks from look trials,
+// 2026-12-10).
+function Ticket() {
   return (
-    <div className="desktop-panel__ticket" data-stub={style}>
+    <div className="desktop-panel__ticket">
       <p className="desktop-panel__stub">
-        <em className="desktop-panel__stub-free">Free</em>
+        <span className="desktop-panel__stub-free">Free</span>
         <span className="desktop-panel__stub-ads">No Ads</span>
       </p>
       <span className="desktop-panel__ticket-perf" aria-hidden="true" />

@@ -287,16 +287,15 @@
   text-align: center;
 }
 
-/* ---- The ticket (DesktopPanel.tsx's Ticket): a dashed coupon, "Free /
-   No Ads" on its stub, a perforation, then where it works. The four
-   data-stub styles are under trial (2026-12-10). */
+/* ---- The ticket (DesktopPanel.tsx's Ticket): a dashed coupon, "FREE /
+   NO ADS" in spaced capitals on its stub, a perforation, then where it
+   works (the user's picks from look trials, 2026-12-10). */
 .desktop-panel__ticket {
   display: flex;
   align-items: stretch;
   border: 1.5px dashed color-mix(in srgb, var(--panel-ink) 55%, transparent);
   border-radius: 12px;
   background: var(--panel-tint);
-  overflow: hidden;
 }
 
 .desktop-panel__stub {
@@ -304,20 +303,23 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  gap: 3px;
   margin: 0;
   padding: 12px 18px;
-  line-height: 1.15;
-  text-align: center;
-}
-
-.desktop-panel__stub-free {
-  font-size: 20px;
   font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1.15;
+  text-transform: uppercase;
+  text-align: center;
   color: var(--panel-ink);
 }
 
+.desktop-panel__stub-free {
+  font-size: 19px;
+}
+
 .desktop-panel__stub-ads {
-  font-size: 20px;
+  font-size: 12px;
 }
 
 .desktop-panel__ticket-perf {
@@ -338,105 +340,4 @@
 
 .desktop-panel__ticket-sub {
   color: var(--text-secondary);
-}
-
-/* caps: the stub in letter-spaced capitals, both words in the ink. */
-.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub {
-  gap: 3px;
-}
-
-.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-free,
-.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-ads {
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--panel-ink);
-}
-
-.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-free {
-  font-size: 19px;
-}
-
-.desktop-panel__ticket[data-stub='caps'] .desktop-panel__stub-ads {
-  font-size: 12px;
-}
-
-/* solid: a filled stub, the panel's own background as its lettering. */
-.desktop-panel__ticket[data-stub='solid'] .desktop-panel__stub {
-  background: var(--panel-ink);
-  color: var(--surround-panel);
-}
-
-.desktop-panel__ticket[data-stub='solid'] .desktop-panel__stub-free {
-  color: inherit;
-}
-
-.desktop-panel__ticket[data-stub='solid'] .desktop-panel__ticket-perf {
-  border-left-color: transparent;
-}
-
-/* italic: a book-like look -- a big italic Free over small-caps No Ads,
-   and where it works in italic ink. */
-.desktop-panel__ticket[data-stub='italic'] .desktop-panel__stub-free {
-  font-size: 24px;
-  font-weight: 400;
-}
-
-.desktop-panel__ticket[data-stub='italic'] .desktop-panel__stub-ads {
-  font-size: 13px;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--text-secondary);
-}
-
-.desktop-panel__ticket[data-stub='italic'] .desktop-panel__ticket-works {
-  font-style: italic;
-  color: var(--panel-ink);
-}
-
-/* ---- The look-trial picker (temporary). */
-.desktop-panel__trial {
-  align-self: stretch;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px;
-  border: 1px dashed color-mix(in srgb, var(--surround-text) 35%, transparent);
-  border-radius: 10px;
-  font-family: system-ui, sans-serif;
-  font-size: 12px;
-}
-
-.desktop-panel__trial-title {
-  font-weight: 700;
-  opacity: 0.7;
-}
-
-.desktop-panel__trial-row {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
-}
-
-.desktop-panel__trial-label {
-  width: 40px;
-  opacity: 0.7;
-}
-
-.desktop-panel__trial-opt {
-  padding: 2px 8px;
-  border: 1px solid color-mix(in srgb, var(--surround-text) 30%, transparent);
-  border-radius: 999px;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.desktop-panel__trial-opt[aria-pressed='true'] {
-  background: var(--surround-text);
-  color: var(--surround-panel);
 }
