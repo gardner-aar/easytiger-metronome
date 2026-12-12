@@ -68,7 +68,7 @@
        fill        faces (the Pendulum's body): --paper tinted with
                    the animation accent by --anim-fill-tint, a step stronger
                    than bg, so the shape still stands out on it
-       marker      the Pendulum's pivot bar -- the "quiet" dark
+       marker      the Pendulum's recess shade -- the "quiet" dark
                    ink, never accent-colored (it isn't a control you drag)
        mark        idle beat dots and their halos
        on          the lit beat: stroke, dot, cursor

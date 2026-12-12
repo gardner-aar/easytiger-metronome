@@ -90,7 +90,7 @@
   transition: transform 0.25s ease-out;
 }
 
-/* The pivot bar, in the quiet ink. */
+/* The pivot bar, in the body's accent outline color. */
 .pendulum__bar {
-  fill: var(--anim-marker);
+  fill: var(--anim-mark);
 }

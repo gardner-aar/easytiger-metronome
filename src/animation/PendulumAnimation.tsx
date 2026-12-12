@@ -52,20 +52,22 @@ const SLIDE_TOP = UPPER_ARM - WEIGHT_HALF_H - 10;
 const SLIDE_BOTTOM = Math.min(PIVOT_Y - PLATE_BOTTOM + WEIGHT_HALF_H + 18, SLIDE_TOP - 30);
 const TICK_LEN = 16;
 const TICK_GAP = 26; // from the arm's center line
-// The drawing's extent, with a margin: the arm swings past the body's top
-// corners, and the feet hang below it.
-const DRAWING_W = 410;
+// The drawing's extent, with a small margin: the arm swings past the body's
+// top corners (wide enough for the weight at 40 BPM at full swing), and the
+// feet hang below it.
+const DRAWING_W = 500;
 const DRAWING_TOP = -BODY_H / 2;
 const DRAWING_BOTTOM = BODY_H / 2 + FEET;
-const DRAWING_MARGIN = 24;
+const DRAWING_MARGIN = 6;
 
 // Half the body's width at a height.
 function halfWidth(y: number): number {
   return (BODY_TOP_W + (BODY_W - BODY_TOP_W) * (y + BODY_H / 2) / BODY_H) / 2;
 }
 
-// The arm's swing amplitude: the prototype's 45 degree total arc.
-const AMPLITUDE_DEG = 22.5;
+// The arm's swing amplitude each way: 33, as the old Pendulum's (the
+// prototype's 22.5 for a day, 2026-12-11, looked too narrow).
+const AMPLITUDE_DEG = 33;
 
 // Fraction of the current half-swing's travel: pressing Stop before this much
 // has elapsed falls back to the near side instead of continuing on to the far
@@ -175,8 +177,11 @@ interface PendulumGeom {
   scale: number;
 }
 
+// Fills the view's height: unlike the other animations it ignores
+// bottomClearance (animLayout.ts), a margin kept from buttons that are gone,
+// so the metronome is as tall as the area allows (2026-12-11).
 function pendulumGeom(view: AnimView): PendulumGeom {
-  const avail = view.h - view.bottomClearance;
+  const avail = view.h;
   const h = DRAWING_BOTTOM - DRAWING_TOP + 2 * DRAWING_MARGIN;
   const scale = Math.min(view.w / DRAWING_W, avail / h);
   return { x: view.w / 2, y: avail / 2 - ((DRAWING_TOP + DRAWING_BOTTOM) / 2) * scale, scale };
