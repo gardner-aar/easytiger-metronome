@@ -95,13 +95,12 @@
   fill: var(--anim-mark);
 }
 
-/* The count number beside the arm (showCount in PendulumAnimation.tsx): big
-   (object units, so ~37 view units in a phone's area) and quiet, in the
-   faint ink. The downbeat "1" in the downbeat ink, and it pops (an SVG
+/* The count number in the top-right corner (showCount in
+   PendulumAnimation.tsx): big (view units) and quiet, in the faint ink. The downbeat "1" in the downbeat ink, and it pops (an SVG
    transform attribute, set per frame). Set from the audio clock, so no
    transitions. */
 .pendulum__count {
-  font-size: 110px;
+  font-size: 40px;
   font-weight: 700;
   font-family: 'Inter Count', system-ui, -apple-system, sans-serif; /* animCommon.css */
   font-variant-numeric: tabular-nums;
