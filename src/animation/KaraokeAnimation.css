@@ -36,7 +36,7 @@
   fill: var(--anim-count);
 }
 
-/* The count number inside the box: the Beat Counter's face, 1 in the
+/* The count number inside the box: the count face (animCommon.css), 1 in the
    downbeat ink. */
 .karaoke__digit {
   font-size: 34px;

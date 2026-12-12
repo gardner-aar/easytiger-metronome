@@ -46,11 +46,10 @@ export interface PersistedAppState {
   // load, so the two look different at a glance -- even on Android and
   // desktop, where they share one storage.
   colorsChosen: boolean;
-  // The Visual sheet: the Beat Counter strip across the top of the
-  // animation area (BeatCounter.tsx), and the Flash Downbeat style
-  // (downbeatFlash.ts). Main settings, so Restore Defaults
-  // leaves them.
-  beatCounter: boolean;
+  // The Visual sheet's Flash Downbeat style (downbeatFlash.ts). A main
+  // setting, so Restore Defaults leaves it. (beatCounter, the Beat Counter
+  // strip's on/off, was removed 2026-12-11: each animation shows the count
+  // its own way. A saved value is ignored.)
   // A tap on the animation area plays/stops, like a video player's
   // (2026-10-04). animTapToastsShown counts the "Started"/"Stopped" toasts
   // (ANIM_TAP_TOAST_MAX retires them). (Its on/off, animTapPlayStop, and the
@@ -169,7 +168,6 @@ export const DEFAULT_APP_STATE: PersistedAppState = {
   animationColor: 'rose',
   colorVividness: 'rich',
   colorsChosen: false,
-  beatCounter: true,
   animTapToastsShown: 0,
   downbeatFlash: DEFAULT_DOWNBEAT_FLASH,
   welcomeShown: false,
@@ -368,7 +366,6 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
       ? p.clickRoleGainsDb
       : DEFAULT_APP_STATE.clickRoleGainsDb,
     darken: isValidDarken(p.darken) ? nearestTrebleReduction(p.darken) : DEFAULT_APP_STATE.darken,
-    beatCounter: typeof p.beatCounter === 'boolean' ? p.beatCounter : DEFAULT_APP_STATE.beatCounter,
     animTapToastsShown:
       typeof p.animTapToastsShown === 'number' &&
       Number.isInteger(p.animTapToastsShown) &&

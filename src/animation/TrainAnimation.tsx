@@ -33,7 +33,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // (so the animation area's Color and Light/Dark apply) and shaded for the
 // sides of the boxes. The ground and track, and the tree, are cached to
 // offscreen canvases; only the stations, the train and the star are redrawn
-// per frame. Count and Sub numbers aren't drawn: the Beat Counter shows them.
+// per frame. Count and Sub numbers aren't drawn: the stations and crossings
+// show the beats and clicks (the Beat Counter strip went 2026-12-11).
 // ---------------------------------------------------------------------------
 
 // Locked view: isometric (45 degrees) plus Rotate view 30, the plane squashed

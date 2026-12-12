@@ -21,7 +21,6 @@ import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { KaraokeAnimation } from '../animation/KaraokeAnimation';
 import { TrainAnimation } from '../animation/TrainAnimation';
-import { BeatCounter } from '../animation/BeatCounter';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
 import { ANIMATION_ORDER } from '../animation/animationList';
@@ -132,7 +131,6 @@ export function MainScreen() {
   const [animationColor, setAnimationColor] = useState<ColorName>(persisted.animationColor);
   const [colorVividness, setColorVividness] = useState<Vividness>(persisted.colorVividness);
   const [colorsChosen, setColorsChosen] = useState(persisted.colorsChosen);
-  const [beatCounter, setBeatCounter] = useState(persisted.beatCounter);
   const [animTapToastsShown, setAnimTapToastsShown] = useState(persisted.animTapToastsShown);
   const [downbeatFlash, setDownbeatFlash] = useState<DownbeatFlash>(persisted.downbeatFlash);
   const [welcomeShown, setWelcomeShown] = useState(persisted.welcomeShown);
@@ -290,7 +288,6 @@ export function MainScreen() {
       animationColor,
       colorVividness,
       colorsChosen,
-      beatCounter,
       animTapToastsShown,
       downbeatFlash,
       welcomeShown,
@@ -313,7 +310,6 @@ export function MainScreen() {
       animationColor,
       colorVividness,
       colorsChosen,
-      beatCounter,
       animTapToastsShown,
       downbeatFlash,
       welcomeShown,
@@ -376,7 +372,6 @@ export function MainScreen() {
     setAnimationColor(d.animationColor);
     setColorVividness(d.colorVividness);
     setColorsChosen(d.colorsChosen);
-    setBeatCounter(d.beatCounter);
     setDownbeatFlash(d.downbeatFlash);
     setAnimTapToastsShown(d.animTapToastsShown);
     setDialDebugOverlay(d.dialDebugOverlay);
@@ -714,11 +709,6 @@ export function MainScreen() {
     swing: liveSwing,
   });
 
-  // Bounce (key 'karaoke') shows the whole bar itself (Count off: the heart and
-  // the Sub's syllables), so the Beat Counter strip is hidden there and the
-  // Visual sheet's Beat Counter switch is unavailable, whatever the setting.
-  const karaokeShowsCount = animationKey === 'karaoke';
-
   const pendingTransition = usePendingTransition(getScheduler, isPlaying);
 
   // Flash Downbeat (the Visual sheet), written straight onto the root, so the
@@ -727,25 +717,8 @@ export function MainScreen() {
   useDownbeatFlash(screenRef, getScheduler, isPlaying, downbeatFlash);
   const queueLog = useQueueLog(getScheduler, isDebugOverlayOpen);
 
-  // The Beat Counter needs a Count or a Sub: with Count off it's just the
-  // Sub's dots, restarting every beat (2026-10-09; hidden with Count off
-  // 2026-10-06 to 10-09), and with both off it would be a lone dot. Drums
-  // always have a Count.
-  const beatCounterNA = karaokeShowsCount
-    ? 'N/A because Bounce shows count & subdiv already'
-    : liveCount === null && liveSubdivision === null
-      ? 'N/A because Count and Subdivision are off'
-      : null;
-  const beatCounterAvailable = beatCounterNA === null;
   const pendingSound = soundPending(pendingTransition);
-  const visualParts = visualPillParts(
-    animationKey,
-    beatCounter,
-    beatCounterAvailable,
-    downbeatFlash,
-    liveCount,
-    liveSubdivision,
-  );
+  const visualParts = visualPillParts(animationKey, downbeatFlash, liveCount);
   const soundParts = soundPillParts(soundMode, clickConfig, drumGrooveKey);
 
   return (
@@ -776,17 +749,10 @@ export function MainScreen() {
         onClick={onAnimationClick}
       >
         <div className="main-screen__animation-frame" data-anim-hue={shownAnimationHue}>
-          {/* Not with Count and Sub both off (beatCounterNA above). The gated
-              pattern, so it goes and comes back when the audio does. */}
-          {beatCounter && (gatedPattern.count !== null || gatedPattern.subdivision !== null) && !karaokeShowsCount && (
-            <BeatCounter
-              isPlaying={isPlaying}
-              getScheduler={getScheduler}
-              count={gatedPattern.count}
-              subdivision={gatedPattern.subdivision}
-            />
-          )}
-          {/* The animation gets whatever the Beat Counter leaves; each one
+          {/* (The Beat Counter strip, a shared row of count numbers and
+              subdivision dots above every animation, was removed 2026-12-11:
+              each animation shows the count its own way, if at all.) */}
+          {/* The animation fills the stage; each one
               re-fits itself to it (useAnimView's ResizeObserver). */}
           <div className="main-screen__animation-stage">
           {animationKey === 'karaoke' ? (
@@ -931,9 +897,6 @@ export function MainScreen() {
             headerSlot={headerSlot}
             animationKey={animationKey}
             onAnimationKeyChange={setAnimationKey}
-            beatCounter={beatCounter}
-            onBeatCounterChange={setBeatCounter}
-            beatCounterNA={beatCounterNA}
             downbeatFlash={downbeatFlash}
             flashAvailable={liveCount !== null}
             onDownbeatFlashChange={setDownbeatFlash}

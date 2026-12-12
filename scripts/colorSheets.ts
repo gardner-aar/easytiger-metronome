@@ -11,7 +11,7 @@
 // "same palette on both areas" screens of every palette, for a first look.
 //
 // The screenshots are the REAL app (its dev server, in headless Chrome at
-// 390x844 @2x) with Count 3, Sub @2, the Pendulum and the Beat Counter,
+// 390x844 @2x) with Count 3, Sub @2 and the Pendulum (its count number),
 // playing, then frozen on the same frame every time (beat 2) by
 // suspending the AudioContext -- the animations read the audio clock, so it
 // holds that frame still. The animation palette is swapped on the animation
@@ -177,16 +177,14 @@ const SEED_SCRIPT = `try {
   if (s) localStorage.setItem(${JSON.stringify(APP_STATE_KEY)}, s);
 } catch {}`;
 
-// Plays, and freezes on beat 2's click: the Beat Counter then shows all three
-// states at once -- beat 1's number and dot played (dark), the 2 current
-// (enlarged), the rest still lit. Suspending the AudioContext stops the clock
-// the animations read, so the frame holds still.
-const CURRENT_ITEM = `[...document.querySelectorAll('.beat-counter__item')].findIndex((e) => e.classList.contains('beat-counter__item--current'))`;
+// Plays, and freezes on beat 2's click, the Pendulum's "2" showing (the Beat
+// Counter strip this used to freeze on went 2026-12-11). Suspending the
+// AudioContext stops the clock the animations read, so the frame holds still.
+const SHOWN_COUNT = `[...document.querySelectorAll('.pendulum__count')].map((e) => e.textContent).join('')`;
 const FREEZE_SCRIPT = `new Promise((resolve, reject) => {
   const started = performance.now();
   const timer = setInterval(async () => {
-    // Count 3 x Sub 2: 1 . 2 . 3 . -- item 2 is the "2".
-    if (${CURRENT_ITEM} === 2) {
+    if (${SHOWN_COUNT} === '2') {
       clearInterval(timer);
       const engine = await import('/src/audio/audioEngine.ts');
       await engine.getAudioContext().suspend();
@@ -242,14 +240,14 @@ async function captureJob(cdp: Cdp, url: string, m: number, mode: Mode): Promise
         hue: document.documentElement.getAttribute('data-hue'),
         theme: document.documentElement.getAttribute('data-theme'),
         on: getComputedStyle(frame).getPropertyValue('--anim-on').trim().toLowerCase(),
-        item: ${CURRENT_ITEM},
+        item: ${SHOWN_COUNT},
       });
     })()`);
-    const got = JSON.parse(seen) as { hue: string; theme: string; on: string; item: number };
+    const got = JSON.parse(seen) as { hue: string; theme: string; on: string; item: string };
     // What's on screen must be what the label says.
     const want = ALL_PALETTES[anim].highlight.toLowerCase();
-    if (got.hue !== main || got.theme !== mode || got.item !== 2 || got.on !== want) {
-      throw new Error(`${comboId(m, a, mode)}: expected ${main}/${mode}/counter on 2/--anim-on ${want}, got ${seen}`);
+    if (got.hue !== main || got.theme !== mode || got.item !== '2' || got.on !== want) {
+      throw new Error(`${comboId(m, a, mode)}: expected ${main}/${mode}/count 2/--anim-on ${want}, got ${seen}`);
     }
     const shot = await cdp.send('Page.captureScreenshot', { format: 'png' });
     writeFileSync(shotPath(m, a, mode), Buffer.from(shot.data, 'base64'));
@@ -319,7 +317,7 @@ function overviewPage(m: number, mode: Mode): string {
   ).join('');
   return `<section class="page" style="page:p${Math.round(width)}x${Math.round(height)};width:${width}px;height:${height}px">
     <header><h1>${mainId(m)} ${swatch(ALL_KEYS[m])}${esc(paletteLabel(ALL_KEYS[m]))} <small>main area, ${MODE_NAME[mode].toUpperCase()}</small></h1>
-    <p>Animation area shown in each of the ${ALL_KEYS.length} palettes (A01&ndash;A${ALL_KEYS.length}). Count 3, Sub @2, Pendulum + Beat Counter. The framed one is the same palette on both areas.</p></header>
+    <p>Animation area shown in each of the ${ALL_KEYS.length} palettes (A01&ndash;A${ALL_KEYS.length}). Count 3, Sub @2, Pendulum. The framed one is the same palette on both areas.</p></header>
     <div class="grid" style="grid-template-columns:repeat(${cols},${tileW}px)">${tiles}</div>
   </section>`;
 }
@@ -394,7 +392,7 @@ function indexDocument(): string {
 
   const legend = `<section class="page" style="page:p${legendW}x${legendH};width:${legendW}px;height:${legendH}px">
     <header><h1>Color sheets &mdash; index</h1></header>
-    <p class="note">Every screen is the real app: Count 3, Sub @2, the Pendulum with the Beat Counter, frozen on beat 2. A label like <b>M07-A12-L</b> is
+    <p class="note">Every screen is the real app: Count 3, Sub @2, the Pendulum, frozen on beat 2. A label like <b>M07-A12-L</b> is
     Main <b>M07</b> + Animation <b>A12</b> in <b>L</b>ight (<b>D</b> = Dark).
     One PDF per main palette (M24_emerald-rich.pdf, ...): overview pages first, then one page per combination.
     A frozen frame can't show motion, and every screen renders it a little differently &mdash; that difference is what

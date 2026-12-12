@@ -218,25 +218,6 @@ export function GearIcon({ className }: IconProps) {
   );
 }
 
-// The animation area's Beat Counter toggle: an excerpt of the strip, a "1"
-// and the dot after it. The "1" is a path, not text, so it can't change with
-// the font.
-export function BeatCounterIcon({ className }: IconProps) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <path
-        d="M6 8.5L9.5 6v13"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth={2.4}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <circle cx="17" cy="13.5" r="2.6" fill="currentColor" />
-    </svg>
-  );
-}
-
 // The animation area's Flash Downbeat toggle: a lightning bolt, slashed when
 // off (the camera-app convention).
 export function FlashIcon({ className, off = false }: IconProps & { off?: boolean }) {

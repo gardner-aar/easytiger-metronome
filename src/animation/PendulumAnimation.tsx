@@ -53,9 +53,9 @@ const SLIDE_BOTTOM = Math.min(PIVOT_Y - PLATE_BOTTOM + WEIGHT_HALF_H + 18, SLIDE
 const TICK_LEN = 16;
 const TICK_GAP = 26; // from the arm's center line
 // The drawing's extent, with a small margin: the arm swings past the body's
-// top corners (wide enough for the weight at 40 BPM at full swing), and the
-// feet hang below it.
-const DRAWING_W = 500;
+// top corners (wide enough for the weight at 40 BPM at full swing), the count
+// numbers sit beyond its ends, and the feet hang below it.
+const DRAWING_W = 530;
 const DRAWING_TOP = -BODY_H / 2;
 const DRAWING_BOTTOM = BODY_H / 2 + FEET;
 const DRAWING_MARGIN = 6;
@@ -68,6 +68,20 @@ function halfWidth(y: number): number {
 // The arm's swing amplitude each way: 33, as the old Pendulum's (the
 // prototype's 22.5 for a day, 2026-12-11, looked too narrow).
 const AMPLITUDE_DEG = 33;
+
+// The count number (2026-12-11): shown beside the arm's end on the side the
+// arm has just reached as its click sounds, so it moves from side to side
+// with the swing (and which side a number lands on depends on the Count and
+// where the arm started). Big and quiet, except the downbeat "1", which is in
+// the downbeat color and pops up a little as it sounds, easing back over
+// COUNT_PULSE_SEC. Placed upright at NUM_ANGLE from vertical, NUM_R from the
+// pivot: just outside the arm's swing, clear of the weight.
+const NUM_ANGLE_DEG = 50;
+const NUM_R = 290;
+const NUM_X = NUM_R * Math.sin((NUM_ANGLE_DEG * Math.PI) / 180);
+const NUM_Y = PIVOT_Y - NUM_R * Math.cos((NUM_ANGLE_DEG * Math.PI) / 180);
+const COUNT_PULSE_SCALE = 1.35;
+const COUNT_PULSE_SEC = 0.3;
 
 // Fraction of the current half-swing's travel: pressing Stop before this much
 // has elapsed falls back to the near side instead of continuing on to the far
@@ -211,9 +225,8 @@ interface PendulumAnimationProps {
 
 // Reads the audio clock directly every frame rather than reacting to React
 // state, per CLAUDE.md's animation-sync rule -- the arm's rotation is written
-// straight to the SVG DOM via a ref, bypassing render entirely. Count and
-// subdivision aren't drawn here: the frame-level Beat Counter (BeatCounter.tsx)
-// shows where in the bar you are, for every animation.
+// straight to the SVG DOM via a ref, bypassing render entirely, and so are the
+// count numbers. Subdivisions aren't shown (for now).
 export function PendulumAnimation({
   isPlaying,
   getScheduler,
@@ -224,6 +237,10 @@ export function PendulumAnimation({
   // The gradients' ids, unique to this instance (and safe inside url(#...)).
   const gradId = `pendulum${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const armGroupRef = useRef<SVGGElement | null>(null);
+  // The two count-number slots, left and right; each a <g> scaled about the
+  // number's center holding its <text>.
+  const numLeftRef = useRef<SVGGElement | null>(null);
+  const numRightRef = useRef<SVGGElement | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => {
@@ -272,8 +289,8 @@ export function PendulumAnimation({
       return restSideRef.current * AMPLITUDE_DEG;
     }
 
-    function frame() {
-      const now = getAudioContext().currentTime;
+    // One frame of the arm. Returns early once the arm is placed.
+    function step(now: number) {
       const playing = isPlayingRef.current;
       const wasPlaying = wasPlayingRef.current;
       wasPlayingRef.current = playing;
@@ -292,7 +309,6 @@ export function PendulumAnimation({
       // wherever it happened to be.
       if (!playing && !wasPlaying && stopModeRef.current === 'none') {
         applyAngle(restAngle());
-        rafId = requestAnimationFrame(frame);
         return;
       }
 
@@ -304,7 +320,6 @@ export function PendulumAnimation({
         stopModeRef.current = 'none';
         lastBeatTimeRef.current = null;
         applyAngle(restAngle());
-        rafId = requestAnimationFrame(frame);
         return;
       }
 
@@ -332,7 +347,6 @@ export function PendulumAnimation({
           restSideRef.current = progress < 0.5 ? mainSideRef.current : mainSideRef.current === 1 ? -1 : 1;
           lastBeatTimeRef.current = null;
           applyAngle(restAngle());
-          rafId = requestAnimationFrame(frame);
           return;
         }
         if (progress < STOP_FALLBACK_THRESHOLD) {
@@ -358,7 +372,6 @@ export function PendulumAnimation({
           restSideRef.current = mainSideRef.current; // fell back to the side it started from -- unchanged
           lastBeatTimeRef.current = null;
         }
-        rafId = requestAnimationFrame(frame);
         return;
       }
 
@@ -368,12 +381,58 @@ export function PendulumAnimation({
         restSideRef.current = mainSideRef.current;
         lastBeatTimeRef.current = null;
         applyAngle(restAngle());
-        rafId = requestAnimationFrame(frame);
         return;
       }
 
       const angle = mainSideRef.current * shapeAt(AMPLITUDE_DEG, progress);
       applyAngle(angle);
+    }
+
+    // What each count slot last showed ('' = hidden), so a frame only writes
+    // what changed.
+    const slotShown = ['', ''];
+
+    // The count number: the most recent beat's position in the bar, beside
+    // the arm on the side it was at when that click sounded -- mainSideRef,
+    // once step() has seen this beat. Hidden while stopped and with Count off.
+    function showCount(now: number) {
+      let side = 0;
+      let label = '';
+      let downbeat = false;
+      let scale = 1;
+      if (isPlayingRef.current) {
+        const beat = mostRecentBeat(getScheduler, now);
+        if (beat && beat.countPosition !== null && lastBeatTimeRef.current === beat.time) {
+          side = mainSideRef.current;
+          label = String(beat.countPosition);
+          downbeat = beat.countPosition === 1;
+          const t = (now - beat.time) / COUNT_PULSE_SEC;
+          if (downbeat && t < 1) scale = 1 + (COUNT_PULSE_SCALE - 1) * (1 - t) * (1 - t);
+        }
+      }
+      const slots = [numLeftRef.current, numRightRef.current];
+      for (let i = 0; i < 2; i++) {
+        const g = slots[i];
+        if (!g) continue;
+        const on = side === (i === 0 ? -1 : 1);
+        const state = on ? `${label}${downbeat ? 'd' : ''}` : '';
+        if (state !== slotShown[i]) {
+          slotShown[i] = state;
+          const text = g.firstElementChild;
+          if (text) text.textContent = on ? label : '';
+          g.classList.toggle('pendulum__count--downbeat', on && downbeat);
+        }
+        // An SVG transform attribute about the number's own 0,0, never a CSS
+        // scale (iOS Safari scales SVG text about the wrong origin).
+        if (on && scale !== 1) g.setAttribute('transform', `scale(${scale.toFixed(3)})`);
+        else g.removeAttribute('transform');
+      }
+    }
+
+    function frame() {
+      const now = getAudioContext().currentTime;
+      step(now);
+      showCount(now);
       rafId = requestAnimationFrame(frame);
     }
 
@@ -418,6 +477,14 @@ export function PendulumAnimation({
           {TICKS.map((t) => (
             <line key={t.y} x1={t.x1} y1={t.y} x2={t.x2} y2={t.y} className="pendulum__tick" />
           ))}
+          {/* The count numbers (showCount), under the arm. */}
+          {[-1, 1].map((side) => (
+            <g key={side} transform={`translate(${side * NUM_X} ${NUM_Y})`}>
+              <g ref={side === -1 ? numLeftRef : numRightRef} className="pendulum__count">
+                <text textAnchor="middle" dominantBaseline="central" />
+              </g>
+            </g>
+          ))}
           {/* The rotation is written only by the frame loop, which runs before
               the first paint. Drawn upright; rotating about the pivot swings the
               upper arm one way and the counterweight the other. */}
@@ -434,7 +501,7 @@ export function PendulumAnimation({
             {/* Drawn at the pivot and moved up the arm by a CSS translate, so a
                 tempo change glides it there (PendulumAnimation.css) instead of
                 jumping. A plain translate doesn't depend on transform-origin,
-                which iOS Safari gets wrong on SVG (see BeatCounter.tsx). */}
+                which iOS Safari gets wrong on SVG (src/animation/CLAUDE.md). */}
             <g className="pendulum__weight" style={{ transform: `translateY(${-weightDistance(bpm)}px)` }}>
               <g transform={`translate(0 ${PIVOT_Y})`}>
                 <path d={WEIGHT_PATH} fill={grad('metal')} className="pendulum__metal pendulum__metal--weight" />

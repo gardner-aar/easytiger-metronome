@@ -1,6 +1,6 @@
 import type { MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValue } from '../audio/scheduler';
 
-// Audio-clock helpers shared by the animations and the Beat Counter.
+// Audio-clock helpers shared by the animations.
 // What's lit comes only from already-fired events (time <= now). How far
 // through a beat we are comes from BeatProgress below, which asks the
 // scheduler for the beat's end (getNextBeatTime) -- always available, never

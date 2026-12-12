@@ -27,8 +27,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // too; a beat's box + syllables never split across rows, and the row count is whatever makes the bar biggest in
 // the frame (balanced: 4 beats go 2 + 2, not 3 + 1). Only the first row has
 // room above it for the ball; on lower rows its hop may pass over the row
-// above. With Count off it's one beat: the heart box and its syllables. With a
-// Count the Beat Counter hides (MainScreen.tsx) -- same information.
+// above. With Count off it's one beat: the heart box and its syllables.
 // Everything after the ball in the bar is dimmed, lighting as it lands.
 //
 // With Swing (Sub 2 / 4 only, like the scheduler) the short syllable of each
@@ -51,7 +50,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 //
 // Each box is drawn around its own 0,0 inside a <g> and squashed with an SVG
 // transform attribute -- never CSS transform-origin, which iOS Safari gets
-// wrong on SVG (see BeatCounter.tsx).
+// wrong on SVG (src/animation/CLAUDE.md).
 // ---------------------------------------------------------------------------
 
 // Design units, before the layout is scaled to fit the view.
