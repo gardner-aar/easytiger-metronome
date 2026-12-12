@@ -96,18 +96,13 @@
 }
 
 /* The count number in the top-right corner (showCount in
-   PendulumAnimation.tsx): big (view units) and quiet, in the faint ink. The downbeat "1" in the downbeat ink, and it pops (an SVG
-   transform attribute, set per frame). Set from the audio clock, so no
-   transitions. */
+   PendulumAnimation.tsx): fairly big (view units) and quiet, in the faint ink,
+   every number alike -- the downbeat isn't marked (Flash Downbeat does that). */
 .pendulum__count {
-  font-size: 40px;
+  font-size: 30px;
   font-weight: 700;
   font-family: 'Inter Count', system-ui, -apple-system, sans-serif; /* animCommon.css */
   font-variant-numeric: tabular-nums;
   fill: var(--anim-line-faint);
   pointer-events: none;
-}
-
-.pendulum__count--downbeat {
-  fill: var(--anim-count-downbeat);
 }

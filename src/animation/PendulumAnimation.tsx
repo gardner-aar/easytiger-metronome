@@ -71,14 +71,12 @@ const AMPLITUDE_DEG = 33;
 
 // The count number (2026-12-11): the current beat's position in the bar, in
 // the area's top-right corner (view units, COUNT_INSET_X/Y from the edges to the
-// number's center). Big and quiet, except the downbeat "1", which is in the
-// downbeat color and pops up a little as it sounds, easing back over
-// COUNT_PULSE_SEC. (It first sat beside the arm's end, switching sides with
-// the swing, which was distracting at fast tempos.)
-const COUNT_INSET_X = 26;
-const COUNT_INSET_Y = 30;
-const COUNT_PULSE_SCALE = 1.35;
-const COUNT_PULSE_SEC = 0.3;
+// number's center). Quiet, every number alike: the downbeat isn't marked here
+// (Flash Downbeat does that, if it's on). (It first sat beside the arm's end,
+// switching sides with the swing, which was distracting at fast tempos, with
+// the "1" in the downbeat color and popping; both dropped 2026-12-12.)
+const COUNT_INSET_X = 22;
+const COUNT_INSET_Y = 26;
 
 // Fraction of the current half-swing's travel: pressing Stop before this much
 // has elapsed falls back to the near side instead of continuing on to the far
@@ -234,8 +232,8 @@ export function PendulumAnimation({
   // The gradients' ids, unique to this instance (and safe inside url(#...)).
   const gradId = `pendulum${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const armGroupRef = useRef<SVGGElement | null>(null);
-  // The count number: a <g> scaled about the number's center, holding its <text>.
-  const countRef = useRef<SVGGElement | null>(null);
+  // The count number's <text>.
+  const countRef = useRef<SVGTextElement | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => {
@@ -391,29 +389,15 @@ export function PendulumAnimation({
     // while stopped and with Count off.
     function showCount(now: number) {
       let label = '';
-      let downbeat = false;
-      let scale = 1;
       if (isPlayingRef.current) {
         const beat = mostRecentBeat(getScheduler, now);
-        if (beat && beat.countPosition !== null) {
-          label = String(beat.countPosition);
-          downbeat = beat.countPosition === 1;
-          const t = (now - beat.time) / COUNT_PULSE_SEC;
-          if (downbeat && t < 1) scale = 1 + (COUNT_PULSE_SCALE - 1) * (1 - t) * (1 - t);
-        }
+        if (beat && beat.countPosition !== null) label = String(beat.countPosition);
       }
-      const g = countRef.current;
-      if (!g) return;
-      if (label !== countShown) {
+      const text = countRef.current;
+      if (text && label !== countShown) {
         countShown = label;
-        const text = g.firstElementChild;
-        if (text) text.textContent = label;
-        g.classList.toggle('pendulum__count--downbeat', downbeat);
+        text.textContent = label;
       }
-      // An SVG transform attribute about the number's own 0,0, never a CSS
-      // scale (iOS Safari scales SVG text about the wrong origin).
-      if (scale !== 1) g.setAttribute('transform', `scale(${scale.toFixed(3)})`);
-      else g.removeAttribute('transform');
     }
 
     function frame() {
@@ -517,11 +501,14 @@ export function PendulumAnimation({
           <circle cx={-HUB_R * 0.2} cy={PIVOT_Y - HUB_R * 0.2} r={HUB_R * 0.55} className="pendulum__screw-hi" />
         </g>
         {/* The count number (showCount), in the view's top-right corner. */}
-        <g transform={`translate(${view.w - COUNT_INSET_X} ${COUNT_INSET_Y})`}>
-          <g ref={countRef} className="pendulum__count">
-            <text textAnchor="middle" dominantBaseline="central" />
-          </g>
-        </g>
+        <text
+          ref={countRef}
+          x={view.w - COUNT_INSET_X}
+          y={COUNT_INSET_Y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          className="pendulum__count"
+        />
       </svg>
     </div>
   );
