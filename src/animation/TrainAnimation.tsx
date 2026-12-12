@@ -3,6 +3,7 @@ import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { BeatProgress, mostRecentBeat, mostRecentSlice, subdivisionFractions, takeSkipStopTransition } from './animTiming';
+import { CornerCount } from './CornerCount';
 import './TrainAnimation.css';
 
 // How often (ms) the rAF loop's own liveness heartbeat logs, at most -- see
@@ -33,8 +34,8 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // (so the animation area's Color and Light/Dark apply) and shaded for the
 // sides of the boxes. The ground and track, and the tree, are cached to
 // offscreen canvases; only the stations, the train and the star are redrawn
-// per frame. Count and Sub numbers aren't drawn: the stations and crossings
-// show the beats and clicks (the Beat Counter strip went 2026-12-11).
+// per frame. The count number is CornerCount's (2026-12-12); the stations and
+// crossings show the beats and clicks.
 // ---------------------------------------------------------------------------
 
 // Locked view: isometric (45 degrees) plus Rotate view 30, the plane squashed
@@ -639,6 +640,7 @@ export function TrainAnimation({ isPlaying, getScheduler, count, subdivision, sw
           <span key={name} data-token={name} style={{ color: `var(${TOKENS[name]})` }} />
         ))}
       </div>
+      <CornerCount isPlaying={isPlaying} getScheduler={getScheduler} />
     </div>
   );
 }

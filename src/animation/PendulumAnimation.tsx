@@ -4,6 +4,7 @@ import type { MetronomeScheduler } from '../audio/scheduler';
 import { MM_TICKS } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
+import { CornerCount } from './CornerCount';
 import { BeatProgress, mostRecentBeat, takeSkipStopTransition } from './animTiming';
 import './animCommon.css';
 import './PendulumAnimation.css';
@@ -68,15 +69,6 @@ function halfWidth(y: number): number {
 // The arm's swing amplitude each way: 33, as the old Pendulum's (the
 // prototype's 22.5 for a day, 2026-12-11, looked too narrow).
 const AMPLITUDE_DEG = 33;
-
-// The count number (2026-12-11): the current beat's position in the bar, in
-// the area's top-right corner (view units, COUNT_INSET_X/Y from the edges to the
-// number's center). Quiet, every number alike: the downbeat isn't marked here
-// (Flash Downbeat does that, if it's on). (It first sat beside the arm's end,
-// switching sides with the swing, which was distracting at fast tempos, with
-// the "1" in the downbeat color and popping; both dropped 2026-12-12.)
-const COUNT_INSET_X = 22;
-const COUNT_INSET_Y = 26;
 
 // Fraction of the current half-swing's travel: pressing Stop before this much
 // has elapsed falls back to the near side instead of continuing on to the far
@@ -220,8 +212,8 @@ interface PendulumAnimationProps {
 
 // Reads the audio clock directly every frame rather than reacting to React
 // state, per CLAUDE.md's animation-sync rule -- the arm's rotation is written
-// straight to the SVG DOM via a ref, bypassing render entirely, and so are the
-// count numbers. Subdivisions aren't shown (for now).
+// straight to the SVG DOM via a ref, bypassing render entirely. The count
+// number is CornerCount's; subdivisions aren't shown (for now).
 export function PendulumAnimation({
   isPlaying,
   getScheduler,
@@ -232,8 +224,6 @@ export function PendulumAnimation({
   // The gradients' ids, unique to this instance (and safe inside url(#...)).
   const gradId = `pendulum${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const armGroupRef = useRef<SVGGElement | null>(null);
-  // The count number's <text>.
-  const countRef = useRef<SVGTextElement | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
   useEffect(() => {
@@ -381,29 +371,9 @@ export function PendulumAnimation({
       applyAngle(angle);
     }
 
-    // What the count last showed ('' = hidden), so a frame only writes what
-    // changed.
-    let countShown = '';
-
-    // The count number: the most recent beat's position in the bar. Hidden
-    // while stopped and with Count off.
-    function showCount(now: number) {
-      let label = '';
-      if (isPlayingRef.current) {
-        const beat = mostRecentBeat(getScheduler, now);
-        if (beat && beat.countPosition !== null) label = String(beat.countPosition);
-      }
-      const text = countRef.current;
-      if (text && label !== countShown) {
-        countShown = label;
-        text.textContent = label;
-      }
-    }
-
     function frame() {
       const now = getAudioContext().currentTime;
       step(now);
-      showCount(now);
       rafId = requestAnimationFrame(frame);
     }
 
@@ -500,16 +470,8 @@ export function PendulumAnimation({
           <circle cx={0} cy={PIVOT_Y} r={HUB_R} className="pendulum__screw" />
           <circle cx={-HUB_R * 0.2} cy={PIVOT_Y - HUB_R * 0.2} r={HUB_R * 0.55} className="pendulum__screw-hi" />
         </g>
-        {/* The count number (showCount), in the view's top-right corner. */}
-        <text
-          ref={countRef}
-          x={view.w - COUNT_INSET_X}
-          y={COUNT_INSET_Y}
-          textAnchor="middle"
-          dominantBaseline="central"
-          className="pendulum__count"
-        />
       </svg>
+      <CornerCount isPlaying={isPlaying} getScheduler={getScheduler} />
     </div>
   );
 }

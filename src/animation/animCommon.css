@@ -53,3 +53,26 @@
 .anim-count-num--downbeat {
   fill: var(--anim-count-downbeat);
 }
+
+/* The corner count number (CornerCount.tsx): an overlay over the whole
+   animation, in view units like the SVG animations. Fairly big and quiet, in
+   the faint ink, every number alike (30 units since 2026-12-12; 40 before). */
+.anim-corner-count {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.anim-corner-count svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.anim-corner-count__num {
+  font-size: 30px;
+  font-weight: 700;
+  font-family: 'Inter Count', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+  fill: var(--anim-line-faint);
+}
