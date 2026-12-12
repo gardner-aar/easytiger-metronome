@@ -64,11 +64,11 @@
                    but the frame (MainScreen.css) re-points it to the page's
                    --bg, since the area has no box
        line        idle outlines: box, shape, arc, end ticks
-       line-faint  Pendulum sub-ticks
-       fill        faces (the Pendulum's case): --paper tinted with
+       line-faint  the Pendulum's plate outline
+       fill        faces (the Pendulum's body): --paper tinted with
                    the animation accent by --anim-fill-tint, a step stronger
                    than bg, so the shape still stands out on it
-       marker      Pendulum rod + bob -- the "quiet" dark
+       marker      the Pendulum's pivot bar -- the "quiet" dark
                    ink, never accent-colored (it isn't a control you drag)
        mark        idle beat dots and their halos
        on          the lit beat: stroke, dot, cursor
@@ -104,6 +104,15 @@
      palette, and never shows on production. */
   --dev-mark: #f5a524;
   --on-dev-mark: #2a1a00;
+
+  /* The Pendulum's metal (arm, weights, screws): a neutral steel, the same
+     in every Color, on purpose -- metal, not part of the palette. Read by
+     the animation stylesheets as --anim-metal-* (they read only --anim-*).
+     Each theme's own steps below. */
+  --anim-metal-hi: hsl(214 8% 98%);
+  --anim-metal: hsl(214 8% 91%);
+  --anim-metal-lo: hsl(214 8% 74%);
+  --anim-metal-edge: hsl(214 8% 46%);
 
   /* Controls drawn in the inverse of the page (the update banner, keypad
      confirm key, toasts): --text-primary as the surface, --bg as the label.
@@ -198,6 +207,10 @@
     --surround-qr: #a6a6a6;
   --panel-ink: var(--surround-text);
   --panel-tint: color-mix(in srgb, var(--surround-text) 9%, transparent);
+    --anim-metal-hi: hsl(214 8% 84%);
+    --anim-metal: hsl(214 8% 72%);
+    --anim-metal-lo: hsl(214 8% 50%);
+    --anim-metal-edge: hsl(214 8% 20%);
   }
 }
 
@@ -208,6 +221,10 @@
   --surround-qr: color-mix(in srgb, #fff 60%, var(--surround));
   --panel-ink: color-mix(in srgb, var(--accent-text) 45%, var(--surround-text));
   --panel-tint: color-mix(in srgb, var(--accent) 7%, color-mix(in srgb, var(--surround-text) 6%, transparent));
+  --anim-metal-hi: hsl(214 8% 98%);
+  --anim-metal: hsl(214 8% 91%);
+  --anim-metal-lo: hsl(214 8% 74%);
+  --anim-metal-edge: hsl(214 8% 46%);
 }
 
 :root[data-theme='dark'] {
@@ -217,6 +234,10 @@
   --surround-qr: #a6a6a6;
   --panel-ink: var(--surround-text);
   --panel-tint: color-mix(in srgb, var(--surround-text) 9%, transparent);
+  --anim-metal-hi: hsl(214 8% 84%);
+  --anim-metal: hsl(214 8% 72%);
+  --anim-metal-lo: hsl(214 8% 50%);
+  --anim-metal-edge: hsl(214 8% 20%);
 }
 
 /* The app's height, for every level of the html -> body -> #root ->

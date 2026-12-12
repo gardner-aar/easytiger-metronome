@@ -1,7 +1,7 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { MetronomeScheduler } from '../audio/scheduler';
-import { MM_TICKS, nearestMMIndex } from '../bpm/constants';
+import { MM_TICKS } from '../bpm/constants';
 import { debug } from '../debug/log';
 import { useAnimView, type AnimView } from './animLayout';
 import { BeatProgress, mostRecentBeat, takeSkipStopTransition } from './animTiming';
@@ -14,50 +14,58 @@ import './PendulumAnimation.css';
 const HEARTBEAT_INTERVAL_MS = 1000;
 
 // ---------------------------------------------------------------------------
-// Geometry: an abstract mechanical metronome, loosely a Wittner Taktell
-// super-mini (2026-09-26, replacing the VU-meter needle). A rounded case with
-// a crossbar partway down; the arm pivots on the crossbar. Upright, its upper
-// part pokes just ARM_OVERHANG above the case top (enough to read as the arm,
-// not so much that it dominates), and at the ends of a wide swing it passes beyond the case sides, like the
-// real thing. Its short lower part ends in a counterweight inside the case,
-// sized so it clears the walls even at the widest swing -- the case's width is
-// fixed, not tied to the swing amplitude.
+// Geometry: a classic pyramid metronome, front view (2026-12-11, replacing the
+// small Taktell-style case), ported from docs/animations/Pendulum metronome.html
+// with that prototype's default slider values locked in (its sliders aren't
+// carried over). A tapered body with a rounded top, a face plate with the MM
+// scale, an arm on a pivot bar with a counterweight below it, and a sliding
+// weight that shows the tempo: 40 BPM at the top of its travel, 240 at the
+// bottom, 112 in the middle.
 //
-// The round bob slides along the upper arm to show the tempo, like a real
-// metronome's sliding weight: 40 BPM at the top of the arm, 240 just above the
-// pivot, with the MM values (MM_TICKS) evenly spaced between, snapping to the
-// MM value nearest the BPM. It only displays the BPM -- it isn't a control.
-//
-// All in viewBox units. The view is at least 240x220 (animLayout.ts), and the
-// case is centered in whatever height the view has above its bottomClearance.
+// Drawn in the prototype's own object space (origin at the body's center, y
+// down), then scaled into the view by one transform (pendulumGeom).
 // ---------------------------------------------------------------------------
-const CASE_H = 168;
-const CASE_W = 84;
-const CASE_RADIUS = 14;
-// The crossbar (and pivot), as a fraction of the case height from its top.
-const PIVOT_FRACTION = 0.7;
-const CASE_TOP_FROM_PIVOT = CASE_H * PIVOT_FRACTION;
-const ARM_OVERHANG = 12;
-const UPPER_ARM = CASE_TOP_FROM_PIVOT + ARM_OVERHANG; // pivot to the arm's top end
-// The whole drawing's height, upright: the overhang plus the case.
-const DRAWING_H = ARM_OVERHANG + CASE_H;
-const BOB_R = 11;
-// The bob's center along the arm, measured up from the pivot: at the top at
-// MIN_BPM, just above the pivot's hub at MAX_BPM.
-const HUB_R = 3;
-const BOB_TOP = UPPER_ARM - BOB_R;
-const BOB_BOTTOM = HUB_R + 3 + BOB_R;
-const LOWER_ARM = 24; // pivot to the counterweight's center
-const WEIGHT_W = 22;
-const WEIGHT_H = 12;
-const WEIGHT_RADIUS = 5;
+const BODY_W = 340; // base width
+const BODY_TOP_W = BODY_W * 0.4;
+const BODY_H = 630;
+const TOP_ROUND = 64;
+const BOT_ROUND = 18;
+const FEET = 6;
+const PLATE_INSET = 22;
+const PLATE_TOP = -BODY_H / 2 + PLATE_INSET;
+const PLATE_BOTTOM = -BODY_H / 2 + BODY_H * 0.64;
+const PLATE_SAG = 18; // the plate's pointed bottom
+const PIVOT_Y = -BODY_H / 2 + BODY_H * 0.7;
+const ARM_TOP_Y = -BODY_H / 2 + PLATE_INSET + 14;
+const UPPER_ARM = PIVOT_Y - ARM_TOP_Y;
+const LOWER_ARM = BODY_H * 0.22; // pivot to the counterweight's center
+const ARM_HALF = 9;
+const HUB_R = 6;
+const CW_R = 32; // counterweight radius
+const WEIGHT_HALF_W = 32;
+const WEIGHT_HALF_H = 25.5;
+const WEIGHT_FLARE = 0.2; // wider at the top
+const WEIGHT_SLIT_W = 5;
+const WEIGHT_SCREW_R = 5;
+// The sliding weight's center, as a distance up the arm from the pivot.
+const SLIDE_TOP = UPPER_ARM - WEIGHT_HALF_H - 10;
+const SLIDE_BOTTOM = Math.min(PIVOT_Y - PLATE_BOTTOM + WEIGHT_HALF_H + 18, SLIDE_TOP - 30);
+const TICK_LEN = 16;
+const TICK_GAP = 26; // from the arm's center line
+// The drawing's extent, with a margin: the arm swings past the body's top
+// corners, and the feet hang below it.
+const DRAWING_W = 410;
+const DRAWING_TOP = -BODY_H / 2;
+const DRAWING_BOTTOM = BODY_H / 2 + FEET;
+const DRAWING_MARGIN = 24;
 
-// The arm's swing amplitude. Locked 2026-10-06 at what Swing Width 46% gave
-// (Settings > Advanced > Animations, a 0..1 fraction of 10-60 degrees: 10 +
-// 0.46 * 50). 60 degrees is as wide as the drawing allows: the counterweight
-// still clears the case walls there (CASE_W / LOWER_ARM / WEIGHT_* above are
-// sized for it) and the arm's tip still fits in the narrowest view (240 wide).
-const AMPLITUDE_DEG = 33;
+// Half the body's width at a height.
+function halfWidth(y: number): number {
+  return (BODY_TOP_W + (BODY_W - BODY_TOP_W) * (y + BODY_H / 2) / BODY_H) / 2;
+}
+
+// The arm's swing amplitude: the prototype's 45 degree total arc.
+const AMPLITUDE_DEG = 22.5;
 
 // Fraction of the current half-swing's travel: pressing Stop before this much
 // has elapsed falls back to the near side instead of continuing on to the far
@@ -65,26 +73,113 @@ const AMPLITUDE_DEG = 33;
 // Settings > Advanced > Animations > Stop Fall-Back Threshold).
 const STOP_FALLBACK_THRESHOLD = 0.33;
 
-// Where the bob sits for a BPM, as a distance up the arm from the pivot. MM
-// values are evenly spaced, and the bob sits on the MM value nearest the BPM
-// rather than proportionally between two, so dragging the BPM dial around
-// moves it a notch at a time instead of constantly (2026-09-27).
-function bobDistance(bpm: number): number {
-  return BOB_TOP - (BOB_TOP - BOB_BOTTOM) * (nearestMMIndex(bpm) / (MM_TICKS.length - 1));
+// Where on its travel (0 top .. 1 bottom) the weight sits for a BPM: two
+// Hermite segments meeting at 112 in the middle, so the scale is spread out at
+// slow tempos and packed at fast ones, like a real metronome's.
+function slideFraction(bpm: number): number {
+  const b = Math.min(240, Math.max(40, bpm));
+  const s1 = 0.5 / 72;
+  const s2 = 0.5 / 128;
+  const m = (2 * s1 * s2) / (s1 + s2);
+  const herm = (t: number, p0: number, p1: number, m0: number, m1: number, h: number) => {
+    const t2 = t * t;
+    const t3 = t2 * t;
+    return (2 * t3 - 3 * t2 + 1) * p0 + (t3 - 2 * t2 + t) * h * m0 + (-2 * t3 + 3 * t2) * p1 + (t3 - t2) * h * m1;
+  };
+  return b <= 112 ? herm((b - 40) / 72, 0, 0.5, s1, m, 72) : herm((b - 112) / 128, 0.5, 1, m, s2, 128);
 }
 
-// Where the metronome sits for one view. Rebuilt only on resize; the frame
-// loop reads it through a ref.
+function weightDistance(bpm: number): number {
+  return SLIDE_TOP + (SLIDE_BOTTOM - SLIDE_TOP) * slideFraction(bpm);
+}
+
+type Pt = readonly [number, number];
+
+// A closed polygon path with each corner rounded to its own radius (canvas
+// arcTo's geometry, as the prototype drew it).
+function roundedPolyPath(pts: readonly Pt[], radii: readonly number[]): string {
+  const n = pts.length;
+  const parts: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i];
+    const o = pts[(i + n - 1) % n];
+    const q = pts[(i + 1) % n];
+    const lo = Math.hypot(o[0] - p[0], o[1] - p[1]);
+    const lq = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const r = Math.min(radii[i], 0.48 * Math.min(lo, lq));
+    const cmd = i === 0 ? 'M' : 'L';
+    if (r <= 0) {
+      parts.push(`${cmd}${p[0]} ${p[1]}`);
+      continue;
+    }
+    const u1 = [(o[0] - p[0]) / lo, (o[1] - p[1]) / lo];
+    const u2 = [(q[0] - p[0]) / lq, (q[1] - p[1]) / lq];
+    const theta = Math.acos(Math.max(-1, Math.min(1, u1[0] * u2[0] + u1[1] * u2[1])));
+    const d = r / Math.tan(theta / 2);
+    const cross = (p[0] - o[0]) * (q[1] - p[1]) - (p[1] - o[1]) * (q[0] - p[0]);
+    const t1 = [p[0] + u1[0] * d, p[1] + u1[1] * d];
+    const t2 = [p[0] + u2[0] * d, p[1] + u2[1] * d];
+    parts.push(`${cmd}${t1[0]} ${t1[1]}A${r} ${r} 0 0 ${cross > 0 ? 1 : 0} ${t2[0]} ${t2[1]}`);
+  }
+  return parts.join('') + 'Z';
+}
+
+// The static drawing's paths, built once.
+const BODY_PATH = roundedPolyPath(
+  [[-BODY_TOP_W / 2, -BODY_H / 2], [BODY_TOP_W / 2, -BODY_H / 2], [BODY_W / 2, BODY_H / 2], [-BODY_W / 2, BODY_H / 2]],
+  [TOP_ROUND, TOP_ROUND, BOT_ROUND, BOT_ROUND],
+);
+const PLATE_PATH = roundedPolyPath(
+  [
+    [-(halfWidth(PLATE_TOP) - PLATE_INSET), PLATE_TOP],
+    [halfWidth(PLATE_TOP) - PLATE_INSET, PLATE_TOP],
+    [halfWidth(PLATE_BOTTOM) - PLATE_INSET, PLATE_BOTTOM],
+    [0, PLATE_BOTTOM + PLATE_SAG],
+    [-(halfWidth(PLATE_BOTTOM) - PLATE_INSET), PLATE_BOTTOM],
+  ],
+  [TOP_ROUND * 0.55, TOP_ROUND * 0.55, 4, 0, 4],
+);
+// The darker recess the counterweight swings in, below the pivot.
+const RECESS_PATH = (() => {
+  const y0 = PIVOT_Y + 16;
+  const y1 = BODY_H / 2 - 16;
+  const inset = 18;
+  return roundedPolyPath(
+    [
+      [-(halfWidth(y0) - inset), y0],
+      [halfWidth(y0) - inset, y0],
+      [halfWidth(y1) - inset, y1],
+      [-(halfWidth(y1) - inset), y1],
+    ],
+    [10, 10, 16, 16],
+  );
+})();
+// The MM scale: every MM value, alternating sides like a printed scale, at
+// the height the weight's center sits for it with the arm upright.
+const TICKS = MM_TICKS.flatMap((bpm, i) => {
+  const side = i % 2 === 0 ? -1 : 1;
+  const y = PIVOT_Y - weightDistance(bpm);
+  const len = Math.min(TICK_LEN, halfWidth(y) - PLATE_INSET - 8 - TICK_GAP);
+  return len < 3 ? [] : [{ x1: side * TICK_GAP, x2: side * (TICK_GAP + len), y }];
+});
+const PIVOT_BAR_W = (halfWidth(PIVOT_Y) - PLATE_INSET) * 2 * 0.8;
+const WEIGHT_PATH =
+  `M${-WEIGHT_HALF_W * (1 + WEIGHT_FLARE)} ${-WEIGHT_HALF_H}L${WEIGHT_HALF_W * (1 + WEIGHT_FLARE)} ${-WEIGHT_HALF_H}` +
+  `L${WEIGHT_HALF_W * (1 - WEIGHT_FLARE)} ${WEIGHT_HALF_H}L${-WEIGHT_HALF_W * (1 - WEIGHT_FLARE)} ${WEIGHT_HALF_H}Z`;
+
+// Where the drawing sits in one view. Rebuilt only on resize; the frame loop
+// reads it through a ref.
 interface PendulumGeom {
-  pivot: { x: number; y: number };
-  amplitude: number;
+  x: number;
+  y: number;
+  scale: number;
 }
 
 function pendulumGeom(view: AnimView): PendulumGeom {
-  const amplitude = AMPLITUDE_DEG;
   const avail = view.h - view.bottomClearance;
-  const top = Math.max(0, (avail - DRAWING_H) / 2);
-  return { pivot: { x: view.w / 2, y: top + UPPER_ARM }, amplitude };
+  const h = DRAWING_BOTTOM - DRAWING_TOP + 2 * DRAWING_MARGIN;
+  const scale = Math.min(view.w / DRAWING_W, avail / h);
+  return { x: view.w / 2, y: avail / 2 - ((DRAWING_TOP + DRAWING_BOTTOM) / 2) * scale, scale };
 }
 
 // 'fallback' mode's own timing (seconds), fixed regardless of bpm -- it
@@ -104,7 +199,7 @@ const FALLBACK_EASE_SEC = 0.3;
 interface PendulumAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
-  // Positions the bob on the arm (bobDistance). A prop, not read per frame:
+  // Positions the sliding weight on the arm (weightDistance). A prop, not read per frame:
   // it only changes when the tempo does.
   bpm: number;
 }
@@ -121,11 +216,8 @@ export function PendulumAnimation({
 }: PendulumAnimationProps) {
   const [wrapRef, view] = useAnimView<HTMLDivElement>();
   const geom = pendulumGeom(view);
-  // The frame loop is keyed only on getScheduler, so it reads the geometry here.
-  const geomRef = useRef(geom);
-  useEffect(() => {
-    geomRef.current = geom;
-  });
+  // The gradients' ids, unique to this instance (and safe inside url(#...)).
+  const gradId = `pendulum${useId().replace(/[^a-zA-Z0-9]/g, '')}`;
   const armGroupRef = useRef<SVGGElement | null>(null);
 
   const isPlayingRef = useRef(isPlaying);
@@ -167,13 +259,12 @@ export function PendulumAnimation({
     let lastHeartbeatAt = 0;
 
     function applyAngle(angleDeg: number) {
-      const g = armGroupRef.current;
-      const p = geomRef.current.pivot;
-      if (g) g.setAttribute('transform', `rotate(${angleDeg} ${p.x} ${p.y})`);
+      // In the drawing's own object space, so the view's size doesn't matter.
+      armGroupRef.current?.setAttribute('transform', `rotate(${angleDeg} 0 ${PIVOT_Y})`);
     }
 
     function restAngle(): number {
-      return restSideRef.current * geomRef.current.amplitude;
+      return restSideRef.current * AMPLITUDE_DEG;
     }
 
     function frame() {
@@ -255,7 +346,7 @@ export function PendulumAnimation({
         const t = Math.min(1, easeElapsed / FALLBACK_EASE_SEC);
         const eased = t * t * (3 - 2 * t); // smoothstep: zero velocity at both ends
         const fallbackProgress = startProgress * (1 - eased);
-        const fallbackAngle = mainSideRef.current * shapeAt(geomRef.current.amplitude, fallbackProgress);
+        const fallbackAngle = mainSideRef.current * shapeAt(AMPLITUDE_DEG, fallbackProgress);
         applyAngle(fallbackAngle);
         if (elapsed >= FALLBACK_PAUSE_SEC + FALLBACK_EASE_SEC) {
           stopModeRef.current = 'none';
@@ -276,7 +367,7 @@ export function PendulumAnimation({
         return;
       }
 
-      const angle = mainSideRef.current * shapeAt(geomRef.current.amplitude, progress);
+      const angle = mainSideRef.current * shapeAt(AMPLITUDE_DEG, progress);
       applyAngle(angle);
       rafId = requestAnimationFrame(frame);
     }
@@ -285,54 +376,103 @@ export function PendulumAnimation({
     return () => cancelAnimationFrame(rafId);
   }, [getScheduler]);
 
-  const { pivot: p } = geom;
-  const caseW = CASE_W;
-  const caseTop = p.y - CASE_TOP_FROM_PIVOT;
+  const grad = (name: string) => `url(#${gradId}-${name})`;
   return (
     <div className="pendulum" ref={wrapRef}>
       <svg viewBox={`0 0 ${view.w} ${view.h}`} className="pendulum__svg" preserveAspectRatio="xMidYMid meet">
-        <rect
-          x={p.x - caseW / 2}
-          y={caseTop}
-          width={caseW}
-          height={CASE_H}
-          rx={CASE_RADIUS}
-          className="pendulum__case"
-        />
-        <line x1={p.x - caseW / 2} y1={p.y} x2={p.x + caseW / 2} y2={p.y} className="pendulum__crossbar" />
-        {/* The rotation is written only by the frame loop, which runs before
-            the first paint. Drawn upright; rotating about the pivot swings the
-            upper arm one way and the counterweight the other, like the real
-            thing. */}
-        <g ref={armGroupRef}>
-          <line x1={p.x} y1={p.y - UPPER_ARM} x2={p.x} y2={p.y + LOWER_ARM} className="pendulum__arm" />
-          <rect
-            x={p.x - WEIGHT_W / 2}
-            y={p.y + LOWER_ARM - WEIGHT_H / 2}
-            width={WEIGHT_W}
-            height={WEIGHT_H}
-            rx={WEIGHT_RADIUS}
-            className="pendulum__weight"
-          />
-          <circle cx={p.x} cy={p.y} r={HUB_R} className="pendulum__hub" />
-          {/* Drawn at the pivot and moved up the arm by a CSS translate, so a
-              tempo change glides it there (PendulumAnimation.css) instead of
-              jumping. A plain translate doesn't depend on transform-origin,
-              which iOS Safari gets wrong on SVG (see BeatCounter.tsx). */}
-          <circle
-            cx={p.x}
-            cy={p.y}
-            r={BOB_R}
-            className="pendulum__bob"
-            style={{ transform: `translateY(${-bobDistance(bpm)}px)` }}
-          />
+        <defs>
+          {/* The metal's lighting: across the arm and weight, and a lit
+              upper-left on the round counterweight. */}
+          <linearGradient id={`${gradId}-metal`}>
+            <stop offset="0" className="pendulum__stop-lo" />
+            <stop offset="0.3" className="pendulum__stop-mid" />
+            <stop offset="0.5" className="pendulum__stop-hi" />
+            <stop offset="0.75" className="pendulum__stop-mid" />
+            <stop offset="1" className="pendulum__stop-lo" />
+          </linearGradient>
+          <radialGradient id={`${gradId}-ball`} fx="0.35" fy="0.35" r="0.5">
+            <stop offset="0" className="pendulum__stop-hi" />
+            <stop offset="1" className="pendulum__stop-lo" />
+          </radialGradient>
+        </defs>
+        <g transform={`translate(${geom.x} ${geom.y}) scale(${geom.scale})`}>
+          {[-1, 1].map((s) => (
+            <rect
+              key={s}
+              x={s * (BODY_W / 2 - 30) - 20}
+              y={BODY_H / 2 - 8}
+              width={40}
+              height={FEET + 8}
+              rx={FEET}
+              className="pendulum__foot"
+            />
+          ))}
+          <path d={BODY_PATH} className="pendulum__body" />
+          <path d={RECESS_PATH} className="pendulum__recess" />
+          <path d={PLATE_PATH} className="pendulum__plate" />
+          {TICKS.map((t) => (
+            <line key={t.y} x1={t.x1} y1={t.y} x2={t.x2} y2={t.y} className="pendulum__tick" />
+          ))}
+          {/* The rotation is written only by the frame loop, which runs before
+              the first paint. Drawn upright; rotating about the pivot swings the
+              upper arm one way and the counterweight the other. */}
+          <g ref={armGroupRef}>
+            <rect
+              x={-ARM_HALF}
+              y={PIVOT_Y - UPPER_ARM}
+              width={ARM_HALF * 2}
+              height={UPPER_ARM + LOWER_ARM}
+              fill={grad('metal')}
+              className="pendulum__metal"
+            />
+            <circle cx={0} cy={PIVOT_Y + LOWER_ARM} r={CW_R} fill={grad('ball')} className="pendulum__metal" />
+            {/* Drawn at the pivot and moved up the arm by a CSS translate, so a
+                tempo change glides it there (PendulumAnimation.css) instead of
+                jumping. A plain translate doesn't depend on transform-origin,
+                which iOS Safari gets wrong on SVG (see BeatCounter.tsx). */}
+            <g className="pendulum__weight" style={{ transform: `translateY(${-weightDistance(bpm)}px)` }}>
+              <g transform={`translate(0 ${PIVOT_Y})`}>
+                <path d={WEIGHT_PATH} fill={grad('metal')} className="pendulum__metal pendulum__metal--weight" />
+                <rect
+                  x={-WEIGHT_SLIT_W / 2}
+                  y={-WEIGHT_HALF_H * 0.55}
+                  width={WEIGHT_SLIT_W}
+                  height={WEIGHT_HALF_H * 1.1}
+                  className="pendulum__slit"
+                />
+                {[-1, 1].map((s) => (
+                  <g key={s}>
+                    <circle
+                      cx={s * WEIGHT_HALF_W * 0.6}
+                      cy={-WEIGHT_HALF_H * 0.15}
+                      r={WEIGHT_SCREW_R}
+                      className="pendulum__screw"
+                    />
+                    <circle
+                      cx={s * WEIGHT_HALF_W * 0.6 - WEIGHT_SCREW_R * 0.2}
+                      cy={-WEIGHT_HALF_H * 0.15 - WEIGHT_SCREW_R * 0.2}
+                      r={WEIGHT_SCREW_R * 0.55}
+                      className="pendulum__screw-hi"
+                    />
+                  </g>
+                ))}
+              </g>
+            </g>
+          </g>
+          {/* The pivot bar is drawn after the arm, so the arm passes behind
+              it; the hub pin sits in front. */}
+          <rect x={-PIVOT_BAR_W / 2} y={PIVOT_Y - 10} width={PIVOT_BAR_W} height={20} rx={5} className="pendulum__bar" />
+          <circle cx={0} cy={PIVOT_Y} r={HUB_R} className="pendulum__screw" />
+          <circle cx={-HUB_R * 0.2} cy={PIVOT_Y - HUB_R * 0.2} r={HUB_R * 0.55} className="pendulum__screw-hi" />
         </g>
       </svg>
     </div>
   );
 }
 
-// Pure linear sweep: +amplitude at progress 0 -> -amplitude at progress 1.
+// A true pendulum's harmonic motion (the prototype's): +amplitude at progress
+// 0 -> -amplitude at progress 1, slowing into each end, where the beat lands.
+// (A linear sweep until 2026-12-11.)
 function shapeAt(amplitudeDeg: number, progress: number): number {
-  return amplitudeDeg * (1 - 2 * progress);
+  return amplitudeDeg * Math.cos(Math.PI * progress);
 }

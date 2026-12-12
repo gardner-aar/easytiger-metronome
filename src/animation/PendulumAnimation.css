@@ -13,41 +13,84 @@
   height: 100%;
 }
 
-/* The metronome's case: the animation area's accent outline, filled a step
-   stronger than the area's own --anim-bg. */
-.pendulum__case {
+/* Stroke widths are in the drawing's object space (PendulumAnimation.tsx),
+   which is scaled down to roughly a third in a phone's animation area. */
+
+/* The body: the animation area's face fill with the accent outline, as the
+   old case had. The feet in the accent. */
+.pendulum__body {
   fill: var(--anim-fill);
   stroke: var(--anim-mark);
-  stroke-width: 5;
+  stroke-width: 8;
 }
 
-.pendulum__crossbar {
-  stroke: var(--anim-mark);
+.pendulum__foot {
+  fill: var(--anim-mark);
+}
+
+/* The shaded recess the counterweight swings in. */
+.pendulum__recess {
+  fill: var(--anim-marker);
+  fill-opacity: 0.07;
+}
+
+/* The face plate, in the area's own background, with the MM scale. */
+.pendulum__plate {
+  fill: var(--anim-bg);
+  stroke: var(--anim-line-faint);
+  stroke-width: 3;
+}
+
+.pendulum__tick {
+  stroke: var(--anim-line);
   stroke-width: 4;
 }
 
-/* The moving parts in the quiet --anim-marker ink -- never an accent color,
-   so the bob doesn't read as a control (it only shows the BPM; the main BPM
-   dial sets it). */
-.pendulum__arm {
-  stroke: var(--anim-marker);
-  stroke-width: 9;
-  stroke-linecap: round;
+/* The moving parts are steel (--anim-metal-*, index.css), never an accent
+   color, so the weight doesn't read as a control (it only shows the BPM; the
+   main BPM dial sets it). */
+.pendulum__stop-hi {
+  stop-color: var(--anim-metal-hi);
 }
 
-.pendulum__bob,
-.pendulum__weight {
-  fill: var(--anim-marker);
+.pendulum__stop-mid {
+  stop-color: var(--anim-metal);
 }
 
-/* The bob slides to a new tempo's position rather than jumping (a keypad
+.pendulum__stop-lo {
+  stop-color: var(--anim-metal-lo);
+}
+
+.pendulum__metal {
+  stroke: var(--anim-metal-edge);
+  stroke-width: 3;
+}
+
+.pendulum__metal--weight {
+  stroke-linejoin: round;
+}
+
+.pendulum__slit {
+  fill: var(--anim-metal-edge);
+  fill-opacity: 0.6;
+}
+
+.pendulum__screw {
+  fill: var(--anim-metal-edge);
+}
+
+.pendulum__screw-hi {
+  fill: var(--anim-metal-hi);
+}
+
+/* The weight slides to a new tempo's position rather than jumping (a keypad
    entry or Tap Tempo can move it a long way at once). Only changes with the
    BPM, never per beat. */
-.pendulum__bob {
+.pendulum__weight {
   transition: transform 0.25s ease-out;
 }
 
-/* The pivot, as a small dot of the case's own fill on the arm. */
-.pendulum__hub {
-  fill: var(--anim-fill);
+/* The pivot bar, in the quiet ink. */
+.pendulum__bar {
+  fill: var(--anim-marker);
 }
