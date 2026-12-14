@@ -7,10 +7,9 @@ import { formatLogBufferForExport } from './log';
 // Settings > Report a Problem (ReportPage.tsx) and the crash screen
 // (ErrorBoundary.tsx).
 //
-// TODO: the dedicated feedback address, once it exists. It ships in the
-// public bundle, so never a personal address. While empty, the email opens
-// with no recipient and the tester types the address they were given.
-export const REPORT_EMAIL = '';
+// The dedicated feedback address (2026-12-14). It ships in the public bundle,
+// so never a personal address.
+export const REPORT_EMAIL = 'easytiger.metronome@gmail.com';
 
 // Some mail handlers (desktop Outlook, older webmail) cut a mailto: URL
 // around 2,000 characters; iOS and macOS Mail take far more. The body is

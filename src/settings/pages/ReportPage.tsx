@@ -1,5 +1,5 @@
 import { info } from '../../debug/log';
-import { buildReportDetails, buildReportMailto } from '../../debug/problemReport';
+import { buildReportDetails, buildReportMailto, REPORT_EMAIL } from '../../debug/problemReport';
 import { SettingsPageShell } from '../settingsParts';
 import { useExpiringStatus } from '../useExpiringStatus';
 import { STATUS_DURATION_MS, type PageProps } from './types';
@@ -43,7 +43,7 @@ export function ReportPage({ headerSlot, onBack, onDone }: PageProps) {
           {status ?? 'Copy Details'}
         </button>
         <p className="settings-check__text settings-check__text--small">
-          No email app? Copy Details, then paste them into a message.
+          No email app? Copy Details, then paste them into a message to {REPORT_EMAIL}.
         </p>
       </div>
     </SettingsPageShell>

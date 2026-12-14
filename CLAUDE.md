@@ -61,7 +61,7 @@ Each is explained, with the bug behind it, in the area file.
 
 - During solo development: plain `console.log`, gated behind `import.meta.env.DEV` so verbose logs are stripped from production builds. On-device diagnostics go to Info Logs (`src/debug/log.ts`, read in the Debug Overlay).
 - Crashes (2026-12-08): a top-level error boundary (`src/components/ErrorBoundary.tsx`, the crash screen) and global `error`/`unhandledrejection` handlers (`src/debug/globalErrors.ts`) log to Info Logs; see `src/debug/CLAUDE.md`.
-- **Error reporting is a `mailto:` Report a Problem, not Sentry** (decided 2026-12-08): Settings > Report a Problem and the crash screen open an email pre-filled with the build, device and recent Info Logs (`src/debug/problemReport.ts`). `REPORT_EMAIL` is still empty, waiting on a dedicated feedback address (it's public in the bundle: never a personal address).
+- **Error reporting is a `mailto:` Report a Problem, not Sentry** (decided 2026-12-08): Settings > Report a Problem and the crash screen open an email pre-filled with the build, device and recent Info Logs (`src/debug/problemReport.ts`). `REPORT_EMAIL` is the dedicated feedback address `easytiger.metronome@gmail.com` (since 2026-12-14; it's public in the bundle: never a personal address).
 - Include an app version/build identifier in every log or report — the service worker can serve a stale cached build, and without a version stamp a "bug" report might just be an already-fixed old build.
 - Do not log full state objects or anything containing tester-identifying info without a clear reason; keep captured data scoped to what's needed to diagnose a bug.
 
@@ -84,4 +84,3 @@ Idiomatic modern React; match the surrounding code: single quotes, ~120-column l
 ## Open decisions / TBD
 
 - Final app name and branding. Working name since 2026-10-11: **EasyTiger Metronome** (short name EasyTiger; repo and Vercel project `easytiger-metronome`), with the tiger logo (`src/brand/`). The saved-state key (`easytiger.appState.v1`) and backup `APP_ID` (`easytiger`) were renamed from `m4teachers` the same day, before any beta tester, which reset saved settings once; backups with the old `app` still import (`LEGACY_APP_IDS`). Don't rename the storage key again.
-- The dedicated feedback address for Report a Problem (`REPORT_EMAIL`, see Logging above).
