@@ -65,9 +65,6 @@ export const PAIRS: Pair[] = [
   { label: 'anim-count on bg (Animation Row list checkmark)', fg: '--anim-count', bg: '--bg', tier: 'text' },
   { label: 'anim-marker on anim-bg (Pendulum rod + bob)', fg: '--anim-marker', bg: '--anim-bg', tier: 'graphic' },
   { label: 'anim-marker on anim-fill (Pendulum arm over its case)', fg: '--anim-marker', bg: '--anim-fill', tier: 'graphic' },
-  { label: 'anim-count on anim-fill (Karaoke box digit + Count-off heart)', fg: '--anim-count', bg: '--anim-fill', tier: 'graphic' },
-  // Large bold text (30px), so the 3:1 large-text bar.
-  { label: 'anim-count-downbeat on anim-fill (Karaoke box "1")', fg: '--anim-count-downbeat', bg: '--anim-fill', tier: 'graphic' },
   { label: 'anim-line on anim-bg (box, arc, end ticks)', fg: '--anim-line', bg: '--anim-bg', tier: 'graphic' },
   // --- Other graphics ---
   { label: 'neutral on bg (Volume fill)', fg: '--neutral', bg: '--bg', tier: 'graphic' },
@@ -76,8 +73,8 @@ export const PAIRS: Pair[] = [
   // Light accents these are 1.5-2.9:1 against white, but the value is ALSO carried by a number, a position or a
   // label, so the color is not the only cue. Deepening them would change the app's signature look.
   { label: 'accent (fill/stroke) on bg', fg: '--accent', bg: '--bg', tier: 'decor' },
-  // Fill-grade accent strokes: the Pendulum's case outline, the Karaoke box's. Also carried by shape/position.
-  { label: 'anim-mark (Pendulum case, Karaoke box outline) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
+  // Fill-grade accent strokes: the Pendulum's case outline. Also carried by shape/position.
+  { label: 'anim-mark (Pendulum case) on anim-bg', fg: '--anim-mark', bg: '--anim-bg', tier: 'decor' },
   // The lit-beat highlight (a lit dot or stroke): also signalled by size and timing.
   { label: 'anim-on (lit stroke/dot) on anim-bg', fg: '--anim-on', bg: '--anim-bg', tier: 'decor' },
   // The downbeat (count 1): also signalled by position (box 1, the first vertex) and the "1" count number.
@@ -220,7 +217,7 @@ export function evaluate(tokens: Tokens, floors: ReadonlyMap<string, number> = d
 // pair needs its floor added here; without one it has no floor at all.
 const DECOR_FLOORS: ReadonlyMap<string, number> = new Map<string, number>([
   ["accent (fill/stroke) on bg", 1.4830727290169554],
-  ["anim-mark (Pendulum case, Karaoke box outline) on anim-bg", 1.4488562274663854],
+  ["anim-mark (Pendulum case) on anim-bg", 1.4488562274663854],
   ["anim-on (lit stroke/dot) on anim-bg", 2.1278053400708576],
   ["anim-downbeat (lit stroke/dot/cursor) on anim-bg", 2.170144369164857],
   ["anim-downbeat (lit dot) on anim-downbeat-soft (lit box 1)", 1.9259400910254818],

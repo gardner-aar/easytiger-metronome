@@ -16,8 +16,8 @@ interface ChipRowProps<T> {
   // The value the scheduler is still waiting to apply (soundPending.ts), if
   // any; undefined = nothing pending here (null is a real value: Count off).
   pendingValue?: T;
-  // Greyed, but still choosable: the setting has no effect right now (Beat
-  // Count on Bounce).
+  // Greyed, but still choosable: the setting has no effect right now (Flash
+  // Downbeat with Count off).
   dimmed?: boolean;
   // Wrap into this many equal columns instead of one row, for labels too long
   // for one (Click Sound's "Woodblock" on an iPhone SE).

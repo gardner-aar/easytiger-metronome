@@ -1,4 +1,4 @@
-/* The count numbers' face (the Pendulum's, Bounce's and .anim-count-num below): Inter
+/* The count numbers' face (the Pendulum's, CornerCount's and .anim-count-num below): Inter
    Bold, picked 2026-09-26 for its lining figures -- every digit the same
    height, unlike Georgia's old-style 1-4. Only the digits 0-9 are bundled
    (a ~3KB woff2 Vite inlines into the CSS, so it's precached and works
@@ -15,13 +15,12 @@
   unicode-range: U+30-39;
 }
 
-/* Shared visual conventions for the animations (Pendulum, Karaoke), so they
+/* Shared visual conventions for the SVG animations (the Pendulum), so they
    read as one family: one stroke-weight scale and one
    count-number style. Both draw into the same 240x220 viewBox, so these
    are viewBox units. Colors stay in each animation's own stylesheet (and
    only ever as --anim-* tokens -- `npm run audit:palette` checks that). */
-.pendulum,
-.karaoke {
+.pendulum {
   /* Idle outlines. */
   --anim-stroke-outline: 2.5;
   /* Reference tick marks. */

@@ -222,10 +222,10 @@ export class MetronomeScheduler {
   private readonly recentBeats: ScheduledBeat[] = [];
   private readonly maxRecentBeats = 8;
   private readonly recentSlices: ScheduledSlice[] = [];
-  // Covers a full beat's worth of sub-ticks at the finest Subdivision (4)
-  // plus headroom, so the grid animation always has both the currently
-  // sounding slice and its predecessor available.
-  private readonly maxRecentSlices = 16;
+  // Covers two whole bars at the most slices a bar has (Count 4 x Sub 4),
+  // plus the lookahead's queued ones: the Grid animation lights every click
+  // of the current bar from this list.
+  private readonly maxRecentSlices = 40;
   // Slices already committed to the audio clock but not yet sounded -- see
   // CommittedSlice. Always time-ordered ascending, since scheduleNextSlice
   // only ever appends with a strictly increasing nextNoteTime.

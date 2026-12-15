@@ -19,7 +19,7 @@ import { type ShortcutId, type ShortcutScope } from '../keyboard/shortcuts';
 import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
-import { KaraokeAnimation } from '../animation/KaraokeAnimation';
+import { GridAnimation } from '../animation/GridAnimation';
 import { TrainAnimation } from '../animation/TrainAnimation';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
@@ -755,8 +755,8 @@ export function MainScreen() {
           {/* The animation fills the stage; each one
               re-fits itself to it (useAnimView's ResizeObserver). */}
           <div className="main-screen__animation-stage">
-          {animationKey === 'karaoke' ? (
-            <KaraokeAnimation
+          {animationKey === 'grid' ? (
+            <GridAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
               count={gatedPattern.count}

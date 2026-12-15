@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 
-// Layout shared by the animations (Pendulum, Karaoke).
+// Layout shared by the SVG animations (the Pendulum) and CornerCount.
 //
 // Each one draws into a viewBox shaped like its frame, not a fixed 240x220
 // letterboxed with `meet`: the frame's aspect runs from ~0.94 (big phones) to
@@ -32,7 +32,7 @@ export interface AnimView {
   // Bottom strip (viewBox units) to keep clear (see BOTTOM_CLEARANCE_PX).
   bottomClearance: number;
   // CSS px per viewBox unit (the SVG's `meet` scale), for drawing something a
-  // fixed px size in view units (Bounce's Swing label).
+  // fixed px size in view units.
   pxPerUnit: number;
 }
 

@@ -9,7 +9,7 @@ import type { MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValu
 
 // A Stop made while the app was off screen (useMetronomeEngine, 2026-10-15)
 // shouldn't play its stop transition on return: animation frames don't run
-// while hidden, so the Bounce hop / Pendulum finish would only start when the
+// while hidden, so the Grid's ripple / Pendulum finish would only start when the
 // app comes back, which reads as stale. useMetronomeEngine marks such a stop
 // and Play clears it; an animation's frame loop takes it on the stop's
 // falling edge and snaps to rest instead. Only one animation is mounted at a
@@ -63,7 +63,7 @@ export function subdivisionFractions(n: SubdivisionValue, swingOn: boolean): num
 }
 
 // How far (0..1) through the current beat "now" is, for animations that sweep
-// across a beat (the Pendulum's swing, the Karaoke ball). One per animation,
+// across a beat (the Pendulum's swing, the Model Train). One per animation,
 // held in a ref; call update() every frame.
 //
 // The beat's end comes from the scheduler (getNextBeatTime), not `60 / bpm`
