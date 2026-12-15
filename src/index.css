@@ -79,7 +79,9 @@
        downbeat-soft   the lit downbeat box's fill
        on-wash / downbeat-wash   those colors at 30%, a translucent wash:
                    the Pendulum's progress wedge over its face
-       count-downbeat  the "1" count number */
+       count-downbeat  the "1" count number
+       pad-1..4    the Grid's beat rows (pad-plate / pad-off, its fixed dark
+                   board, are on :root below) */
   --anim-line: var(--tick-major);
   --anim-line-faint: var(--tick-minor);
   --anim-bg: color-mix(in srgb, var(--accent) var(--anim-bg-tint), var(--paper));
@@ -94,6 +96,12 @@
   --anim-on-wash: color-mix(in srgb, var(--anim-on) 30%, transparent);
   --anim-downbeat-wash: color-mix(in srgb, var(--anim-downbeat) 30%, transparent);
   --anim-count-downbeat: var(--downbeat-text);
+  /* The Grid's beat rows, top to bottom: the downbeat, the lit beat, then
+     two hues spread from them (paletteDerive.ts's gridRows). */
+  --anim-pad-1: var(--downbeat);
+  --anim-pad-2: var(--highlight);
+  --anim-pad-3: var(--grid-row-3);
+  --anim-pad-4: var(--grid-row-4);
 }
 
 :root {
@@ -114,15 +122,12 @@
   --anim-metal-lo: hsl(214 8% 74%);
   --anim-metal-edge: hsl(214 8% 46%);
 
-  /* The Grid's pads (GridAnimation.tsx): a dark launch-pad board, the same
-     in every Color and theme, on purpose -- a device, not part of the
-     palette. Each beat row lights in its own color, 1-4 top to bottom. */
+  /* The Grid's board (GridAnimation.tsx): a dark launch-pad plate and its
+     unlit pads, the same in every Color and theme, on purpose -- a device,
+     like the metal above, not part of the palette (lit colors on a pale
+     plate lose their glow). Its row colors are --anim-pad-1..4. */
   --anim-pad-plate: rgb(12, 14, 19);
   --anim-pad-off: rgb(27, 31, 41);
-  --anim-pad-1: rgb(255, 170, 40);
-  --anim-pad-2: rgb(60, 200, 255);
-  --anim-pad-3: rgb(120, 230, 90);
-  --anim-pad-4: rgb(230, 85, 220);
 
   /* Controls drawn in the inverse of the page (the update banner, keypad
      confirm key, toasts): --text-primary as the surface, --bg as the label.

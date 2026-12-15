@@ -1,7 +1,7 @@
 // The role tokens DERIVED from a palette's authored colors so they meet a
 // contrast bar against them: --accent-text, --on-accent, --on-highlight,
-// --inverse-accent, and the animation downbeat colors (--downbeat,
-// --downbeat-soft, --downbeat-text). Shared by scripts/generatePalette.ts (which writes them
+// --inverse-accent, the animation downbeat colors (--downbeat,
+// --downbeat-soft, --downbeat-text) and the Grid's row colors (--grid-row-*). Shared by scripts/generatePalette.ts (which writes them
 // into src/palette.generated.css) and settings/paletteChecks.ts (which models
 // the same tokens to check any main + animation pairing), so the two can't
 // drift. Pure: no `document`, and only relative `.ts` imports, because the
@@ -147,6 +147,52 @@ export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string }
     downbeat: rotateHue(p.highlight, shift),
     downbeatSoft: rotateHue(p.highlightSoft, shift),
   };
+}
+
+// The Grid animation's four beat-row colors (2026-12-14, the "Spread" option
+// of docs' comparison sheet): row 1 is the downbeat and row 2 the lit beat,
+// as in the other animations; rows 3 and 4 are the highlight rotated to
+// whichever two hues (5-degree steps, none within MUDDY_BAND of MUDDY_HUE)
+// keep the closest pair of all four farthest apart in OKLab -- the first such
+// pair in scan order, since rows 1-2 usually set that bound. Same lightness
+// and chroma as the highlight, like the downbeat. --grid-row-3 / -4 (rows 1
+// and 2 are --downbeat and --highlight); the same in Light and Dark.
+const MUDDY_BAND = 25;
+
+function oklab(hex: string): [number, number, number] {
+  const [L, C, H] = hexToOklch(hex);
+  const h = (H * Math.PI) / 180;
+  return [L, C * Math.cos(h), C * Math.sin(h)];
+}
+
+function closestPair(colors: string[]): number {
+  const labs = colors.map(oklab);
+  let min = Infinity;
+  for (let i = 0; i < labs.length; i++) {
+    for (let j = i + 1; j < labs.length; j++) {
+      const [a, b] = [labs[i], labs[j]];
+      min = Math.min(min, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
+    }
+  }
+  return min;
+}
+
+export function gridRows(p: Palette): [string, string, string, string] {
+  const H = hexToOklch(p.highlight)[2];
+  const first = downbeat(p).downbeat;
+  const muddy = (deg: number) => hueDistance(H + deg, MUDDY_HUE) < MUDDY_BAND;
+  let best: { min: number; rows: [string, string, string, string] } | null = null;
+  for (let a = 0; a < 360; a += 5) {
+    if (muddy(a)) continue;
+    const third = rotateHue(p.highlight, a);
+    for (let b = 0; b < 360; b += 5) {
+      if (muddy(b)) continue;
+      const rows: [string, string, string, string] = [first, p.highlight, third, rotateHue(p.highlight, b)];
+      const min = closestPair(rows);
+      if (!best || min > best.min) best = { min, rows };
+    }
+  }
+  return best!.rows;
 }
 
 // --downbeat-text: the downbeat as ink, for the "1" count number -- deepened

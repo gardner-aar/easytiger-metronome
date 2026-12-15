@@ -17,7 +17,10 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // the columns are as wide as their share of the beat), and each zone lights
 // as its click sounds. A played zone glows and settles to a held brightness
 // until the bar starts again, when the others fade out at once. Each beat row
-// has its own color (amber, cyan, green, magenta). With Count and Sub both off
+// has its own color, from the animation Color: the downbeat, the lit beat,
+// then two hues spread from them (--anim-pad-1..4; the prototype's fixed
+// amber, cyan, green and magenta were replaced 2026-12-14, the "Spread"
+// option, so the board follows the Color). With Count and Sub both off
 // the lit pads make a heart. On Stop a diagonal ripple runs from the top-left
 // corner to the bottom-right, putting the lights out behind it.
 //
@@ -25,15 +28,16 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // grid 12, pad gap 4px, extra 4px gap between zones, roundness 21%, bevel 65%,
 // fill all pads at once, afterglow 800ms, held 34%, fade-out 30ms, flash 40%,
 // glow 60% / size 80%, maximum brightness 85%, unlit tint 18%, colors by beat
-// row, heart on, no edge lights or labels, no next-zone cue, Reset = diagonal
+// row (but see above), heart on, no edge lights or labels, no next-zone cue, Reset = diagonal
 // ripple 400ms, wave width 25%, wave brightness 60%. Its own click sounds are
 // not used: the app's click plays.
 //
 // Every frame works out what's lit from the scheduler's recent beats and
 // slices (time <= now) -- the whole current bar's -- never by noticing each
 // new click (src/animation/CLAUDE.md). Drawn on a canvas in CSS px; colors
-// are only --anim-* tokens, read from hidden probe elements. The board is a
-// dark device in every Color and theme (--anim-pad-* in index.css). Redraws
+// are only --anim-* tokens, read from hidden probe elements (so the animation
+// area's Color applies). The plate and unlit pads are a dark device in every
+// Color and theme (--anim-pad-plate / -off in index.css). Redraws
 // only while something moves.
 // ---------------------------------------------------------------------------
 

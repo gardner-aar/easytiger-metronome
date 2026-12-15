@@ -42,6 +42,10 @@
    color. --downbeat-text is that color as ink, solved against the animation
    area's backgrounds (settings/paletteDerive.ts).
 
+   --grid-row-3 / --grid-row-4 (same in Light and Dark) are the highlight
+   rotated to two more hues, spread as far from the downbeat, the highlight
+   and each other as they go: the Grid animation's beat rows 3 and 4.
+
    The [data-anim-hue] blocks at the bottom re-declare just the colors the
    animation area uses, so it can run a different Color than the rest of the UI
    (Settings > Advanced > Animations > Animation Color). They apply on the
@@ -70,6 +74,8 @@
   --on-highlight: #1e1d2d;
   --downbeat: #0492e6;
   --downbeat-soft: #cde7fd;
+  --grid-row-3: #c657cd;
+  --grid-row-4: #e8477b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -150,6 +156,8 @@
   --on-highlight: #2e2021;
   --downbeat: #da74c6;
   --downbeat-soft: #f7e0f1;
+  --grid-row-3: #e58212;
+  --grid-row-4: #7db238;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -230,6 +238,8 @@
   --on-highlight: #1a2721;
   --downbeat: #0bb3c1;
   --downbeat-soft: #cdeff4;
+  --grid-row-3: #4ea3f5;
+  --grid-row-4: #9e8cf2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -310,6 +320,8 @@
   --on-highlight: #18262c;
   --downbeat: #769bf0;
   --downbeat-soft: #dde8fe;
+  --grid-row-3: #b287df;
+  --grid-row-4: #d87ab0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -390,6 +402,8 @@
   --on-highlight: #23232e;
   --downbeat: #2da6fb;
   --downbeat-soft: #d6ebfd;
+  --grid-row-3: #d576cd;
+  --grid-row-4: #f16f7e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -470,6 +484,8 @@
   --on-highlight: #2c2026;
   --downbeat: #b682ed;
   --downbeat-soft: #ede2fe;
+  --grid-row-3: #f2716a;
+  --grid-row-4: #d98b07;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -550,6 +566,8 @@
   --on-highlight: #000000;
   --downbeat: #d151bc;
   --downbeat-soft: #f5d9ef;
+  --grid-row-3: #cd7200;
+  --grid-row-4: #55a301;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -630,6 +648,8 @@
   --on-highlight: #11241c;
   --downbeat: #0d9eab;
   --downbeat-soft: #b9eef4;
+  --grid-row-3: #4590da;
+  --grid-row-4: #8c7cd7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -710,6 +730,8 @@
   --on-highlight: #0e222a;
   --downbeat: #6989d5;
   --downbeat-soft: #d6e3ff;
+  --grid-row-3: #a376c2;
+  --grid-row-4: #c26b95;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -790,6 +812,8 @@
   --on-highlight: #000000;
   --downbeat: #a964eb;
   --downbeat-soft: #eadbfe;
+  --grid-row-3: #ed4d39;
+  --grid-row-4: #bb7f07;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -862,6 +886,8 @@
   --highlight-soft: #fedfe0;
   --downbeat: #da74c6;
   --downbeat-soft: #f7e0f1;
+  --grid-row-3: #e58212;
+  --grid-row-4: #7db238;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -912,6 +938,8 @@
   --highlight-soft: #d2f0e2;
   --downbeat: #0bb3c1;
   --downbeat-soft: #cdeff4;
+  --grid-row-3: #4ea3f5;
+  --grid-row-4: #9e8cf2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -962,6 +990,8 @@
   --highlight-soft: #ceeefb;
   --downbeat: #769bf0;
   --downbeat-soft: #dde8fe;
+  --grid-row-3: #b287df;
+  --grid-row-4: #d87ab0;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1012,6 +1042,8 @@
   --highlight-soft: #e5e5fe;
   --downbeat: #2da6fb;
   --downbeat-soft: #d6ebfd;
+  --grid-row-3: #d576cd;
+  --grid-row-4: #f16f7e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1062,6 +1094,8 @@
   --highlight-soft: #fcdeee;
   --downbeat: #b682ed;
   --downbeat-soft: #ede2fe;
+  --grid-row-3: #f2716a;
+  --grid-row-4: #d98b07;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1112,6 +1146,8 @@
   --highlight-soft: #fed8da;
   --downbeat: #d151bc;
   --downbeat-soft: #f5d9ef;
+  --grid-row-3: #cd7200;
+  --grid-row-4: #55a301;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1162,6 +1198,8 @@
   --highlight-soft: #c2efda;
   --downbeat: #0d9eab;
   --downbeat-soft: #b9eef4;
+  --grid-row-3: #4590da;
+  --grid-row-4: #8c7cd7;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1212,6 +1250,8 @@
   --highlight-soft: #bdebff;
   --downbeat: #6989d5;
   --downbeat-soft: #d6e3ff;
+  --grid-row-3: #a376c2;
+  --grid-row-4: #c26b95;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1262,6 +1302,8 @@
   --highlight-soft: #dfe0fe;
   --downbeat: #0492e6;
   --downbeat-soft: #cde7fd;
+  --grid-row-3: #c657cd;
+  --grid-row-4: #e8477b;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1312,6 +1354,8 @@
   --highlight-soft: #fed5eb;
   --downbeat: #a964eb;
   --downbeat-soft: #eadbfe;
+  --grid-row-3: #ed4d39;
+  --grid-row-4: #bb7f07;
 }
 
 @media (prefers-color-scheme: dark) {
