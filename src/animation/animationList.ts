@@ -6,10 +6,13 @@ import type { AnimationKey } from '../persistence/appState';
 // replaced by the Spinner 2026-09-27. Karaoke added 2026-09-28 and the Spinner
 // removed the same day, Karaoke taking its place. Karaoke was shown as "Bounce"
 // from 2026-09-30. Model Train added 2026-12-11. Grid replaced Bounce
-// 2026-12-14; a saved 'karaoke' loads as 'grid'.)
+// 2026-12-14, when a saved 'karaoke' loaded as 'grid'. Karaoke came back
+// 2026-12-17 as a new animation from docs/animations/Karaoke-v2.html, under
+// its old key.)
 export const ANIMATION_OPTIONS: readonly { key: AnimationKey; label: string }[] = [
   { key: 'pendulum', label: 'Pendulum' },
   { key: 'grid', label: 'Grid' },
+  { key: 'karaoke', label: 'Karaoke' },
   { key: 'train', label: 'Model Train' },
 ];
 

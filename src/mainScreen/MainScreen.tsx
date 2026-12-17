@@ -20,6 +20,7 @@ import { ShortcutHintsContext } from '../keyboard/shortcutHints';
 import { requestUpdateKey } from '../pwa/updateKey';
 import { PendulumAnimation } from '../animation/PendulumAnimation';
 import { GridAnimation } from '../animation/GridAnimation';
+import { KaraokeAnimation } from '../animation/KaraokeAnimation';
 import { TrainAnimation } from '../animation/TrainAnimation';
 import { useDownbeatFlash } from '../animation/useDownbeatFlash';
 import type { DownbeatFlash } from '../animation/downbeatFlash';
@@ -757,6 +758,14 @@ export function MainScreen() {
           <div className="main-screen__animation-stage">
           {animationKey === 'grid' ? (
             <GridAnimation
+              isPlaying={isPlaying}
+              getScheduler={getScheduler}
+              count={gatedPattern.count}
+              subdivision={gatedPattern.subdivision}
+              swing={gatedPattern.swing}
+            />
+          ) : animationKey === 'karaoke' ? (
+            <KaraokeAnimation
               isPlaying={isPlaying}
               getScheduler={getScheduler}
               count={gatedPattern.count}

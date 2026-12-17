@@ -1,0 +1,262 @@
+/* Karaoke (KaraokeAnimation.tsx). Only --anim-* colors (npm run audit:palette):
+   the screen is the Grid's dark board (--anim-pad-plate / -off) in every
+   Color and theme, and each beat sings in its Grid row color (--anim-pad-1..4,
+   set per beat as --anim-karaoke-c). Sizes and positions are set from the TSX
+   as custom properties on the screen. */
+
+/* Fredoka SemiBold and Bold, the prototype's face, subset to the characters
+   sung (1-4 & e a l i): ~2KB each, inlined by Vite, so it works offline.
+   Regenerate with
+   `curl -A '<a Chrome UA>' 'https://fonts.googleapis.com/css2?family=Fredoka:wght@700&text=1234%26eali'`
+   (and wght@600) and download the woff2 it points to. SIL Open Font License.
+   Its own family name, so it can't collide with the BPM Font picker's. */
+@font-face {
+  font-family: 'Karaoke Fredoka';
+  font-style: normal;
+  font-weight: 600;
+  font-display: block;
+  src: url('./fonts/fredoka-600.woff2') format('woff2');
+  unicode-range: U+26, U+31-34, U+61, U+65, U+69, U+6c;
+}
+@font-face {
+  font-family: 'Karaoke Fredoka';
+  font-style: normal;
+  font-weight: 700;
+  font-display: block;
+  src: url('./fonts/fredoka-700.woff2') format('woff2');
+  unicode-range: U+26, U+31-34, U+61, U+65, U+69, U+6c;
+}
+
+.karaoke {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.karaoke__screen {
+  /* Unsung words: a faint fill with a dim outline. */
+  --anim-karaoke-olf: color-mix(in srgb, white 7%, var(--anim-pad-plate));
+  --anim-karaoke-olc: color-mix(in srgb, white 30%, var(--anim-pad-plate));
+  /* The long shadow under every word (40% toward black). */
+  --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-pad-plate));
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  box-sizing: border-box;
+  border-radius: 16px;
+  padding: 0 var(--anim-karaoke-padx, 16px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: radial-gradient(120% 90% at 50% 0%, var(--anim-pad-off) 0%, var(--anim-pad-plate) 70%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 7%, transparent);
+  font-family: 'Karaoke Fredoka', 'Trebuchet MS', system-ui, sans-serif;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.karaoke__line {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--anim-karaoke-cols, 2), minmax(0, 1fr));
+  gap: var(--anim-karaoke-gy, 8px) 0;
+  margin-top: var(--anim-karaoke-top, 0px);
+}
+
+/* One beat: its number, and its syllables placed by time across it. Colors
+   from its Grid row: --anim-karaoke-g1 the light top of the fill (also the
+   glow and the next-word cue), -g2 the full color at its foot. */
+.karaoke__beat {
+  --anim-karaoke-g1: color-mix(in srgb, white 65%, var(--anim-karaoke-c));
+  --anim-karaoke-g2: var(--anim-karaoke-c);
+  position: relative;
+  padding: 0 6px;
+  margin-bottom: var(--anim-karaoke-rf-extra, 0px);
+  transition: opacity 0.18s;
+}
+
+/* While playing, the beats not sounding are dimmed. */
+.karaoke__screen.is-playing .karaoke__beat:not(.is-current) {
+  opacity: 0.65;
+}
+
+/* A mirror reflection under each beat (Safari and Chrome; elsewhere none). */
+.karaoke__row {
+  position: relative;
+  height: var(--anim-karaoke-row-h, 100px);
+  -webkit-box-reflect: below 17px var(--anim-karaoke-refl-mask);
+}
+
+.karaoke__num {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  display: flex;
+  align-items: flex-end;
+  height: var(--anim-karaoke-num-box-h, 90px);
+  font-size: var(--anim-karaoke-num-px, 72px);
+  font-weight: 700;
+  line-height: 1;
+}
+
+.karaoke__beat.is-solo .karaoke__num {
+  justify-content: center;
+}
+
+.karaoke__subs {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--anim-karaoke-sub-top, 60px);
+  height: var(--anim-karaoke-sub-px, 40px);
+  font-size: var(--anim-karaoke-sub-px, 40px);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.karaoke__subs .karaoke__w {
+  position: absolute;
+  top: 0;
+  left: calc(var(--anim-karaoke-x, 0) * 100%);
+}
+
+/* A word: an outlined base layer, and its filled layer shown once sung. */
+.karaoke__w {
+  position: relative;
+  display: inline-block;
+  white-space: nowrap;
+  line-height: 1;
+  transform-origin: 50% 72%;
+  will-change: transform;
+}
+
+.karaoke__w.is-tab {
+  text-align: center;
+}
+
+.karaoke__w.is-heart {
+  transform-origin: 50% 88%;
+}
+
+.karaoke__b,
+.karaoke__f {
+  display: block;
+}
+
+/* The outline: a ring of shadows, so overlapping strokes in a glyph never
+   show. In the word's own outline color, so the next-word cue tints it. */
+.karaoke__b {
+  color: var(--anim-karaoke-olf);
+  text-shadow:
+    0.9px 0 0 var(--anim-karaoke-olc),
+    0.81px 0.39px 0 var(--anim-karaoke-olc),
+    0.56px 0.7px 0 var(--anim-karaoke-olc),
+    0.2px 0.88px 0 var(--anim-karaoke-olc),
+    -0.2px 0.88px 0 var(--anim-karaoke-olc),
+    -0.56px 0.7px 0 var(--anim-karaoke-olc),
+    -0.81px 0.39px 0 var(--anim-karaoke-olc),
+    -0.9px 0 0 var(--anim-karaoke-olc),
+    -0.81px -0.39px 0 var(--anim-karaoke-olc),
+    -0.56px -0.7px 0 var(--anim-karaoke-olc),
+    -0.2px -0.88px 0 var(--anim-karaoke-olc),
+    0.2px -0.88px 0 var(--anim-karaoke-olc),
+    0.56px -0.7px 0 var(--anim-karaoke-olc),
+    0.81px -0.39px 0 var(--anim-karaoke-olc);
+}
+
+.karaoke__f {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  background-image: linear-gradient(180deg, var(--anim-karaoke-g1), var(--anim-karaoke-g2));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+.karaoke__w.is-sung .karaoke__f {
+  visibility: visible;
+}
+
+/* The next-word cue: its outline takes the beat's color just before it's sung. */
+.karaoke__w.is-next {
+  --anim-karaoke-olc: var(--anim-karaoke-g1);
+}
+
+.karaoke__w svg,
+.karaoke__sw svg {
+  display: block;
+  width: 0.95em;
+  height: 0.88em;
+  overflow: visible;
+}
+
+.karaoke__b svg path {
+  fill: var(--anim-karaoke-olf);
+  stroke: var(--anim-karaoke-olc);
+  stroke-width: 0.9px;
+  stroke-linejoin: round;
+}
+
+.karaoke__f svg path {
+  fill: var(--anim-karaoke-g1);
+}
+
+/* The long shadows: a layer under every word, at each word's place. */
+.karaoke__shadows {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+.karaoke__sw {
+  position: absolute;
+  white-space: nowrap;
+  line-height: 1;
+  color: transparent;
+  text-align: center;
+  font-weight: 600;
+  text-shadow: var(--anim-karaoke-ls, none);
+  transform-origin: 50% 72%;
+}
+
+.karaoke__sw.is-num {
+  font-weight: 700;
+}
+
+.karaoke__sw.is-heart {
+  text-shadow: none;
+  transform-origin: 50% 88%;
+}
+
+.karaoke__sw svg path {
+  fill: var(--anim-karaoke-shade);
+}
+
+/* The bouncing ball, in the downbeat color (the Grid's row 1). */
+.karaoke__ball {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 3;
+  width: var(--anim-karaoke-ball-px, 20px);
+  height: var(--anim-karaoke-ball-px, 20px);
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(
+    circle at 62% 35%,
+    white 0%,
+    color-mix(in srgb, white 65%, var(--anim-pad-1)) 28%,
+    var(--anim-pad-1) 70%,
+    color-mix(in srgb, black 15%, var(--anim-pad-1)) 100%
+  );
+  box-shadow: 0 0 14px color-mix(in srgb, var(--anim-pad-1) 55%, transparent);
+  will-change: transform;
+}
