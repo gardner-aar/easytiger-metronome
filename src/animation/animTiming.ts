@@ -9,7 +9,7 @@ import type { MetronomeScheduler, ScheduledBeat, ScheduledSlice, SubdivisionValu
 
 // A Stop made while the app was off screen (useMetronomeEngine, 2026-10-15)
 // shouldn't play its stop transition on return: animation frames don't run
-// while hidden, so the Grid's ripple / Pendulum finish would only start when the
+// while hidden, so the Pendulum finish would only start when the
 // app comes back, which reads as stale. useMetronomeEngine marks such a stop
 // and Play clears it; an animation's frame loop takes it on the stop's
 // falling edge and snaps to rest instead. Only one animation is mounted at a

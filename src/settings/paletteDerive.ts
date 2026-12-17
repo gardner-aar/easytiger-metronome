@@ -1,7 +1,7 @@
 // The role tokens DERIVED from a palette's authored colors so they meet a
 // contrast bar against them: --accent-text, --on-accent, --on-highlight,
 // --inverse-accent, the animation downbeat colors (--downbeat,
-// --downbeat-soft, --downbeat-text) and the Grid's row colors (--grid-row-*). Shared by scripts/generatePalette.ts (which writes them
+// --downbeat-soft, --downbeat-text) and Karaoke's beat colors (--beat-*). Shared by scripts/generatePalette.ts (which writes them
 // into src/palette.generated.css) and settings/paletteChecks.ts (which models
 // the same tokens to check any main + animation pairing), so the two can't
 // drift. Pure: no `document`, and only relative `.ts` imports, because the
@@ -149,13 +149,14 @@ export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string }
   };
 }
 
-// The Grid animation's four beat-row colors (2026-12-14, the "Spread" option
-// of docs' comparison sheet): row 1 is the downbeat and row 2 the lit beat,
-// as in the other animations; rows 3 and 4 are the highlight rotated to
+// Karaoke's four beat colors (made 2026-12-14 for the Grid's beat rows, the
+// "Spread" option of docs' comparison sheet; the Grid was removed
+// 2026-12-17): beat 1 is the downbeat and beat 2 the lit beat,
+// as in the other animations; beats 3 and 4 are the highlight rotated to
 // whichever two hues (5-degree steps, none within MUDDY_BAND of MUDDY_HUE)
 // keep the closest pair of all four farthest apart in OKLab -- the first such
 // pair in scan order, since rows 1-2 usually set that bound. Same lightness
-// and chroma as the highlight, like the downbeat. --grid-row-3 / -4 (rows 1
+// and chroma as the highlight, like the downbeat. --beat-3 / -4 (beats 1
 // and 2 are --downbeat and --highlight); the same in Light and Dark.
 const MUDDY_BAND = 25;
 
@@ -177,7 +178,7 @@ function closestPair(colors: string[]): number {
   return min;
 }
 
-export function gridRows(p: Palette): [string, string, string, string] {
+export function beatColors(p: Palette): [string, string, string, string] {
   const H = hexToOklch(p.highlight)[2];
   const first = downbeat(p).downbeat;
   const muddy = (deg: number) => hueDistance(H + deg, MUDDY_HUE) < MUDDY_BAND;

@@ -1,8 +1,13 @@
 /* Karaoke (KaraokeAnimation.tsx). Only --anim-* colors (npm run audit:palette):
-   the screen is the Grid's dark board (--anim-pad-plate / -off) in every
-   Color and theme, and each beat sings in its Grid row color (--anim-pad-1..4,
-   set per beat as --anim-karaoke-c). Sizes and positions are set from the TSX
-   as custom properties on the screen. */
+   it sits straight on the animation area's background (--anim-bg), with no
+   box or border of its own, and each beat sings in its own color
+   (--anim-beat-1..4, set per beat as --anim-karaoke-c). Sizes and positions
+   are set from the TSX as custom properties on the screen.
+
+   Light and Dark work like the prototype's (docs/animations/Karaoke-v2.html):
+   in Dark the sung fill runs from a pale top to the beat color, with a black
+   long shadow and a mirror reflection; in Light it runs from the beat color
+   to a darker foot, the long shadow is the ink, and there's no reflection. */
 
 /* Fredoka SemiBold and Bold, the prototype's face, subset to the characters
    sung (1-4 & e a l i): ~2KB each, inlined by Vite, so it works offline.
@@ -31,31 +36,67 @@
   width: 100%;
   height: 100%;
   overflow: hidden;
-  padding: 6px;
-  box-sizing: border-box;
 }
 
+/* Light (the default; Dark below). */
 .karaoke__screen {
-  /* Unsung words: a faint fill with a dim outline. */
-  --anim-karaoke-olf: color-mix(in srgb, white 7%, var(--anim-pad-plate));
-  --anim-karaoke-olc: color-mix(in srgb, white 30%, var(--anim-pad-plate));
-  /* The long shadow under every word (40% toward black). */
-  --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-pad-plate));
+  /* Unsung words: a faint fill with a dim outline, both the ink on the
+     area's background. */
+  --anim-karaoke-olf: color-mix(in srgb, var(--anim-marker) 7%, var(--anim-bg));
+  --anim-karaoke-olc: color-mix(in srgb, var(--anim-marker) 30%, var(--anim-bg));
+  /* The long shadow under every word, 40% of the way to the ink. */
+  --anim-karaoke-shade: color-mix(in srgb, var(--anim-marker) 40%, var(--anim-bg));
+  /* A sung word's fill: top (and glow, and next-word cue) the beat color
+     with this much white, foot the beat color with this much black. */
+  --anim-karaoke-g1-white: 0%;
+  --anim-karaoke-g2-black: 25%;
+  --anim-karaoke-reflect: none;
+  /* Read by the TSX, to leave room for the reflection. */
+  --anim-karaoke-refl: 0;
+  --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
   position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
   box-sizing: border-box;
-  border-radius: 16px;
   padding: 0 var(--anim-karaoke-padx, 16px);
   display: flex;
   flex-direction: column;
   justify-content: center;
-  background: radial-gradient(120% 90% at 50% 0%, var(--anim-pad-off) 0%, var(--anim-pad-plate) 70%);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, white 7%, transparent);
   font-family: 'Karaoke Fredoka', 'Trebuchet MS', system-ui, sans-serif;
   user-select: none;
   -webkit-user-select: none;
+}
+
+/* Dark: same selector pattern as the generated palette (System follows the
+   OS; Light/Dark explicit). */
+@media (prefers-color-scheme: dark) {
+  .karaoke__screen {
+    --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
+    --anim-karaoke-g1-white: 65%;
+    --anim-karaoke-g2-black: 0%;
+    --anim-karaoke-reflect: below 17px var(--anim-karaoke-refl-mask);
+    --anim-karaoke-refl: 1;
+    --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
+  }
+}
+
+:root[data-theme='light'] .karaoke__screen {
+  --anim-karaoke-shade: color-mix(in srgb, var(--anim-marker) 40%, var(--anim-bg));
+  --anim-karaoke-g1-white: 0%;
+  --anim-karaoke-g2-black: 25%;
+  --anim-karaoke-reflect: none;
+  --anim-karaoke-refl: 0;
+  --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
+}
+
+:root[data-theme='dark'] .karaoke__screen {
+  --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
+  --anim-karaoke-g1-white: 65%;
+  --anim-karaoke-g2-black: 0%;
+  --anim-karaoke-reflect: below 17px var(--anim-karaoke-refl-mask);
+  --anim-karaoke-refl: 1;
+  --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
 }
 
 .karaoke__line {
@@ -71,8 +112,8 @@
    from its Grid row: --anim-karaoke-g1 the light top of the fill (also the
    glow and the next-word cue), -g2 the full color at its foot. */
 .karaoke__beat {
-  --anim-karaoke-g1: color-mix(in srgb, white 65%, var(--anim-karaoke-c));
-  --anim-karaoke-g2: var(--anim-karaoke-c);
+  --anim-karaoke-g1: color-mix(in srgb, white var(--anim-karaoke-g1-white), var(--anim-karaoke-c));
+  --anim-karaoke-g2: color-mix(in srgb, black var(--anim-karaoke-g2-black), var(--anim-karaoke-c));
   position: relative;
   padding: 0 6px;
   margin-bottom: var(--anim-karaoke-rf-extra, 0px);
@@ -84,11 +125,11 @@
   opacity: 0.65;
 }
 
-/* A mirror reflection under each beat (Safari and Chrome; elsewhere none). */
+/* A mirror reflection under each beat, in Dark (Safari and Chrome; elsewhere none). */
 .karaoke__row {
   position: relative;
   height: var(--anim-karaoke-row-h, 100px);
-  -webkit-box-reflect: below 17px var(--anim-karaoke-refl-mask);
+  -webkit-box-reflect: var(--anim-karaoke-reflect);
 }
 
 .karaoke__num {
@@ -240,7 +281,7 @@
   fill: var(--anim-karaoke-shade);
 }
 
-/* The bouncing ball, in the downbeat color (the Grid's row 1). */
+/* The bouncing ball, in the downbeat color. */
 .karaoke__ball {
   position: absolute;
   left: 0;
@@ -253,10 +294,10 @@
   background: radial-gradient(
     circle at 62% 35%,
     white 0%,
-    color-mix(in srgb, white 65%, var(--anim-pad-1)) 28%,
-    var(--anim-pad-1) 70%,
-    color-mix(in srgb, black 15%, var(--anim-pad-1)) 100%
+    color-mix(in srgb, white 65%, var(--anim-beat-1)) 28%,
+    var(--anim-beat-1) 70%,
+    color-mix(in srgb, black 15%, var(--anim-beat-1)) 100%
   );
-  box-shadow: 0 0 14px color-mix(in srgb, var(--anim-pad-1) 55%, transparent);
+  box-shadow: var(--anim-karaoke-ball-glow);
   will-change: transform;
 }

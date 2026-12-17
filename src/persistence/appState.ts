@@ -23,7 +23,7 @@ import { DEFAULT_STAY_AWAKE_MINUTES, isStayAwakeMinutes, type StayAwakeMinutes }
 // Swipe left/right on the Animation Area to switch between these (see
 // MainScreen.tsx).
 // A saved 'boxDots' (removed 2026-09-26) loads as the default.
-export type AnimationKey = 'pendulum' | 'grid' | 'karaoke' | 'train';
+export type AnimationKey = 'pendulum' | 'karaoke' | 'train';
 
 export interface PersistedAppState {
   bpm: number;
@@ -250,7 +250,7 @@ const VALID_DRUM_GROOVES: readonly DrumGrooveKey[] = [
   'march',
   'waltz',
 ];
-const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'grid', 'karaoke', 'train'];
+const VALID_ANIMATION_KEYS: readonly AnimationKey[] = ['pendulum', 'karaoke', 'train'];
 const VALID_THEMES: readonly Theme[] = ['light', 'dark', 'system'];
 const VALID_SOUND_MODES: readonly SoundMode[] = ['click', 'drums'];
 const VALID_COUNT_SUB: readonly CountValue[] = [null, 2, 3, 4];
@@ -339,11 +339,11 @@ export function normalizePersistedState(p: Record<string, unknown>): PersistedAp
     bpm: isValidBpm(p.bpm) ? p.bpm : DEFAULT_APP_STATE.bpm,
     // 'orbit' (Shapes) was replaced by the Spinner on 2026-09-27, and the
     // Spinner by Karaoke on 2026-09-28 (a saved spinnerLook is just ignored),
-    // and Karaoke (Bounce) by the Grid on 2026-12-14. A saved 'karaoke' loads
-    // as the new Karaoke (2026-12-17).
+    // and Karaoke (Bounce) by the Grid on 2026-12-14, and the Grid by the new
+    // Karaoke on 2026-12-17 (a saved 'karaoke' loads as it).
     animationKey:
-      p.animationKey === 'orbit' || p.animationKey === 'spinner'
-        ? 'grid'
+      p.animationKey === 'orbit' || p.animationKey === 'spinner' || p.animationKey === 'grid'
+        ? 'karaoke'
         : VALID_ANIMATION_KEYS.includes(p.animationKey as AnimationKey)
           ? (p.animationKey as AnimationKey)
           : DEFAULT_APP_STATE.animationKey,

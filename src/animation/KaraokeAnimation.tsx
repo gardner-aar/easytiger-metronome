@@ -17,18 +17,20 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // stays filled until the bar starts again; a ball hops from word to word,
 // squashing as it lands. The word just sung pops and glows briefly, the next
 // one's outline takes the color just before it's sung, the beats not sounding
-// are dimmed, and every word has a short long-shadow and a mirror reflection.
+// are dimmed, and every word has a short long-shadow and, in Dark, a mirror
+// reflection.
 // With Count off the number is a heart, which the ball squeezes as it lands.
 //
 // Only the prototype's default look is kept, locked in, with none of its
 // sliders or the options its defaults leave off (Words text, the beat rail,
 // the sliding cursor, ball wrap / shadow, heart pump, progressive fill,
-// visual delay, light mode, its own click sounds: the app's click plays).
-// Its colors are the Grid's (2026-12-17): the screen is the Grid's dark board
-// (--anim-pad-plate / -off) in every Color and theme, and each beat sings in
-// its Grid row's color (--anim-pad-1..4: beat 1 the downbeat color, beat 2
-// the lit beat, 3 and 4 two hues spread from them), in place of the
-// prototype's color per syllable. The ball is the downbeat color.
+// visual delay, its own click sounds: the app's click plays). Light and Dark
+// work like the prototype's (KaraokeAnimation.css), but on the animation
+// area's own background, with no screen box of its own (2026-12-17). Each
+// beat sings in its own color (--anim-beat-1..4, from the since-removed
+// Grid's rows: beat 1 the downbeat color, beat 2 the lit beat, 3 and 4 two
+// hues spread from them), in place of the prototype's color per syllable.
+// The ball is the downbeat color.
 //
 // The DOM is built here, outside React, and changed only on a pattern change
 // or resize; every frame works out what's sung from the scheduler's recent
@@ -69,7 +71,7 @@ const SYLLABLES: Record<number, string[]> = { 2: ['&'], 3: ['le', 'li'], 4: ['e'
 const HEART_D = 'M12 21.5S2 15.6 2 8.6A5.4 5.4 0 0 1 12 6a5.4 5.4 0 0 1 10 2.6c0 7-10 12.9-10 12.9z';
 const HEART_EM = 0.95;
 // Literal var() strings, so `npm run audit:palette` sees the tokens used.
-const ROW_COLORS = ['var(--anim-pad-1)', 'var(--anim-pad-2)', 'var(--anim-pad-3)', 'var(--anim-pad-4)'];
+const BEAT_COLORS = ['var(--anim-beat-1)', 'var(--anim-beat-2)', 'var(--anim-beat-3)', 'var(--anim-beat-4)'];
 
 // The long shadow as a text-shadow list.
 const LS_SHADOW = (() => {
@@ -183,6 +185,11 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     screen.style.setProperty('--anim-karaoke-padx', `${PAD_X}px`);
 
     let built: Built | null = null;
+    // The reflection shows in Dark only (KaraokeAnimation.css's
+    // --anim-karaoke-refl); the layout leaves room for it only then.
+    const reflOn = () => getComputedStyle(screen).getPropertyValue('--anim-karaoke-refl').trim() === '1';
+    let refl = reflOn();
+    let reflReadAt = performance.now();
     let numPx = 60;
     let arc = ARC;
     // What's shown: words sung so far this bar (index into the bar's slots,
@@ -230,7 +237,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       for (let b = 0; b < rows; b++) {
         const blk = document.createElement('div');
         blk.className = 'karaoke__beat' + (cols === 1 ? ' is-solo' : '');
-        blk.style.setProperty('--anim-karaoke-c', ROW_COLORS[b % 4]);
+        blk.style.setProperty('--anim-karaoke-c', BEAT_COLORS[b % 4]);
         const row = document.createElement('div');
         row.className = 'karaoke__row';
         const num = document.createElement('div');
@@ -290,7 +297,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         const numBoxH = np * 1.12;
         const subTop = numBoxH - bf * np - (1 - bf) * sp;
         const rowH = n > 1 ? Math.max(numBoxH, subTop + sp) : numBoxH;
-        const rfExtra = rowH * REFL_LEN + REFL_GAP;
+        const rfExtra = refl ? rowH * REFL_LEN + REFL_GAP : 0;
         // The hop scales down with the words below its full-size number.
         const hop = ARC * Math.min(1, np / 80);
         // Room above the first row's words for the ball at the top of its hop.
@@ -451,6 +458,15 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
         lastHeartbeatAt = nowMs;
         debug('[karaoke] frame loop alive, playing=', playing);
+      }
+      // Light/Dark may change at any time.
+      if (nowMs - reflReadAt > 500) {
+        reflReadAt = nowMs;
+        const r = reflOn();
+        if (r !== refl) {
+          refl = r;
+          layout();
+        }
       }
       const now = getAudioContext().currentTime;
       let pattern: Pattern = { count: cnt, subdivision: sub, swing: sw };

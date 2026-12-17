@@ -8,10 +8,10 @@ import type { AnimationKey } from '../persistence/appState';
 // from 2026-09-30. Model Train added 2026-12-11. Grid replaced Bounce
 // 2026-12-14, when a saved 'karaoke' loaded as 'grid'. Karaoke came back
 // 2026-12-17 as a new animation from docs/animations/Karaoke-v2.html, under
-// its old key.)
+// its old key, and replaced the Grid the same day; a saved 'grid' loads as
+// 'karaoke'.)
 export const ANIMATION_OPTIONS: readonly { key: AnimationKey; label: string }[] = [
   { key: 'pendulum', label: 'Pendulum' },
-  { key: 'grid', label: 'Grid' },
   { key: 'karaoke', label: 'Karaoke' },
   { key: 'train', label: 'Model Train' },
 ];
