@@ -53,6 +53,7 @@ const POP = 0.08;
 const CUE_SEC = 0.125; // next-word cue lead
 const BALL_R = 10;
 const ARC = 80; // hop height at full size
+const HOP_MIN = 0.5; // the least hop, as a share of the number's size, when height is short
 const SQUASH = 0.45;
 const HEART_SQUEEZE = 0.12;
 const REFL_LEN = 0.75;
@@ -293,10 +294,13 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       const cellOf = (np: number) => (numEm + air) * np + LS_REACH;
       let px = ((W - 2 * PAD_X) / across - LS_REACH) / (numEm + air);
       px = Math.max(20, Math.min(NUM_MAX_PX, px));
-      const sizes = (np: number) => {
+      // The text comes first: the hop gets the height that's left, from
+      // HOP_MIN of the number up to its full size (ARC, less below an 80px
+      // number). Only if even the least hop doesn't fit does the text shrink.
+      // (2026-12-17: the full hop was reserved before, so on a phone two
+      // lines -- Count 3 and 4 -- shrank the text and left wide margins.)
+      const sizes = (np: number, hop: number) => {
         const lineH = np;
-        // The hop scales down with the words below its full-size number.
-        const hop = ARC * Math.min(1, np / 80);
         // Room above a line's words for the ball at the top of its hop.
         const hopRoom = Math.max(0, hop * 1.2 + 2 * BALL_R + 4 - 0.1 * np);
         const reflH = lineH * REFL_LEN + REFL_GAP;
@@ -304,11 +308,23 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         const total = hopRoom + lines.length * lineH + (lines.length - 1) * between + reflH;
         return { lineH, hop, hopRoom, reflH, between, total };
       };
-      let s = sizes(px);
-      for (let i = 0; i < 4 && s.total > H - 2 * PAD_Y && px > 20; i++) {
-        px = Math.max(20, (px * (H - 2 * PAD_Y)) / s.total);
-        s = sizes(px);
+      const availH = H - 2 * PAD_Y;
+      let s = sizes(px, HOP_MIN * px);
+      for (let i = 0; i < 4 && s.total > availH && px > 20; i++) {
+        px = Math.max(20, (px * availH) / s.total);
+        s = sizes(px, HOP_MIN * px);
       }
+      // The biggest hop that still fits, up to the full one.
+      const fullHop = Math.max(HOP_MIN * px, ARC * Math.min(1, px / 80));
+      let lo = HOP_MIN * px;
+      let hi = fullHop;
+      if (sizes(px, hi).total <= availH) lo = hi;
+      for (let i = 0; i < 16 && hi - lo > 0.5; i++) {
+        const mid = (lo + hi) / 2;
+        if (sizes(px, mid).total <= availH) lo = mid;
+        else hi = mid;
+      }
+      s = sizes(px, lo);
       numPx = px;
       arc = s.hop;
       const cellW = cellOf(px);
