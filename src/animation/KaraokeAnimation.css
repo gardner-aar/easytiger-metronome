@@ -46,7 +46,7 @@
   --anim-karaoke-olc: color-mix(in srgb, var(--anim-marker) 30%, var(--anim-bg));
   /* The long shadow under every word, 40% of the way to the ink. */
   --anim-karaoke-shade: color-mix(in srgb, var(--anim-marker) 40%, var(--anim-bg));
-  /* A sung word's fill: top (and glow, and next-word cue) the beat color
+  /* A sung word's fill: top (and glow) the beat color
      with this much white, foot the beat color with this much black. */
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
@@ -114,8 +114,7 @@
 }
 
 /* One cell: a number or a syllable, centered across it. Colors from its
-   beat: --anim-karaoke-g1 the top of the fill (also the glow and the
-   next-word cue), -g2 its foot. */
+   beat: --anim-karaoke-g1 the top of the fill (also the glow), -g2 its foot. */
 .karaoke__cell {
   --anim-karaoke-g1: color-mix(in srgb, white var(--anim-karaoke-g1-white), var(--anim-karaoke-c));
   --anim-karaoke-g2: color-mix(in srgb, black var(--anim-karaoke-g2-black), var(--anim-karaoke-c));
@@ -158,7 +157,7 @@
 }
 
 /* The outline: a ring of shadows, so overlapping strokes in a glyph never
-   show. In the word's own outline color, so the next-word cue tints it. */
+   show. */
 .karaoke__b {
   color: var(--anim-karaoke-olf);
   text-shadow:
@@ -193,11 +192,6 @@
   visibility: visible;
   /* Fades out with the ball's hop home after a Stop (set from the TSX). */
   opacity: var(--anim-karaoke-sung-fade, 1);
-}
-
-/* The next-word cue: its outline takes the beat's color just before it's sung. */
-.karaoke__w.is-next {
-  --anim-karaoke-olc: var(--anim-karaoke-g1);
 }
 
 .karaoke__w svg,

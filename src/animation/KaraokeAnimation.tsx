@@ -4,7 +4,6 @@ import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } 
 import { debug } from '../debug/log';
 import { BeatProgress, subdivisionFractions, takeSkipStopTransition } from './animTiming';
 import {
-  getKaraokeCueMs,
   isKaraokeGridDebugOn,
   publishKaraokeLayout,
   subscribeKaraokeDebug,
@@ -211,10 +210,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     let numPx = 60;
     let arc = ARC;
     // What's shown: words sung so far this bar (index into the bar's slots,
-    // -1 = none), the word sounding now and its effects, the next-word cue.
+    // -1 = none), the word sounding now and its effects.
     let sung = -1;
     let active: Word | null = null;
-    let cue: Word | null = null;
     let current = -1;
     let dirty = true;
     const progress = new BeatProgress();
@@ -498,7 +496,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       sung = -1;
       current = -1;
       active = null;
-      cue = null;
       layout();
     };
 
@@ -525,12 +522,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         built.cells.forEach((cs, b) => cs.forEach((cell) => cell.classList.toggle('is-current', b === cur)));
       }
       screen!.classList.toggle('is-playing', playing);
-    }
-    function setCue(w: Word | null) {
-      if (w === cue) return;
-      cue?.el.classList.remove('is-next');
-      w?.el.classList.add('is-next');
-      cue = w;
     }
     function clearFx(w: Word | null) {
       if (!w) return;
@@ -630,7 +621,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           homing = { start: nowMs, x: ballX, y: ballY };
           words.forEach((ws) => ws.forEach((w) => clearFx(w)));
           active = null;
-          setCue(null);
           current = -1;
           built.cells.forEach((cs) => cs.forEach((cell) => cell.classList.remove('is-current')));
           screen!.classList.remove('is-playing');
@@ -649,7 +639,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         if (active || sung !== -1 || current !== -1 || dirty) {
           clearFx(active);
           active = null;
-          setCue(null);
           words.forEach((ws) => ws.forEach((w) => clearFx(w)));
           showSung(-1, -1, false);
           progress.reset();
@@ -677,7 +666,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       const p = clamp01((bp - from) / (to - from));
       const beatDur = Math.max(0.01, getScheduler().getNextBeatTime(now) - owner.time);
       const dur = (to - from) * beatDur;
-      const remain = (1 - p) * dur;
       const age = now - (owner.time + from * beatDur);
 
       // The word just sung: a glow and a pop, both fading.
@@ -693,10 +681,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       // The next word, the ball's target.
       const [nb, nc] = c + 1 < cols ? [b, c + 1] : [(b + 1) % rows, 0];
       const nw = words[nb][nc];
-      // The cue's lead comes from the Debug Overlay's slider (karaokeDebug.ts),
-      // 125ms by default; 0 = no cue.
-      const cueSec = getKaraokeCueMs() / 1000;
-      setCue(cueSec > 0 && remain <= cueSec && nw !== w ? nw : null);
 
       // The heart (Count off): it pops on its click and the ball squeezes it on landing.
       const squeezeOf = (hw: Word) => {
