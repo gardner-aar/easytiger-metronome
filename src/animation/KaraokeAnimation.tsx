@@ -41,10 +41,13 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // The prototype's defaults, in its own units (CSS px unless noted).
 const NUM_MAX_PX = 100; // number size (max)
 const SUB_RATIO = 0.41; // syllable size vs number
-// A cell's room beyond its widest character: the long shadow's reach on
-// both sides (so a centered character's shadow stays in its own cell) and
-// a little air.
-const CELL_AIR = 4;
+// A cell is its widest number plus the long shadow's reach once (2026-12-17;
+// was twice plus 4px, which left the Count 4 Sub 4 numbers ~36px on a
+// phone). A centered number's shadow then runs half a reach into the cell on
+// its left, which is a syllable's (or the margin's) spare room. With Sub off
+// numbers sit side by side, so they get SOLO_GAP of their size between them
+// too, or 1 2 read as 12.
+const SOLO_GAP = 0.45;
 const HALO = 0.15;
 const POP = 0.08;
 const CUE_SEC = 0.125; // next-word cue lead
@@ -64,7 +67,7 @@ const LS_LEN = 36 * SH_K;
 // Room kept for the long shadow sideways, in each cell (below, the ~8px it
 // drops is inside the reflection gap under every line).
 const LS_REACH = Math.abs(SH_X) * LS_LEN;
-const PAD_X = 16;
+const PAD_X = 6; // the grid's least margin left and right (was 16)
 const PAD_Y = 8;
 
 const FONT = "'Karaoke Fredoka', 'Trebuchet MS', system-ui, sans-serif";
@@ -286,8 +289,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       if (W <= 0 || H <= 0) return;
       const across = Math.max(...lines.map((l) => l.length)) * n;
       const numEm = heart ? HEART_EM : Math.max(0.5, ...words.map((ws) => measureEm(ws[0].text, 700)));
-      const cellOf = (np: number) => numEm * np + 2 * LS_REACH + CELL_AIR;
-      let px = ((W - 2 * PAD_X) / across - 2 * LS_REACH - CELL_AIR) / numEm;
+      const air = n === 1 ? SOLO_GAP : 0;
+      const cellOf = (np: number) => (numEm + air) * np + LS_REACH;
+      let px = ((W - 2 * PAD_X) / across - LS_REACH) / (numEm + air);
       px = Math.max(20, Math.min(NUM_MAX_PX, px));
       const sizes = (np: number) => {
         const lineH = np;
