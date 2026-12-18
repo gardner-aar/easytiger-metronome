@@ -51,8 +51,6 @@
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
   --anim-karaoke-reflect: none;
-  /* Read by the TSX, to leave room for the reflection. */
-  --anim-karaoke-refl: 0;
   --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
   position: relative;
   width: 100%;
@@ -76,7 +74,6 @@
     --anim-karaoke-g1-white: 65%;
     --anim-karaoke-g2-black: 0%;
     --anim-karaoke-reflect: below 17px var(--anim-karaoke-refl-mask);
-    --anim-karaoke-refl: 1;
     --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
   }
 }
@@ -86,7 +83,6 @@
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
   --anim-karaoke-reflect: none;
-  --anim-karaoke-refl: 0;
   --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
 }
 
@@ -95,75 +91,51 @@
   --anim-karaoke-g1-white: 65%;
   --anim-karaoke-g2-black: 0%;
   --anim-karaoke-reflect: below 17px var(--anim-karaoke-refl-mask);
-  --anim-karaoke-refl: 1;
   --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
 }
 
-.karaoke__line {
+/* The invisible grid (KaraokeAnimation.tsx's layout): equal cells, one
+   character each, centered in the area. Between its lines are spacers for
+   the ball's hop and the reflections, the same in Light and Dark. */
+.karaoke__grid {
   position: relative;
   z-index: 1;
-  display: grid;
-  grid-template-columns: repeat(var(--anim-karaoke-cols, 2), minmax(0, 1fr));
-  gap: var(--anim-karaoke-gy, 8px) 0;
-  margin-top: var(--anim-karaoke-top, 0px);
+  margin: 0 auto;
 }
 
-/* One beat: its number, and its syllables placed by time across it. Colors
-   from its Grid row: --anim-karaoke-g1 the light top of the fill (also the
-   glow and the next-word cue), -g2 the full color at its foot. */
-.karaoke__beat {
-  --anim-karaoke-g1: color-mix(in srgb, white var(--anim-karaoke-g1-white), var(--anim-karaoke-c));
-  --anim-karaoke-g2: color-mix(in srgb, black var(--anim-karaoke-g2-black), var(--anim-karaoke-c));
-  position: relative;
-  padding: 0 6px;
-  margin-bottom: var(--anim-karaoke-rf-extra, 0px);
-  transition: opacity 0.18s;
-}
-
-/* While playing, the beats not sounding are dimmed. */
-.karaoke__screen.is-playing .karaoke__beat:not(.is-current) {
-  opacity: 0.65;
-}
-
-/* A mirror reflection under each beat, in Dark (Safari and Chrome; elsewhere none). */
-.karaoke__row {
-  position: relative;
-  height: var(--anim-karaoke-row-h, 100px);
+/* One line of cells. Every character on it sits on one shared baseline. A
+   mirror reflection under it, in Dark (Safari and Chrome; elsewhere none). */
+.karaoke__line {
+  display: flex;
+  align-items: baseline;
+  height: var(--anim-karaoke-line-h, 60px);
+  width: max-content;
   -webkit-box-reflect: var(--anim-karaoke-reflect);
 }
 
-.karaoke__num {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  display: flex;
-  align-items: flex-end;
-  height: var(--anim-karaoke-num-box-h, 90px);
-  font-size: var(--anim-karaoke-num-px, 72px);
-  font-weight: 700;
-  line-height: 1;
-}
-
-.karaoke__beat.is-solo .karaoke__num {
-  justify-content: center;
-}
-
-.karaoke__subs {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--anim-karaoke-sub-top, 60px);
-  height: var(--anim-karaoke-sub-px, 40px);
-  font-size: var(--anim-karaoke-sub-px, 40px);
+/* One cell: a number or a syllable, centered across it. Colors from its
+   beat: --anim-karaoke-g1 the top of the fill (also the glow and the
+   next-word cue), -g2 its foot. */
+.karaoke__cell {
+  --anim-karaoke-g1: color-mix(in srgb, white var(--anim-karaoke-g1-white), var(--anim-karaoke-c));
+  --anim-karaoke-g2: color-mix(in srgb, black var(--anim-karaoke-g2-black), var(--anim-karaoke-c));
+  flex: none;
+  width: var(--anim-karaoke-cell-w, 60px);
+  text-align: center;
+  font-size: var(--anim-karaoke-sub-px, 24px);
   font-weight: 600;
   line-height: 1;
+  transition: opacity 0.18s;
 }
 
-.karaoke__subs .karaoke__w {
-  position: absolute;
-  top: 0;
-  left: calc(var(--anim-karaoke-x, 0) * 100%);
+.karaoke__cell.is-num {
+  font-size: var(--anim-karaoke-num-px, 60px);
+  font-weight: 700;
+}
+
+/* While playing, the beats not sounding are dimmed. */
+.karaoke__screen.is-playing .karaoke__cell:not(.is-current) {
+  opacity: 0.65;
 }
 
 /* A word: an outlined base layer, and its filled layer shown once sung. */
@@ -174,10 +146,6 @@
   line-height: 1;
   transform-origin: 50% 72%;
   will-change: transform;
-}
-
-.karaoke__w.is-tab {
-  text-align: center;
 }
 
 .karaoke__w.is-heart {

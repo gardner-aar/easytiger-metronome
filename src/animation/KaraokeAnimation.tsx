@@ -41,9 +41,10 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // The prototype's defaults, in its own units (CSS px unless noted).
 const NUM_MAX_PX = 100; // number size (max)
 const SUB_RATIO = 0.41; // syllable size vs number
-const MIN_GAP = 0.13; // between characters, share of the number size
-const OFF_SLOT = 1.1; // Count off: width per character, share of the number size
-const BLOCK_MIN_W = 140; // a beat block's width, to decide how many fit a row
+// A cell's room beyond its widest character: the long shadow's reach on
+// both sides (so a centered character's shadow stays in its own cell) and
+// a little air.
+const CELL_AIR = 4;
 const HALO = 0.15;
 const POP = 0.08;
 const CUE_SEC = 0.125; // next-word cue lead
@@ -60,9 +61,9 @@ const SH_X = -Math.sin(LIGHT);
 const SH_Y = Math.cos(LIGHT);
 const SH_K = Math.min(3, Math.max(0.3, 1 / Math.tan((85 * Math.PI) / 180)));
 const LS_LEN = 36 * SH_K;
-// Room kept for the long shadow sideways (between characters) and below.
+// Room kept for the long shadow sideways, in each cell (below, the ~8px it
+// drops is inside the reflection gap under every line).
 const LS_REACH = Math.abs(SH_X) * LS_LEN;
-const LS_DROP = Math.max(0, SH_Y) * LS_LEN;
 const PAD_X = 16;
 const PAD_Y = 8;
 
@@ -122,7 +123,20 @@ interface Built {
   heart: boolean;
   onsets: number[]; // each column's start, as a fraction of the beat
   words: Word[][]; // [beat][column]
-  blocks: HTMLDivElement[];
+  cells: HTMLDivElement[][]; // [beat][column]
+  // The beats on each line of the grid, top to bottom.
+  lines: number[][];
+  lineEls: HTMLDivElement[];
+  gapEls: HTMLDivElement[]; // the space under each line
+}
+
+// The beats on each line: Count 4 two and two, Count 3 one then two (the
+// waltz's strong, weak-weak), Count 2 and Count off one line.
+function beatLines(count: CountValue): number[][] {
+  if (count === 4) return [[0, 1], [2, 3]];
+  if (count === 3) return [[0], [1, 2]];
+  if (count === 2) return [[0, 1]];
+  return [[0]];
 }
 
 const patternKey = (p: Pattern) => `${p.count}-${p.subdivision}-${p.swing}`;
@@ -142,16 +156,6 @@ function measureEm(text: string, weight: number): number {
   emCache.set(k, em);
   return em;
 }
-// The share of the line box below the baseline.
-function baseFrac(): number {
-  if (!measureCtx) return 0.13;
-  measureCtx.font = `700 100px ${FONT}`;
-  const m = measureCtx.measureText('x');
-  const a = m.fontBoundingBoxAscent;
-  const d = m.fontBoundingBoxDescent;
-  return a && d ? 1 - ((100 - (a + d)) / 2 + a) / 100 : 0.13;
-}
-
 interface KaraokeAnimationProps {
   isPlaying: boolean;
   getScheduler: () => MetronomeScheduler;
@@ -174,22 +178,17 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     if (!screen) return;
     const shadows = document.createElement('div');
     shadows.className = 'karaoke__shadows';
-    const line = document.createElement('div');
-    line.className = 'karaoke__line';
+    const grid = document.createElement('div');
+    grid.className = 'karaoke__grid';
     const ball = document.createElement('i');
     ball.className = 'karaoke__ball';
-    screen.replaceChildren(shadows, line, ball);
+    screen.replaceChildren(shadows, grid, ball);
     screen.style.setProperty('--anim-karaoke-refl-mask', REFL_MASK);
     screen.style.setProperty('--anim-karaoke-ls', LS_SHADOW);
     screen.style.setProperty('--anim-karaoke-ball-px', `${BALL_R * 2}px`);
     screen.style.setProperty('--anim-karaoke-padx', `${PAD_X}px`);
 
     let built: Built | null = null;
-    // The reflection shows in Dark only (KaraokeAnimation.css's
-    // --anim-karaoke-refl); the layout leaves room for it only then.
-    const reflOn = () => getComputedStyle(screen).getPropertyValue('--anim-karaoke-refl').trim() === '1';
-    let refl = reflOn();
-    let reflReadAt = performance.now();
     let numPx = 60;
     let arc = ARC;
     // What's shown: words sung so far this bar (index into the bar's slots,
@@ -200,7 +199,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     let current = -1;
     let dirty = true;
     const progress = new BeatProgress();
-
 
     const mkWord = (text: string, heart: boolean, numeral: boolean): Word => {
       const el = document.createElement('span');
@@ -230,80 +228,77 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       const cols = p.subdivision ?? 1;
       const heart = p.count === null;
       const onsets = [0, ...subdivisionFractions(p.subdivision, p.swing)];
-      line.textContent = '';
+      const lines = beatLines(p.count);
+      grid.textContent = '';
       shadows.textContent = '';
+      const top = document.createElement('div');
+      grid.appendChild(top);
       const words: Word[][] = [];
-      const blocks: HTMLDivElement[] = [];
-      for (let b = 0; b < rows; b++) {
-        const blk = document.createElement('div');
-        blk.className = 'karaoke__beat' + (cols === 1 ? ' is-solo' : '');
-        blk.style.setProperty('--anim-karaoke-c', BEAT_COLORS[b % 4]);
-        const row = document.createElement('div');
-        row.className = 'karaoke__row';
-        const num = document.createElement('div');
-        num.className = 'karaoke__num';
-        const subs = document.createElement('div');
-        subs.className = 'karaoke__subs';
-        const ws = [mkWord(heart ? '' : String(b + 1), heart, true)];
-        num.appendChild(ws[0].el);
-        for (let c = 1; c < cols; c++) {
-          const w = mkWord(SYLLABLES[cols][c - 1], false, false);
-          subs.appendChild(w.el);
-          ws.push(w);
+      const cells: HTMLDivElement[][] = [];
+      const lineEls: HTMLDivElement[] = [];
+      const gapEls: HTMLDivElement[] = [top];
+      for (const beats of lines) {
+        const lineEl = document.createElement('div');
+        lineEl.className = 'karaoke__line';
+        for (const b of beats) {
+          const ws: Word[] = [];
+          const cs: HTMLDivElement[] = [];
+          for (let c = 0; c < cols; c++) {
+            const cell = document.createElement('div');
+            cell.className = 'karaoke__cell' + (c === 0 ? ' is-num' : '');
+            cell.style.setProperty('--anim-karaoke-c', BEAT_COLORS[b % 4]);
+            const w = c === 0 ? mkWord(heart ? '' : String(b + 1), heart, true) : mkWord(SYLLABLES[cols][c - 1], false, false);
+            cell.appendChild(w.el);
+            lineEl.appendChild(cell);
+            ws.push(w);
+            cs.push(cell);
+          }
+          words[b] = ws;
+          cells[b] = cs;
         }
-        row.append(num, subs);
-        blk.appendChild(row);
-        line.appendChild(blk);
-        words.push(ws);
-        blocks.push(blk);
+        const gap = document.createElement('div');
+        grid.append(lineEl, gap);
+        lineEls.push(lineEl);
+        gapEls.push(gap);
       }
       screen!.setAttribute(
         'aria-label',
         `Count lyrics: ${p.count ? `${p.count} beats` : 'no count'}${p.subdivision ? `, subdivision ${p.subdivision}` : ''}`,
       );
-      return { key: patternKey(p), rows, cols, heart, onsets, words, blocks };
+      return { key: patternKey(p), rows, cols, heart, onsets, words, cells, lines, lineEls, gapEls };
     }
 
-    // Sizes everything to the screen: the number as big as fits (at most
-    // NUM_MAX_PX) across, then shrunk until the rows, their reflections and
-    // the ball's hop above the first row fit its height too.
+    // Lays the words out on an invisible grid of equal cells, one character
+    // per cell, each centered in its cell and every character on a line
+    // sharing one baseline (syllables smaller than the numbers). A cell is
+    // as wide as the widest number plus its long shadow. Above the first
+    // line is room for the ball's hop; under each line, room for its
+    // reflection and the next line's hop -- kept in Light too, so nothing
+    // moves between themes. The cells are as big as fit across (at most a
+    // NUM_MAX_PX number), then shrink until the whole grid fits the height;
+    // the grid is centered both ways. With Swing each syllable is nudged
+    // within its cell toward where it falls in time.
     function layout() {
       if (!built) return;
-      const { rows, cols: n, heart, onsets, words, blocks } = built;
+      const { cols: n, heart, onsets, words, lines, lineEls, gapEls } = built;
       const W = screen!.clientWidth;
       const H = screen!.clientHeight;
       if (W <= 0 || H <= 0) return;
-      const inner = W - 2 * PAD_X;
-      let perRow = Math.max(1, Math.min(rows, Math.floor(inner / BLOCK_MIN_W)));
-      if (rows === 4 && perRow === 3) perRow = 2;
-      const gridRows = Math.ceil(rows / perRow);
-      let blockW = inner / perRow - 12;
-      const offMode = heart && n > 1;
-      if (offMode) blockW = Math.min(blockW, OFF_SLOT * NUM_MAX_PX * n);
-      const emN = words.map((ws) => (heart ? HEART_EM : measureEm(ws[0].text, 700)));
-      const boxEm = Math.max(0.5, ...emN);
-      const emS = [0];
-      let sumS = 0;
-      for (let c = 1; c < n; c++) {
-        emS[c] = measureEm(SYLLABLES[n][c - 1], 600);
-        sumS += emS[c];
-      }
-      let px =
-        n > 1 ? ((blockW - (n - 1) * LS_REACH) / (boxEm + SUB_RATIO * sumS + (n - 1) * MIN_GAP)) * 0.99 : (blockW * 0.92) / boxEm;
+      const across = Math.max(...lines.map((l) => l.length)) * n;
+      const numEm = heart ? HEART_EM : Math.max(0.5, ...words.map((ws) => measureEm(ws[0].text, 700)));
+      const cellOf = (np: number) => numEm * np + 2 * LS_REACH + CELL_AIR;
+      let px = ((W - 2 * PAD_X) / across - 2 * LS_REACH - CELL_AIR) / numEm;
       px = Math.max(20, Math.min(NUM_MAX_PX, px));
-      const bf = baseFrac();
       const sizes = (np: number) => {
-        const sp = Math.max(12, np * SUB_RATIO);
-        const numBoxH = np * 1.12;
-        const subTop = numBoxH - bf * np - (1 - bf) * sp;
-        const rowH = n > 1 ? Math.max(numBoxH, subTop + sp) : numBoxH;
-        const rfExtra = refl ? rowH * REFL_LEN + REFL_GAP : 0;
+        const lineH = np;
         // The hop scales down with the words below its full-size number.
         const hop = ARC * Math.min(1, np / 80);
-        // Room above the first row's words for the ball at the top of its hop.
-        const top = Math.max(0, hop * 1.2 + 2 * BALL_R + 4 - 0.22 * np);
-        const total = top + gridRows * (rowH + rfExtra) + (gridRows - 1) * LS_DROP;
-        return { sp, numBoxH, subTop, rowH, rfExtra, hop, top, total };
+        // Room above a line's words for the ball at the top of its hop.
+        const hopRoom = Math.max(0, hop * 1.2 + 2 * BALL_R + 4 - 0.1 * np);
+        const reflH = lineH * REFL_LEN + REFL_GAP;
+        const between = Math.max(reflH, hopRoom);
+        const total = hopRoom + lines.length * lineH + (lines.length - 1) * between + reflH;
+        return { lineH, hop, hopRoom, reflH, between, total };
       };
       let s = sizes(px);
       for (let i = 0; i < 4 && s.total > H - 2 * PAD_Y && px > 20; i++) {
@@ -312,53 +307,30 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       }
       numPx = px;
       arc = s.hop;
-      // With Count off, a block as wide as its (maybe height-shrunk) words.
-      if (offMode) blockW = Math.min(blockW, OFF_SLOT * px * n);
+      const cellW = cellOf(px);
+      const sp = Math.max(12, px * SUB_RATIO);
 
-      blocks.forEach((bl) => {
-        bl.style.width = offMode ? `${blockW + 12}px` : '';
-        bl.style.justifySelf = offMode ? 'center' : '';
+      grid.style.width = `${across * cellW}px`;
+      gapEls.forEach((g, i) => {
+        g.style.height = `${i === 0 ? s.hopRoom : i === gapEls.length - 1 ? s.reflH : s.between}px`;
       });
-      words.forEach((ws) => {
-        const el = ws[0].el;
-        if (heart) {
-          el.style.width = '';
-          el.classList.remove('is-tab');
-        } else {
-          el.style.width = `${boxEm * px}px`;
-          el.classList.add('is-tab');
-        }
+      lineEls.forEach((el, i) => {
+        // A line with fewer beats (Count 3's first) is centered over the rest.
+        el.style.marginLeft = `${((across - lines[i].length * n) * cellW) / 2}px`;
       });
-      // Syllable positions: by time across the beat, or with Count off,
-      // spread over the (narrower) block with room between them.
-      if (n > 1) {
-        const wsP = emS.map((e) => e * s.sp);
-        const x = [0];
-        if (offMode) {
-          const last = n - 1;
-          const span = blockW - wsP[last];
-          const minG = MIN_GAP * px + LS_REACH;
-          for (let c = 1; c < n; c++) {
-            x[c] = (onsets[c] / onsets[last]) * span;
-            x[c] = Math.max(x[c], (c === 1 ? boxEm * px : x[c - 1] + wsP[c - 1]) + minG);
-          }
-        } else {
-          for (let c = 1; c < n; c++) x[c] = onsets[c] * blockW;
-        }
-        words.forEach((ws) => {
-          for (let c = 1; c < n; c++) ws[c].el.style.setProperty('--anim-karaoke-x', String(x[c] / blockW));
-        });
+      // Swing: each syllable nudged from its cell's center by how far its
+      // click is from the straight one, as far as its cell allows.
+      for (let c = 1; c < n; c++) {
+        const sylW = measureEm(SYLLABLES[n][c - 1], 600) * sp;
+        const room = Math.max(0, (cellW - sylW) / 2 - 1);
+        const nudge = Math.max(-room, Math.min(room, (onsets[c] - c / n) * n * cellW));
+        words.forEach((ws) => (ws[c].el.style.left = `${nudge}px`));
       }
       const st = screen!.style;
-      st.setProperty('--anim-karaoke-cols', String(perRow));
-      st.setProperty('--anim-karaoke-gy', `${LS_DROP}px`);
-      st.setProperty('--anim-karaoke-top', `${s.top}px`);
+      st.setProperty('--anim-karaoke-cell-w', `${cellW}px`);
+      st.setProperty('--anim-karaoke-line-h', `${s.lineH}px`);
       st.setProperty('--anim-karaoke-num-px', `${px}px`);
-      st.setProperty('--anim-karaoke-sub-px', `${s.sp}px`);
-      st.setProperty('--anim-karaoke-num-box-h', `${s.numBoxH}px`);
-      st.setProperty('--anim-karaoke-sub-top', `${s.subTop}px`);
-      st.setProperty('--anim-karaoke-row-h', `${s.rowH}px`);
-      st.setProperty('--anim-karaoke-rf-extra', `${s.rfExtra}px`);
+      st.setProperty('--anim-karaoke-sub-px', `${sp}px`);
       if (heart) words.forEach((ws) => (ws[0].sh.innerHTML = heartSvg(px)));
       measure();
     }
@@ -411,7 +383,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       }
       if (cur !== current) {
         current = cur;
-        built.blocks.forEach((bl, b) => bl.classList.toggle('is-current', b === cur));
+        built.cells.forEach((cs, b) => cs.forEach((cell) => cell.classList.toggle('is-current', b === cur)));
       }
       screen!.classList.toggle('is-playing', playing);
     }
@@ -458,15 +430,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       if (nowMs - lastHeartbeatAt >= HEARTBEAT_INTERVAL_MS) {
         lastHeartbeatAt = nowMs;
         debug('[karaoke] frame loop alive, playing=', playing);
-      }
-      // Light/Dark may change at any time.
-      if (nowMs - reflReadAt > 500) {
-        reflReadAt = nowMs;
-        const r = reflOn();
-        if (r !== refl) {
-          refl = r;
-          layout();
-        }
       }
       const now = getAudioContext().currentTime;
       let pattern: Pattern = { count: cnt, subdivision: sub, swing: sw };
