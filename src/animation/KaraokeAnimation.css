@@ -191,6 +191,8 @@
 
 .karaoke__w.is-sung .karaoke__f {
   visibility: visible;
+  /* Fades out with the ball's hop home after a Stop (set from the TSX). */
+  opacity: var(--anim-karaoke-sung-fade, 1);
 }
 
 /* The next-word cue: its outline takes the beat's color just before it's sung. */

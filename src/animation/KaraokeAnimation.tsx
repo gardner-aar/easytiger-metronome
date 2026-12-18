@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
-import { BeatProgress, subdivisionFractions } from './animTiming';
+import { BeatProgress, subdivisionFractions, takeSkipStopTransition } from './animTiming';
 import {
   isKaraokeGridDebugOn,
   publishKaraokeLayout,
@@ -63,6 +63,11 @@ const ARC = 80; // hop height at full size
 const HOP_MIN = 0.5; // the least hop, as a share of the number's size, when height is short
 const SQUASH = 0.45;
 const HEART_SQUEEZE = 0.12;
+// Stop (2026-12-17): the ball hops home to its resting place above the first
+// word in HOME_SEC -- the hop's flight the first HOME_LAND of it, then its
+// landing squash easing out -- while the sung words fade out with it.
+const HOME_SEC = 0.5;
+const HOME_LAND = 0.85;
 // The reflection: 60% of the line's height, 8.5px below it (the prototype's
 // 75% and 17px until 2026-12-17, shortened to give the text more height).
 const REFL_LEN = 0.6;
@@ -488,6 +493,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
 
     const ensureBuilt = (p: Pattern) => {
       if (built && built.key === patternKey(p)) return;
+      endHoming();
       built = build(p);
       sung = -1;
       current = -1;
@@ -497,7 +503,12 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     };
 
     const anchor = (w: Word) => ({ x: w.rect.x + w.rect.w / 2, y: w.rect.y + w.rect.h * 0.1 - BALL_R * 2 - 4 });
+    // Where the ball was last put (its center x, top y), for the hop home.
+    let ballX = 0;
+    let ballY = 0;
     const placeBall = (x: number, y: number, sx = 1, sy = 1) => {
+      ballX = x;
+      ballY = y;
       ball.style.transform = `translate(${x - BALL_R}px,${y}px) scale(${sx},${sy})`;
     };
 
@@ -526,6 +537,32 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       w.el.style.filter = '';
       w.el.style.transform = '';
       w.sh.style.transform = '';
+    }
+
+    // The hop home after a Stop (see HOME_SEC).
+    let homing: { start: number; x: number; y: number } | null = null;
+    function endHoming() {
+      if (!homing) return;
+      homing = null;
+      screen!.style.removeProperty('--anim-karaoke-sung-fade');
+      dirty = true;
+    }
+    function drawHoming(h: { x: number; y: number }, t: number) {
+      const first = built?.words[0]?.[0];
+      if (!first) return;
+      const home = anchor(first);
+      // Eased, so it lifts off and lands gently; the arc taller for a longer trip.
+      const f = Math.min(1, t / HOME_LAND);
+      const p = f < 0.5 ? 2 * f * f : 1 - Math.pow(-2 * f + 2, 2) / 2;
+      const dist = Math.hypot(home.x - h.x, home.y - h.y);
+      const lift = Math.min(arc * 1.2, Math.max(BALL_R * 2, dist * 0.4));
+      const x = h.x + (home.x - h.x) * p;
+      const y = h.y + (home.y - h.y) * p - lift * 4 * p * (1 - p);
+      // Squash as it lands, then ease back to round.
+      const sq =
+        t < HOME_LAND ? SQUASH * Math.max(0, 1 - (1 - p) / 0.1) : SQUASH * (1 - (t - HOME_LAND) / (1 - HOME_LAND));
+      placeBall(x, y + sq * BALL_R * 0.9, 1 + sq * 0.45, 1 - sq * 0.45);
+      screen!.style.setProperty('--anim-karaoke-sung-fade', String(1 - (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2)));
     }
 
     function placeIdle() {
@@ -587,6 +624,27 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       }
 
       if (!slot) {
+        // Stop: the ball hops home and the sung words fade out -- unless the
+        // Stop was made off screen (animTiming.ts), which snaps to rest.
+        if (!playing && active && !homing && built && !takeSkipStopTransition()) {
+          homing = { start: nowMs, x: ballX, y: ballY };
+          words.forEach((ws) => ws.forEach((w) => clearFx(w)));
+          active = null;
+          setCue(null);
+          current = -1;
+          built.cells.forEach((cs) => cs.forEach((cell) => cell.classList.remove('is-current')));
+          screen!.classList.remove('is-playing');
+          progress.reset();
+        }
+        if (homing && playing) endHoming();
+        if (homing) {
+          const t = (nowMs - homing.start) / 1000 / HOME_SEC;
+          if (t < 1) {
+            drawHoming(homing, t);
+            return;
+          }
+          endHoming();
+        }
         // Stopped, or not yet at the first click: nothing sung, ball at rest.
         if (active || sung !== -1 || current !== -1 || dirty) {
           clearFx(active);
@@ -601,6 +659,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         return;
       }
       dirty = false;
+      endHoming();
 
       const { b, c, owner } = slot;
       const w = words[b][c];
