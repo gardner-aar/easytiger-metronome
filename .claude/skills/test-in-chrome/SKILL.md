@@ -19,6 +19,10 @@ The BPM Dial's drag/tap logic uses real elapsed time (`RELEASE_LOOKBACK_MS`, `HI
 
 ## Starting playback
 
+**Clicks land at the wrong place after the window changes size.** `computer` coordinates are in the screenshot's frame, which follows the window: re-read `innerWidth` against the screenshot width and recompute (a Play click missed silently after a resize, so a whole test ran stopped). Confirm a session is really playing before reading results.
+
+**Glitches in the first frame or two after Play can't be seen here** (the first throttled frame lands after the first beat). Log what the component receives instead: a temporary line in its props-sync effect pushing e.g. `` `${isPlaying} ${count}/${subdivision}` `` to a `window` array, then dump it de-duplicated (how the Play flicker in `useActivePattern` was confirmed before and after the fix). Remove the probe before committing.
+
 **The first click on Play after a fresh load sometimes doesn't start playback** -- a real iOS bug too, not just automation (`src/audio/CLAUDE.md`, autoplay unlock). Always confirm the icon changed to Stop before treating a session as playing; a second click right after then *stops* it.
 
 ## Timers are throttled to ~1s
