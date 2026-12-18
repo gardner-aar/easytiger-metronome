@@ -15,14 +15,13 @@ const COLORS_KEY = 'easytiger.karaokeColorsTrial';
 // words, picked on the Debug Overlay's Karaoke page to compare on a device;
 // the losers are removed once one is chosen (KaraokeAnimation.css).
 //   now  each beat its own hue (--anim-beat-1..4), ink outlines
-//   A    stopped: face fill + accent outline; sung: beat groups alternate the
-//        downbeat and lit-beat colors
-//   B    stopped: as A; sung: the lit-beat color, alternating with a deeper
-//        (Light) / lighter (Dark) shade of it
-//   C    stopped: groups alternate accent and ink outlines; sung: as A
-//   D    stopped: ink outline; sung: groups alternate accent and lit-beat
-export type KaraokeColors = 'now' | 'A' | 'B' | 'C' | 'D';
-export const KARAOKE_COLOR_OPTIONS: readonly KaraokeColors[] = ['now', 'A', 'B', 'C', 'D'];
+//   B    stopped: face fill + accent outline; sung: numbers a deeper (Light)
+//        / lighter (Dark) shade of the lit-beat color, syllables lit-beat
+//   E    B without dimming the beats not sounding while playing
+// (A, C and D -- alternating colors per beat group -- were tried and dropped
+// 2026-12-17.)
+export type KaraokeColors = 'now' | 'B' | 'E';
+export const KARAOKE_COLOR_OPTIONS: readonly KaraokeColors[] = ['now', 'B', 'E'];
 
 export interface KaraokeLayoutInfo {
   pattern: string;
@@ -64,9 +63,9 @@ let on = (() => {
 let colors: KaraokeColors = (() => {
   try {
     const v = localStorage.getItem(COLORS_KEY) as KaraokeColors | null;
-    return v && KARAOKE_COLOR_OPTIONS.includes(v) ? v : 'A';
+    return v && KARAOKE_COLOR_OPTIONS.includes(v) ? v : 'B';
   } catch {
-    return 'A';
+    return 'B';
   }
 })();
 let info: KaraokeLayoutInfo | null = null;

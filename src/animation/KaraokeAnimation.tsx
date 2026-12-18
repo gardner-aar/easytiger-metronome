@@ -267,8 +267,6 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
             const cell = document.createElement('div');
             cell.className = 'karaoke__cell' + (c === 0 ? ' is-num' : '');
             cell.style.setProperty('--anim-karaoke-beat-c', BEAT_COLORS[b % 4]);
-            // Every other beat group, for the alternating colors.
-            if (b % 2 === 1) cell.classList.add('is-alt');
             const w = c === 0 ? mkWord(heart ? '' : String(b + 1), heart, true) : mkWord(SYLLABLES[cols][c - 1], false, false);
             cell.appendChild(w.el);
             lineEl.appendChild(cell);

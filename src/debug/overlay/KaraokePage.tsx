@@ -29,9 +29,8 @@ export function KaraokePage() {
         <ChipRow label="Karaoke colors" chips={COLOR_CHIPS} selected={colors} onSelect={setKaraokeColors} />
       </div>
       <p className="settings-hint">
-        Now: each beat its own hue. A: stopped accent outline; sung beats alternate downbeat and lit-beat colors. B:
-        stopped as A; sung lit-beat color alternating with a shade of it. C: stopped outlines alternate accent and ink;
-        sung as A. D: stopped ink outline; sung alternates accent and lit-beat.
+        Now: each beat its own hue. B: stopped accent outline; sung numbers a shade of the lit-beat color, syllables
+        the lit-beat color. E: B without dimming the beats not sounding while playing.
       </p>
       <LookToggle label="Show Karaoke Grid" on={on} onChange={setKaraokeGridDebug} />
       <p className="settings-hint">

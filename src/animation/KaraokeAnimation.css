@@ -139,48 +139,32 @@
 
 /* The colour look test (karaokeDebug.ts's KaraokeColors, picked on the Debug
    Overlay's Karaoke page; data-colors on the screen). --anim-karaoke-c is a
-   beat's sung color; -olf / -olc its unsung fill and outline. .is-alt marks
-   every other beat group (beats 2 and 4). TEMPORARY: the losers go once one
-   is picked. */
+   character's sung color; -olf / -olc its unsung fill and outline.
+   TEMPORARY: the loser goes once one is picked.
+     now  each beat its own hue, ink outlines
+     B    stopped: the face fill with an accent outline; sung: numbers a
+          deeper (Light) / lighter (Dark) shade of the lit-beat color,
+          syllables the lit-beat color
+     E    B, but the beats not sounding aren't dimmed while playing, so an
+          unsung character looks the same playing as stopped */
 .karaoke__screen[data-colors='now'] .karaoke__cell {
   --anim-karaoke-c: var(--anim-karaoke-beat-c);
 }
 
-.karaoke__screen[data-colors='A'] .karaoke__cell,
 .karaoke__screen[data-colors='B'] .karaoke__cell,
-.karaoke__screen[data-colors='C'] .karaoke__cell {
+.karaoke__screen[data-colors='E'] .karaoke__cell {
   --anim-karaoke-olf: var(--anim-fill);
   --anim-karaoke-olc: var(--anim-mark);
-}
-
-.karaoke__screen[data-colors='A'] .karaoke__cell,
-.karaoke__screen[data-colors='C'] .karaoke__cell {
-  --anim-karaoke-c: var(--anim-downbeat);
-}
-
-.karaoke__screen[data-colors='A'] .karaoke__cell.is-alt,
-.karaoke__screen[data-colors='C'] .karaoke__cell.is-alt,
-.karaoke__screen[data-colors='B'] .karaoke__cell,
-.karaoke__screen[data-colors='D'] .karaoke__cell.is-alt {
   --anim-karaoke-c: var(--anim-on);
 }
 
-.karaoke__screen[data-colors='B'] .karaoke__cell.is-alt {
+.karaoke__screen[data-colors='B'] .karaoke__cell.is-num,
+.karaoke__screen[data-colors='E'] .karaoke__cell.is-num {
   --anim-karaoke-c: var(--anim-karaoke-b-shade);
 }
 
-.karaoke__screen[data-colors='C'] .karaoke__cell.is-alt {
-  --anim-karaoke-olc: var(--anim-line);
-}
-
-.karaoke__screen[data-colors='D'] .karaoke__cell {
-  --anim-karaoke-olf: var(--anim-fill);
-  --anim-karaoke-olc: var(--anim-line);
-  --anim-karaoke-c: var(--anim-mark);
-}
-
-/* While playing, the beats not sounding are dimmed. */
-.karaoke__screen.is-playing .karaoke__cell:not(.is-current) {
+/* While playing, the beats not sounding are dimmed (not in E). */
+.karaoke__screen.is-playing:not([data-colors='E']) .karaoke__cell:not(.is-current) {
   opacity: 0.65;
 }
 
