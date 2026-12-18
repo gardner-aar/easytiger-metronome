@@ -73,7 +73,7 @@
     --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
     --anim-karaoke-g1-white: 65%;
     --anim-karaoke-g2-black: 0%;
-    --anim-karaoke-reflect: below 17px var(--anim-karaoke-refl-mask);
+    --anim-karaoke-reflect: below var(--anim-karaoke-refl-gap) var(--anim-karaoke-refl-mask);
     --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
   }
 }
@@ -90,7 +90,7 @@
   --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
   --anim-karaoke-g1-white: 65%;
   --anim-karaoke-g2-black: 0%;
-  --anim-karaoke-reflect: below 17px var(--anim-karaoke-refl-mask);
+  --anim-karaoke-reflect: below var(--anim-karaoke-refl-gap) var(--anim-karaoke-refl-mask);
   --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
 }
 

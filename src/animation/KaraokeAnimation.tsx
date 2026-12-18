@@ -47,7 +47,7 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 
 // The prototype's defaults, in its own units (CSS px unless noted).
 const NUM_MAX_PX = 100; // number size (max)
-const SUB_RATIO = 0.41; // syllable size vs number
+const SUB_RATIO = 0.5; // syllable size vs number (the prototype's 41% until 2026-12-17)
 // A cell is its widest number plus the long shadow's reach once (2026-12-17;
 // was twice plus 4px, which left the Count 4 Sub 4 numbers ~36px on a
 // phone). A centered number's shadow then runs half a reach into the cell on
@@ -63,9 +63,11 @@ const ARC = 80; // hop height at full size
 const HOP_MIN = 0.5; // the least hop, as a share of the number's size, when height is short
 const SQUASH = 0.45;
 const HEART_SQUEEZE = 0.12;
-const REFL_LEN = 0.75;
-const REFL_GAP = 17;
-const REFL_MASK = 'linear-gradient(to bottom, transparent 25%, rgba(0, 0, 0, 0.3) 100%)';
+// The reflection: 60% of the line's height, 8.5px below it (the prototype's
+// 75% and 17px until 2026-12-17, shortened to give the text more height).
+const REFL_LEN = 0.6;
+const REFL_GAP = 8.5;
+const REFL_MASK = `linear-gradient(to bottom, transparent ${(1 - REFL_LEN) * 100}%, rgba(0, 0, 0, 0.3) 100%)`;
 // Long shadow: light from 40 degrees (top right), 85 degrees high, 36px at 40%.
 const LIGHT = (40 * Math.PI) / 180;
 const SH_X = -Math.sin(LIGHT);
@@ -76,7 +78,7 @@ const LS_LEN = 36 * SH_K;
 // drops is inside the reflection gap under every line).
 const LS_REACH = Math.abs(SH_X) * LS_LEN;
 const PAD_X = 6; // the grid's least margin left and right (was 16)
-const PAD_Y = 8;
+const PAD_Y = 0; // the grid's margin above and below (8 until 2026-12-17)
 
 const FONT = "'Karaoke Fredoka', 'Trebuchet MS', system-ui, sans-serif";
 const SYLLABLES: Record<number, string[]> = { 2: ['&'], 3: ['le', 'li'], 4: ['e', '&', 'a'] };
@@ -195,6 +197,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     ball.className = 'karaoke__ball';
     screen.replaceChildren(shadows, grid, ball);
     screen.style.setProperty('--anim-karaoke-refl-mask', REFL_MASK);
+    screen.style.setProperty('--anim-karaoke-refl-gap', `${REFL_GAP}px`);
     screen.style.setProperty('--anim-karaoke-ls', LS_SHADOW);
     screen.style.setProperty('--anim-karaoke-ball-px', `${BALL_R * 2}px`);
     screen.style.setProperty('--anim-karaoke-padx', `${PAD_X}px`);
