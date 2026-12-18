@@ -46,6 +46,20 @@ let on = (() => {
     return false;
   }
 })();
+// The next-word cue's lead (2026-12-17, a look test): how long before its
+// click the next word's outline takes its beat color, in ms; 0 = no cue (the
+// word only lights as it's sung). Overrides KaraokeAnimation.tsx's default.
+export const KARAOKE_CUE_DEFAULT_MS = 125;
+const CUE_KEY = 'easytiger.karaokeCueMs';
+let cueMs = (() => {
+  try {
+    const raw = localStorage.getItem(CUE_KEY);
+    const v = Number(raw);
+    return raw !== null && Number.isFinite(v) ? v : KARAOKE_CUE_DEFAULT_MS;
+  } catch {
+    return KARAOKE_CUE_DEFAULT_MS;
+  }
+})();
 let info: KaraokeLayoutInfo | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -67,6 +81,24 @@ export function setKaraokeGridDebug(next: boolean): void {
     // Only a convenience: it starts off next time.
   }
   emit();
+}
+
+export function getKaraokeCueMs(): number {
+  return cueMs;
+}
+
+export function setKaraokeCueMs(next: number): void {
+  cueMs = next;
+  try {
+    localStorage.setItem(CUE_KEY, String(next));
+  } catch {
+    // Only a convenience.
+  }
+  emit();
+}
+
+export function useKaraokeCueMs(): number {
+  return useSyncExternalStore(subscribe, () => cueMs);
 }
 
 export function publishKaraokeLayout(next: KaraokeLayoutInfo): void {

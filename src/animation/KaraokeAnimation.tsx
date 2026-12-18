@@ -4,6 +4,7 @@ import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } 
 import { debug } from '../debug/log';
 import { BeatProgress, subdivisionFractions, takeSkipStopTransition } from './animTiming';
 import {
+  getKaraokeCueMs,
   isKaraokeGridDebugOn,
   publishKaraokeLayout,
   subscribeKaraokeDebug,
@@ -57,7 +58,6 @@ const SUB_RATIO = 0.5; // syllable size vs number (the prototype's 41% until 202
 const SOLO_GAP = 0.45;
 const HALO = 0.15;
 const POP = 0.08;
-const CUE_SEC = 0.125; // next-word cue lead
 const BALL_R = 10;
 const ARC = 80; // hop height at full size
 const HOP_MIN = 0.5; // the least hop, as a share of the number's size, when height is short
@@ -693,7 +693,10 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       // The next word, the ball's target.
       const [nb, nc] = c + 1 < cols ? [b, c + 1] : [(b + 1) % rows, 0];
       const nw = words[nb][nc];
-      setCue(remain <= CUE_SEC && nw !== w ? nw : null);
+      // The cue's lead comes from the Debug Overlay's slider (karaokeDebug.ts),
+      // 125ms by default; 0 = no cue.
+      const cueSec = getKaraokeCueMs() / 1000;
+      setCue(cueSec > 0 && remain <= cueSec && nw !== w ? nw : null);
 
       // The heart (Count off): it pops on its click and the ball squeezes it on landing.
       const squeezeOf = (hw: Word) => {
