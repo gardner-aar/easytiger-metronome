@@ -3,6 +3,13 @@ import { getAudioContext } from '../audio/audioEngine';
 import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } from '../audio/scheduler';
 import { debug } from '../debug/log';
 import { BeatProgress, subdivisionFractions } from './animTiming';
+import {
+  isKaraokeGridDebugOn,
+  publishKaraokeLayout,
+  subscribeKaraokeDebug,
+  type KaraokeLayoutInfo,
+} from '../debug/karaokeDebug';
+import '../debug/karaokeDebug.css';
 import './KaraokeAnimation.css';
 
 // How often (ms) the rAF loop's own liveness heartbeat logs, at most -- see
@@ -292,8 +299,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       const numEm = heart ? HEART_EM : Math.max(0.5, ...words.map((ws) => measureEm(ws[0].text, 700)));
       const air = n === 1 ? SOLO_GAP : 0;
       const cellOf = (np: number) => (numEm + air) * np + LS_REACH;
-      let px = ((W - 2 * PAD_X) / across - LS_REACH) / (numEm + air);
-      px = Math.max(20, Math.min(NUM_MAX_PX, px));
+      const pxFromWidth = ((W - 2 * PAD_X) / across - LS_REACH) / (numEm + air);
+      let px = Math.max(20, Math.min(NUM_MAX_PX, pxFromWidth));
+      const pxBeforeHeight = px;
       // The text comes first: the hop gets the height that's left, from
       // HOP_MIN of the number up to its full size (ARC, less below an 80px
       // number). Only if even the least hop doesn't fit does the text shrink.
@@ -352,8 +360,103 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       st.setProperty('--anim-karaoke-num-px', `${px}px`);
       st.setProperty('--anim-karaoke-sub-px', `${sp}px`);
       if (heart) words.forEach((ws) => (ws[0].sh.innerHTML = heartSvg(px)));
+      lastLayout = {
+        pattern: built.key,
+        areaW: W,
+        areaH: H,
+        availH,
+        across,
+        lines: lines.length,
+        numEm,
+        shadowReach: LS_REACH,
+        soloGap: air,
+        pxFromWidth,
+        numPx: px,
+        subPx: sp,
+        limitedBy: px < pxBeforeHeight - 0.01 ? 'height' : pxFromWidth > NUM_MAX_PX ? 'max size' : 'width',
+        cellW,
+        gridW: across * cellW,
+        gridH: s.total,
+        hopFull: fullHop,
+        hopMin: HOP_MIN * px,
+        hop: s.hop,
+        hopRoom: s.hopRoom,
+        reflH: s.reflH,
+        between: s.between,
+      };
       measure();
     }
+
+    // The Karaoke Grid debug view (src/debug/karaokeDebug.ts): the layout's
+    // numbers, published for the Debug Overlay's page, and, when switched on,
+    // the grid drawn over the animation.
+    let lastLayout: Omit<
+      KaraokeLayoutInfo,
+      'marginL' | 'marginR' | 'marginTop' | 'marginBottom' | 'reflectionShown'
+    > | null = null;
+    const debugLayer = document.createElement('div');
+    debugLayer.className = 'karaoke-debug';
+    screen.appendChild(debugLayer);
+    function publishDebug() {
+      if (!lastLayout) return;
+      const sr = screen!.getBoundingClientRect();
+      const gr = grid.getBoundingClientRect();
+      publishKaraokeLayout({
+        ...lastLayout,
+        marginL: gr.left - sr.left,
+        marginR: sr.right - gr.right,
+        marginTop: gr.top - sr.top,
+        marginBottom: sr.bottom - gr.bottom,
+        reflectionShown: getComputedStyle(screen!).getPropertyValue('--anim-karaoke-reflect').trim() !== 'none',
+      });
+    }
+    function drawDebug() {
+      debugLayer.textContent = '';
+      debugLayer.hidden = !isKaraokeGridDebugOn();
+      if (debugLayer.hidden || !built || !lastLayout) return;
+      const sr = screen!.getBoundingClientRect();
+      const box = (cls: string, r: { left: number; top: number; width: number; height: number }, label = '') => {
+        const d = document.createElement('div');
+        d.className = `karaoke-debug__${cls}`;
+        d.style.left = `${r.left}px`;
+        d.style.top = `${r.top}px`;
+        d.style.width = `${r.width}px`;
+        d.style.height = `${r.height}px`;
+        if (label) d.textContent = label;
+        debugLayer.appendChild(d);
+      };
+      const rel = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left - sr.left, top: r.top - sr.top, width: r.width, height: r.height };
+      };
+      const g = rel(grid);
+      const f = (x: number) => String(Math.round(x));
+      box('margin', { left: 0, top: 0, width: g.left, height: sr.height }, f(g.left));
+      box('margin', { left: g.left + g.width, top: 0, width: sr.width - g.left - g.width, height: sr.height }, f(sr.width - g.left - g.width));
+      box('margin', { left: g.left, top: 0, width: g.width, height: g.top }, f(g.top));
+      box('margin', { left: g.left, top: g.top + g.height, width: g.width, height: sr.height - g.top - g.height }, f(sr.height - g.top - g.height));
+      built.gapEls.forEach((el, i) => {
+        const r = { ...rel(el), left: g.left, width: g.width };
+        box(i === 0 ? 'ball' : 'refl', r, i === 0 ? `ball ${f(r.height)}` : `${i === built!.gapEls.length - 1 ? 'reflection' : 'reflection / ball'} ${f(r.height)}`);
+      });
+      // Each cell as a full column of its line (the cell's own box is only as
+      // tall as its character).
+      built.lineEls.forEach((lineEl) => {
+        const l = rel(lineEl);
+        for (const cell of lineEl.children) box('cell', { ...rel(cell), top: l.top, height: l.height });
+      });
+      const panel = document.createElement('pre');
+      panel.className = 'karaoke-debug__panel';
+      const info = lastLayout;
+      panel.textContent = [
+        `${info.limitedBy === 'height' ? 'HEIGHT-LIMITED' : info.limitedBy === 'max size' ? 'MAX SIZE' : 'WIDTH-LIMITED'}  num ${f(info.numPx)}px  cell ${f(info.cellW)}`,
+        `area ${f(info.areaW)}x${f(info.areaH)}  grid ${f(info.gridW)}x${f(info.gridH)}  hop ${f(info.hop)}/${f(info.hopFull)}`,
+      ].join('\n');
+      debugLayer.appendChild(panel);
+    }
+    const unsubscribeDebug = subscribeKaraokeDebug(() => {
+      if (debugLayer.hidden === isKaraokeGridDebugOn()) drawDebug();
+    });
 
     // Each word's box in the screen, with no pop or squeeze applied; the
     // long shadows follow them.
@@ -376,6 +479,8 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
         }),
       );
       dirty = true;
+      publishDebug();
+      drawDebug();
     }
 
     const ensureBuilt = (p: Pattern) => {
@@ -567,6 +672,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
     rafId = requestAnimationFrame(frame);
     return () => {
       alive = false;
+      unsubscribeDebug();
       cancelAnimationFrame(rafId);
       ro.disconnect();
     };

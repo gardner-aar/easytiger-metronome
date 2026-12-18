@@ -1,0 +1,63 @@
+/* The Karaoke Grid debug view (karaokeDebug.ts, drawn by
+   KaraokeAnimation.tsx). A developer tool, so its colors are fixed and live
+   here, outside the animation stylesheets (which may read only --anim-*). */
+.karaoke-debug {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  font: 600 9px/1.2 ui-monospace, 'SF Mono', Menlo, monospace;
+}
+
+.karaoke-debug[hidden] {
+  display: none;
+}
+
+.karaoke-debug > div {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+/* Margins: red, labelled with their size in px. */
+.karaoke-debug__margin {
+  background: rgba(255, 60, 60, 0.16);
+  color: #d22;
+}
+
+/* The ball's row above the first line: grey. */
+.karaoke-debug__ball {
+  background: rgba(128, 128, 128, 0.25);
+  color: #555;
+  align-items: flex-start !important;
+}
+
+/* The rows under each line (reflection, and the next line's hop): yellow. */
+.karaoke-debug__refl {
+  background: rgba(255, 210, 0, 0.28);
+  color: #8a6d00;
+  align-items: flex-start !important;
+}
+
+/* Each cell: blue outline. */
+.karaoke-debug__cell {
+  border: 1px dashed rgba(30, 120, 255, 0.85);
+  background: rgba(30, 120, 255, 0.06);
+}
+
+.karaoke-debug__panel {
+  position: absolute;
+  left: 4px;
+  bottom: 2px;
+  margin: 0;
+  padding: 2px 4px;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fff;
+  font: inherit;
+  white-space: pre;
+}

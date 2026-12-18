@@ -49,6 +49,7 @@ import { hasSoundPending, soundPending } from './soundPending';
 import { usePendingTransition } from './usePendingTransition';
 import { useQueueLog } from './useQueueLog';
 import { DebugOverlay } from '../debug/overlay/DebugOverlay';
+import { KaraokePage } from '../debug/overlay/KaraokePage';
 import { DISMISS_UPDATE_EVENT, PREVIEW_UPDATE_BANNER_EVENT } from '../pwa/checkForUpdate';
 import { LogsPage } from '../debug/overlay/LogsPage';
 import { QueuePage } from '../debug/overlay/QueuePage';
@@ -823,6 +824,7 @@ export function MainScreen() {
                 tab: 'Session',
                 content: <AudioSessionPage isPlaying={isPlaying} />,
               },
+              { tab: 'Karaoke', content: <KaraokePage /> },
               { tab: 'Crash', content: <CrashPage /> },
             ]}
           />

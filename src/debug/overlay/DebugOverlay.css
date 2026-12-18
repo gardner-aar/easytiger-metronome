@@ -263,3 +263,17 @@
 .session-lab__event-time {
   color: var(--text-secondary);
 }
+
+/* The Karaoke page's layout readout (KaraokePage.tsx). */
+.debug-overlay__karaoke {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-primary);
+  font-family: ui-monospace, 'SF Mono', Menlo, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
