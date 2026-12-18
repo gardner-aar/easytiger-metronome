@@ -41,8 +41,24 @@ export function useActivePattern(
   live: ActivePattern,
 ): ActivePattern {
   const [active, setActive] = useState<ActivePattern>(live);
-  const activeRef = useRef(active);
-  activeRef.current = active;
+  // On Play, start from the pattern requested now, not the one the last
+  // session ended on: `active` still held that until the loop below ran its
+  // first frame, so after a Count/Sub change made while stopped the
+  // animations got the OLD pattern for a render or two and redrew it -- a
+  // flicker on Play (Karaoke rebuilt its whole layout twice, 2026-12-17).
+  // Set during render (React's "adjusting state when a prop changes"), so
+  // the stale value never commits.
+  const [wasPlaying, setWasPlaying] = useState(isPlaying);
+  let current = active;
+  if (isPlaying !== wasPlaying) {
+    setWasPlaying(isPlaying);
+    if (isPlaying && !patternsEqual(active, live)) {
+      setActive(live);
+      current = live;
+    }
+  }
+  const activeRef = useRef(current);
+  activeRef.current = current;
   const liveRef = useRef(live);
   liveRef.current = live;
 
@@ -73,5 +89,5 @@ export function useActivePattern(
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isPlaying, getScheduler]);
 
-  return isPlaying ? active : live;
+  return isPlaying ? current : live;
 }
