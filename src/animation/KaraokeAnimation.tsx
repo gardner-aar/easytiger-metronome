@@ -4,6 +4,7 @@ import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } 
 import { debug } from '../debug/log';
 import { BeatProgress, subdivisionFractions, takeSkipStopTransition } from './animTiming';
 import {
+  getKaraokeColors,
   isKaraokeGridDebugOn,
   publishKaraokeLayout,
   subscribeKaraokeDebug,
@@ -265,7 +266,9 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           for (let c = 0; c < cols; c++) {
             const cell = document.createElement('div');
             cell.className = 'karaoke__cell' + (c === 0 ? ' is-num' : '');
-            cell.style.setProperty('--anim-karaoke-c', BEAT_COLORS[b % 4]);
+            cell.style.setProperty('--anim-karaoke-beat-c', BEAT_COLORS[b % 4]);
+            // Every other beat group, for the alternating colors.
+            if (b % 2 === 1) cell.classList.add('is-alt');
             const w = c === 0 ? mkWord(heart ? '' : String(b + 1), heart, true) : mkWord(SYLLABLES[cols][c - 1], false, false);
             cell.appendChild(w.el);
             lineEl.appendChild(cell);
@@ -462,8 +465,10 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       ].join('\n');
       debugLayer.appendChild(panel);
     }
+    screen.dataset.colors = getKaraokeColors();
     const unsubscribeDebug = subscribeKaraokeDebug(() => {
       if (debugLayer.hidden === isKaraokeGridDebugOn()) drawDebug();
+      screen.dataset.colors = getKaraokeColors();
     });
 
     // Each word's box in the screen, with no pop or squeeze applied; the

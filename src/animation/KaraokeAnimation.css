@@ -50,6 +50,7 @@
      with this much white, foot the beat color with this much black. */
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
+  --anim-karaoke-b-shade: color-mix(in srgb, black 30%, var(--anim-on));
   --anim-karaoke-reflect: none;
   --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
   position: relative;
@@ -73,6 +74,7 @@
     --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
     --anim-karaoke-g1-white: 65%;
     --anim-karaoke-g2-black: 0%;
+    --anim-karaoke-b-shade: color-mix(in srgb, white 35%, var(--anim-on));
     --anim-karaoke-reflect: below var(--anim-karaoke-refl-gap) var(--anim-karaoke-refl-mask);
     --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
   }
@@ -82,6 +84,7 @@
   --anim-karaoke-shade: color-mix(in srgb, var(--anim-marker) 40%, var(--anim-bg));
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
+  --anim-karaoke-b-shade: color-mix(in srgb, black 30%, var(--anim-on));
   --anim-karaoke-reflect: none;
   --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
 }
@@ -90,6 +93,7 @@
   --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
   --anim-karaoke-g1-white: 65%;
   --anim-karaoke-g2-black: 0%;
+  --anim-karaoke-b-shade: color-mix(in srgb, white 35%, var(--anim-on));
   --anim-karaoke-reflect: below var(--anim-karaoke-refl-gap) var(--anim-karaoke-refl-mask);
   --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
 }
@@ -131,6 +135,48 @@
 .karaoke__cell.is-num {
   font-size: var(--anim-karaoke-num-px, 60px);
   font-weight: 700;
+}
+
+/* The colour look test (karaokeDebug.ts's KaraokeColors, picked on the Debug
+   Overlay's Karaoke page; data-colors on the screen). --anim-karaoke-c is a
+   beat's sung color; -olf / -olc its unsung fill and outline. .is-alt marks
+   every other beat group (beats 2 and 4). TEMPORARY: the losers go once one
+   is picked. */
+.karaoke__screen[data-colors='now'] .karaoke__cell {
+  --anim-karaoke-c: var(--anim-karaoke-beat-c);
+}
+
+.karaoke__screen[data-colors='A'] .karaoke__cell,
+.karaoke__screen[data-colors='B'] .karaoke__cell,
+.karaoke__screen[data-colors='C'] .karaoke__cell {
+  --anim-karaoke-olf: var(--anim-fill);
+  --anim-karaoke-olc: var(--anim-mark);
+}
+
+.karaoke__screen[data-colors='A'] .karaoke__cell,
+.karaoke__screen[data-colors='C'] .karaoke__cell {
+  --anim-karaoke-c: var(--anim-downbeat);
+}
+
+.karaoke__screen[data-colors='A'] .karaoke__cell.is-alt,
+.karaoke__screen[data-colors='C'] .karaoke__cell.is-alt,
+.karaoke__screen[data-colors='B'] .karaoke__cell,
+.karaoke__screen[data-colors='D'] .karaoke__cell.is-alt {
+  --anim-karaoke-c: var(--anim-on);
+}
+
+.karaoke__screen[data-colors='B'] .karaoke__cell.is-alt {
+  --anim-karaoke-c: var(--anim-karaoke-b-shade);
+}
+
+.karaoke__screen[data-colors='C'] .karaoke__cell.is-alt {
+  --anim-karaoke-olc: var(--anim-line);
+}
+
+.karaoke__screen[data-colors='D'] .karaoke__cell {
+  --anim-karaoke-olf: var(--anim-fill);
+  --anim-karaoke-olc: var(--anim-line);
+  --anim-karaoke-c: var(--anim-mark);
 }
 
 /* While playing, the beats not sounding are dimmed. */
