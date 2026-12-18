@@ -4,7 +4,6 @@ import type { CountValue, MetronomeScheduler, ScheduledBeat, SubdivisionValue } 
 import { debug } from '../debug/log';
 import { BeatProgress, subdivisionFractions, takeSkipStopTransition } from './animTiming';
 import {
-  getKaraokeColors,
   isKaraokeGridDebugOn,
   publishKaraokeLayout,
   subscribeKaraokeDebug,
@@ -35,10 +34,10 @@ const HEARTBEAT_INTERVAL_MS = 1000;
 // visual delay, its own click sounds: the app's click plays). Light and Dark
 // work like the prototype's (KaraokeAnimation.css), but on the animation
 // area's own background, with no screen box of its own (2026-12-17). Each
-// beat sings in its own color (--anim-beat-1..4, from the since-removed
-// Grid's rows: beat 1 the downbeat color, beat 2 the lit beat, 3 and 4 two
-// hues spread from them), in place of the prototype's color per syllable.
-// The ball is the downbeat color.
+// beat sings in its own color (--anim-beat-1..4, paletteDerive.ts's
+// beatColors: beat 1 the Color's own lit-beat color, then 40-degree steps
+// round the wheel, beat 2 being the downbeat color), in place of the
+// prototype's color per syllable. The ball is beat 1's color.
 //
 // The DOM is built here, outside React, and changed only on a pattern change
 // or resize; every frame works out what's sung from the scheduler's recent
@@ -266,7 +265,7 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
           for (let c = 0; c < cols; c++) {
             const cell = document.createElement('div');
             cell.className = 'karaoke__cell' + (c === 0 ? ' is-num' : '');
-            cell.style.setProperty('--anim-karaoke-beat-c', BEAT_COLORS[b % 4]);
+            cell.style.setProperty('--anim-karaoke-c', BEAT_COLORS[b % 4]);
             const w = c === 0 ? mkWord(heart ? '' : String(b + 1), heart, true) : mkWord(SYLLABLES[cols][c - 1], false, false);
             cell.appendChild(w.el);
             lineEl.appendChild(cell);
@@ -463,10 +462,8 @@ export function KaraokeAnimation({ isPlaying, getScheduler, count, subdivision, 
       ].join('\n');
       debugLayer.appendChild(panel);
     }
-    screen.dataset.colors = getKaraokeColors();
     const unsubscribeDebug = subscribeKaraokeDebug(() => {
       if (debugLayer.hidden === isKaraokeGridDebugOn()) drawDebug();
-      screen.dataset.colors = getKaraokeColors();
     });
 
     // Each word's box in the screen, with no pop or squeeze applied; the

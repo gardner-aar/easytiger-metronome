@@ -50,7 +50,6 @@
      with this much white, foot the beat color with this much black. */
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
-  --anim-karaoke-b-shade: color-mix(in srgb, black 30%, var(--anim-on));
   --anim-karaoke-reflect: none;
   --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
   position: relative;
@@ -74,7 +73,6 @@
     --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
     --anim-karaoke-g1-white: 65%;
     --anim-karaoke-g2-black: 0%;
-    --anim-karaoke-b-shade: color-mix(in srgb, white 35%, var(--anim-on));
     --anim-karaoke-reflect: below var(--anim-karaoke-refl-gap) var(--anim-karaoke-refl-mask);
     --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
   }
@@ -84,7 +82,6 @@
   --anim-karaoke-shade: color-mix(in srgb, var(--anim-marker) 40%, var(--anim-bg));
   --anim-karaoke-g1-white: 0%;
   --anim-karaoke-g2-black: 25%;
-  --anim-karaoke-b-shade: color-mix(in srgb, black 30%, var(--anim-on));
   --anim-karaoke-reflect: none;
   --anim-karaoke-ball-glow: 0 0 10px color-mix(in srgb, var(--anim-beat-1) 35%, transparent);
 }
@@ -93,7 +90,6 @@
   --anim-karaoke-shade: color-mix(in srgb, black 40%, var(--anim-bg));
   --anim-karaoke-g1-white: 65%;
   --anim-karaoke-g2-black: 0%;
-  --anim-karaoke-b-shade: color-mix(in srgb, white 35%, var(--anim-on));
   --anim-karaoke-reflect: below var(--anim-karaoke-refl-gap) var(--anim-karaoke-refl-mask);
   --anim-karaoke-ball-glow: 0 0 14px color-mix(in srgb, var(--anim-beat-1) 55%, transparent);
 }
@@ -137,34 +133,8 @@
   font-weight: 700;
 }
 
-/* The colour look test (karaokeDebug.ts's KaraokeColors, picked on the Debug
-   Overlay's Karaoke page; data-colors on the screen). --anim-karaoke-c is a
-   character's sung color; -olf / -olc its unsung fill and outline.
-   TEMPORARY: the loser goes once one is picked.
-     now  each beat its own hue, ink outlines
-     B    stopped: the face fill with an accent outline; sung: numbers a
-          deeper (Light) / lighter (Dark) shade of the lit-beat color,
-          syllables the lit-beat color
-     E    B, but the beats not sounding aren't dimmed while playing, so an
-          unsung character looks the same playing as stopped */
-.karaoke__screen[data-colors='now'] .karaoke__cell {
-  --anim-karaoke-c: var(--anim-karaoke-beat-c);
-}
-
-.karaoke__screen[data-colors='B'] .karaoke__cell,
-.karaoke__screen[data-colors='E'] .karaoke__cell {
-  --anim-karaoke-olf: var(--anim-fill);
-  --anim-karaoke-olc: var(--anim-mark);
-  --anim-karaoke-c: var(--anim-on);
-}
-
-.karaoke__screen[data-colors='B'] .karaoke__cell.is-num,
-.karaoke__screen[data-colors='E'] .karaoke__cell.is-num {
-  --anim-karaoke-c: var(--anim-karaoke-b-shade);
-}
-
-/* While playing, the beats not sounding are dimmed (not in E). */
-.karaoke__screen.is-playing:not([data-colors='E']) .karaoke__cell:not(.is-current) {
+/* While playing, the beats not sounding are dimmed. */
+.karaoke__screen.is-playing .karaoke__cell:not(.is-current) {
   opacity: 0.65;
 }
 

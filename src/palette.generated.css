@@ -43,8 +43,8 @@
    area's backgrounds (settings/paletteDerive.ts).
 
    --beat-3 / --beat-4 (same in Light and Dark) are the highlight
-   rotated to two more hues, spread as far from the downbeat, the highlight
-   and each other as they go: the Karaoke animation's beats 3 and 4.
+   rotated two and three downbeat steps round the wheel: the Karaoke
+   animation's beats 3 and 4 (beats 1 and 2 are the highlight and downbeat).
 
    The [data-anim-hue] blocks at the bottom re-declare just the colors the
    animation area uses, so it can run a different Color than the rest of the UI
@@ -74,8 +74,8 @@
   --on-highlight: #1e1d2d;
   --downbeat: #0492e6;
   --downbeat-soft: #cde7fd;
-  --beat-3: #c657cd;
-  --beat-4: #e8477b;
+  --beat-3: #069eab;
+  --beat-4: #00a577;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -156,8 +156,8 @@
   --on-highlight: #2e2021;
   --downbeat: #da74c6;
   --downbeat-soft: #f7e0f1;
-  --beat-3: #e58212;
-  --beat-4: #7db238;
+  --beat-3: #a787f7;
+  --beat-4: #54a0fe;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -238,8 +238,8 @@
   --on-highlight: #1a2721;
   --downbeat: #0bb3c1;
   --downbeat-soft: #cdeff4;
-  --beat-3: #4ea3f5;
-  --beat-4: #9e8cf2;
+  --beat-3: #3fa6f2;
+  --beat-4: #968ff5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -402,8 +402,8 @@
   --on-highlight: #23232e;
   --downbeat: #2da6fb;
   --downbeat-soft: #d6ebfd;
-  --beat-3: #d576cd;
-  --beat-4: #f16f7e;
+  --beat-3: #09b3c1;
+  --beat-4: #03ba88;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -484,8 +484,8 @@
   --on-highlight: #2c2026;
   --downbeat: #b682ed;
   --downbeat-soft: #ede2fe;
-  --beat-3: #f2716a;
-  --beat-4: #d98b07;
+  --beat-3: #6e9aff;
+  --beat-4: #02aedc;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -566,8 +566,8 @@
   --on-highlight: #000000;
   --downbeat: #d151bc;
   --downbeat-soft: #f5d9ef;
-  --beat-3: #cd7200;
-  --beat-4: #55a301;
+  --beat-3: #986bf7;
+  --beat-4: #218bfe;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -648,8 +648,8 @@
   --on-highlight: #11241c;
   --downbeat: #0d9eab;
   --downbeat-soft: #b9eef4;
-  --beat-3: #4590da;
-  --beat-4: #8c7cd7;
+  --beat-3: #3893d7;
+  --beat-4: #857fd9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -730,8 +730,8 @@
   --on-highlight: #0e222a;
   --downbeat: #6989d5;
   --downbeat-soft: #d6e3ff;
-  --beat-3: #a376c2;
-  --beat-4: #c26b95;
+  --beat-3: #9e78c6;
+  --beat-4: #bf6c9c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -812,8 +812,8 @@
   --on-highlight: #000000;
   --downbeat: #a964eb;
   --downbeat-soft: #eadbfe;
-  --beat-3: #ed4d39;
-  --beat-4: #bb7f07;
+  --beat-3: #5283ff;
+  --beat-4: #009bc4;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -886,8 +886,8 @@
   --highlight-soft: #fedfe0;
   --downbeat: #da74c6;
   --downbeat-soft: #f7e0f1;
-  --beat-3: #e58212;
-  --beat-4: #7db238;
+  --beat-3: #a787f7;
+  --beat-4: #54a0fe;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -938,8 +938,8 @@
   --highlight-soft: #d2f0e2;
   --downbeat: #0bb3c1;
   --downbeat-soft: #cdeff4;
-  --beat-3: #4ea3f5;
-  --beat-4: #9e8cf2;
+  --beat-3: #3fa6f2;
+  --beat-4: #968ff5;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1042,8 +1042,8 @@
   --highlight-soft: #e5e5fe;
   --downbeat: #2da6fb;
   --downbeat-soft: #d6ebfd;
-  --beat-3: #d576cd;
-  --beat-4: #f16f7e;
+  --beat-3: #09b3c1;
+  --beat-4: #03ba88;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1094,8 +1094,8 @@
   --highlight-soft: #fcdeee;
   --downbeat: #b682ed;
   --downbeat-soft: #ede2fe;
-  --beat-3: #f2716a;
-  --beat-4: #d98b07;
+  --beat-3: #6e9aff;
+  --beat-4: #02aedc;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1146,8 +1146,8 @@
   --highlight-soft: #fed8da;
   --downbeat: #d151bc;
   --downbeat-soft: #f5d9ef;
-  --beat-3: #cd7200;
-  --beat-4: #55a301;
+  --beat-3: #986bf7;
+  --beat-4: #218bfe;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1198,8 +1198,8 @@
   --highlight-soft: #c2efda;
   --downbeat: #0d9eab;
   --downbeat-soft: #b9eef4;
-  --beat-3: #4590da;
-  --beat-4: #8c7cd7;
+  --beat-3: #3893d7;
+  --beat-4: #857fd9;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1250,8 +1250,8 @@
   --highlight-soft: #bdebff;
   --downbeat: #6989d5;
   --downbeat-soft: #d6e3ff;
-  --beat-3: #a376c2;
-  --beat-4: #c26b95;
+  --beat-3: #9e78c6;
+  --beat-4: #bf6c9c;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1302,8 +1302,8 @@
   --highlight-soft: #dfe0fe;
   --downbeat: #0492e6;
   --downbeat-soft: #cde7fd;
-  --beat-3: #c657cd;
-  --beat-4: #e8477b;
+  --beat-3: #069eab;
+  --beat-4: #00a577;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -1354,8 +1354,8 @@
   --highlight-soft: #fed5eb;
   --downbeat: #a964eb;
   --downbeat-soft: #eadbfe;
-  --beat-3: #ed4d39;
-  --beat-4: #bb7f07;
+  --beat-3: #5283ff;
+  --beat-4: #009bc4;
 }
 
 @media (prefers-color-scheme: dark) {

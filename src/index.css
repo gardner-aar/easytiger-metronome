@@ -95,11 +95,11 @@
   --anim-on-wash: color-mix(in srgb, var(--anim-on) 30%, transparent);
   --anim-downbeat-wash: color-mix(in srgb, var(--anim-downbeat) 30%, transparent);
   --anim-count-downbeat: var(--downbeat-text);
-  /* Karaoke's beats: the downbeat, the lit beat, then two hues spread from
-     them (paletteDerive.ts's beatColors; the Grid's beat rows until it was
-     removed 2026-12-17). */
-  --anim-beat-1: var(--downbeat);
-  --anim-beat-2: var(--highlight);
+  /* Karaoke's beats: the lit beat (the Color's own hue), the downbeat color,
+     then two more steps the same way round the wheel (paletteDerive.ts's
+     beatColors, Analogous since 2026-12-17). */
+  --anim-beat-1: var(--highlight);
+  --anim-beat-2: var(--downbeat);
   --anim-beat-3: var(--beat-3);
   --anim-beat-4: var(--beat-4);
 }

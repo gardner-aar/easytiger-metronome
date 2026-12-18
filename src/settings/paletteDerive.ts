@@ -139,61 +139,30 @@ function hueDistance(a: number, b: number): number {
 // --downbeat / --downbeat-soft: the lit downbeat's stroke/dot and box fill.
 // Like --highlight(-soft), the same in Light and Dark. The direction is picked
 // from the highlight and applied to both, so the pair stays matched.
-export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string } {
+function downbeatShift(p: Palette): number {
   const H = hexToOklch(p.highlight)[2];
   const away = (step: number) => hueDistance(H + step, MUDDY_HUE);
-  const shift = away(DOWNBEAT_HUE_STEP) >= away(-DOWNBEAT_HUE_STEP) ? DOWNBEAT_HUE_STEP : -DOWNBEAT_HUE_STEP;
+  return away(DOWNBEAT_HUE_STEP) >= away(-DOWNBEAT_HUE_STEP) ? DOWNBEAT_HUE_STEP : -DOWNBEAT_HUE_STEP;
+}
+
+export function downbeat(p: Palette): { downbeat: string; downbeatSoft: string } {
+  const shift = downbeatShift(p);
   return {
     downbeat: rotateHue(p.highlight, shift),
     downbeatSoft: rotateHue(p.highlightSoft, shift),
   };
 }
 
-// Karaoke's four beat colors (made 2026-12-14 for the Grid's beat rows, the
-// "Spread" option of docs' comparison sheet; the Grid was removed
-// 2026-12-17): beat 1 is the downbeat and beat 2 the lit beat,
-// as in the other animations; beats 3 and 4 are the highlight rotated to
-// whichever two hues (5-degree steps, none within MUDDY_BAND of MUDDY_HUE)
-// keep the closest pair of all four farthest apart in OKLab -- the first such
-// pair in scan order, since rows 1-2 usually set that bound. Same lightness
-// and chroma as the highlight, like the downbeat. --beat-3 / -4 (beats 1
-// and 2 are --downbeat and --highlight); the same in Light and Dark.
-const MUDDY_BAND = 25;
-
-function oklab(hex: string): [number, number, number] {
-  const [L, C, H] = hexToOklch(hex);
-  const h = (H * Math.PI) / 180;
-  return [L, C * Math.cos(h), C * Math.sin(h)];
-}
-
-function closestPair(colors: string[]): number {
-  const labs = colors.map(oklab);
-  let min = Infinity;
-  for (let i = 0; i < labs.length; i++) {
-    for (let j = i + 1; j < labs.length; j++) {
-      const [a, b] = [labs[i], labs[j]];
-      min = Math.min(min, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]));
-    }
-  }
-  return min;
-}
-
+// Karaoke's four beat colors (2026-12-17, "A · Analogous" of the Karaoke
+// beat hues comparison; until then the Grid's "Spread" set, made 2026-12-14):
+// beat 1 is this Color's own lit-beat color (the highlight, its swatch), then
+// each beat steps DOWNBEAT_HUE_STEP further round the wheel the way the
+// downbeat goes (away from MUDDY_HUE) -- so beat 2 is exactly the downbeat
+// color. Same lightness and chroma as the highlight. --beat-3 / -4 (beats 1
+// and 2 are --highlight and --downbeat); the same in Light and Dark.
 export function beatColors(p: Palette): [string, string, string, string] {
-  const H = hexToOklch(p.highlight)[2];
-  const first = downbeat(p).downbeat;
-  const muddy = (deg: number) => hueDistance(H + deg, MUDDY_HUE) < MUDDY_BAND;
-  let best: { min: number; rows: [string, string, string, string] } | null = null;
-  for (let a = 0; a < 360; a += 5) {
-    if (muddy(a)) continue;
-    const third = rotateHue(p.highlight, a);
-    for (let b = 0; b < 360; b += 5) {
-      if (muddy(b)) continue;
-      const rows: [string, string, string, string] = [first, p.highlight, third, rotateHue(p.highlight, b)];
-      const min = closestPair(rows);
-      if (!best || min > best.min) best = { min, rows };
-    }
-  }
-  return best!.rows;
+  const step = downbeatShift(p);
+  return [p.highlight, downbeat(p).downbeat, rotateHue(p.highlight, 2 * step), rotateHue(p.highlight, 3 * step)];
 }
 
 // --downbeat-text: the downbeat as ink, for the "1" count number -- deepened

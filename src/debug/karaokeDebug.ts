@@ -9,20 +9,6 @@ import { useSyncExternalStore } from 'react';
 // localStorage only: a developer tool, not an app setting.
 
 const KEY = 'easytiger.karaokeGridDebug';
-const COLORS_KEY = 'easytiger.karaokeColorsTrial';
-
-// The colour look test (2026-12-17, temporary): which way Karaoke colors its
-// words, picked on the Debug Overlay's Karaoke page to compare on a device;
-// the losers are removed once one is chosen (KaraokeAnimation.css).
-//   now  each beat its own hue (--anim-beat-1..4), ink outlines
-//   B    stopped: face fill + accent outline; sung: numbers a deeper (Light)
-//        / lighter (Dark) shade of the lit-beat color, syllables lit-beat
-//   E    B without dimming the beats not sounding while playing
-// (A, C and D -- alternating colors per beat group -- were tried and dropped
-// 2026-12-17.)
-export type KaraokeColors = 'now' | 'B' | 'E';
-export const KARAOKE_COLOR_OPTIONS: readonly KaraokeColors[] = ['now', 'B', 'E'];
-
 export interface KaraokeLayoutInfo {
   pattern: string;
   areaW: number;
@@ -60,14 +46,6 @@ let on = (() => {
     return false;
   }
 })();
-let colors: KaraokeColors = (() => {
-  try {
-    const v = localStorage.getItem(COLORS_KEY) as KaraokeColors | null;
-    return v && KARAOKE_COLOR_OPTIONS.includes(v) ? v : 'B';
-  } catch {
-    return 'B';
-  }
-})();
 let info: KaraokeLayoutInfo | null = null;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((l) => l());
@@ -89,24 +67,6 @@ export function setKaraokeGridDebug(next: boolean): void {
     // Only a convenience: it starts off next time.
   }
   emit();
-}
-
-export function getKaraokeColors(): KaraokeColors {
-  return colors;
-}
-
-export function setKaraokeColors(next: KaraokeColors): void {
-  colors = next;
-  try {
-    localStorage.setItem(COLORS_KEY, next);
-  } catch {
-    // Only a convenience.
-  }
-  emit();
-}
-
-export function useKaraokeColors(): KaraokeColors {
-  return useSyncExternalStore(subscribe, () => colors);
 }
 
 export function publishKaraokeLayout(next: KaraokeLayoutInfo): void {
