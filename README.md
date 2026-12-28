@@ -80,7 +80,8 @@ npm run dev
 The code is under the [MIT License](LICENSE). It does not cover:
 
 - the EasyTiger name and the tiger logo
-- the bundled fonts, which are under the SIL Open Font License
+- the bundled fonts (Bree Serif, Open Sans, Fredoka and Inter), which are under the SIL Open Font License; each has its
+  `-OFL.txt` file next to it
 
 The Woodblock and Cowbell click sounds are made from CC0 recordings in the
 [Versilian Community Sample Library](https://github.com/sgossner/VCSL); see
