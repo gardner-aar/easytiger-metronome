@@ -19,7 +19,8 @@ import metalSubUrl from './samples/metal-sub.wav?no-inline';
 //   sample: WAV files decoded once into AudioBuffers (see sampleBank.ts).
 //
 // Adding a sample kit: export <kit>-act.wav / <kit>-main.wav / <kit>-sub.wav
-// from your DAW into samples-src/ and run `npm run samples` -- that trims,
+// into samples-src/ (note the source and license in its SOURCES.md; it must
+// allow redistribution) and run `npm run samples` -- that trims,
 // fades and levels them into src/audio/samples/ (scripts/processSamples.ts has
 // the details and the tunable settings). Then import each processed file here
 // with `?no-inline` (Vite would otherwise base64-inline anything under 4KB --

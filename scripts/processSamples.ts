@@ -1,4 +1,4 @@
-// Turns raw Click-Kit exports (samples-src/, straight from Logic or any DAW)
+// Turns raw Click-Kit files (samples-src/, sources in its SOURCES.md)
 // into the WAVs the app ships (src/audio/samples/).
 //
 //   npm run samples                 process every kit
