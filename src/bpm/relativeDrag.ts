@@ -10,7 +10,7 @@
 // The thumb's position is a FLOAT ANGLE kept between events, converted to BPM
 // only at the end. An earlier version added each event's BPM delta to the
 // rounded integer `bpm` prop, so every per-event delta under 0.5 BPM rounded
-// away and slow drags stalled (see git show 70068ff).
+// away and slow drags stalled (see git show bb1ce0b).
 
 // Initial values, to be calibrated on a real device with the Debug Drag
 // Overlay (it shows travel and how each release was classified) rather than

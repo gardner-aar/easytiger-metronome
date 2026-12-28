@@ -2,7 +2,7 @@
 
 ## Full-screen viewport sizing
 
-This has regressed twice (see `git log` for `9a7c073`, `1a0a587`, and the `index.css`/`MainScreen.css` history from 2026-08-31) -- most recently when a fix for the rubber-band bug used `position: fixed` on `body` and reintroduced the gap bug. If you touch viewport sizing, re-read the comment above the `html`/`body` rules in `src/index.css` and the top of `.main-screen` in `MainScreen.css` first, and keep every level of the chain in sync.
+This has regressed twice (see `git log` for `aef432f`, `2efc7c5`, and the `index.css`/`MainScreen.css` history from 2026-08-31) -- most recently when a fix for the rubber-band bug used `position: fixed` on `body` and reintroduced the gap bug. If you touch viewport sizing, re-read the comment above the `html`/`body` rules in `src/index.css` and the top of `.main-screen` in `MainScreen.css` first, and keep every level of the chain in sync.
 
 `html`, `body`, `#root`, and `.main-screen` must all size to the viewport using the **same static, computed-once unit**: every level reads one variable, `--app-height` (`index.css`), which is `100lvh` (the installed app is always `display: standalone`, so there's never a real toolbar to accordion in/out), switched to `100svh` under `@media (display-mode: browser)`. Use `var(--app-height)`, never a bare `100lvh`/`100svh`, for anything sized to the viewport.
 

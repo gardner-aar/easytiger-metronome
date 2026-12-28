@@ -60,7 +60,7 @@ event-driven evaluations (below) are the better explanation.
 5. **Switching back to `playback` when `resume()`'s promise resolved was too early.** The promise sometimes resolved
    before iOS had activated the session (an `[audioSession] statechange` event came after it), so the session went
    active under `playback` and the entry appeared (3 of 3 such Plays). Switching on the context's `statechange`
-   instead (`1bad921`) fixed that path.
+   instead (`427d18b`) fixed that path.
 6. **The rule that fits every ambient-resume Play so far:** the entry shows only if the app last made sound less than
    about 15s before the Play (shown at 9.6s, 12.5s, 13.5s, 13.9s; not shown at 19.2s, 28.8s, 32s, or a fresh launch).
    The cutoff is between 14s and 19s. Likely iOS keeps a recently audible app as the "now playing" app for a while,
@@ -158,6 +158,6 @@ temp/<name>.logarchive`.
 
 ## Commits
 
-`9da8b13` Now Playing Info Off by default · `7afcde5` Notch Reset test · `d5b4a63` mark buttons, Media Session off ·
-`8c52e24` audioSession state logging · `3198f7d` Play/Stop log lines · `5550ce9` Resume under ambient, Lock/Switch
-marks · `1bad921` switch back to playback on the context's statechange
+`94f47f5` Now Playing Info Off by default · `b432d58` Notch Reset test · `a9c02fd` mark buttons, Media Session off ·
+`bdb9e84` audioSession state logging · `d2e5271` Play/Stop log lines · `fbebae9` Resume under ambient, Lock/Switch
+marks · `427d18b` switch back to playback on the context's statechange

@@ -5,7 +5,7 @@
 # app from scratch if GitHub and every other copy were gone. It holds the
 # source (src/, including the processed Click-Kit WAVs the app ships), public/,
 # the build and tool config, the lockfile, scripts/, and the docs' text
-# (CLAUDE.md, README, BACKLOG, docs/*.md and the HTML/JSX prototypes).
+# (CLAUDE.md, README, docs/*.md and the HTML/JSX prototypes).
 #
 # Left out on purpose: the raw DAW exports in samples-src/ (only
 # `npm run samples` needs them, and its output is already in src/audio/samples)

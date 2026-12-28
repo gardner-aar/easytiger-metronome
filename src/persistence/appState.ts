@@ -145,7 +145,7 @@ export interface PersistedAppState {
   // was removed 2026-10-11: always on. A saved value is ignored.)
   keyboardSeen: boolean;
   // (appHeaderName, the app name the header showed -- tap cycled through
-  // docs/app-name-candidates.md -- was removed 2026-09-30 with the header. A
+  // a list of candidates -- was removed 2026-09-30 with the header. A
   // saved value is ignored, as are the older appHeaderNamesCsv,
   // appHeaderNameKey and enabledAppHeaderNames.)
 }

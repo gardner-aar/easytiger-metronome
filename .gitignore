@@ -34,3 +34,10 @@ archives
 
 # Device log captures (Console.app), local only
 temp/
+
+# Personal working notes, local only
+/BACKLOG.md
+/docs/tasks-defer.md
+/docs/tasks-done.md
+/docs/app-name-candidates.md
+/docs/app-name-ideas.md

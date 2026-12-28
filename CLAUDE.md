@@ -75,7 +75,7 @@ Each is explained, with the bug behind it, in the area file.
 
 ## The user's working files
 
-`BACKLOG.md`, `docs/app-name-candidates.md` and `docs/app-name-ideas.md` (the full brainstorm list, kept alphabetical) are the user's own files: never stage them in unrelated commits — use explicit `git add` paths. Nothing in the build reads the app-name files; the top row's left corner holds the EasyTiger logo.
+`BACKLOG.md`, `docs/tasks-defer.md`, `docs/tasks-done.md`, `docs/app-name-candidates.md` and `docs/app-name-ideas.md` are the user's own notes: git-ignored and local only, removed from the history on 2026-12-28. Never commit them (no `git add -f`). Nothing in the build reads them; the top row's left corner holds the EasyTiger logo.
 
 ## Coding style
 
