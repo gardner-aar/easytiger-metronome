@@ -66,7 +66,11 @@ const DEFAULTS: Options = {
 };
 
 // Per-kit overrides, keyed by kit name, e.g. { metal: { tailFloorDb: -50 } }.
-const KIT_OVERRIDES: Record<string, Partial<Options>> = {};
+const KIT_OVERRIDES: Record<string, Partial<Options>> = {
+  // Cowbell sounds louder than Woodblock and the synths at the same peak:
+  // 4dB lower, by ear on a phone (2026-12-28).
+  metal: { peakDb: -5.3 },
+};
 
 const ROLES = ['act', 'main', 'sub'] as const;
 type Role = (typeof ROLES)[number];
