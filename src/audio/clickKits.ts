@@ -34,7 +34,7 @@ import metalSubUrl from './samples/metal-sub.wav?no-inline';
 //   - the tail decays naturally and ends on a fade to true zero. It is never
 //     shortened to fit a tempo: a click cut off while still audible is
 //     fatiguing over a long session
-//   - every file peaks at the same level (-6dBFS). The accent/beat/sub balance
+//   - every file peaks at the same level (-1.3dBFS). The accent/beat/sub balance
 //     is set by ear with Settings > Advanced > Click Sound Levels (ClickRole
 //     gains, applied at play time) and kit-to-kit loudness with `trimDb`, so
 //     re-balancing never means re-exporting
@@ -50,9 +50,9 @@ export type ClickRole = 'accent' | 'beat' | 'sub';
 export const DEFAULT_CLICK_KIT: ClickKitKey = 'synth1';
 
 // Settings > Advanced > Click Sound Levels: a per-role gain (dB) on top of
-// the sample kits' files, for balancing accent/beat/sub by ear. Range tops
-// out at +6dB because the files peak at -6dBFS, so that's as far as they can
-// go before clipping. Sample kits only; the synth kits' balance lives in
+// the sample kits' files, for balancing accent/beat/sub by ear. The files
+// are as loud as they go without clipping at 0dB (peaks at -1.3dBFS since
+// 2026-12-28, -6 before), so a boost can clip at full volume. Sample kits only; the synth kits' balance lives in
 // their presets.
 export type ClickRoleGainsDb = Record<ClickRole, number>;
 export const DEFAULT_CLICK_ROLE_GAINS_DB: ClickRoleGainsDb = { accent: 0, beat: 0, sub: 0 };

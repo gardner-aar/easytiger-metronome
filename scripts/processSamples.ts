@@ -35,7 +35,10 @@ const OUT_DIR = join(ROOT, 'src/audio/samples');
 const SAMPLE_RATE = 48000;
 
 interface Options {
-  // Output peak level, dBFS.
+  // Output peak level, dBFS. Not 0: ringing tails overlap the next clicks at
+  // fast tempos. Over every tempo, Subdivision, Count and Swing, the worst
+  // overlap measured 1.2dB above a single click (Cowbell, 239 BPM), so -1.3 is
+  // about as loud as the kits go without clipping. Re-measure for a new sample.
   peakDb: number;
   // The click starts at the first sample this far below the file's own peak...
   onsetDb: number;
@@ -54,7 +57,7 @@ interface Options {
 }
 
 const DEFAULTS: Options = {
-  peakDb: -6,
+  peakDb: -1.3,
   onsetDb: -40,
   preRollMs: 0.25,
   tailFloorDb: -60,
