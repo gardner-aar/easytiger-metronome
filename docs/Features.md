@@ -141,7 +141,7 @@ digit string, never how it was typed, so it needs no further change if this is e
 BPM Entry Text Box shows 3 empty slots (thin lines) to indicate it's empty and ready for input. Each typed digit fills a slot from right to left in the display (like a physical calculator).
 
 **Key grid**
-Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ⌫`. ⌫ deletes the last typed digit (bottom-right, as on the iOS number pad); Clear empties the entry (bottom-left, as on a calculator). Commit is only the header's ✓ -- an earlier version (a05c757) also had a ✓ key bottom-right in the grid; removed 2026-09-22 to test the standard layout on-device.
+Order from top to bottom row: `1 2 3 / 4 5 6 / 7 8 9 / Clear 0 ⌫`. ⌫ deletes the last typed digit (bottom-right, as on the iOS number pad); Clear empties the entry (bottom-left, as on a calculator). Commit is only the header's ✓ -- an earlier version (fd1f2e8) also had a ✓ key bottom-right in the grid; removed 2026-09-22 to test the standard layout on-device.
 
 **Live validation** (`keypadStatus` in `keypadLogic.ts`): while typing, the entry is empty, *partial* (can still reach 40-240 by typing more, e.g. `2`), *valid*, or *invalid* (no continuation can, e.g. `25`, `300`). A single digit is never flagged invalid, even `3` -- a warning after one digit forced the user to do the math; two digits are easy to reason about. The ✓ is muted until the entry is valid, then filled with the accent. Invalid dims the digits and the range hint reads "Out of range · 40–240". Pressing ✓ on a partial/invalid entry keeps the sheet open, keeps the digits, and shakes the display (no toast).
 
